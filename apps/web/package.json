@@ -11,27 +11,27 @@
     "clean": "rm -rf dist .angular .turbo styled-system"
   },
   "dependencies": {
-    "@angular/common": "^21.2.0",
-    "@angular/compiler": "^21.2.0",
-    "@angular/core": "^21.2.0",
-    "@angular/forms": "^21.2.0",
-    "@angular/platform-browser": "^21.2.0",
-    "@angular/router": "^21.2.0",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
     "@blubbio/shared": "*",
-    "@ngrx/signals": "^21.0.0",
-    "rxjs": "~7.8.0",
-    "socket.io-client": "^4.8.1",
-    "tslib": "^2.8.0"
+    "@ngrx/signals": "^22.0.1",
+    "rxjs": "~7.8.2",
+    "socket.io-client": "^4.8.4",
+    "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@angular/build": "^21.2.0",
-    "@angular/cli": "^21.2.0",
-    "@angular/compiler-cli": "^21.2.0",
-    "@oxlint/plugins": "^1.95.0",
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@oxlint/plugins": "^1.96.0",
     "@pandacss/dev": "^2.6.0",
     "@pandacss/eslint-plugin": "^2.6.0",
     "@pandacss/preset-base": "^2.6.0",
-    "postcss": "^8.5.0",
-    "typescript": "~5.9.2"
+    "postcss": "^8.5.34",
+    "typescript": "~6.0.3"
   }
 }
