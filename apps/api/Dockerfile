@@ -1,0 +1,30 @@
+# The API image for DigitalOcean App Platform. Build context: the repository root.
+#   docker build -f apps/api/Dockerfile .
+
+FROM node:26-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY packages/shared/package.json packages/shared/
+# npm checks every workspace in the lockfile, so the web app's package.json comes along.
+COPY apps/web/package.json apps/web/
+# Only the workspaces the API needs; the web app's dependencies stay out of the image.
+RUN npm ci --workspace api --workspace @blubbio/shared --include-workspace-root
+COPY turbo.json ./
+COPY packages/shared packages/shared
+COPY apps/api apps/api
+RUN npx turbo run build --filter=api \
+  && npm prune --omit=dev --workspace api --workspace @blubbio/shared
+
+FROM node:26-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules node_modules
+COPY --from=build /app/packages/shared packages/shared
+COPY --from=build /app/apps/api apps/api
+WORKDIR /app/apps/api
+USER node
+EXPOSE 3000
+# Pending migrations first, then the API. A failed migration stops the deploy.
+CMD ["sh", "-c", "npm run migration:deploy && exec node dist/main.js"]

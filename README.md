@@ -1,13 +1,39 @@
 # blubb.io
 
-Fresh start. The earlier versions are archived on these branches:
+A multiplayer bubble-shooter web game.
 
-- `archive/v1-live` — the version that was live at blubb.io (former `main`)
-- `archive/v2-remake` — the unreleased remake (former `develop`)
+| Folder            | What                                    | Local URL                 |
+| ----------------- | --------------------------------------- | ------------------------- |
+| `apps/web`        | The game (Angular, Panda CSS)           | http://localhost:4200     |
+| `apps/api`        | API and websockets (NestJS, Postgres)   | http://localhost:3000/api |
+| `packages/shared` | Types and rules used by both            |                           |
 
-## Releases
+The earlier versions are archived on the branches `archive/v1-live` (the version that was live,
+former `main`) and `archive/v2-remake` (the unreleased remake, former `develop`).
 
-Versions and `CHANGELOG.md` are managed by [release-please](https://github.com/googleapis/release-please):
-merge Conventional Commits into `main` (`fix` → patch, `feat` → minor, `!` → major), then merge the
-release PR it opens to tag `vX.Y.Z` and publish a GitHub release. Never edit the version,
-`CHANGELOG.md` or `.release-please-manifest.json` by hand.
+## Run it locally
+
+1. Copy `apps/api/.env.example` to `apps/api/.env` and fill it in (dev database, a random
+   `JWT_ACCESS_SECRET`, the dev Blob token).
+2. Run:
+
+```bash
+npm install
+npm run dev
+```
+
+`npm run dev` runs pending database migrations first. Swagger UI: http://localhost:3000/api.
+
+## Commands
+
+| Command             | What it does                       |
+| ------------------- | ---------------------------------- |
+| `npm run dev`       | Start everything                   |
+| `npm run lint`      | Check the code (`lint:fix` to fix) |
+| `npm run typecheck` | Check the types                    |
+| `npm run build`     | Build everything                   |
+
+## More
+
+- Going live, releases and hosting: [docs/deployment.md](docs/deployment.md)
+- Code rules (also for AI agents): [AGENTS.md](AGENTS.md)

@@ -1,0 +1,63 @@
+name: Deploy
+
+# Production deploys only happen for releases. Both hosts build the latest `main` (the release
+# commit): DigitalOcean the API (deploy on push is off in its app spec, `.do/app.yaml`), Vercel the
+# web app (`vercel.json` turns off its automatic deploys of `main`). The API goes first, so its
+# migrations have run before the new web app talks to it. Run it by hand to redeploy.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  api:
+    name: DigitalOcean API
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Deploy the App Platform app
+        env:
+          APP_ID: ${{ secrets.DIGITALOCEAN_APP_ID }}
+          VERSION: ${{ inputs.version || 'latest main' }}
+        run: |
+          if [ -z "$APP_ID" ]; then
+            echo "::error::DIGITALOCEAN_APP_ID is not set in the production environment"
+            exit 1
+          fi
+          # --wait fails the job if the build or the health check fails.
+          doctl apps create-deployment "$APP_ID" --wait
+          echo "API deployed: $VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    name: Vercel web
+    needs: api
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    steps:
+      - name: Trigger the Vercel Deploy Hook
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+          VERSION: ${{ inputs.version || 'latest main' }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::VERCEL_DEPLOY_HOOK_URL is not set in the production environment"
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_URL"
+          echo "Deploying web $VERSION; follow the build in the Vercel dashboard." >> "$GITHUB_STEP_SUMMARY"

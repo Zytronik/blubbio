@@ -1,0 +1,41 @@
+# DigitalOcean App Platform spec for the API. Create the app once with
+#   doctl apps create --spec .do/app.yaml
+# then fill in the secrets in the dashboard (Settings → api → Environment Variables).
+# Deploys only come from the release workflow (`doctl apps create-deployment`), never on push.
+name: blubbio
+region: fra
+services:
+  - name: api
+    github:
+      repo: Zytronik/blubbio
+      branch: main
+      deploy_on_push: false
+    source_dir: /
+    dockerfile_path: apps/api/Dockerfile
+    http_port: 3000
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    health_check:
+      http_path: /api/health
+    routes:
+      - path: /
+        preserve_path_prefix: true
+    envs:
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        type: SECRET
+      - key: DATABASE_URL_UNPOOLED
+        scope: RUN_TIME
+        type: SECRET
+      - key: JWT_ACCESS_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      - key: BLOB_READ_WRITE_TOKEN
+        scope: RUN_TIME
+        type: SECRET
+      - key: CORS_ORIGINS
+        scope: RUN_TIME
+        value: https://blubb.io
+      - key: COOKIE_SECURE
+        scope: RUN_TIME
+        value: 'true'

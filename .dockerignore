@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.turbo
+**/.angular
+**/.env
+**/.env.*
+apps/web/src
+apps/web/styled-system
+.git
