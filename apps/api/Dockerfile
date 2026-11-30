@@ -1,7 +1,7 @@
 # The API image for DigitalOcean App Platform. Build context: the repository root.
 #   docker build -f apps/api/Dockerfile .
 
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
@@ -16,7 +16,7 @@ COPY apps/api apps/api
 RUN npx turbo run build --filter=api \
   && npm prune --omit=dev --workspace api --workspace @blubbio/shared
 
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/package.json ./

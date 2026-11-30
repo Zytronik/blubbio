@@ -4,7 +4,7 @@ Rules for AI agents in this repo. Details not listed here: read the code.
 
 ## Project
 
-blubb.io: a multiplayer bubble-shooter web game. English UI. Turborepo, npm workspaces, Node 22.
+blubb.io: a multiplayer bubble-shooter web game. English UI. Turborepo, npm workspaces, Node 26 (LTS).
 
 - `apps/api`: NestJS 11, REST under `/api` (Swagger UI `/api`, JSON `/api-json`), websockets with
   socket.io, TypeORM + Postgres (Neon), uploads to Vercel Blob. Runs as a long-lived server on
