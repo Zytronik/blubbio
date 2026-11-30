@@ -6,16 +6,14 @@ import { defineTokens } from '@pandacss/dev';
  */
 export const tokens = defineTokens({
   colors: {
-    /** One color per menu and game mode, as on the old site */
-    mode: {
-      multiplayer: { value: '#da0063' },
-      singleplayer: { value: '#0ca789' },
-      config: { value: '#fac710' },
-      sprint: { value: '#1db39d' },
-      highscore: { value: '#11b287' },
-      ranked: { value: '#a00018' },
-      rooms: { value: '#812151' },
-    },
+    /** The old site's menu and game mode colors, used as `mode.*` (`semantic-tokens.ts`) */
+    magenta: { 500: { value: '#da0063' } },
+    teal: { 500: { value: '#0ca789' } },
+    yellow: { 400: { value: '#fac710' } },
+    mint: { 500: { value: '#1db39d' } },
+    green: { 500: { value: '#11b287' } },
+    crimson: { 700: { value: '#a00018' } },
+    plum: { 700: { value: '#812151' } },
     gray: {
       950: { value: '#000000' },
       900: { value: '#1e1e1e' },
@@ -25,7 +23,6 @@ export const tokens = defineTokens({
       50: { value: '#ffffff' },
     },
     red: { 400: { value: '#ff6b6b' } },
-    green: { 500: { value: '#1db954' } },
     blackAlpha: {
       70: { value: 'rgba(0, 0, 0, 0.7)' },
     },

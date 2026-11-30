@@ -21,16 +21,16 @@ export const semanticTokens = defineSemanticTokens({
     },
     /** The color of the menu or game mode a screen belongs to */
     mode: {
-      multiplayer: { value: '{colors.mode.multiplayer}' },
-      singleplayer: { value: '{colors.mode.singleplayer}' },
-      config: { value: '{colors.mode.config}' },
-      sprint: { value: '{colors.mode.sprint}' },
-      highscore: { value: '{colors.mode.highscore}' },
-      ranked: { value: '{colors.mode.ranked}' },
-      rooms: { value: '{colors.mode.rooms}' },
+      multiplayer: { value: '{colors.magenta.500}' },
+      singleplayer: { value: '{colors.teal.500}' },
+      config: { value: '{colors.yellow.400}' },
+      sprint: { value: '{colors.mint.500}' },
+      highscore: { value: '{colors.green.500}' },
+      ranked: { value: '{colors.crimson.700}' },
+      rooms: { value: '{colors.plum.700}' },
     },
     accent: {
-      default: { value: '{colors.mode.singleplayer}' },
+      default: { value: '{colors.teal.500}' },
     },
     border: {
       subtle: { value: '{colors.gray.800}' },
