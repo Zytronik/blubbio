@@ -1,0 +1,60 @@
+# Deployment
+
+| Part      | Where                                       | Why                                     |
+| --------- | ------------------------------------------- | --------------------------------------- |
+| `web`     | Vercel project `blubbio`, static files      | CDN for the Angular app                 |
+| `api`     | DigitalOcean App Platform app `blubbio`     | A long-running server for websockets    |
+| Postgres  | Neon, one `prod` and one `dev` database     | Connected to the Vercel project         |
+| Files     | Vercel Blob, one `prod` and one `dev` store | Connected to the Vercel project         |
+
+## Which database is used where
+
+| Where                      | Database |
+| -------------------------- | -------- |
+| Production (DigitalOcean)  | `prod`   |
+| Your computer              | `dev`    |
+
+Never use the `prod` database on your computer.
+
+## How a release goes live
+
+1. Merge PRs into `main`. Nothing is deployed yet.
+2. release-please keeps a release PR open (`chore: release x.y.z`). Merge it when you want to
+   release.
+3. GitHub creates the tag and the release, then runs **Deploy**: first the API on DigitalOcean
+   (the image is built from `apps/api/Dockerfile`; pending migrations run when the container
+   starts, and the deploy waits for the health check `/api/health`), then the web app on Vercel.
+
+To deploy again without a new release: GitHub → Actions → **Deploy** → Run workflow.
+To go back to an older version: roll back in the DigitalOcean and Vercel dashboards.
+
+## GitHub secrets
+
+| Secret                      | Where                    | Comes from                                        |
+| --------------------------- | ------------------------ | ------------------------------------------------- |
+| `RELEASE_PLEASE_TOKEN`      | repository               | fine-grained PAT: Contents + Pull requests (write) |
+| `VERCEL_DEPLOY_HOOK_URL`    | environment `production` | Vercel → Settings → Git → Deploy Hooks (`main`)   |
+| `DIGITALOCEAN_ACCESS_TOKEN` | environment `production` | DigitalOcean → API → Tokens (Apps: read + update) |
+| `DIGITALOCEAN_APP_ID`       | environment `production` | `doctl apps list`, or the app's URL               |
+
+## API environment variables (DigitalOcean)
+
+| Variable                | Value                                                 |
+| ----------------------- | ----------------------------------------------------- |
+| `DATABASE_URL`          | prod Neon pooled URL                                  |
+| `DATABASE_URL_UNPOOLED` | prod Neon unpooled URL (migrations)                   |
+| `BLOB_READ_WRITE_TOKEN` | prod Blob store token                                 |
+| `JWT_ACCESS_SECRET`     | `openssl rand -base64 48`                             |
+| `CORS_ORIGINS`          | `https://blubb.io` (comma-separate more origins)      |
+| `COOKIE_SECURE`         | `true`                                                |
+
+## Setting up the hosts (once)
+
+1. **DigitalOcean:** `doctl apps create --spec .do/app.yaml`, connect GitHub when asked, fill in
+   the secret variables, then add the domain `api.blubb.io` (Settings → Domains).
+2. **Vercel:** in the `blubbio` project leave the root directory at the repository root (the
+   build settings come from `vercel.json`), create a Deploy Hook for `main`, and add `blubb.io`
+   as the domain.
+3. Add the GitHub secrets above.
+
+If the API gets another domain than `api.blubb.io`, change `apps/web/src/environments/environment.ts`.

@@ -2,5 +2,16 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": { "main": false }
-  }
+  },
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npx turbo run build --filter=web",
+  "outputDirectory": "apps/web/dist/web/browser",
+  "headers": [
+    {
+      "source": "/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    }
+  ],
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
