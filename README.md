@@ -32,6 +32,7 @@ npm run dev
 | `npm run lint`      | Check the code (`lint:fix` to fix) |
 | `npm run typecheck` | Check the types                    |
 | `npm run build`     | Build everything                   |
+| `npm run storybook -w web` | Storybook on http://localhost:6006 |
 
 ## More
 

@@ -20,7 +20,7 @@ blubb.io: a multiplayer bubble-shooter web game. English UI. Turborepo, npm work
 
 From the root: `npm run dev` (runs pending migrations first), `build`, `typecheck`, `lint`,
 `lint:fix`, `format`; one workspace: `npx turbo run <task> --filter=api|web|@blubbio/shared`.
-npm only; never hand-edit `package-lock.json`. API config is `apps/api/.env` (`.env.example`);
+Storybook: `npm run storybook -w web`. npm only; never hand-edit `package-lock.json`. API config is `apps/api/.env` (`.env.example`);
 never commit `.env` files or secrets.
 
 ## Code rules (Oxlint in CI, `--deny-warnings`)
@@ -75,6 +75,13 @@ never commit `.env` files or secrets.
   `!important`; a `textStyle` instead of several font properties; tokens for every value, colors
   only through semantic tokens. Style each element with its own class, no descendant selectors:
   for a parent's state put `group` on the parent and use `_groupHover` and friends.
+
+## Storybook
+
+Storybook 10 (`apps/web/.storybook/`). Every reusable component in `ui/` and `forms/` has a
+`*.stories.ts` with one story per meaningful state; screens and components that only make sense
+with the API or only compose others have none. `src/stories/` holds the foundations (colors,
+recipes). Sample data and pictures come from `src/stories/`, never from the network.
 
 ## Git
 
