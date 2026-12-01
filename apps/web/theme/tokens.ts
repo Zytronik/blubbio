@@ -22,7 +22,10 @@ export const tokens = defineTokens({
       300: { value: '#bbbbbb' },
       50: { value: '#ffffff' },
     },
-    red: { 400: { value: '#ff6b6b' } },
+    red: {
+      400: { value: '#ff6b6b' },
+      700: { value: '#b3261e' },
+    },
     blackAlpha: {
       70: { value: 'rgba(0, 0, 0, 0.7)' },
     },
@@ -47,6 +50,10 @@ export const tokens = defineTokens({
     screen: { value: '100dvh' },
     control: { value: '44px' },
     controlSm: { value: '32px' },
+    spinner: { value: '16px' },
+    /** The welcome and reset forms */
+    panel: { value: '420px' },
+    toast: { value: '480px' },
   },
   radii: {
     sm: { value: '4px' },
@@ -104,6 +111,10 @@ export const tokens = defineTokens({
     fadeIn: { value: 'fadeIn {durations.normal} {easings.default}' },
     spin: { value: 'spin {durations.spin} linear infinite' },
     pulse: { value: 'pulse {durations.pulse} {easings.default} infinite' },
+    slideIn: { value: 'slideIn {durations.normal} {easings.default}' },
+  },
+  shadows: {
+    raised: { value: '0 8px 24px rgba(0, 0, 0, 0.5)' },
   },
   zIndex: {
     background: { value: '-1' },

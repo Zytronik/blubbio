@@ -10,6 +10,8 @@ export const semanticTokens = defineSemanticTokens({
       /** A card inside a panel, a step lighter */
       raised: { value: '{colors.gray.800}' },
       overlay: { value: '{colors.blackAlpha.70}' },
+      /** Inputs: darker than the panels they sit on */
+      input: { value: '{colors.gray.950}' },
       clear: { value: '{colors.transparent}' },
     },
     fg: {
@@ -38,7 +40,10 @@ export const semanticTokens = defineSemanticTokens({
       clear: { value: '{colors.transparent}' },
     },
     status: {
+      /** Error text on dark backgrounds */
       error: { value: '{colors.red.400}' },
+      /** Behind white text: error toasts */
+      errorBg: { value: '{colors.red.700}' },
       success: { value: '{colors.green.500}' },
     },
   },

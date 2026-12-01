@@ -26,6 +26,9 @@ export const button = defineRecipe({
       md: { py: '8', px: '24', minH: 'control' },
       sm: { py: '4', px: '16', minH: 'controlSm' },
     },
+    block: {
+      true: { w: 'full' },
+    },
   },
   defaultVariants: { tone: 'primary', size: 'md' },
 });
