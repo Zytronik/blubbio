@@ -34,6 +34,16 @@ export const semanticTokens = defineSemanticTokens({
     accent: {
       default: { value: '{colors.teal.500}' },
     },
+    /** The game's bubbles, in the engine's color order (0 to 6) */
+    bubble: {
+      red: { value: '{colors.tint.red}' },
+      orange: { value: '{colors.tint.orange}' },
+      yellow: { value: '{colors.tint.yellow}' },
+      green: { value: '{colors.tint.green}' },
+      cyan: { value: '{colors.tint.cyan}' },
+      blue: { value: '{colors.tint.blue}' },
+      magenta: { value: '{colors.tint.magenta}' },
+    },
     border: {
       subtle: { value: '{colors.gray.800}' },
       strong: { value: '{colors.gray.500}' },

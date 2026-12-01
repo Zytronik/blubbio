@@ -1,5 +1,13 @@
 export { type Aim, angleAt } from './aim';
-export { type Board, type Cell, type CellRef, type Color, type Point, cellCenter } from './board';
+export {
+  type Board,
+  type Cell,
+  type CellRef,
+  type Color,
+  type Point,
+  ROW_HEIGHT,
+  cellCenter,
+} from './board';
 export {
   type AimControl,
   type GameEvent,
