@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import {
   CONTROL_ACTIONS,
   DEFAULT_SETTINGS,
@@ -9,12 +8,11 @@ import {
   type HandlingSettings,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { link } from 'styled-system/recipes';
 import { AudioService } from '../audio/audio.service';
 import { AuthStore } from '../auth/auth.store';
-import { MenuSound } from '../audio/menu-sound';
 import { KeyBindingField } from '../forms/key-binding-field';
 import { SliderField } from '../forms/slider-field';
+import { Screen } from '../layout/screen';
 import { ProfileSettings } from '../settings/profile-settings';
 import { SettingsStore } from '../settings/settings.store';
 import { type Tab, Tabs } from '../ui/tabs';
@@ -35,10 +33,9 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MenuSound, Tabs, KeyBindingField, SliderField, ProfileSettings],
+  imports: [Screen, Tabs, KeyBindingField, SliderField, ProfileSettings],
   template: `
-    <main [class]="styles.main">
-      <h1 [class]="styles.title">Configuration</h1>
+    <app-screen title="Configuration" mode="config" back="/">
       <app-tabs label="Settings" [tabs]="tabs()" [(selected)]="tab" />
 
       @let settings = store.settings();
@@ -106,9 +103,7 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
           }
         }
       </section>
-
-      <a routerLink="/" appMenuSound="back" [class]="styles.link">Back</a>
-    </main>
+    </app-screen>
   `,
 })
 export class SettingsPage {
@@ -130,18 +125,7 @@ export class SettingsPage {
   protected readonly limits = SETTING_LIMITS;
 
   protected readonly styles = {
-    main: css({
-      display: 'flex',
-      flexDir: 'column',
-      gap: 'section',
-      w: 'full',
-      maxW: 'settings',
-      minH: 'screen',
-      p: 'section',
-    }),
-    title: css({ textStyle: 'heading.hero', color: 'mode.config' }),
     note: css({ textStyle: 'body.small', layerStyle: 'muted' }),
-    link: link(),
   };
 
   protected setHandling(key: keyof HandlingSettings, value: number): void {

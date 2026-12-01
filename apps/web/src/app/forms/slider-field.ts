@@ -27,6 +27,7 @@ let nextSliderId = 0;
         [max]="max()"
         step="1"
         [value]="value()"
+        [disabled]="disabled()"
         (input)="set($event)"
         (change)="committed.emit(value())"
       />
@@ -36,7 +37,7 @@ let nextSliderId = 0;
         appButton
         tone="ghost"
         size="sm"
-        [disabled]="value() === defaultValue()"
+        [disabled]="disabled() || value() === defaultValue()"
         (click)="reset()"
       >
         Reset
@@ -52,6 +53,7 @@ export class SliderField {
   readonly defaultValue = input.required<number>();
   /** After the value, e.g. ` °/s` */
   readonly unit = input('');
+  readonly disabled = input(false);
   readonly value = model.required<number>();
   /** When the player lets go of the slider or resets it */
   readonly committed = output<number>();
