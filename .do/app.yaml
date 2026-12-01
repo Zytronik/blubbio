@@ -6,12 +6,9 @@ alerts:
   - rule: DEPLOYMENT_FAILED
   - rule: DOMAIN_FAILED
 domains:
-  # Moves to Vercel with the web app; until then it also serves the API.
-  - domain: blubb.io
-    type: PRIMARY
-    zone: blubb.io
+  # blubb.io and www.blubb.io point to Vercel (records in the same DigitalOcean DNS zone).
   - domain: api.blubb.io
-    type: ALIAS
+    type: PRIMARY
     zone: blubb.io
 ingress:
   rules:
