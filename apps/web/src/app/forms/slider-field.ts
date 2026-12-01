@@ -58,7 +58,11 @@ export class SliderField {
 
   protected readonly id = `slider-${nextSliderId++}`;
   protected readonly styles = setting();
-  protected readonly slider = css({ w: 'slider', accentColor: 'accent.default', cursor: 'pointer' });
+  protected readonly slider = css({
+    w: 'slider',
+    accentColor: 'accent.default',
+    cursor: 'pointer',
+  });
   protected readonly number = css({ textStyle: 'body.label' });
 
   protected set(event: Event): void {
