@@ -31,7 +31,7 @@ export class UserBadge {
     root: css({
       pos: 'fixed',
       insetBlockStart: '16',
-      insetInlineEnd: '16',
+      end: '16',
       zIndex: 'raised',
       display: 'flex',
       alignItems: 'center',

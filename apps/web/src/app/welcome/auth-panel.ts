@@ -28,7 +28,7 @@ export class AuthPanel {
       p: 'section',
       bg: 'bg.surface',
       rounded: 'md',
-      boxShadow: 'raised',
+      shadow: 'raised',
       animation: 'fadeIn',
     }),
     title: css({ textStyle: 'heading.screen' }),

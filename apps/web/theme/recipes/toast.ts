@@ -13,7 +13,7 @@ export const toast = defineSlotRecipe({
       px: '16',
       maxW: 'toast',
       rounded: 'md',
-      boxShadow: 'raised',
+      shadow: 'raised',
       pointerEvents: 'auto',
       animation: 'slideIn',
     },
