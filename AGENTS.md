@@ -53,6 +53,16 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Guards: `JwtAuthGuard` (any session), `@UsersOnly()` (users only, with its Swagger responses),
   `@CurrentUser()`.
 
+## Rooms
+
+- Multiplayer rooms over socket.io (`RoomsGateway`), in memory: one API instance. Events are typed in
+  `packages/shared/src/rooms.ts` (`RoomClientEvents`, `RoomServerEvents`); handlers answer through
+  the ack with a `RoomResult`. Sockets log in with the access token (`auth.token`).
+- One room per player; a player's tabs act as one; a dropped connection keeps its seat for 15 s.
+  The host edits settings, kicks (no way back into that room), hands over the room, starts and
+  ends games; when the host leaves, the next player is host.
+- Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
+
 ## API
 
 - One module per feature. Request DTOs `*.body.ts` / `*.query.ts` implement the shared type;
