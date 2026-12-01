@@ -38,6 +38,20 @@ never commit `.env` files or secrets.
   `packages/shared/src/index.ts`. No inline types in controllers, gateways or client calls; never
   redefine a shared type in an app. Change the shared type first, then both apps.
 
+## Accounts and sessions
+
+- Two roles: `user` (registered) and `guest`. No spectators: every screen but `/welcome` and
+  `/reset-password` needs a session (`sessionGuard`).
+- Users: access JWT (15 min) in memory (`AuthStore`), refresh token `<id>.<secret>` sha256-hashed
+  in `refresh_tokens`, httpOnly cookie `blubbio_refresh` on `/api/auth`, rotated on each refresh.
+- Guests: `POST /api/auth/guest` gives `Guest-<name>` and a 12-hour JWT (`sub` `guest:<uuid>`),
+  nothing stored; the web app keeps it in `sessionStorage` for the tab. They can't refresh.
+- Usernames are unique regardless of case (`username_key`), can't start with `Guest-`. Email is
+  optional and unverified: only for support and password resets.
+- There's no mail server: `npm run user:reset-link -w api -- <username or email>` prints a reset
+  link (48 h, one use), which support sends to the player. Resetting logs out every device.
+- Guards: `JwtAuthGuard` (users and guests), `UserAuthGuard` (users only); `@CurrentUser()`.
+
 ## Database
 
 - Schema changes only via migrations (`synchronize` off): change the entity, run

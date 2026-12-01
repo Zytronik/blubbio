@@ -61,3 +61,15 @@ To go back to an older version: roll back in the DigitalOcean and Vercel dashboa
 4. Add the GitHub secrets above.
 
 If the API gets another domain than `api.blubb.io`, change `apps/web/src/environments/environment.ts`.
+
+## Password reset links
+
+There's no mail server. When a player writes to support from their account's email, create a link
+against the prod database and send it back:
+
+```bash
+DATABASE_URL_UNPOOLED='<prod unpooled URL>' npm run user:reset-link -w api -- <username or email>
+```
+
+It's valid for 48 hours and works once. Without `DATABASE_URL_UNPOOLED` it uses the dev database
+from `apps/api/.env`.
