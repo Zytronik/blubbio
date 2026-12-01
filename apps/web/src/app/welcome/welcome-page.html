@@ -1,0 +1,123 @@
+@switch (step()) {
+  @case ('username') {
+    <app-auth-panel title="Welcome!">
+      <p [class]="styles.text">Enter your username to log in or to claim it, or just play as a guest.</p>
+      <form [formGroup]="usernameForm" [class]="styles.form" (ngSubmit)="continue()">
+        <app-form-field label="Username">
+          <input
+            appFieldControl
+            formControlName="username"
+            autocomplete="username"
+            [maxlength]="limits.username"
+            autofocus
+          />
+        </app-form-field>
+        <div [class]="styles.actions">
+          <button type="submit" appButton [block]="true" [pending]="checking()">Continue</button>
+          <button
+            type="button"
+            appButton
+            tone="secondary"
+            [block]="true"
+            [pending]="auth.pending()"
+            (click)="playAsGuest()"
+          >
+            Play as guest
+          </button>
+        </div>
+      </form>
+    </app-auth-panel>
+  }
+
+  @case ('login') {
+    <app-auth-panel title="Good to see you again!">
+      <p [class]="styles.text">
+        <span [class]="styles.name">{{ username() }}</span> is registered. Enter your password to
+        log in.
+      </p>
+      <form [formGroup]="loginForm" [class]="styles.form" (ngSubmit)="login()">
+        <input type="hidden" autocomplete="username" [value]="username()" />
+        <app-form-field label="Password">
+          <input
+            appFieldControl
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            [maxlength]="limits.password"
+            autofocus
+          />
+        </app-form-field>
+        <div [class]="styles.actions">
+          <button type="submit" appButton [block]="true" [pending]="auth.pending()">Log in</button>
+          <button type="button" appButton tone="ghost" [block]="true" (click)="go('forgot')">
+            I forgot my password
+          </button>
+          <button type="button" appButton tone="ghost" [block]="true" (click)="go('username')">
+            Back
+          </button>
+        </div>
+      </form>
+    </app-auth-panel>
+  }
+
+  @case ('register') {
+    <app-auth-panel title="Want to join?">
+      <p [class]="styles.text">
+        <span [class]="styles.name">{{ username() }}</span> is still free. Claim it!
+      </p>
+      <form [formGroup]="registerForm" [class]="styles.form" (ngSubmit)="register()">
+        <input type="hidden" autocomplete="username" [value]="username()" />
+        <app-form-field label="Email (optional)" hint="Only for support and password resets.">
+          <input
+            appFieldControl
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            [maxlength]="limits.email"
+          />
+        </app-form-field>
+        <app-form-field label="Password">
+          <input
+            appFieldControl
+            type="password"
+            formControlName="password"
+            autocomplete="new-password"
+            [maxlength]="limits.password"
+          />
+        </app-form-field>
+        <app-form-field label="Repeat password">
+          <input
+            appFieldControl
+            type="password"
+            formControlName="repeat"
+            autocomplete="new-password"
+            [maxlength]="limits.password"
+          />
+        </app-form-field>
+        <div [class]="styles.actions">
+          <button type="submit" appButton [block]="true" [pending]="auth.pending()">Register</button>
+          <button type="button" appButton tone="ghost" [block]="true" (click)="go('username')">
+            Back
+          </button>
+        </div>
+      </form>
+    </app-auth-panel>
+  }
+
+  @case ('forgot') {
+    <app-auth-panel title="Forgot your password?">
+      <p [class]="styles.text">
+        Write to
+        <a [href]="mailtoSupport()" [class]="styles.link">{{ supportEmail }}</a>
+        from the email address of <span [class]="styles.name">{{ username() }}</span>. We'll send you
+        a link to set a new password.
+      </p>
+      <p [class]="styles.text">
+        No email on the account? Tell us anyway, with anything that shows it's yours.
+      </p>
+      <div [class]="styles.actions">
+        <button type="button" appButton tone="ghost" [block]="true" (click)="go('login')">Back</button>
+      </div>
+    </app-auth-panel>
+  }
+}
