@@ -1,0 +1,226 @@
+import {
+  ConnectedSocket,
+  MessageBody,
+  type OnGatewayConnection,
+  type OnGatewayDisconnect,
+  type OnGatewayInit,
+  SubscribeMessage,
+  WebSocketGateway,
+  WebSocketServer,
+} from '@nestjs/websockets';
+import {
+  roomSettingsError,
+  type Room,
+  type RoomClientEvents,
+  type RoomPlayer,
+  type RoomResult,
+  type RoomServerEvents,
+  type RoomSettings,
+  type RoomSummary,
+  type SessionUser,
+} from '@blubbio/shared';
+import type { Server, Socket } from 'socket.io';
+import { TokenService } from '../auth/token.service';
+import { RoomsService } from './rooms.service';
+
+interface SocketData {
+  user: SessionUser;
+}
+type RoomServer = Server<RoomClientEvents, RoomServerEvents, Record<string, never>, SocketData>;
+type RoomSocket = Socket<RoomClientEvents, RoomServerEvents, Record<string, never>, SocketData>;
+
+/** Sockets watching the room listing */
+const LISTING = 'listing';
+/** Long enough for a page reload, short enough that a closed tab frees its seat */
+const RECONNECT_GRACE_MS = 15_000;
+
+/** Every socket of one player: several tabs act as one player */
+function playerChannel(playerId: string): string {
+  return `player:${playerId}`;
+}
+
+function roomChannel(roomId: string): string {
+  return `room:${roomId}`;
+}
+
+function toPlayer({ id, username, role }: SessionUser): RoomPlayer {
+  return { id, username, isGuest: role === 'guest', connected: true };
+}
+
+/**
+ * Multiplayer rooms over socket.io. Sockets log in with their access token (`auth.token`); the
+ * handlers' return values are the acknowledgements.
+ */
+@WebSocketGateway()
+export class RoomsGateway
+  implements
+    OnGatewayInit<RoomServer>,
+    OnGatewayConnection<RoomSocket>,
+    OnGatewayDisconnect<RoomSocket>
+{
+  @WebSocketServer()
+  private readonly server: RoomServer;
+
+  private readonly leaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  constructor(
+    private readonly rooms: RoomsService,
+    private readonly tokens: TokenService,
+  ) {}
+
+  afterInit(server: RoomServer): void {
+    server.use((socket, next) => {
+      const token: unknown = socket.handshake.auth['token'];
+      const user = typeof token === 'string' ? this.tokens.verifyAccessToken(token) : null;
+      if (!user) {
+        next(new Error('unauthorized'));
+        return;
+      }
+      socket.data.user = user;
+      next();
+    });
+  }
+
+  async handleConnection(socket: RoomSocket): Promise<void> {
+    const { id } = socket.data.user;
+    await socket.join(playerChannel(id));
+    clearTimeout(this.leaveTimers.get(id));
+    this.leaveTimers.delete(id);
+    const room = this.rooms.setConnected(id, true);
+    if (room) {
+      await socket.join(roomChannel(room.id));
+      this.broadcast(room);
+    }
+  }
+
+  /** The player stays in their room for a moment: their other tabs or a reload keep the seat. */
+  async handleDisconnect(socket: RoomSocket): Promise<void> {
+    const { id } = socket.data.user;
+    if (await this.isOnline(id)) return;
+    const room = this.rooms.setConnected(id, false);
+    if (!room) return;
+    this.broadcast(room);
+    this.leaveTimers.set(
+      id,
+      setTimeout(() => {
+        this.leaveTimers.delete(id);
+        void this.isOnline(id).then((online) => {
+          if (!online) this.leaveRoom(id);
+        });
+      }, RECONNECT_GRACE_MS),
+    );
+  }
+
+  @SubscribeMessage('rooms:watch')
+  async watch(@ConnectedSocket() socket: RoomSocket): Promise<RoomSummary[]> {
+    await socket.join(LISTING);
+    return this.rooms.publicRooms();
+  }
+
+  @SubscribeMessage('rooms:unwatch')
+  async unwatch(@ConnectedSocket() socket: RoomSocket): Promise<void> {
+    await socket.leave(LISTING);
+  }
+
+  @SubscribeMessage('room:create')
+  create(@ConnectedSocket() socket: RoomSocket, @MessageBody() settings: unknown): RoomResult {
+    const error = roomSettingsError(settings);
+    if (error !== null) return { ok: false, error };
+    const player = toPlayer(socket.data.user);
+    this.leaveRoom(player.id);
+    const room = this.rooms.create(player, settings as RoomSettings);
+    this.enter(player.id, room);
+    return { ok: true, room };
+  }
+
+  @SubscribeMessage('room:join')
+  join(@ConnectedSocket() socket: RoomSocket, @MessageBody() roomId: unknown): RoomResult {
+    if (typeof roomId !== 'string') return { ok: false, error: 'No room given.' };
+    const player = toPlayer(socket.data.user);
+    const current = this.rooms.roomFor(player.id);
+    if (current?.id === roomId.toUpperCase()) return { ok: true, room: current };
+    this.leaveRoom(player.id);
+    const result = this.rooms.join(player, roomId);
+    if (result.ok) this.enter(player.id, result.room);
+    return result;
+  }
+
+  @SubscribeMessage('room:leave')
+  leave(@ConnectedSocket() socket: RoomSocket): void {
+    this.leaveRoom(socket.data.user.id);
+  }
+
+  @SubscribeMessage('room:settings')
+  updateSettings(
+    @ConnectedSocket() socket: RoomSocket,
+    @MessageBody() settings: unknown,
+  ): RoomResult {
+    const error = roomSettingsError(settings);
+    if (error !== null) return { ok: false, error };
+    return this.changed(this.rooms.updateSettings(socket.data.user.id, settings as RoomSettings));
+  }
+
+  @SubscribeMessage('room:kick')
+  kick(@ConnectedSocket() socket: RoomSocket, @MessageBody() playerId: unknown): RoomResult {
+    if (typeof playerId !== 'string') return { ok: false, error: 'No player given.' };
+    const result = this.rooms.kick(socket.data.user.id, playerId);
+    if (result.ok) {
+      this.server.to(playerChannel(playerId)).emit('room:kicked', result.room.settings.name);
+      this.left(playerId, result.room.id);
+    }
+    return this.changed(result);
+  }
+
+  @SubscribeMessage('room:host')
+  makeHost(@ConnectedSocket() socket: RoomSocket, @MessageBody() playerId: unknown): RoomResult {
+    if (typeof playerId !== 'string') return { ok: false, error: 'No player given.' };
+    return this.changed(this.rooms.makeHost(socket.data.user.id, playerId));
+  }
+
+  @SubscribeMessage('room:start')
+  start(@ConnectedSocket() socket: RoomSocket): RoomResult {
+    return this.changed(this.rooms.start(socket.data.user.id));
+  }
+
+  @SubscribeMessage('room:end')
+  end(@ConnectedSocket() socket: RoomSocket): RoomResult {
+    return this.changed(this.rooms.end(socket.data.user.id));
+  }
+
+  private async isOnline(playerId: string): Promise<boolean> {
+    return (await this.server.in(playerChannel(playerId)).fetchSockets()).length > 0;
+  }
+
+  private enter(playerId: string, room: Room): void {
+    this.server.in(playerChannel(playerId)).socketsJoin(roomChannel(room.id));
+    this.broadcast(room);
+  }
+
+  private leaveRoom(playerId: string): void {
+    const left = this.rooms.leave(playerId);
+    if (!left) return;
+    this.left(playerId, left.roomId);
+    if (left.room) this.broadcast(left.room);
+    else this.broadcastListing();
+  }
+
+  /** Tells the player's tabs they're out of the room. */
+  private left(playerId: string, roomId: string): void {
+    this.server.in(playerChannel(playerId)).socketsLeave(roomChannel(roomId));
+    this.server.to(playerChannel(playerId)).emit('room:update', null);
+  }
+
+  private changed(result: RoomResult): RoomResult {
+    if (result.ok) this.broadcast(result.room);
+    return result;
+  }
+
+  private broadcast(room: Room): void {
+    this.server.to(roomChannel(room.id)).emit('room:update', room);
+    this.broadcastListing();
+  }
+
+  private broadcastListing(): void {
+    this.server.to(LISTING).emit('rooms:list', this.rooms.publicRooms());
+  }
+}

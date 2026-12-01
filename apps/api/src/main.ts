@@ -5,6 +5,7 @@ import { API_PREFIX } from '@blubbio/shared';
 import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
+import { SocketAdapter } from './common/socket-adapter';
 import { validationException } from './common/validation-errors';
 import { setupSwagger } from './swagger';
 
@@ -24,6 +25,7 @@ async function bootstrap(): Promise<void> {
   app.use(cookieParser());
   const origins = corsOrigins();
   if (origins.length > 0) app.enableCors({ origin: origins, credentials: true });
+  app.useWebSocketAdapter(new SocketAdapter(app, origins));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
