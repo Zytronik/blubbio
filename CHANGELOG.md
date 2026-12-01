@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0](https://github.com/Zytronik/blubbio/compare/v1.2.0...v1.3.0) (2026-12-01)
+
+
+### Features
+
+* bring back multiplayer rooms with a host ([#130](https://github.com/Zytronik/blubbio/issues/130)) ([a2e6c12](https://github.com/Zytronik/blubbio/commit/a2e6c12cef9247c4f84d854605723b12a4d6ad49))
+* bring back settings and audio ([#127](https://github.com/Zytronik/blubbio/issues/127)) ([e142603](https://github.com/Zytronik/blubbio/commit/e1426036116ad474b0f416aa72c38f22abe0ef9a))
+
+
+### Refactoring
+
+* clean up the settings, audio and profile code ([#128](https://github.com/Zytronik/blubbio/issues/128)) ([5c87ebf](https://github.com/Zytronik/blubbio/commit/5c87ebf8c9bb62e46fdd9aa73cbcb97790b6780a))
+
 ## [1.2.0](https://github.com/Zytronik/blubbio/compare/v1.1.0...v1.2.0) (2026-12-01)
 
 
