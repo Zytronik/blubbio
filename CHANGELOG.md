@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/Zytronik/blubbio/compare/v1.1.0...v1.2.0) (2026-12-01)
+
+
+### Features
+
+* **shared:** add the game engine ([#125](https://github.com/Zytronik/blubbio/issues/125)) ([77380c7](https://github.com/Zytronik/blubbio/commit/77380c7aa50b5d7d9163b76f397674d3f8c1b016))
+
 ## [1.1.0](https://github.com/Zytronik/blubbio/compare/v1.0.0...v1.1.0) (2026-12-01)
 
 
