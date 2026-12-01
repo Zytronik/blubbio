@@ -1,6 +1,7 @@
 import type { Routes } from '@angular/router';
 import { sessionGuard, welcomeGuard } from './auth/auth.guards';
 import { MultiMenu } from './pages/multi-menu';
+import { PatchNotesPage } from './pages/patch-notes-page';
 import { RankedPage } from './pages/ranked-page';
 import { RoomListing } from './pages/room-listing';
 import { RoomPage } from './pages/room-page';
@@ -19,6 +20,7 @@ import { WelcomePage } from './welcome/welcome-page';
 export const routes: Routes = [
   { path: 'welcome', component: WelcomePage, canActivate: [welcomeGuard], title: 'Welcome · blubb.io' },
   { path: 'reset-password', component: ResetPasswordPage, title: 'New password · blubb.io' },
+  { path: 'patch-notes', component: PatchNotesPage, title: 'Patch notes · blubb.io' },
   {
     // No spectators: every screen needs a user or a guest.
     path: '',

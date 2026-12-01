@@ -54,6 +54,9 @@ export const tokens = defineTokens({
     /** The welcome and reset forms */
     panel: { value: '420px' },
     toast: { value: '480px' },
+    dialog: { value: '520px' },
+    /** A dialog's height, so its own content scrolls */
+    dialogMax: { value: '85dvh' },
   },
   radii: {
     sm: { value: '4px' },
