@@ -18,5 +18,4 @@ export class SocketAdapter extends IoAdapter {
     const server: Server = super.createIOServer(port, merged);
     return server;
   }
-
 }
