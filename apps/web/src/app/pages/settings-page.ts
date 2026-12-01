@@ -9,6 +9,7 @@ import {
   type HandlingSettings,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
+import { link } from 'styled-system/recipes';
 import { AudioService } from '../audio/audio.service';
 import { AuthStore } from '../auth/auth.store';
 import { MenuSound } from '../audio/menu-sound';
@@ -141,11 +142,7 @@ export class SettingsPage {
     }),
     title: css({ textStyle: 'heading.hero', color: 'mode.config' }),
     note: css({ textStyle: 'body.small', layerStyle: 'muted' }),
-    link: css({
-      textStyle: 'body.label',
-      textDecoration: 'underline',
-      _hover: { color: 'accent.default' },
-    }),
+    link: link(),
   };
 
   protected setHandling(key: keyof HandlingSettings, value: number): void {

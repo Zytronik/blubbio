@@ -6,38 +6,24 @@ import {
   Put,
   Query,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
-  ApiBearerAuth,
   ApiBody,
   ApiConsumes,
-  ApiForbiddenResponse,
   ApiPayloadTooLargeResponse,
   ApiTags,
-  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { PROFILE_IMAGE_MAX_BYTES, type SessionUser } from '@blubbio/shared';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { UserAuthGuard } from '../auth/jwt-auth.guard';
+import { UsersOnly } from '../auth/users-only.decorator';
 import { AccountResponse } from './dto/account.response';
 import { UsernameAvailabilityResponse } from './dto/username-availability.response';
 import { UsernameQuery } from './dto/username.query';
 import type { UploadedImage } from './users.service';
 import { UsersService } from './users.service';
-
-/** Registered players only */
-function ForUsers(): ReturnType<typeof applyDecorators> {
-  return applyDecorators(
-    ApiBearerAuth(),
-    ApiUnauthorizedResponse({ description: 'Not logged in' }),
-    ApiForbiddenResponse({ description: 'Guests have no account' }),
-    UseGuards(UserAuthGuard),
-  );
-}
 
 /** One image in the multipart field `file` */
 function ImageUpload(): ReturnType<typeof applyDecorators> {
@@ -72,14 +58,14 @@ export class UsersController {
 
   /** The logged-in player's account. */
   @Get('me')
-  @ForUsers()
+  @UsersOnly()
   me(@CurrentUser() user: SessionUser): Promise<AccountResponse> {
     return this.users.account(user.id);
   }
 
   /** Sets the profile picture: JPEG, PNG or WebP, up to 2 MB. Returns the account. */
   @Put('me/avatar')
-  @ForUsers()
+  @UsersOnly()
   @ImageUpload()
   setAvatar(
     @CurrentUser() user: SessionUser,
@@ -90,14 +76,14 @@ export class UsersController {
 
   /** Removes the profile picture. Returns the account. */
   @Delete('me/avatar')
-  @ForUsers()
+  @UsersOnly()
   removeAvatar(@CurrentUser() user: SessionUser): Promise<AccountResponse> {
     return this.users.removeImage(user.id, 'avatar');
   }
 
   /** Sets the profile banner: JPEG, PNG or WebP, up to 2 MB. Returns the account. */
   @Put('me/banner')
-  @ForUsers()
+  @UsersOnly()
   @ImageUpload()
   setBanner(
     @CurrentUser() user: SessionUser,
@@ -108,7 +94,7 @@ export class UsersController {
 
   /** Removes the profile banner. Returns the account. */
   @Delete('me/banner')
-  @ForUsers()
+  @UsersOnly()
   removeBanner(@CurrentUser() user: SessionUser): Promise<AccountResponse> {
     return this.users.removeImage(user.id, 'banner');
   }

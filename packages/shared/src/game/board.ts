@@ -84,7 +84,7 @@ export function neighbors(board: Board, cell: CellRef): CellRef[] {
   return result;
 }
 
-/** Every cell connected to `start` through cells that match, `start` included when it matches */
+/** Every cell connected to one of `starts` through cells that match, matching starts included */
 export function connectedCells(
   board: Board,
   starts: CellRef[],

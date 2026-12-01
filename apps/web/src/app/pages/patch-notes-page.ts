@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
+import { link } from 'styled-system/recipes';
+import { MenuSound } from '../audio/menu-sound';
 import { PATCH_NOTES } from '../patch-notes/patch-notes';
 import { PatchNoteView } from '../ui/patch-note';
 
@@ -8,7 +10,7 @@ import { PatchNoteView } from '../ui/patch-note';
 @Component({
   selector: 'app-patch-notes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PatchNoteView, RouterLink],
+  imports: [PatchNoteView, RouterLink, MenuSound],
   template: `
     <main [class]="styles.main">
       <h1 [class]="styles.title">Patch notes</h1>
@@ -17,7 +19,7 @@ import { PatchNoteView } from '../ui/patch-note';
       } @empty {
         <p [class]="styles.muted">No patch notes yet.</p>
       }
-      <a routerLink="/" [class]="styles.link">Back</a>
+      <a routerLink="/" appMenuSound="back" [class]="styles.link">Back</a>
     </main>
   `,
 })
@@ -35,6 +37,6 @@ export class PatchNotesPage {
     }),
     title: css({ textStyle: 'heading.screen' }),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
-    link: css({ textStyle: 'body.label', textDecoration: 'underline' }),
+    link: link(),
   };
 }

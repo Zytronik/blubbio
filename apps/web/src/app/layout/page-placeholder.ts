@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
+import { link } from 'styled-system/recipes';
 import { MenuSound } from '../audio/menu-sound';
 
 /** The menu or game mode a screen belongs to; picks its color (`mode.*`). */
@@ -64,11 +65,7 @@ export class PagePlaceholder {
     }),
     note: css({ textStyle: 'body.default', layerStyle: 'muted' }),
     links: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
-    link: css({
-      textStyle: 'body.label',
-      textDecoration: 'underline',
-      _hover: { color: 'accent.default' },
-    }),
+    link: link(),
   };
 
   private readonly titles: Record<PageMode, string> = {
