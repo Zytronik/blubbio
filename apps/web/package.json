@@ -5,10 +5,12 @@
   "scripts": {
     "dev": "panda codegen && ng serve",
     "build": "panda codegen && ng build",
-    "typecheck": "panda codegen && tsc -p tsconfig.app.json --noEmit",
+    "typecheck": "panda codegen && tsc -p tsconfig.app.json --noEmit && tsc -p .storybook/tsconfig.json --noEmit",
     "lint": "oxlint --threads 1",
     "lint:fix": "oxlint --threads 1 --fix",
-    "clean": "rm -rf dist .angular .turbo styled-system"
+    "clean": "rm -rf dist .angular .turbo styled-system storybook-static",
+    "storybook": "turbo run build --filter=@blubbio/shared --output-logs=errors-only && panda codegen && storybook dev -p 6006",
+    "build-storybook": "panda codegen && storybook build"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",
@@ -24,14 +26,20 @@
     "tslib": "^2.9.1"
   },
   "devDependencies": {
+    "@angular/animations": "^22.3.0",
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@angular/platform-browser-dynamic": "^22.3.0",
     "@oxlint/plugins": "^1.96.0",
     "@pandacss/dev": "^2.6.0",
     "@pandacss/eslint-plugin": "^2.6.0",
     "@pandacss/preset-base": "^2.6.0",
+    "@storybook/addon-docs": "^10.0.0",
+    "@storybook/angular-vite": "^10.0.0",
+    "@types/node": "^26.6.11",
     "postcss": "^8.5.34",
+    "storybook": "^10.0.0",
     "typescript": "~6.0.3"
   }
 }
