@@ -1,3 +1,4 @@
+import type { PlayerSettings } from '@blubbio/shared';
 import { Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 /** A registered player. Guests have no row. */
@@ -22,6 +23,10 @@ export class UserEntity {
 
   @Column({ name: 'password_hash', type: 'varchar' })
   passwordHash: string;
+
+  /** `null` until first saved. Maybe from an older version: read through `parseSettings`. */
+  @Column({ type: 'jsonb', nullable: true, select: false })
+  settings: PlayerSettings | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
