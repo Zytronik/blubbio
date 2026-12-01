@@ -17,7 +17,7 @@ import { compare, hash, hashSync } from 'bcryptjs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { uniqueOrConflict } from '../common/database-errors';
-import { parseSecretToken, secretMatches } from '../common/secret-token';
+import { isLiveToken, parseSecretToken } from '../common/secret-token';
 import { UserEntity } from '../users/user.entity';
 import { PasswordResetTokenEntity } from './password-reset-token.entity';
 import { TokenService } from './token.service';
@@ -27,20 +27,12 @@ const BCRYPT_ROUNDS = 10;
 const DUMMY_PASSWORD_HASH = hashSync('not-a-real-password', BCRYPT_ROUNDS);
 const INVALID_RESET_LINK = 'This reset link is invalid or has expired. Ask support for a new one.';
 
-export function hashPassword(password: string): Promise<string> {
-  return hash(password, BCRYPT_ROUNDS);
-}
-
-export function passwordMatches(password: string, passwordHash: string): Promise<boolean> {
-  return compare(password, passwordHash);
-}
-
 /** Six letters and digits for a guest who didn't pick a name */
 function randomGuestName(): string {
   return randomBytes(6).toString('base64url').replace(/[-_]/g, 'x').slice(0, 6);
 }
 
-interface IssuedSession {
+export interface IssuedSession {
   session: AuthSession;
   /** Users only: set as the refresh cookie */
   refreshToken: string | null;
@@ -62,7 +54,7 @@ export class AuthService {
       username: normalizeUsername(username),
       usernameKey: usernameKey(username),
       email: normalizeEmail(email),
-      passwordHash: await hashPassword(password),
+      passwordHash: await hash(password, BCRYPT_ROUNDS),
     });
     const saved = await uniqueOrConflict(
       uniqueOrConflict(this.users.save(user), 'UQ_users_username_key', 'That username is taken.'),
@@ -74,7 +66,7 @@ export class AuthService {
 
   async login({ username, password }: LoginRequest): Promise<IssuedSession> {
     const user = await this.users.findOneBy({ usernameKey: usernameKey(username) });
-    const valid = await passwordMatches(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
+    const valid = await compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || !valid) throw new UnauthorizedException('Wrong username or password.');
     return this.userSession(user);
   }
@@ -112,7 +104,7 @@ export class AuthService {
   /** Uses up the link, and logs out every device. */
   async resetPassword({ token, password }: PasswordResetRequest): Promise<void> {
     const stored = await this.findResetToken(token);
-    await this.users.update(stored.userId, { passwordHash: await hashPassword(password) });
+    await this.users.update(stored.userId, { passwordHash: await hash(password, BCRYPT_ROUNDS) });
     await this.resetTokens.delete({ userId: stored.userId });
     await this.tokens.revokeAllRefreshTokens(stored.userId);
   }
@@ -122,18 +114,17 @@ export class AuthService {
     const stored =
       parsed &&
       (await this.resetTokens.findOne({ where: { id: parsed.id }, relations: { user: true } }));
-    if (
-      !parsed ||
-      !stored ||
-      stored.expiresAt.getTime() <= Date.now() ||
-      !secretMatches(parsed.secret, stored.tokenHash)
-    )
+    if (!parsed || !stored || !isLiveToken(stored, parsed.secret)) {
       throw new BadRequestException(INVALID_RESET_LINK);
+    }
     return stored;
   }
 
   private async userSession(user: UserEntity): Promise<IssuedSession> {
-    return { session: this.session(user), refreshToken: await this.tokens.createRefreshToken(user.id) };
+    return {
+      session: this.session(user),
+      refreshToken: await this.tokens.createRefreshToken(user.id),
+    };
   }
 
   private session(user: UserEntity): AuthSession {

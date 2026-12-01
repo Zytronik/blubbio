@@ -7,11 +7,12 @@ import {
   ManyToOne,
   PrimaryColumn,
 } from 'typeorm';
+import type { StoredToken } from '../common/secret-token';
 import { UserEntity } from '../users/user.entity';
 
 /** One row per logged-in device of a user */
 @Entity('refresh_tokens')
-export class RefreshTokenEntity {
+export class RefreshTokenEntity implements StoredToken {
   @PrimaryColumn({ type: 'uuid', primaryKeyConstraintName: 'PK_refresh_tokens' })
   id: string;
 
@@ -23,7 +24,6 @@ export class RefreshTokenEntity {
   @JoinColumn({ name: 'user_id', foreignKeyConstraintName: 'FK_refresh_tokens_user' })
   user: UserEntity;
 
-  /** sha256 hex */
   @Column({ name: 'token_hash', type: 'varchar', length: 64 })
   tokenHash: string;
 

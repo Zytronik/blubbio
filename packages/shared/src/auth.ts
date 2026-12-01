@@ -65,6 +65,11 @@ export interface GuestRequest {
   name: string | null;
 }
 
+/** Query of `GET /api/users/username-available` */
+export interface UsernameAvailabilityQuery {
+  username: string;
+}
+
 /** Response of `GET /api/users/username-available` */
 export interface UsernameAvailability {
   username: string;
@@ -112,7 +117,7 @@ function isUsernameShaped(value: string, minLength: number): boolean {
   );
 }
 
-export function isReservedUsername(value: string): boolean {
+function isReservedUsername(value: string): boolean {
   return usernameKey(value).startsWith(GUEST_PREFIX.toLowerCase());
 }
 

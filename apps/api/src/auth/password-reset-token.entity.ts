@@ -7,11 +7,12 @@ import {
   ManyToOne,
   PrimaryColumn,
 } from 'typeorm';
+import type { StoredToken } from '../common/secret-token';
 import { UserEntity } from '../users/user.entity';
 
 /** A reset link support handed out (`npm run user:reset-link -w api`); usable once. */
 @Entity('password_reset_tokens')
-export class PasswordResetTokenEntity {
+export class PasswordResetTokenEntity implements StoredToken {
   @PrimaryColumn({ type: 'uuid', primaryKeyConstraintName: 'PK_password_reset_tokens' })
   id: string;
 
@@ -23,7 +24,6 @@ export class PasswordResetTokenEntity {
   @JoinColumn({ name: 'user_id', foreignKeyConstraintName: 'FK_password_reset_tokens_user' })
   user: UserEntity;
 
-  /** sha256 hex */
   @Column({ name: 'token_hash', type: 'varchar', length: 64 })
   tokenHash: string;
 

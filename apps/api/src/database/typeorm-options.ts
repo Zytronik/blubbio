@@ -4,7 +4,6 @@ import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity';
 import { RefreshTokenEntity } from '../auth/refresh-token.entity';
 import { UserEntity } from '../users/user.entity';
 
-/** Every entity, listed explicitly. */
 export const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
   UserEntity,
   RefreshTokenEntity,

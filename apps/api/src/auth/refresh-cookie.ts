@@ -3,7 +3,7 @@ import { API_PREFIX, isRecord } from '@blubbio/shared';
 import type { CookieOptions, Request, Response } from 'express';
 import { REFRESH_TOKEN_TTL_MS } from './token.service';
 
-export const REFRESH_COOKIE = 'blubbio_refresh';
+const REFRESH_COOKIE = 'blubbio_refresh';
 
 function cookieOptions(config: ConfigService): CookieOptions {
   // lax works: blubb.io and api.blubb.io are the same site, and locally the dev server proxies.

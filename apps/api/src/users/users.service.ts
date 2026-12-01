@@ -7,7 +7,6 @@ import {
   type UsernameAvailability,
 } from '@blubbio/shared';
 import { Repository } from 'typeorm';
-import { toAccount } from './account';
 import { UserEntity } from './user.entity';
 
 @Injectable()
@@ -25,6 +24,11 @@ export class UsersService {
   async account(id: string): Promise<Account> {
     const user = await this.users.findOneBy({ id });
     if (!user) throw new NotFoundException('Account not found.');
-    return toAccount(user);
+    return {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      createdAt: user.createdAt.toISOString(),
+    };
   }
 }
