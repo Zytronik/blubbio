@@ -131,7 +131,7 @@ export class SettingsPage {
       p: 'section',
     }),
     title: css({ textStyle: 'heading.hero', color: 'mode.config' }),
-    note: css({ textStyle: 'body.small', layerStyle: 'muted', pt: 'stack' }),
+    note: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     link: css({
       textStyle: 'body.label',
       textDecoration: 'underline',

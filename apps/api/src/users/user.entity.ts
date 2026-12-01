@@ -24,6 +24,13 @@ export class UserEntity {
   @Column({ name: 'password_hash', type: 'varchar' })
   passwordHash: string;
 
+  /** Vercel Blob URLs */
+  @Column({ name: 'avatar_url', type: 'varchar', length: 512, nullable: true })
+  avatarUrl: string | null;
+
+  @Column({ name: 'banner_url', type: 'varchar', length: 512, nullable: true })
+  bannerUrl: string | null;
+
   /** `null` until first saved. Maybe from an older version: read through `parseSettings`. */
   @Column({ type: 'jsonb', nullable: true, select: false })
   settings: PlayerSettings | null;

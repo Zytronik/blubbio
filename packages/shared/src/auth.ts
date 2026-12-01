@@ -93,13 +93,15 @@ export interface PasswordResetRequest {
   password: string;
 }
 
-/** Response of `GET /api/users/me` */
+/** Response of `GET /api/users/me` and of changing a profile image */
 export interface Account {
   id: string;
   username: string;
   email: string | null;
   /** ISO 8601 */
   createdAt: string;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
 }
 
 export function normalizeUsername(value: string): string {
