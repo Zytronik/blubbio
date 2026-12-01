@@ -9,7 +9,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { AuthService } from './auth.service';
+import { AuthService, type IssuedSession } from './auth.service';
 import { AuthSessionResponse } from './dto/auth-session.response';
 import { GuestBody } from './dto/guest.body';
 import { LoginBody } from './dto/login.body';
@@ -29,6 +29,7 @@ export class AuthController {
 
   /** Creates the account and logs in: sets the refresh token cookie. */
   @Post('register')
+  @ApiBadRequestResponse({ description: 'Invalid username, password or email' })
   @ApiConflictResponse({ description: 'Username or email taken' })
   async register(
     @Body() body: RegisterBody,
@@ -51,6 +52,7 @@ export class AuthController {
   /** A guest session: an access token for 12 hours, no cookie, nothing stored. */
   @Post('guest')
   @HttpCode(200)
+  @ApiBadRequestResponse({ description: 'Invalid guest name' })
   guest(@Body() body: GuestBody): AuthSessionResponse {
     return this.auth.guest(body).session;
   }
@@ -105,10 +107,7 @@ export class AuthController {
     return this.auth.resetPassword(body);
   }
 
-  private issue(
-    issued: { session: AuthSessionResponse; refreshToken: string | null },
-    response: Response,
-  ): AuthSessionResponse {
+  private issue(issued: IssuedSession, response: Response): AuthSessionResponse {
     if (issued.refreshToken !== null) setRefreshCookie(response, issued.refreshToken, this.config);
     return issued.session;
   }

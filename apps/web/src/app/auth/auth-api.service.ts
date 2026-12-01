@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
-  Account,
   AuthSession,
   GuestRequest,
   LoginRequest,
@@ -9,6 +8,7 @@ import type {
   PasswordResetRequest,
   RegisterRequest,
   UsernameAvailability,
+  UsernameAvailabilityQuery,
 } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../core/api-url';
@@ -41,10 +41,10 @@ export class AuthApiService {
     await this.post<unknown>('auth/logout', null);
   }
 
-  usernameAvailability(username: string): Promise<UsernameAvailability> {
+  usernameAvailability(query: UsernameAvailabilityQuery): Promise<UsernameAvailability> {
     return firstValueFrom(
       this.http.get<UsernameAvailability>(apiUrl('users/username-available'), {
-        params: { username },
+        params: { username: query.username },
       }),
     );
   }
@@ -55,10 +55,6 @@ export class AuthApiService {
 
   async resetPassword(request: PasswordResetRequest): Promise<void> {
     await this.post<unknown>('auth/password-reset', request);
-  }
-
-  account(): Promise<Account> {
-    return firstValueFrom(this.http.get<Account>(apiUrl('users/me')));
   }
 
   private post<T>(path: string, body: unknown): Promise<T> {

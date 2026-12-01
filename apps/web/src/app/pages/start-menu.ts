@@ -8,5 +8,10 @@ import { PagePlaceholder, type PageLink } from '../layout/page-placeholder';
   template: `<app-page-placeholder title="blubb.io" mode="menu" [links]="links" />`,
 })
 export class StartMenu {
-  protected readonly links: PageLink[] = [{ label: 'Multiplayer', path: '/multi' }, { label: 'Singleplayer', path: '/solo' }, { label: 'Configuration', path: '/settings' }, { label: 'Patch notes', path: '/patch-notes' }];
+  protected readonly links: PageLink[] = [
+    { label: 'Multiplayer', path: '/multi' },
+    { label: 'Singleplayer', path: '/solo' },
+    { label: 'Configuration', path: '/settings' },
+    { label: 'Patch notes', path: '/patch-notes' },
+  ];
 }

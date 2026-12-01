@@ -3,12 +3,12 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isOneOf, isRecord, type Role, type SessionUser } from '@blubbio/shared';
 import { LessThan, Repository } from 'typeorm';
-import { createSecretToken, parseSecretToken, secretMatches } from '../common/secret-token';
+import { createStoredToken, isLiveToken, parseSecretToken } from '../common/secret-token';
 import { RefreshTokenEntity } from './refresh-token.entity';
 
-export const USER_ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
+const USER_ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 /** Guests can't refresh, so theirs lasts a whole play session. */
-export const GUEST_ACCESS_TOKEN_TTL_SECONDS = 12 * 60 * 60;
+const GUEST_ACCESS_TOKEN_TTL_SECONDS = 12 * 60 * 60;
 /** Users stay logged in for 30 days per device. */
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -50,14 +50,9 @@ export class TokenService {
   }
 
   async createRefreshToken(userId: string): Promise<string> {
-    const created = createSecretToken();
-    await this.refreshTokens.insert({
-      id: created.id,
-      userId,
-      tokenHash: created.secretHash,
-      expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
-    });
-    return created.token;
+    const { token, row } = createStoredToken(userId, REFRESH_TOKEN_TTL_MS);
+    await this.refreshTokens.insert(row);
+    return token;
   }
 
   async rotateRefreshToken(token: string): Promise<{ userId: string; token: string } | null> {
@@ -79,9 +74,7 @@ export class TokenService {
 
   private async findValid(token: string): Promise<RefreshTokenEntity | null> {
     const parsed = parseSecretToken(token);
-    if (!parsed) return null;
-    const stored = await this.refreshTokens.findOneBy({ id: parsed.id });
-    if (!stored || stored.expiresAt.getTime() <= Date.now()) return null;
-    return secretMatches(parsed.secret, stored.tokenHash) ? stored : null;
+    const stored = parsed && (await this.refreshTokens.findOneBy({ id: parsed.id }));
+    return parsed && stored && isLiveToken(stored, parsed.secret) ? stored : null;
   }
 }

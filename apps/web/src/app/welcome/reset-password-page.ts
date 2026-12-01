@@ -6,34 +6,18 @@ import {
   signal,
   type OnInit,
 } from '@angular/core';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  type AbstractControl,
-  type ValidationErrors,
-} from '@angular/forms';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import {
-  ACCOUNT_FIELD_ERRORS,
-  PASSWORD_MAX_LENGTH,
-  SUPPORT_EMAIL,
-  isValidPassword,
-} from '@blubbio/shared';
-import { css } from 'styled-system/css';
+import { PASSWORD_MAX_LENGTH, SUPPORT_EMAIL } from '@blubbio/shared';
 import { AuthApiService } from '../auth/auth-api.service';
 import { AuthStore } from '../auth/auth.store';
 import { errorMessage } from '../core/error-message';
 import { FormButton } from '../forms/form-button';
 import { FieldControl, FormField } from '../forms/form-field';
-import { checkForm, rule } from '../forms/validators';
+import { checkForm } from '../forms/validators';
 import { ToastStore } from '../layout/toast.store';
-import { AuthPanel } from './auth-panel';
-
-function matchesPassword(control: AbstractControl<string>): ValidationErrors | null {
-  const password: unknown = control.parent?.get('password')?.value;
-  return control.value === password ? null : { rule: ACCOUNT_FIELD_ERRORS.passwordRepeat };
-}
+import { AUTH_STYLES, AuthPanel } from './auth-panel';
+import { newPasswordControls } from './new-password';
 
 type LinkState =
   | { status: 'checking' }
@@ -108,20 +92,8 @@ export class ResetPasswordPage implements OnInit {
   protected readonly supportEmail = SUPPORT_EMAIL;
   protected readonly maxLength = PASSWORD_MAX_LENGTH;
 
-  protected readonly form = new FormGroup({
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: rule(isValidPassword, ACCOUNT_FIELD_ERRORS.password),
-    }),
-    repeat: new FormControl('', { nonNullable: true, validators: matchesPassword }),
-  });
-
-  protected readonly styles = {
-    text: css({ textStyle: 'body.default', layerStyle: 'muted' }),
-    name: css({ color: 'fg.default', fontWeight: 'bold' }),
-    form: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
-    link: css({ color: 'accent.default', textDecoration: 'underline' }),
-  };
+  protected readonly form = new FormGroup(newPasswordControls());
+  protected readonly styles = AUTH_STYLES;
 
   async ngOnInit(): Promise<void> {
     const token = this.token();
@@ -149,7 +121,6 @@ export class ResetPasswordPage implements OnInit {
 
   protected async save(): Promise<void> {
     const token = this.token();
-    this.form.controls.repeat.updateValueAndValidity();
     if (!token || !checkForm(this.form)) return;
     this.saving.set(true);
     try {

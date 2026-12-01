@@ -14,17 +14,16 @@ export function required(message = 'Please fill this in.'): ValidatorFn {
   };
 }
 
-export function rule<T>(isValid: (value: T) => boolean, message: string): ValidatorFn {
-  return (control: AbstractControl<T>): ValidationErrors | null =>
-    isValid(control.value) ? null : { rule: message };
-}
-
-/** Like `rule`, for checks that pick their own message (or `null` when the value is fine). */
+/** For checks that pick their own message, or `null` when the value is fine */
 export function ruleWithMessage<T>(error: (value: T) => string | null): ValidatorFn {
   return (control: AbstractControl<T>): ValidationErrors | null => {
     const message = error(control.value);
     return message === null ? null : { rule: message };
   };
+}
+
+export function rule<T>(isValid: (value: T) => boolean, message: string): ValidatorFn {
+  return ruleWithMessage<T>((value) => (isValid(value) ? null : message));
 }
 
 /** The first message a validator above gave. */

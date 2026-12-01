@@ -28,7 +28,6 @@ export class FormButton {
   /** Full width */
   readonly block = input(false);
 
-  // All up front: Panda extracts styles statically, so variants aren't picked at runtime.
   private readonly variants = {
     primary: {
       md: [button({ tone: 'primary', size: 'md' }), button({ tone: 'primary', size: 'md', block: true })],

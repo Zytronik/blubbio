@@ -20,21 +20,20 @@ export class JwtAuthGuard implements CanActivate {
     const token = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : null;
     const user = token === null ? null : this.tokens.verifyAccessToken(token);
     if (!user) throw new UnauthorizedException();
-    this.check(user);
+    if (!this.allows(user)) throw new ForbiddenException('Only for registered players.');
     request.authUser = user;
     return true;
   }
 
-  /** Throws when the user may not pass; every session may here. */
-  protected check(_user: SessionUser): void {
-    // Users and guests alike.
+  protected allows(_user: SessionUser): boolean {
+    return true;
   }
 }
 
 /** Only registered users: guests get a 403. */
 @Injectable()
 export class UserAuthGuard extends JwtAuthGuard {
-  protected override check(user: SessionUser): void {
-    if (user.role !== 'user') throw new ForbiddenException('Only for registered players.');
+  protected override allows(user: SessionUser): boolean {
+    return user.role === 'user';
   }
 }

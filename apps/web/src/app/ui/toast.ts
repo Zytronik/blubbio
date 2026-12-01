@@ -26,7 +26,6 @@ export class ToastMessage {
   readonly toast = input.required<Toast>();
   readonly dismissed = output();
 
-  // Every variant up front: Panda extracts styles statically, so variants aren't picked at runtime.
   protected readonly styles = {
     success: toastRecipe({ status: 'success' }),
     error: toastRecipe({ status: 'error' }),

@@ -1,11 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  type AbstractControl,
-  type ValidationErrors,
-} from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
   ACCOUNT_FIELD_ERRORS,
@@ -15,12 +9,10 @@ import {
   USERNAME_MAX_LENGTH,
   isValidEmail,
   isValidGuestName,
-  isValidPassword,
   normalizeEmail,
   normalizeUsername,
   usernameError,
 } from '@blubbio/shared';
-import { css } from 'styled-system/css';
 import { AuthApiService } from '../auth/auth-api.service';
 import { AuthStore } from '../auth/auth.store';
 import { errorMessage } from '../core/error-message';
@@ -28,20 +20,13 @@ import { FormButton } from '../forms/form-button';
 import { FieldControl, FormField } from '../forms/form-field';
 import { checkForm, required, rule, ruleWithMessage } from '../forms/validators';
 import { ToastStore } from '../layout/toast.store';
-import { AuthPanel } from './auth-panel';
+import { AUTH_STYLES, AuthPanel } from './auth-panel';
+import { newPasswordControls } from './new-password';
 
 /** First the name; whether it's taken decides between logging in and claiming it. */
 type Step = 'username' | 'login' | 'register' | 'forgot';
 
-function matchesPassword(control: AbstractControl<string>): ValidationErrors | null {
-  const password: unknown = control.parent?.get('password')?.value;
-  return control.value === password ? null : { rule: ACCOUNT_FIELD_ERRORS.passwordRepeat };
-}
-
-/**
- * Before the game: log in, claim a free username, or play as a guest under the typed name. There
- * are no spectators, so every page but this one and the reset link needs a session.
- */
+/** Before the game: log in, claim a free username, or play as a guest under the typed name. */
 @Component({
   selector: 'app-welcome-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,20 +73,10 @@ export class WelcomePage {
         ACCOUNT_FIELD_ERRORS.email,
       ),
     }),
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: rule(isValidPassword, ACCOUNT_FIELD_ERRORS.password),
-    }),
-    repeat: new FormControl('', { nonNullable: true, validators: matchesPassword }),
+    ...newPasswordControls(),
   });
 
-  protected readonly styles = {
-    text: css({ textStyle: 'body.default', layerStyle: 'muted' }),
-    name: css({ color: 'fg.default', fontWeight: 'bold' }),
-    form: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
-    actions: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
-    link: css({ color: 'accent.default', textDecoration: 'underline' }),
-  };
+  protected readonly styles = AUTH_STYLES;
 
   protected username(): string {
     return normalizeUsername(this.usernameForm.controls.username.value);
@@ -117,7 +92,7 @@ export class WelcomePage {
     if (!checkForm(this.usernameForm)) return;
     this.checking.set(true);
     try {
-      const { available } = await this.api.usernameAvailability(this.username());
+      const { available } = await this.api.usernameAvailability({ username: this.username() });
       this.go(available ? 'register' : 'login');
     } catch (error: unknown) {
       this.toasts.error(errorMessage(error));
@@ -151,8 +126,6 @@ export class WelcomePage {
   }
 
   protected async register(): Promise<void> {
-    // The repeat's check depends on the password, which may have changed since.
-    this.registerForm.controls.repeat.updateValueAndValidity();
     if (!checkForm(this.registerForm)) return;
     const { email, password } = this.registerForm.getRawValue();
     const registered = await this.auth.register({

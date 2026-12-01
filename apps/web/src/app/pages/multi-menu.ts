@@ -8,5 +8,9 @@ import { PagePlaceholder, type PageLink } from '../layout/page-placeholder';
   template: `<app-page-placeholder title="Multiplayer" mode="multiplayer" [links]="links" />`,
 })
 export class MultiMenu {
-  protected readonly links: PageLink[] = [{ label: 'Play ranked', path: '/multi/ranked' }, { label: 'Room listing', path: '/multi/rooms' }, { label: 'Back', path: '/' }];
+  protected readonly links: PageLink[] = [
+    { label: 'Play ranked', path: '/multi/ranked' },
+    { label: 'Room listing', path: '/multi/rooms' },
+    { label: 'Back', path: '/' },
+  ];
 }
