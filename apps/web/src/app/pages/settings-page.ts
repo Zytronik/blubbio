@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   CONTROL_ACTIONS,
@@ -10,9 +10,11 @@ import {
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { AudioService } from '../audio/audio.service';
+import { AuthStore } from '../auth/auth.store';
 import { MenuSound } from '../audio/menu-sound';
 import { KeyBindingField } from '../forms/key-binding-field';
 import { SliderField } from '../forms/slider-field';
+import { ProfileSettings } from '../settings/profile-settings';
 import { SettingsStore } from '../settings/settings.store';
 import { type Tab, Tabs } from '../ui/tabs';
 
@@ -28,15 +30,15 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
   back: { label: 'Back', hint: 'Leaves the game or goes back a menu.' },
 };
 
-/** Saved with the account, or in this browser for guests. */
+/** Saved with the account, or in this browser for guests. Profiles are for registered players. */
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MenuSound, Tabs, KeyBindingField, SliderField],
+  imports: [RouterLink, MenuSound, Tabs, KeyBindingField, SliderField, ProfileSettings],
   template: `
     <main [class]="styles.main">
       <h1 [class]="styles.title">Configuration</h1>
-      <app-tabs label="Settings" [tabs]="tabs" [(selected)]="tab" />
+      <app-tabs label="Settings" [tabs]="tabs()" [(selected)]="tab" />
 
       @let settings = store.settings();
       <section role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
@@ -98,6 +100,9 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
               (committed)="audio.play('clear')"
             />
           }
+          @case ('profile') {
+            <app-profile-settings />
+          }
         }
       </section>
 
@@ -109,11 +114,15 @@ export class SettingsPage {
   protected readonly store = inject(SettingsStore);
   protected readonly audio = inject(AudioService);
 
-  protected readonly tabs: Tab[] = [
+  private readonly auth = inject(AuthStore);
+
+  /** Guests have no profile. */
+  protected readonly tabs = computed((): Tab[] => [
     { id: 'controls', label: 'Controls' },
     { id: 'handling', label: 'Handling' },
     { id: 'audio', label: 'Audio' },
-  ];
+    ...(this.auth.isGuest() ? [] : [{ id: 'profile', label: 'Profile' }]),
+  ]);
   protected readonly tab = signal('controls');
   protected readonly actions = CONTROL_ACTIONS;
   protected readonly controls = CONTROLS;

@@ -62,6 +62,11 @@ export const tokens = defineTokens({
     /** A key binding's button, wide enough for "Right Shift" */
     keySlot: { value: '112px' },
     slider: { value: '200px' },
+    avatar: { value: '96px' },
+  },
+  aspectRatios: {
+    /** The remake's profile banner, 1920 × 170 */
+    banner: { value: '1920 / 170' },
   },
   radii: {
     sm: { value: '4px' },

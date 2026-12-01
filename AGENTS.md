@@ -66,6 +66,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Stories never use the network.
 - Player settings (controls, handling, audio): rules in `packages/shared/src/settings.ts`, state in
   `SettingsStore`; saved to `/api/users/me/settings` for users, `localStorage` for guests.
+  Profile picture and banner (users only): `/api/users/me/avatar|banner`, files in Vercel Blob.
 - Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`;
   menu links and buttons get `appMenuSound` (`back` for the way back).
 
