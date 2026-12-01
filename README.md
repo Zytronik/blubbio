@@ -10,5 +10,6 @@ Multiplayer bubble-shooter. `apps/web` (Angular, Vercel), `apps/api` (NestJS, Di
 
 `npm run lint`, `typecheck`, `build`; Storybook with `npm run storybook -w web`.
 
-Old versions: branches `archive/v1-live` and `archive/v2-remake`. Hosting and releases:
+Old versions: branches `archive/v1-live` and `archive/v2-remake`. Game design and history:
+[docs/game-design.md](docs/game-design.md). Hosting and releases:
 [docs/deployment.md](docs/deployment.md). Code rules: [AGENTS.md](AGENTS.md).
