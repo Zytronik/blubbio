@@ -64,6 +64,10 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Panda: styles in the class, bound with `[class]`; static style objects, recipe variants up front.
   Tokens only (semantic for colors), no margins, every `@pandacss/eslint-plugin` rule on.
 - Stories never use the network.
+- Player settings (controls, handling, audio): rules in `packages/shared/src/settings.ts`, state in
+  `SettingsStore`; saved to `/api/users/me/settings` for users, `localStorage` for guests.
+- Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`;
+  menu links and buttons get `appMenuSound` (`back` for the way back).
 
 ## Git & releases
 

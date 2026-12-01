@@ -11,6 +11,6 @@ export class SoloMenu {
   protected readonly links: PageLink[] = [
     { label: 'Sprint', path: '/solo/sprint' },
     { label: 'Highscore', path: '/solo/score' },
-    { label: 'Back', path: '/' },
+    { label: 'Back', path: '/', back: true },
   ];
 }

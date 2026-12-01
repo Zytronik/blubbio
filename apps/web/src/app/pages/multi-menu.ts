@@ -11,6 +11,6 @@ export class MultiMenu {
   protected readonly links: PageLink[] = [
     { label: 'Play ranked', path: '/multi/ranked' },
     { label: 'Room listing', path: '/multi/rooms' },
-    { label: 'Back', path: '/' },
+    { label: 'Back', path: '/', back: true },
   ];
 }

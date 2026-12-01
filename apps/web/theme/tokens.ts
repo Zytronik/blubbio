@@ -57,6 +57,11 @@ export const tokens = defineTokens({
     dialog: { value: '520px' },
     /** A dialog's height, so its own content scrolls */
     dialogMax: { value: '85dvh' },
+    /** The settings screen */
+    settings: { value: '760px' },
+    /** A key binding's button, wide enough for "Right Shift" */
+    keySlot: { value: '112px' },
+    slider: { value: '200px' },
   },
   radii: {
     sm: { value: '4px' },

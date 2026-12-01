@@ -10,6 +10,6 @@ import { PagePlaceholder, type PageLink } from '../layout/page-placeholder';
 export class RoomListing {
   protected readonly links: PageLink[] = [
     { label: 'A room', path: '/rooms/example' },
-    { label: 'Back', path: '/multi' },
+    { label: 'Back', path: '/multi', back: true },
   ];
 }

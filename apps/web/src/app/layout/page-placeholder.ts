@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
+import { MenuSound } from '../audio/menu-sound';
 
 /** The menu or game mode a screen belongs to; picks its color (`mode.*`). */
 export type PageMode =
@@ -16,6 +17,8 @@ export type PageMode =
 export interface PageLink {
   label: string;
   path: string;
+  /** Goes back a level: plays the back sound */
+  back?: boolean;
 }
 
 /**
@@ -25,7 +28,7 @@ export interface PageLink {
 @Component({
   selector: 'app-page-placeholder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, MenuSound],
   template: `
     <main [class]="styles.main">
       <h1 [class]="titleStyles()">{{ title() }}</h1>
@@ -34,7 +37,12 @@ export interface PageLink {
       @if (links().length > 0) {
         <nav [class]="styles.links" aria-label="Go to">
           @for (link of links(); track link.path) {
-            <a [routerLink]="link.path" [class]="styles.link">{{ link.label }}</a>
+            <a
+              [routerLink]="link.path"
+              [class]="styles.link"
+              [appMenuSound]="link.back ? 'back' : 'front'"
+              >{{ link.label }}</a
+            >
           }
         </nav>
       }
