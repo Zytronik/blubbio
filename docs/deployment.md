@@ -7,6 +7,17 @@
 | Postgres  | Neon, one `prod` and one `dev` database     | Connected to the Vercel project         |
 | Files     | Vercel Blob, one `prod` and one `dev` store | Connected to the Vercel project         |
 
+## Environments
+
+| | Frontend | API | Database | Files | Deployed |
+| --- | --- | --- | --- | --- | --- |
+| Local | `localhost:4200` | `localhost:3000` | Neon dev | Blob dev | never (`npm run dev`) |
+| Prod | `blubb.io` (Vercel) | `api.blubb.io` (DigitalOcean) | Neon prod | Blob prod | on release |
+
+There are no preview deployments: `vercel.json` turns off Vercel's git deployments for every
+branch, because a preview would call the production API. Test locally; the release workflow's
+deploy hook is the only way the web app is deployed.
+
 ## Which database is used where
 
 | Where                      | Database |
