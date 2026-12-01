@@ -1,0 +1,166 @@
+import { DEFAULT_HANDLING, type HandlingSettings } from './game';
+import { isRecord } from './guards';
+
+/** What a key can do in the game */
+export type ControlAction =
+  | 'aimLeft'
+  | 'aimRight'
+  | 'preciseAim'
+  | 'center'
+  | 'mirror'
+  | 'shoot'
+  | 'hold'
+  | 'restart'
+  | 'back';
+
+export const CONTROL_ACTIONS: readonly ControlAction[] = [
+  'aimLeft',
+  'aimRight',
+  'preciseAim',
+  'center',
+  'mirror',
+  'shoot',
+  'hold',
+  'restart',
+  'back',
+];
+
+export const KEYS_PER_ACTION = 3;
+
+/**
+ * Each action's keys as `KeyboardEvent.code` (`KeyA`, `ArrowLeft`, ...), so a binding stays on the
+ * same physical key whatever the keyboard layout. A key does one thing only.
+ */
+export type Controls = Record<ControlAction, string[]>;
+
+export interface AudioSettings {
+  /** 0–100 */
+  music: number;
+  /** 0–100 */
+  sfx: number;
+}
+
+/** A player's own settings: with their account, or in the browser for a guest */
+export interface PlayerSettings {
+  handling: HandlingSettings;
+  controls: Controls;
+  audio: AudioSettings;
+}
+
+/** Whole numbers only: handling speeds are degrees per second and must stay exact. */
+export const SETTING_LIMITS = {
+  aimSpeed: { min: 10, max: 240 },
+  preciseAimSpeed: { min: 1, max: 60 },
+  volume: { min: 0, max: 100 },
+} as const;
+
+export const DEFAULT_SETTINGS: PlayerSettings = {
+  handling: DEFAULT_HANDLING,
+  controls: {
+    aimLeft: ['ArrowLeft'],
+    aimRight: ['ArrowRight'],
+    preciseAim: ['ShiftLeft'],
+    center: ['ArrowUp'],
+    mirror: ['ArrowDown'],
+    shoot: ['Space'],
+    hold: ['ControlLeft'],
+    restart: ['KeyR'],
+    back: ['Escape'],
+  },
+  audio: { music: 50, sfx: 50 },
+};
+
+const KEY_CODE = /^[A-Za-z0-9]{1,32}$/;
+
+function isWholeIn(value: unknown, limits: { min: number; max: number }): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= limits.min &&
+    value <= limits.max
+  );
+}
+
+function isKeyList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= KEYS_PER_ACTION &&
+    value.every((key: unknown) => typeof key === 'string' && KEY_CODE.test(key))
+  );
+}
+
+function rangeMessage(name: string, limits: { min: number; max: number }): string {
+  return `${name} is a whole number from ${limits.min} to ${limits.max}.`;
+}
+
+/** The message for invalid handling settings, or `null` when they're fine */
+export function handlingError(value: unknown): string | null {
+  if (!isRecord(value)) return 'Handling settings are missing.';
+  if (!isWholeIn(value['aimSpeed'], SETTING_LIMITS.aimSpeed)) {
+    return rangeMessage('Aim speed', SETTING_LIMITS.aimSpeed);
+  }
+  if (!isWholeIn(value['preciseAimSpeed'], SETTING_LIMITS.preciseAimSpeed)) {
+    return rangeMessage('Precise aim speed', SETTING_LIMITS.preciseAimSpeed);
+  }
+  return null;
+}
+
+export function audioError(value: unknown): string | null {
+  if (!isRecord(value)) return 'Audio settings are missing.';
+  if (!isWholeIn(value['music'], SETTING_LIMITS.volume)) {
+    return rangeMessage('Music volume', SETTING_LIMITS.volume);
+  }
+  if (!isWholeIn(value['sfx'], SETTING_LIMITS.volume)) {
+    return rangeMessage('Sound effects volume', SETTING_LIMITS.volume);
+  }
+  return null;
+}
+
+export function controlsError(value: unknown): string | null {
+  if (!isRecord(value)) return 'Controls are missing.';
+  const used = new Set<string>();
+  for (const action of CONTROL_ACTIONS) {
+    const keys = value[action];
+    if (!isKeyList(keys)) return `Every action needs a list of up to ${KEYS_PER_ACTION} keys.`;
+    for (const key of keys) {
+      if (used.has(key)) return `${key} is bound to two actions.`;
+      used.add(key);
+    }
+  }
+  return null;
+}
+
+/**
+ * Settings as stored, maybe by an older version: each invalid or missing part falls back to its
+ * default, unknown fields are dropped, and a key bound twice stays with the first action.
+ */
+export function parseSettings(value: unknown): PlayerSettings {
+  const stored = isRecord(value) ? value : {};
+  const handling = stored['handling'];
+  const audio = stored['audio'];
+  const controls = isRecord(stored['controls']) ? stored['controls'] : {};
+
+  const used = new Set<string>();
+  const parsedControls = {} as Controls;
+  for (const action of CONTROL_ACTIONS) {
+    const keys = controls[action];
+    const wanted = isKeyList(keys) ? keys : DEFAULT_SETTINGS.controls[action];
+    parsedControls[action] = wanted.filter((key) => !used.has(key));
+    for (const key of parsedControls[action]) used.add(key);
+  }
+
+  return {
+    handling:
+      isRecord(handling) && handlingError(handling) === null
+        ? {
+            aimSpeed: Number(handling['aimSpeed']),
+            preciseAimSpeed: Number(handling['preciseAimSpeed']),
+          }
+        : { ...DEFAULT_SETTINGS.handling },
+    controls: parsedControls,
+    audio:
+      isRecord(audio) && audioError(audio) === null
+        ? { music: Number(audio['music']), sfx: Number(audio['sfx']) }
+        : { ...DEFAULT_SETTINGS.audio },
+  };
+}
