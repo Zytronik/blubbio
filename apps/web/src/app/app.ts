@@ -1,34 +1,18 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { APP_NAME, APP_VERSION } from '@blubbio/shared';
-import { css } from 'styled-system/css';
+import { Toaster } from './layout/toaster';
+import { UserBadge } from './layout/user-badge';
+import { WhatsNew } from './patch-notes/whats-new';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, Toaster, UserBadge, WhatsNew],
   template: `
-    <main [class]="styles.main">
-      <h1 [class]="styles.title">{{ name }}</h1>
-      <p [class]="styles.version">v{{ version }}</p>
-    </main>
+    <app-user-badge />
     <router-outlet />
+    <app-whats-new />
+    <app-toaster />
   `,
 })
-export class App {
-  protected readonly name = APP_NAME;
-  protected readonly version = APP_VERSION;
-
-  protected readonly styles = {
-    main: css({
-      display: 'grid',
-      placeContent: 'center',
-      justifyItems: 'center',
-      gap: 'field',
-      minH: 'screen',
-      p: 'gutter',
-    }),
-    title: css({ textStyle: 'heading.hero' }),
-    version: css({ textStyle: 'body.small', layerStyle: 'muted' }),
-  };
-}
+export class App {}

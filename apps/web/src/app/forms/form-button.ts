@@ -1,0 +1,50 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { button, spinner } from 'styled-system/recipes';
+
+export type ButtonTone = 'primary' | 'secondary' | 'ghost';
+export type ButtonSize = 'md' | 'sm';
+
+/** While `pending`, it's disabled and shows a spinner before its label. */
+@Component({
+  selector: 'button[appButton], a[appButton]',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class]': 'styles()',
+    '[attr.disabled]': '(pending() || disabled()) || null',
+    '[attr.aria-busy]': 'pending() || null',
+  },
+  template: `
+    @if (pending()) {
+      <span [class]="spinnerStyles" aria-hidden="true"></span>
+    }
+    <ng-content />
+  `,
+})
+export class FormButton {
+  readonly pending = input(false);
+  readonly disabled = input(false);
+  readonly tone = input<ButtonTone>('primary');
+  readonly size = input<ButtonSize>('md');
+  /** Full width */
+  readonly block = input(false);
+
+  // All up front: Panda extracts styles statically, so variants aren't picked at runtime.
+  private readonly variants = {
+    primary: {
+      md: [button({ tone: 'primary', size: 'md' }), button({ tone: 'primary', size: 'md', block: true })],
+      sm: [button({ tone: 'primary', size: 'sm' }), button({ tone: 'primary', size: 'sm', block: true })],
+    },
+    secondary: {
+      md: [button({ tone: 'secondary', size: 'md' }), button({ tone: 'secondary', size: 'md', block: true })],
+      sm: [button({ tone: 'secondary', size: 'sm' }), button({ tone: 'secondary', size: 'sm', block: true })],
+    },
+    ghost: {
+      md: [button({ tone: 'ghost', size: 'md' }), button({ tone: 'ghost', size: 'md', block: true })],
+      sm: [button({ tone: 'ghost', size: 'sm' }), button({ tone: 'ghost', size: 'sm', block: true })],
+    },
+  } satisfies Record<ButtonTone, Record<ButtonSize, [string, string]>>;
+  protected readonly styles = computed(
+    () => this.variants[this.tone()][this.size()][this.block() ? 1 : 0],
+  );
+  protected readonly spinnerStyles = spinner();
+}

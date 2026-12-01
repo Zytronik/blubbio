@@ -5,6 +5,7 @@ import { API_PREFIX } from '@blubbio/shared';
 import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
+import { validationException } from './common/validation-errors';
 import { setupSwagger } from './swagger';
 
 /** Comma-separated in `CORS_ORIGINS`; none locally, where the dev server proxies the API. */
@@ -28,6 +29,7 @@ async function bootstrap(): Promise<void> {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      exceptionFactory: validationException,
     }),
   );
   setupSwagger(app);
