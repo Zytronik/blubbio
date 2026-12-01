@@ -1,0 +1,39 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`replays > keep the engine stable: raise GAME_RULES_VERSION when this changes 1`] = `
+{
+  "board": [
+    "10633620",
+    "3514241",
+    "50304135",
+    "4152630",
+    "02460153",
+    "1532460",
+    "53640216",
+    "1026435",
+    "45312060",
+    "240361-",
+    "--6434-2",
+    "513203-",
+    "13543463",
+    "-1-5052",
+    "-3434241",
+    "-3-----",
+    "--------",
+    "-------",
+  ],
+  "endedAt": 41352,
+  "stats": {
+    "attack": 0,
+    "cleared": 21,
+    "dropped": 0,
+    "garbageReceived": 7,
+    "maxCombo": 1,
+    "perfectClears": 0,
+    "shots": 52,
+    "wallBounceClears": 5,
+  },
+  "status": "lost",
+  "t": 41846,
+}
+`;
