@@ -19,8 +19,8 @@ export interface PageLink {
 }
 
 /**
- * Stand-in for a screen that isn't built yet: its name in its mode's color and links to where it
- * leads, so every route can be reached. Goes away screen by screen.
+ * Stand-in for a screen that isn't built yet: its name in its mode's color, the actions projected
+ * into it, and links to where it leads, so every screen can be reached. Goes away screen by screen.
  */
 @Component({
   selector: 'app-page-placeholder',
@@ -30,6 +30,7 @@ export interface PageLink {
     <main [class]="styles.main">
       <h1 [class]="titleStyles()">{{ title() }}</h1>
       <p [class]="styles.note">Not built yet.</p>
+      <ng-content />
       @if (links().length > 0) {
         <nav [class]="styles.links" aria-label="Go to">
           @for (link of links(); track link.path) {
