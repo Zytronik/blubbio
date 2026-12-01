@@ -1,6 +1,4 @@
-import { effect, inject, untracked } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
-import { errorMessage } from '../core/error-message';
 
 export interface Toast {
   id: number;
@@ -36,12 +34,3 @@ export const ToastStore = signalStore(
     };
   }),
 );
-
-/** Shows a toast whenever `error` turns into an error, e.g. a `resource`'s. Injection context only. */
-export function toastErrors(error: () => unknown): void {
-  const toasts = inject(ToastStore);
-  effect(() => {
-    const current = error();
-    if (current) untracked(() => toasts.error(errorMessage(current)));
-  });
-}

@@ -21,13 +21,19 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 ## Code
 
 - Explicit return types; no `any` (use `unknown` and narrow); no `oxlint-disable` without a reason.
-- Comments only for what code can't say. JSDoc on DTO fields and controller methods (Swagger).
+- Comments only for what code can't say (why, constraints, units): no restating names, no notes on
+  rules already in this file. JSDoc on DTO fields and controller methods (Swagger).
 - Everything crossing the network has a shared type in `packages/shared`; change it first.
+- No dead code or unused exports. Logic used twice becomes one helper (rules in `packages/shared`,
+  API helpers in `common/`, form helpers in `forms/`). Prefer the simplest code that reads well.
+- With every change, keep Swagger and Storybook current: each route documents its error responses
+  (`@Api…Response`), each component in `ui/` and `forms/` has one story per state, and the
+  `src/stories/*.mdx` docs list the current tokens.
 
 ## Accounts
 
-- Roles `user` and `guest`, no spectators: every screen but `/welcome` and `/reset-password`
-  needs a session.
+- Roles `user` and `guest`, no spectators: every screen but `/welcome`, `/reset-password` and
+  `/patch-notes` needs a session.
 - Users: 15-min access JWT in memory, rotating refresh token in the httpOnly cookie
   `blubbio_refresh`. Guests: 12-h JWT, nothing stored, kept in `sessionStorage`.
 - Usernames unique regardless of case, not starting with `Guest-`. Email optional, unverified.
@@ -46,13 +52,14 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Standalone, `OnPush`, signals, `inject()`, `@if` / `@for`.
 - Panda: styles in the class, bound with `[class]`; static style objects, recipe variants up front.
   Tokens only (semantic for colors), no margins, every `@pandacss/eslint-plugin` rule on.
-- Reusable components in `ui/` and `forms/` have stories; no network in stories.
+- Stories never use the network.
 
 ## Git & releases
 
 - Conventional Commits (`feat(web): …`), scopes `api web shared ci deps`. No AI co-author lines.
 - Branch `<type>/<name>`, PR into `main`, squash merge. Never push to `main`.
-- release-please versions everything; never edit versions or `CHANGELOG.md`. A release deploys
+- release-please versions everything; never edit versions or `CHANGELOG.md`. The in-game patch
+  notes come from it, so `feat` / `fix` summaries are written for players. A release deploys
   the API, then the web app (`docs/deployment.md`).
 
 Before finishing: `lint`, `typecheck` and `build` pass.

@@ -63,7 +63,6 @@ export class PagePlaceholder {
     }),
   };
 
-  // Every mode up front: Panda extracts styles statically.
   private readonly titles: Record<PageMode, string> = {
     menu: css({ textStyle: 'heading.hero', color: 'fg.default' }),
     multiplayer: css({ textStyle: 'heading.hero', color: 'mode.multiplayer' }),

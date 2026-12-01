@@ -8,5 +8,9 @@ import { PagePlaceholder, type PageLink } from '../layout/page-placeholder';
   template: `<app-page-placeholder title="Singleplayer" mode="singleplayer" [links]="links" />`,
 })
 export class SoloMenu {
-  protected readonly links: PageLink[] = [{ label: 'Sprint', path: '/solo/sprint' }, { label: 'Highscore', path: '/solo/score' }, { label: 'Back', path: '/' }];
+  protected readonly links: PageLink[] = [
+    { label: 'Sprint', path: '/solo/sprint' },
+    { label: 'Highscore', path: '/solo/score' },
+    { label: 'Back', path: '/' },
+  ];
 }
