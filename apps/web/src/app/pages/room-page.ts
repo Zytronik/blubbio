@@ -21,7 +21,7 @@ import { FormButton } from '../forms/form-button';
 import { FieldControl, FormField } from '../forms/form-field';
 import { SliderField } from '../forms/slider-field';
 import { ruleWithMessage } from '../forms/validators';
-import { GameView } from '../game/game-view';
+import { PagePlaceholder } from '../layout/page-placeholder';
 import { Screen } from '../layout/screen';
 import { ToastStore } from '../layout/toast.store';
 import { RoomsStore } from '../rooms/rooms.store';
@@ -43,13 +43,18 @@ import { PlayerRow } from '../ui/player-row';
     SliderField,
     CheckboxField,
     PlayerRow,
-    GameView,
+    PagePlaceholder,
     MenuSound,
   ],
   template: `
     @if (rooms.room(); as room) {
       @if (room.status === 'playing') {
-        <app-game-view mode="rooms" [canFinish]="isHost()" (finished)="rooms.end()" />
+        <!-- Rooms get the game once multiplayer runs it; until then the host ends it for everyone. -->
+        <app-page-placeholder title="Game" mode="rooms">
+          @if (isHost()) {
+            <button type="button" appButton (click)="rooms.end()">Finish</button>
+          }
+        </app-page-placeholder>
       } @else {
         <app-screen [title]="room.settings.name" mode="rooms">
           <div [class]="styles.invite">

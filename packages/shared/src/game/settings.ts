@@ -45,8 +45,10 @@ export interface GameSettings {
   refillMessiness: Messiness;
   /** Garbage sent by opponents */
   garbageMessiness: Messiness;
-  /** Ms each garbage row takes to land, one row after another */
+  /** Ms between garbage landings */
   garbageDelay: number;
+  /** Most garbage rows that land at once */
+  maxGarbageAtOnce: number;
   /** Cleared bubbles that win the game, `null` for none */
   clearTarget: number | null;
 }
@@ -70,6 +72,7 @@ export const SPRINT_SETTINGS: GameSettings = {
   refillMessiness: 'worst',
   garbageMessiness: 'regular',
   garbageDelay: 4000,
+  maxGarbageAtOnce: 3,
   clearTarget: 100,
 };
 
