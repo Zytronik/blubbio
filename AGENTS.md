@@ -12,6 +12,8 @@ blubb.io, a multiplayer bubble-shooter. English UI. Turborepo, npm workspaces, N
   `/api` and `/socket.io` to :3000; in production the API is `environment.apiUrl`.
 - `packages/shared`: types and rules for both apps. Plain TypeScript, no framework imports.
 
+Game design, its history and open ideas: `docs/game-design.md`. Read it before gameplay work.
+
 ## Commands
 
 Root: `npm run dev` (migrates first), `build`, `typecheck`, `lint`, `lint:fix`, `format`.
