@@ -1,0 +1,29 @@
+import { Global, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { UserEntity } from '../users/user.entity';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { JwtAuthGuard, UserAuthGuard } from './jwt-auth.guard';
+import { PasswordResetTokenEntity } from './password-reset-token.entity';
+import { RefreshTokenEntity } from './refresh-token.entity';
+import { TokenService } from './token.service';
+
+/** Global, since most features have routes guarded by `JwtAuthGuard`. */
+@Global()
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([UserEntity, RefreshTokenEntity, PasswordResetTokenEntity]),
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.getOrThrow<string>('JWT_ACCESS_SECRET'),
+      }),
+    }),
+  ],
+  controllers: [AuthController],
+  providers: [AuthService, TokenService, JwtAuthGuard, UserAuthGuard],
+  exports: [TokenService, JwtAuthGuard, UserAuthGuard],
+})
+export class AuthModule {}
