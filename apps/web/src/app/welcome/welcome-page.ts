@@ -132,7 +132,10 @@ export class WelcomePage {
       this.toasts.error(ACCOUNT_FIELD_ERRORS.guestName);
       return;
     }
-    if (await this.auth.playAsGuest({ name: name === '' ? null : name })) await this.enter();
+    if (await this.auth.playAsGuest({ name: name === '' ? null : name })) {
+      this.toasts.success(`Playing as ${this.auth.user()?.username ?? 'guest'}.`);
+      await this.enter();
+    }
   }
 
   protected async login(): Promise<void> {
@@ -141,7 +144,10 @@ export class WelcomePage {
       username: this.username(),
       password: this.loginForm.controls.password.value,
     });
-    if (loggedIn) await this.enter();
+    if (loggedIn) {
+      this.toasts.success(`Welcome back, ${this.auth.user()?.username ?? this.username()}!`);
+      await this.enter();
+    }
   }
 
   protected async register(): Promise<void> {

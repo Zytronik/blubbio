@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { css } from 'styled-system/css';
 import { AuthStore } from '../auth/auth.store';
 import { FormButton } from '../forms/form-button';
+import { ToastStore } from './toast.store';
 
 /** Who is playing, top right, with a way out. */
 @Component({
@@ -26,6 +27,7 @@ import { FormButton } from '../forms/form-button';
 export class UserBadge {
   protected readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
+  private readonly toasts = inject(ToastStore);
 
   protected readonly styles = {
     root: css({
@@ -47,7 +49,9 @@ export class UserBadge {
   };
 
   protected async logout(): Promise<void> {
+    const wasGuest = this.auth.isGuest();
     await this.auth.logout();
+    this.toasts.success(wasGuest ? 'See you next time!' : 'Logged out.');
     await this.router.navigateByUrl('/welcome');
   }
 }
