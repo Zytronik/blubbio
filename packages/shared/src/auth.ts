@@ -1,10 +1,10 @@
-export const USERNAME_MIN_LENGTH = 2;
+const USERNAME_MIN_LENGTH = 2;
 export const USERNAME_MAX_LENGTH = 15;
 /** Letters, digits, `_` and `-`: no spaces. */
-export const USERNAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
+const USERNAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
 /** Guests are called `Guest-<name>`, so no account can look like one. */
 export const GUEST_PREFIX = 'Guest-';
-export const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MIN_LENGTH = 8;
 /** bcrypt ignores everything after 72 bytes. */
 export const PASSWORD_MAX_LENGTH = 72;
 export const EMAIL_MAX_LENGTH = 254;

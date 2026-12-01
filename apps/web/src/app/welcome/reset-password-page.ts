@@ -38,15 +38,16 @@ type LinkState =
         @case ('invalid') {
           <p [class]="styles.text">{{ invalidMessage() }}</p>
           <p [class]="styles.text">
-            Write to <a [href]="'mailto:' + supportEmail" [class]="styles.link">{{ supportEmail }}</a>
+            Write to
+            <a [href]="'mailto:' + supportEmail" [class]="styles.link">{{ supportEmail }}</a>
             for a new one.
           </p>
           <a routerLink="/welcome" appButton tone="ghost" [block]="true">To the start</a>
         }
         @case ('valid') {
           <p [class]="styles.text">
-            For <span [class]="styles.name">{{ validUsername() }}</span>. This logs you out on every
-            device.
+            For <span [class]="styles.name">{{ validUsername() }}</span
+            >. This logs you out on every device.
           </p>
           <form [formGroup]="form" [class]="styles.form" (ngSubmit)="save()">
             <input type="hidden" autocomplete="username" [value]="validUsername()" />

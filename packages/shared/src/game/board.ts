@@ -26,7 +26,7 @@ export interface Point {
 
 export const ROW_HEIGHT = Math.sqrt(3);
 
-export function totalRows(settings: GameSettings): number {
+function totalRows(settings: GameSettings): number {
   return settings.rows + settings.deathRows;
 }
 
@@ -34,7 +34,7 @@ export function isSmallRow(board: Board, row: number): boolean {
   return board.topRowSmall !== (row % 2 === 1);
 }
 
-export function rowLength(settings: GameSettings, small: boolean): number {
+function rowLength(settings: GameSettings, small: boolean): number {
   return small ? settings.columns - 1 : settings.columns;
 }
 

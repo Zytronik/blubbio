@@ -18,11 +18,15 @@ import { WelcomePage } from './welcome/welcome-page';
  * results have none: they run inside the page of their mode, so the URL never shows them.
  */
 export const routes: Routes = [
-  { path: 'welcome', component: WelcomePage, canActivate: [welcomeGuard], title: 'Welcome · blubb.io' },
+  {
+    path: 'welcome',
+    component: WelcomePage,
+    canActivate: [welcomeGuard],
+    title: 'Welcome · blubb.io',
+  },
   { path: 'reset-password', component: ResetPasswordPage, title: 'New password · blubb.io' },
   { path: 'patch-notes', component: PatchNotesPage, title: 'Patch notes · blubb.io' },
   {
-    // No spectators: every screen needs a user or a guest.
     path: '',
     canActivate: [sessionGuard],
     children: [

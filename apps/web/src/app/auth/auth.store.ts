@@ -39,12 +39,7 @@ export const AuthStore = signalStore(
     isGuest: computed(() => user()?.role === 'guest'),
   })),
   withMethods(
-    (
-      store,
-      api = inject(AuthApiService),
-      toasts = inject(ToastStore),
-      router = inject(Router),
-    ) => {
+    (store, api = inject(AuthApiService), toasts = inject(ToastStore), router = inject(Router)) => {
       let refreshing: Promise<string | null> | null = null;
 
       const applySession = (session: AuthSession): void => {
@@ -125,7 +120,8 @@ export const AuthStore = signalStore(
           return store.isAuthenticated();
         },
 
-        register: (request: RegisterRequest): Promise<boolean> => start(() => api.register(request)),
+        register: (request: RegisterRequest): Promise<boolean> =>
+          start(() => api.register(request)),
         login: (credentials: LoginRequest): Promise<boolean> => start(() => api.login(credentials)),
         playAsGuest: (request: GuestRequest): Promise<boolean> => start(() => api.guest(request)),
 

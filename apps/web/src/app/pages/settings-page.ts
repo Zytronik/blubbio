@@ -117,7 +117,6 @@ export class SettingsPage {
 
   private readonly auth = inject(AuthStore);
 
-  /** Guests have no profile. */
   protected readonly tabs = computed((): Tab[] => [
     { id: 'controls', label: 'Controls' },
     { id: 'handling', label: 'Handling' },

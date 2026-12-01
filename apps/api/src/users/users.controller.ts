@@ -49,7 +49,7 @@ function ImageUpload(): ReturnType<typeof applyDecorators> {
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
-  /** Whether a username can still be registered: the welcome screen asks before login or sign-up. */
+  /** Whether a username can still be registered: the welcome screen asks before logging in. */
   @Get('username-available')
   @ApiBadRequestResponse({ description: 'Not a valid username' })
   usernameAvailable(@Query() query: UsernameQuery): Promise<UsernameAvailabilityResponse> {

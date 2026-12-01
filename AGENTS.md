@@ -23,6 +23,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 ## Code
 
 - Explicit return types; no `any` (use `unknown` and narrow); no `oxlint-disable` without a reason.
+- Prettier-formatted (`npm run format`).
 - Comments only for what code can't say (why, constraints, units): no restating names, no notes on
   rules already in this file. JSDoc on DTO fields and controller methods (Swagger).
 - Everything crossing the network has a shared type in `packages/shared`; change it first.
@@ -49,7 +50,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `blubbio_refresh`. Guests: 12-h JWT, nothing stored, kept in `sessionStorage`.
 - Usernames unique regardless of case, not starting with `Guest-`. Email optional, unverified.
 - No mail server: `npm run user:reset-link -w api -- <name or email>` makes a reset link.
-- Guards: `JwtAuthGuard` (any session), `UserAuthGuard` (users only), `@CurrentUser()`.
+- Guards: `JwtAuthGuard` (any session), `@UsersOnly()` (users only, with its Swagger responses),
+  `@CurrentUser()`.
 
 ## API
 

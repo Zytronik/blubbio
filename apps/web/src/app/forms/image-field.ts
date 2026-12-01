@@ -22,13 +22,7 @@ import { FormButton } from './form-button';
       }
     </div>
     <div [class]="styles.control">
-      <input
-        #picker
-        type="file"
-        [accept]="accept()"
-        [class]="hidden"
-        (change)="pick(picker)"
-      />
+      <input #picker type="file" [accept]="accept()" [class]="hidden" (change)="pick(picker)" />
       <button type="button" appButton size="sm" [pending]="pending()" (click)="picker.click()">
         {{ url() ? 'Change' : 'Upload' }}
       </button>

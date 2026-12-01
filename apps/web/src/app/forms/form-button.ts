@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { button, spinner } from 'styled-system/recipes';
 
-export type ButtonTone = 'primary' | 'secondary' | 'ghost';
-export type ButtonSize = 'md' | 'sm';
+type ButtonTone = 'primary' | 'secondary' | 'ghost';
+type ButtonSize = 'md' | 'sm';
 
 /** While `pending`, it's disabled and shows a spinner before its label. */
 @Component({
@@ -30,16 +30,34 @@ export class FormButton {
 
   private readonly variants = {
     primary: {
-      md: [button({ tone: 'primary', size: 'md' }), button({ tone: 'primary', size: 'md', block: true })],
-      sm: [button({ tone: 'primary', size: 'sm' }), button({ tone: 'primary', size: 'sm', block: true })],
+      md: [
+        button({ tone: 'primary', size: 'md' }),
+        button({ tone: 'primary', size: 'md', block: true }),
+      ],
+      sm: [
+        button({ tone: 'primary', size: 'sm' }),
+        button({ tone: 'primary', size: 'sm', block: true }),
+      ],
     },
     secondary: {
-      md: [button({ tone: 'secondary', size: 'md' }), button({ tone: 'secondary', size: 'md', block: true })],
-      sm: [button({ tone: 'secondary', size: 'sm' }), button({ tone: 'secondary', size: 'sm', block: true })],
+      md: [
+        button({ tone: 'secondary', size: 'md' }),
+        button({ tone: 'secondary', size: 'md', block: true }),
+      ],
+      sm: [
+        button({ tone: 'secondary', size: 'sm' }),
+        button({ tone: 'secondary', size: 'sm', block: true }),
+      ],
     },
     ghost: {
-      md: [button({ tone: 'ghost', size: 'md' }), button({ tone: 'ghost', size: 'md', block: true })],
-      sm: [button({ tone: 'ghost', size: 'sm' }), button({ tone: 'ghost', size: 'sm', block: true })],
+      md: [
+        button({ tone: 'ghost', size: 'md' }),
+        button({ tone: 'ghost', size: 'md', block: true }),
+      ],
+      sm: [
+        button({ tone: 'ghost', size: 'sm' }),
+        button({ tone: 'ghost', size: 'sm', block: true }),
+      ],
     },
   } satisfies Record<ButtonTone, Record<ButtonSize, [string, string]>>;
   protected readonly styles = computed(
