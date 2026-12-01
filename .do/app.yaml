@@ -1,11 +1,29 @@
-# DigitalOcean App Platform spec for the API. Create the app once with
-#   doctl apps create --spec .do/app.yaml
-# then fill in the secrets in the dashboard (Settings → api → Environment Variables).
-# Deploys only come from the release workflow (`doctl apps create-deployment`), never on push.
+# DigitalOcean App Platform spec of the app `blubbio` (the API). Mirrors the live spec, without the
+# secret values. To change the app, edit its spec in the dashboard (Settings → App Spec) and keep
+# this file in step; `doctl apps update <id> --spec .do/app.yaml` would erase the secrets.
+# Deploys come from the release workflow (`doctl apps create-deployment`), never on push.
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+domains:
+  # Moves to Vercel with the web app; until then it also serves the API.
+  - domain: blubb.io
+    type: PRIMARY
+    zone: blubb.io
+  - domain: api.blubb.io
+    type: ALIAS
+    zone: blubb.io
+ingress:
+  rules:
+    - component:
+        name: blubbio-backend
+      match:
+        path:
+          prefix: /
 name: blubbio
 region: fra
 services:
-  - name: api
+  - name: blubbio-backend
     github:
       repo: Zytronik/blubbio
       branch: main
@@ -17,9 +35,6 @@ services:
     instance_size_slug: apps-s-1vcpu-0.5gb
     health_check:
       http_path: /api/health
-    routes:
-      - path: /
-        preserve_path_prefix: true
     envs:
       - key: DATABASE_URL
         scope: RUN_TIME
@@ -27,10 +42,10 @@ services:
       - key: DATABASE_URL_UNPOOLED
         scope: RUN_TIME
         type: SECRET
-      - key: JWT_ACCESS_SECRET
+      - key: BLOB_READ_WRITE_TOKEN
         scope: RUN_TIME
         type: SECRET
-      - key: BLOB_READ_WRITE_TOKEN
+      - key: JWT_ACCESS_SECRET
         scope: RUN_TIME
         type: SECRET
       - key: CORS_ORIGINS
