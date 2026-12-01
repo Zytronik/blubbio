@@ -327,6 +327,14 @@ function receiveGarbage(state: GameState, rows: number, events: GameEvent[]): vo
   queueGarbage(state, rows, state.settings.garbageMessiness, events);
 }
 
+function nextLanding(state: GameState): number {
+  const { garbageDelay, maxGarbageAtOnce } = state.settings;
+  const last = state.incoming.at(-1);
+  if (last === undefined) return state.t + garbageDelay;
+  const sharing = state.incoming.filter((row) => row.landsAt === last.landsAt).length;
+  return sharing < maxGarbageAtOnce ? last.landsAt : last.landsAt + garbageDelay;
+}
+
 /** Lands every row that is due by `state.t`, one after another; a row may push you out. */
 function landDueGarbage(state: GameState, events: GameEvent[]): void {
   for (;;) {
@@ -344,7 +352,8 @@ function landDueGarbage(state: GameState, events: GameEvent[]): void {
 
 /**
  * Garbage is generated as it arrives, so players can see what's coming. Each row lands
- * `garbageDelay` ms after the one before it, or after arriving when none is waiting.
+ * up to `maxGarbageAtOnce` rows at a time, `garbageDelay` ms after the previous landing, or after
+ * arriving when none is waiting. A row joins the last landing while it has room.
  */
 function queueGarbage(
   state: GameState,
@@ -359,7 +368,7 @@ function queueGarbage(
       : rowBelowFromBoard(state.board, 0);
     state.incoming.push({
       ...generateGarbageRow(below, messiness, state.settings.colors, state.rng.garbage),
-      landsAt: (last?.landsAt ?? state.t) + state.settings.garbageDelay,
+      landsAt: nextLanding(state),
     });
   }
   events.push({ type: 'garbageQueued', rows });

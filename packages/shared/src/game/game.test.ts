@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { STRAIGHT_UP, angleAt, shotDirection } from './aim';
 import { type Board, type Cell, allCells, cellAt, connectedCells, emptyBoard } from './board';
-import { type GameInput, type GameState, advance, createGame, previewShot, step } from './game';
+import {
+  type GameEvent,
+  type GameInput,
+  type GameState,
+  advance,
+  createGame,
+  previewShot,
+  step,
+} from './game';
 import { GAME_RULES_VERSION, type Replay, replayStates } from './replay';
 import { randomInt } from './rng';
 import {
@@ -310,19 +318,45 @@ describe('garbage', () => {
     expect(events).toContainEqual({ type: 'attack', rows: 5 });
   });
 
-  it('is queued as it arrives and lands one row at a time', () => {
-    const queued = step(gameWith({}, 2), { t: 0, type: 'garbage', rows: 2 });
-    expect(queued.events).toContainEqual({ type: 'garbageQueued', rows: 2 });
-    expect(queued.state.incoming.map((row) => row.landsAt)).toEqual([4000, 8000]);
+  it('is queued as it arrives and lands up to three rows at a time', () => {
+    const queued = step(gameWith({}, 2), { t: 0, type: 'garbage', rows: 4 });
+    expect(queued.events).toContainEqual({ type: 'garbageQueued', rows: 4 });
+    const landings = queued.state.incoming.map((row) => row.landsAt);
+    expect(landings).toEqual([4000, 4000, 4000, 8000]);
 
-    expect(advance(queued.state, 3999).state.incoming).toHaveLength(2);
-    const first = advance(queued.state, 4000);
-    expect(first.events).toEqual([{ type: 'garbageLanded', at: 4000 }]);
-    expect(first.state.board.rows[0]?.every((cell) => cell !== null)).toBe(true);
+    // A row arriving later joins the next landing while it has room.
+    const more = step(queued.state, { t: 1000, type: 'garbage', rows: 3 }).state;
+    expect(more.incoming.map((row) => row.landsAt)).toEqual([...landings, 8000, 8000, 12_000]);
+
+    expect(advance(more, 3999).state.incoming).toHaveLength(7);
+    const first = advance(more, 4000);
+    expect(first.events).toEqual(
+      Array.from({ length: 3 }, () => ({ type: 'garbageLanded', at: 4000 })),
+    );
+    expect(
+      first.state.board.rows
+        .slice(0, 3)
+        .flat()
+        .every((cell) => cell !== null),
+    ).toBe(true);
 
     const second = step(first.state, { t: 9000, type: 'hold' });
-    expect(second.events).toContainEqual({ type: 'garbageLanded', at: 8000 });
-    expect(second.state.incoming).toHaveLength(0);
+    expect(second.events.filter((event) => event.type === 'garbageLanded')).toHaveLength(3);
+    expect(second.state.incoming).toHaveLength(1);
+  });
+
+  it('lands the same however rarely the game is advanced, as in a hidden tab', () => {
+    const queued = step(gameWith({}, 2), { t: 0, type: 'garbage', rows: 20 }).state;
+    const jumped = advance(queued, 30_000);
+    let frames = { state: queued, events: [] as GameEvent[] };
+    // 16 ms frames until 30 s
+    for (let t = 16; t <= 30_000; t += 16) {
+      const next = advance(frames.state, t);
+      frames = { state: next.state, events: [...frames.events, ...next.events] };
+    }
+    expect(jumped.state.board).toEqual(frames.state.board);
+    expect(jumped.state).toMatchObject({ status: 'lost', endedAt: frames.state.endedAt });
+    expect(jumped.events).toEqual(frames.events);
   });
 
   it('pushes you out when it reaches the death rows, even while you wait', () => {

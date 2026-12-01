@@ -26,6 +26,16 @@ export const tokens = defineTokens({
       400: { value: '#ff6b6b' },
       700: { value: '#b3261e' },
     },
+    /** v2's bubble tints, used as `bubble.*` */
+    tint: {
+      red: { value: '#ff0000' },
+      orange: { value: '#ffa600' },
+      yellow: { value: '#ffff00' },
+      green: { value: '#00ff00' },
+      cyan: { value: '#00ffff' },
+      blue: { value: '#0000ff' },
+      magenta: { value: '#ff00ff' },
+    },
     blackAlpha: {
       70: { value: 'rgba(0, 0, 0, 0.7)' },
     },
