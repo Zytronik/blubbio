@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/Zytronik/blubbio/compare/v1.3.0...v1.4.0) (2026-12-01)
+
+
+### Features
+
+* **web:** play sprint in the browser ([#131](https://github.com/Zytronik/blubbio/issues/131)) ([7b049fc](https://github.com/Zytronik/blubbio/commit/7b049fc47e57f563fec529a619ad4d4e7ce92dbc))
+
 ## [1.3.0](https://github.com/Zytronik/blubbio/compare/v1.2.0...v1.3.0) (2026-12-01)
 
 
