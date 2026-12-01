@@ -29,5 +29,5 @@ type Phase = 'lobby' | 'playing' | 'results';
 })
 export class ScorePage {
   protected readonly phase = signal<Phase>('lobby');
-  protected readonly links: PageLink[] = [{ label: 'Back', path: '/solo' }];
+  protected readonly links: PageLink[] = [{ label: 'Back', path: '/solo', back: true }];
 }

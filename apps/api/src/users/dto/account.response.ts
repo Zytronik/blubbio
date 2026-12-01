@@ -11,4 +11,10 @@ export class AccountResponse implements Account {
 
   /** ISO 8601 */
   createdAt: string;
+
+  /** Profile picture, `null` for none */
+  avatarUrl: string | null;
+
+  /** Wide image on the profile, `null` for none */
+  bannerUrl: string | null;
 }

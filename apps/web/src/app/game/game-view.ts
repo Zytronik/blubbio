@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import { AudioService } from '../audio/audio.service';
 import { FormButton } from '../forms/form-button';
 import { PagePlaceholder, type PageMode } from '../layout/page-placeholder';
 
@@ -19,4 +27,10 @@ import { PagePlaceholder, type PageMode } from '../layout/page-placeholder';
 export class GameView {
   readonly mode = input.required<PageMode>();
   readonly finished = output();
+
+  constructor() {
+    const audio = inject(AudioService);
+    audio.playMusic('game');
+    inject(DestroyRef).onDestroy(() => audio.playMusic('menu'));
+  }
 }

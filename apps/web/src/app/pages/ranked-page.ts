@@ -8,5 +8,5 @@ import { PagePlaceholder, type PageLink } from '../layout/page-placeholder';
   template: `<app-page-placeholder title="Ranked" mode="ranked" [links]="links" />`,
 })
 export class RankedPage {
-  protected readonly links: PageLink[] = [{ label: 'Back', path: '/multi' }];
+  protected readonly links: PageLink[] = [{ label: 'Back', path: '/multi', back: true }];
 }

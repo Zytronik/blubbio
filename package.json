@@ -14,6 +14,7 @@
     "test": "turbo run test",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
+    "storybook": "npm run storybook -w web",
     "clean": "turbo run clean",
     "format": "prettier --write \"**/*.{ts,html,css,json,md}\""
   },

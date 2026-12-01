@@ -1,0 +1,36 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Foundations/Typography" />
+
+export const Sample = ({ name, size, lineHeight, weight = 'normal', spacing = 'normal', upper, children }) => (
+  <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--spacing-stack)', padding: 'var(--spacing-field) 0' }}>
+    <code style={{ minWidth: '9rem' }}>{name}</code>
+    <span
+      style={{
+        fontFamily: 'var(--fonts-body)',
+        fontSize: `var(--font-sizes-${size})`,
+        lineHeight: `var(--line-heights-${lineHeight})`,
+        fontWeight: `var(--font-weights-${weight})`,
+        letterSpacing: `var(--letter-spacings-${spacing})`,
+        textTransform: upper ? 'uppercase' : 'none',
+      }}
+    >
+      {children}
+    </span>
+  </div>
+);
+
+# Typography
+
+Components set text through a `textStyle` (`theme/text-styles.ts`), never single font
+properties. One font, `fonts.body`: Avenir, falling back to Nunito Sans and Helvetica.
+
+<Sample name="heading.hero" size="hero" lineHeight="none" weight="black" spacing="tight">blubb.io</Sample>
+<Sample name="heading.screen" size="2xl" lineHeight="tight" weight="bold">Configuration</Sample>
+<Sample name="heading.sub" size="xl" lineHeight="tight" weight="bold">Version 1.2.0</Sample>
+<Sample name="body.default" size="md" lineHeight="normal">Enter your username to log in or to claim it.</Sample>
+<Sample name="body.small" size="sm" lineHeight="normal">Only for support and password resets.</Sample>
+<Sample name="body.label" size="sm" lineHeight="normal" weight="bold" spacing="wide" upper>Play as guest</Sample>
+
+`heading.hero` and `heading.screen` grow with the window (`clamp`). `body.label` is for buttons,
+tabs and field labels.

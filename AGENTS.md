@@ -17,7 +17,7 @@ Game design, its history and open ideas: `docs/game-design.md`. Read it before g
 ## Commands
 
 Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lint:fix`, `format`.
-Storybook: `npm run storybook -w web`. npm only; never edit `package-lock.json` by hand. API
+Storybook: `npm run storybook`. npm only; never edit `package-lock.json` by hand. API
 config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 ## Code
@@ -64,6 +64,11 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Panda: styles in the class, bound with `[class]`; static style objects, recipe variants up front.
   Tokens only (semantic for colors), no margins, every `@pandacss/eslint-plugin` rule on.
 - Stories never use the network.
+- Player settings (controls, handling, audio): rules in `packages/shared/src/settings.ts`, state in
+  `SettingsStore`; saved to `/api/users/me/settings` for users, `localStorage` for guests.
+  Profile picture and banner (users only): `/api/users/me/avatar|banner`, files in Vercel Blob.
+- Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`;
+  menu links and buttons get `appMenuSound` (`back` for the way back).
 
 ## Git & releases
 

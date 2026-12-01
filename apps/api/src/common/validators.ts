@@ -1,5 +1,8 @@
 import {
   ACCOUNT_FIELD_ERRORS,
+  audioError,
+  controlsError,
+  handlingError,
   isValidEmail,
   isValidGuestName,
   isValidPassword,
@@ -54,3 +57,16 @@ export const IsEmailOrEmpty = sharedRule(
     (typeof value === 'string' && (value.trim() === '' || isValidEmail(value))),
   () => ACCOUNT_FIELD_ERRORS.email,
 );
+
+/** For shared rules that return their message, or `null` when the value is fine */
+function fromError(name: string, error: (value: unknown) => string | null): SharedRule {
+  return sharedRule(
+    name,
+    (value) => error(value) === null,
+    (value) => error(value) ?? '',
+  );
+}
+
+export const IsHandlingSettings = fromError('isHandlingSettings', handlingError);
+export const IsControls = fromError('isControls', controlsError);
+export const IsAudioSettings = fromError('isAudioSettings', audioError);

@@ -21,6 +21,7 @@
     "@angular/router": "^22.3.0",
     "@blubbio/shared": "*",
     "@ngrx/signals": "^22.0.1",
+    "howler": "^2.2.4",
     "rxjs": "~7.8.2",
     "socket.io-client": "^4.8.4",
     "tslib": "^2.9.1"
@@ -37,6 +38,7 @@
     "@pandacss/preset-base": "^2.6.0",
     "@storybook/addon-docs": "^10.6.9",
     "@storybook/angular-vite": "^10.6.9",
+    "@types/howler": "^2.2.13",
     "@types/node": "^26.6.11",
     "postcss": "^8.5.34",
     "storybook": "^10.6.9",

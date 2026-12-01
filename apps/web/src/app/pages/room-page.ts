@@ -23,5 +23,5 @@ export class RoomPage {
 
   /** The game runs on the room's URL, which stays the same. */
   protected readonly playing = signal(false);
-  protected readonly links: PageLink[] = [{ label: 'Leave', path: '/multi/rooms' }];
+  protected readonly links: PageLink[] = [{ label: 'Leave', path: '/multi/rooms', back: true }];
 }
