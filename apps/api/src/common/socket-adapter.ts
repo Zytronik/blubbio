@@ -12,8 +12,11 @@ export class SocketAdapter extends IoAdapter {
   }
 
   override createIOServer(port: number, options?: ServerOptions): Server {
-    const cors = this.origins.length > 0 ? { origin: this.origins, credentials: true } : undefined;
-    const server: Server = super.createIOServer(port, { ...options, cors });
+    const cors = { origin: this.origins, credentials: true };
+    // socket.io fills in every option left out, so a partial set is all it needs.
+    const merged = this.origins.length > 0 ? ({ ...options, cors } as ServerOptions) : options;
+    const server: Server = super.createIOServer(port, merged);
     return server;
   }
+
 }
