@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { API_PREFIX } from '@blubbio/shared';
 import cookieParser from 'cookie-parser';
+import type { Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { setupSwagger } from './swagger';
 
@@ -30,6 +31,10 @@ async function bootstrap(): Promise<void> {
     }),
   );
   setupSwagger(app);
+  // Every route is under /api, so the bare domain sends people to the API docs instead of a 404.
+  app.getHttpAdapter().get('/', (_request: Request, response: Response) => {
+    response.redirect(`/${API_PREFIX}`);
+  });
 
   const port = Number(process.env['PORT'] ?? 3000);
   // All interfaces: inside the DigitalOcean container, not only localhost.
