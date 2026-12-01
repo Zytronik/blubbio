@@ -17,7 +17,7 @@ Game design, its history and open ideas: `docs/game-design.md`. Read it before g
 ## Commands
 
 Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lint:fix`, `format`.
-Storybook: `npm run storybook -w web`. npm only; never edit `package-lock.json` by hand. API
+Storybook: `npm run storybook`. npm only; never edit `package-lock.json` by hand. API
 config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 ## Code
