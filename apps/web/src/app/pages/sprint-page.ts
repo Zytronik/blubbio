@@ -22,7 +22,11 @@ type Phase = 'lobby' | 'playing' | 'results';
         <app-game-view mode="sprint" (finished)="phase.set('results')" />
       }
       @case ('results') {
-        <app-solo-results mode="sprint" (again)="phase.set('playing')" (closed)="phase.set('lobby')" />
+        <app-solo-results
+          mode="sprint"
+          (again)="phase.set('playing')"
+          (closed)="phase.set('lobby')"
+        />
       }
     }
   `,

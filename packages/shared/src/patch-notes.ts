@@ -20,7 +20,8 @@ const SECTION_TITLES: Readonly<Record<string, string>> = {
 };
 
 /** `## 1.0.0 (2026-12-01)` or `## [1.1.0](compare-url) (2026-12-02)` */
-const VERSION_LINE = /^##\s+\[?(\d+\.\d+\.\d+[^\]\s]*)\]?(?:\([^)]*\))?\s*(?:\((\d{4}-\d{2}-\d{2})\))?/;
+const VERSION_LINE =
+  /^##\s+\[?(\d+\.\d+\.\d+[^\]\s]*)\]?(?:\([^)]*\))?\s*(?:\((\d{4}-\d{2}-\d{2})\))?/;
 const SECTION_LINE = /^###\s+(.+)$/;
 const ENTRY_LINE = /^\*\s+(.+)$/;
 

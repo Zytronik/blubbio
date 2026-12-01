@@ -1,5 +1,4 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   normalizeUsername,
@@ -9,8 +8,8 @@ import {
   type ProfileImageKind,
   type UsernameAvailability,
 } from '@blubbio/shared';
-import { del, put } from '@vercel/blob';
 import { Repository } from 'typeorm';
+import { BlobStorage } from '../common/blob-storage';
 import { sniffImageType } from '../common/image-type';
 import { UserEntity } from './user.entity';
 
@@ -33,12 +32,10 @@ function toAccount(user: UserEntity): Account {
 
 @Injectable()
 export class UsersService {
-  private readonly logger = new Logger(UsersService.name);
-
   constructor(
     @InjectRepository(UserEntity)
     private readonly users: Repository<UserEntity>,
-    private readonly config: ConfigService,
+    private readonly blobs: BlobStorage,
   ) {}
 
   async usernameAvailability(username: string): Promise<UsernameAvailability> {
@@ -50,7 +47,7 @@ export class UsersService {
     return toAccount(await this.findUser(id));
   }
 
-  /** Stores the image in Vercel Blob and deletes the one it replaces. */
+  /** Stores the image and deletes the one it replaces. */
   async setImage(
     id: string,
     kind: ProfileImageKind,
@@ -63,13 +60,7 @@ export class UsersService {
 
     const user = await this.findUser(id);
     const extension = type.replace('image/', '');
-    const { url } = await put(`${kind}s/${user.id}.${extension}`, file.buffer, {
-      access: 'public',
-      contentType: type,
-      // A new URL each time, so browsers and the CDN never show the old image.
-      addRandomSuffix: true,
-      token: this.blobToken(),
-    });
+    const url = await this.blobs.upload(`${kind}s/${user.id}.${extension}`, file.buffer, type);
     return this.replaceImage(user, kind, url);
   }
 
@@ -85,12 +76,7 @@ export class UsersService {
     const previous = kind === 'avatar' ? user.avatarUrl : user.bannerUrl;
     const change = kind === 'avatar' ? { avatarUrl: url } : { bannerUrl: url };
     await this.users.update(user.id, change);
-    if (previous !== null) {
-      // The account is already updated; a leftover file only costs storage.
-      await del(previous, { token: this.blobToken() }).catch((error: unknown) => {
-        this.logger.warn(`Could not delete ${previous}: ${String(error)}`);
-      });
-    }
+    if (previous !== null) await this.blobs.remove(previous);
     return toAccount({ ...user, ...change });
   }
 
@@ -98,9 +84,5 @@ export class UsersService {
     const user = await this.users.findOneBy({ id });
     if (!user) throw new NotFoundException('Account not found.');
     return user;
-  }
-
-  private blobToken(): string {
-    return this.config.getOrThrow<string>('BLOB_READ_WRITE_TOKEN');
   }
 }

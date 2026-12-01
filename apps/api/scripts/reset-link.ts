@@ -16,7 +16,8 @@ import { UserEntity } from '../src/users/user.entity';
 
 async function main(): Promise<void> {
   const [who = ''] = process.argv.slice(2);
-  if (who.trim() === '') throw new Error('Usage: npm run user:reset-link -w api -- <username or email>');
+  if (who.trim() === '')
+    throw new Error('Usage: npm run user:reset-link -w api -- <username or email>');
 
   await dataSource.initialize();
   try {
@@ -32,7 +33,9 @@ async function main(): Promise<void> {
     );
     const webUrl = (process.env['WEB_URL'] || 'https://blubb.io').replace(/\/$/, '');
     const hours = PASSWORD_RESET_TTL_MS / (60 * 60 * 1000);
-    console.log(`Reset link for "${user.username}" (${user.email ?? 'no email'}), valid ${hours} h:`);
+    console.log(
+      `Reset link for "${user.username}" (${user.email ?? 'no email'}), valid ${hours} h:`,
+    );
     console.log(`${webUrl}/reset-password?token=${encodeURIComponent(token)}`);
   } finally {
     await dataSource.destroy();

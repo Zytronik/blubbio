@@ -6,7 +6,14 @@ type Args = FormButton & { label: string };
 const meta: Meta<Args> = {
   title: 'Forms/Button',
   component: FormButton,
-  args: { label: 'Log in', pending: false, disabled: false, tone: 'primary', size: 'md', block: false },
+  args: {
+    label: 'Log in',
+    pending: false,
+    disabled: false,
+    tone: 'primary',
+    size: 'md',
+    block: false,
+  },
   argTypes: {
     tone: { control: 'inline-radio', options: ['primary', 'secondary', 'ghost'] },
     size: { control: 'inline-radio', options: ['md', 'sm'] },

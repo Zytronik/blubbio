@@ -21,7 +21,9 @@ describe('settings', () => {
   });
 
   it('rejects a key bound to two actions, too many keys and missing actions', () => {
-    expect(controlsError({ ...DEFAULT_SETTINGS.controls, shoot: ['ArrowLeft'] })).toMatch('two actions');
+    expect(controlsError({ ...DEFAULT_SETTINGS.controls, shoot: ['ArrowLeft'] })).toMatch(
+      'two actions',
+    );
     expect(
       controlsError({ ...DEFAULT_SETTINGS.controls, shoot: ['Space', 'KeyA', 'KeyB', 'KeyC'] }),
     ).not.toBeNull();

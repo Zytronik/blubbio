@@ -83,9 +83,7 @@ export class KeyBindingField {
   protected readonly slots = computed(() =>
     Array.from({ length: KEYS_PER_ACTION }, (_, index) => this.keys()[index] ?? null),
   );
-  protected readonly isDefault = computed(
-    () => this.keys().join() === this.defaultKeys().join(),
-  );
+  protected readonly isDefault = computed(() => this.keys().join() === this.defaultKeys().join());
   protected readonly keyName = keyName;
   protected readonly styles = setting();
   protected readonly slot = css({ minW: 'keySlot' });
