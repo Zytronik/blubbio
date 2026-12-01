@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/Zytronik/blubbio/compare/v1.0.0...v1.1.0) (2026-12-01)
+
+
+### Features
+
+* add accounts, guests and every screen as an empty page ([#120](https://github.com/Zytronik/blubbio/issues/120)) ([e62e6c2](https://github.com/Zytronik/blubbio/commit/e62e6c25dac8a9ad9c67286c9495679b412a98c3))
+
+
+### Refactoring
+
+* clean up comments, dead and duplicate code ([#123](https://github.com/Zytronik/blubbio/issues/123)) ([ecbef9b](https://github.com/Zytronik/blubbio/commit/ecbef9b0dfcf846d5df3cea7f6293d11855a3767))
+
 ## 1.0.0 (2026-12-01)
 
 
