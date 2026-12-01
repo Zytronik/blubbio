@@ -53,8 +53,11 @@ To go back to an older version: roll back in the DigitalOcean and Vercel dashboa
 1. **DigitalOcean:** the app `blubbio` exists; its spec is mirrored in `.do/app.yaml` (without the
    secrets). Change it in the dashboard (Settings → App Spec) and update the file to match.
 2. **Vercel:** in the `blubbio` project leave the root directory at the repository root (the
-   build settings come from `vercel.json`), create a Deploy Hook for `main`, and add `blubb.io`
-   as the domain.
-3. Add the GitHub secrets above.
+   build settings come from `vercel.json`) and create a Deploy Hook for `main`. `blubb.io` and
+   `www.blubb.io` (redirects to `blubb.io`) are its domains.
+3. **DNS** for blubb.io is at DigitalOcean (Networking → Domains): `A @ → 216.198.79.1` and
+   `CNAME www → e5a83d17fff67ba5.vercel-dns-017.com` for Vercel, `api` for the App Platform app
+   (managed by the app), plus the Microsoft 365 mail records. Leave those alone.
+4. Add the GitHub secrets above.
 
 If the API gets another domain than `api.blubb.io`, change `apps/web/src/environments/environment.ts`.
