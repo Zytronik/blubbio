@@ -14,7 +14,7 @@ blubb.io, a multiplayer bubble-shooter. English UI. Turborepo, npm workspaces, N
 
 ## Commands
 
-Root: `npm run dev` (migrates first), `build`, `typecheck`, `lint`, `lint:fix`, `format`.
+Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lint:fix`, `format`.
 Storybook: `npm run storybook -w web`. npm only; never edit `package-lock.json` by hand. API
 config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
@@ -29,6 +29,15 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - With every change, keep Swagger and Storybook current: each route documents its error responses
   (`@Api…Response`), each component in `ui/` and `forms/` has one story per state, and the
   `src/stories/*.mdx` docs list the current tokens.
+
+## Game
+
+- The rules live in `packages/shared/src/game`: plain data and pure functions, the same in the
+  browser and on the server. Time only comes in as an argument, in whole ms of game time.
+- Deterministic on every JS engine: no `Math.random`, clocks, `Math.sin` / `Math.cos` or other
+  functions engines may round differently. `step` never changes the state it gets.
+- Raise `GAME_RULES_VERSION` when the same inputs could play out differently; the engine's
+  snapshot test fails then. Engine tests use Vitest.
 
 ## Accounts
 
@@ -62,4 +71,4 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   notes come from it, so `feat` / `fix` summaries are written for players. A release deploys
   the API, then the web app (`docs/deployment.md`).
 
-Before finishing: `lint`, `typecheck` and `build` pass.
+Before finishing: `lint`, `typecheck`, `test` and `build` pass.

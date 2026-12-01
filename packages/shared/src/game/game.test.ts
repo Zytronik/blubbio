@@ -1,0 +1,398 @@
+import { describe, expect, it } from 'vitest';
+import { STRAIGHT_UP, angleAt, shotDirection } from './aim';
+import { type Board, type Cell, allCells, cellAt, connectedCells, emptyBoard } from './board';
+import { type GameInput, type GameState, advance, createGame, previewShot, step } from './game';
+import { GAME_RULES_VERSION, type Replay, replayStates } from './replay';
+import { randomInt } from './rng';
+import {
+  DEFAULT_HANDLING,
+  type GameSettings,
+  MESSINESS,
+  type Messiness,
+  SPRINT_SETTINGS,
+} from './settings';
+
+const EMPTY: GameSettings = { ...SPRINT_SETTINGS, prefillRows: 0, refillRows: 0 };
+
+/** A game on an empty board with `current` as the bubble to shoot */
+function gameWith(
+  rows: Record<number, Record<number, number>>,
+  current: number,
+  settings = EMPTY,
+): GameState {
+  const state = createGame(settings, DEFAULT_HANDLING, 1);
+  state.board = emptyBoard(settings);
+  for (const [row, cols] of Object.entries(rows)) {
+    for (const [col, color] of Object.entries(cols)) {
+      const cells = state.board.rows[Number(row)];
+      if (cells) cells[Number(col)] = color;
+    }
+  }
+  state.current = current;
+  return state;
+}
+
+function run(state: GameState, inputs: GameInput[]): GameState {
+  return inputs.reduce((current, input) => step(current, input).state, state);
+}
+
+function largestGroup(board: Board): number {
+  return Math.max(
+    0,
+    ...allCells(board).map((start) => {
+      const color = cellAt(board, start);
+      return color === null ? 0 : connectedCells(board, [start], (cell) => cell === color).length;
+    }),
+  );
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null) {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+/** A long, varied game from a seeded generator */
+function randomReplay(seed: number, inputCount: number): Replay {
+  const rng = { state: seed };
+  const inputs: GameInput[] = [];
+  let t = 0;
+  for (let i = 0; i < inputCount; i++) {
+    t += randomInt(rng, 300);
+    const roll = randomInt(rng, 20);
+    const control = (['left', 'right', 'precise'] as const)[randomInt(rng, 3)] ?? 'left';
+    if (roll < 4) inputs.push({ t, type: 'press', control });
+    else if (roll < 8) inputs.push({ t, type: 'release', control });
+    else if (roll < 9) inputs.push({ t, type: 'center' });
+    else if (roll < 10) inputs.push({ t, type: 'mirror' });
+    else if (roll < 11) inputs.push({ t, type: 'hold' });
+    else if (roll < 12) inputs.push({ t, type: 'garbage', rows: 1 + randomInt(rng, 3) });
+    else inputs.push({ t, type: 'shoot' });
+  }
+  return {
+    rulesVersion: GAME_RULES_VERSION,
+    settings: SPRINT_SETTINGS,
+    handling: DEFAULT_HANDLING,
+    seed,
+    inputs,
+    duration: t,
+  };
+}
+
+/**
+ * A greedy player: before each shot it tries every angle it can reach by holding a direction and
+ * takes the biggest clear. Opponents send garbage now and then.
+ */
+function botReplay(seed: number, shots: number): Replay {
+  const rng = { state: seed };
+  const settings = SPRINT_SETTINGS;
+  let state = createGame(settings, DEFAULT_HANDLING, seed);
+  const inputs: GameInput[] = [];
+  const play = (input: GameInput): void => {
+    inputs.push(input);
+    state = step(state, input).state;
+  };
+
+  for (let shot = 0; shot < shots && state.status === 'playing'; shot++) {
+    const t = state.t + 100 + randomInt(rng, 200);
+    if (shot % 15 === 14) play({ t, type: 'garbage', rows: 1 + randomInt(rng, 3) });
+    if (randomInt(rng, 10) === 0) play({ t, type: 'hold' });
+
+    const aims: GameInput[][] = [];
+    for (const control of ['left', 'right'] as const) {
+      for (let held = 0; held <= 1300; held += 50) {
+        aims.push([
+          { t, type: 'center' },
+          { t, type: 'press', control },
+          { t: t + held, type: 'release', control },
+          { t: t + held, type: 'shoot' },
+        ]);
+      }
+    }
+    // The biggest clear, or else the shot that lands highest, to keep the board compact.
+    const scored = aims.map((aim) => {
+      let tried = state;
+      let score = 0;
+      for (const input of aim) {
+        const result = step(tried, input);
+        tried = result.state;
+        for (const event of result.events) {
+          if (event.type === 'cleared' || event.type === 'dropped') {
+            score += 100 * event.bubbles.length;
+          }
+          if (event.type === 'shot') score -= event.target.row;
+        }
+      }
+      return { aim, score };
+    });
+    const best = Math.max(...scored.map(({ score }) => score));
+    const choices = scored.filter(({ score }) => score === best);
+    const chosen = choices[randomInt(rng, choices.length)]?.aim ?? [];
+    chosen.forEach(play);
+  }
+  return {
+    rulesVersion: GAME_RULES_VERSION,
+    settings,
+    handling: DEFAULT_HANDLING,
+    seed,
+    inputs,
+    duration: state.t,
+  };
+}
+
+describe('aiming', () => {
+  it('turns by speed × time held', () => {
+    const state = run(createGame(EMPTY, DEFAULT_HANDLING, 1), [
+      { t: 0, type: 'press', control: 'left' },
+      { t: 500, type: 'release', control: 'left' },
+      { t: 600, type: 'press', control: 'precise' },
+      { t: 600, type: 'press', control: 'right' },
+      { t: 1600, type: 'release', control: 'right' },
+    ]);
+    expect(state.aim.angle).toBe(
+      STRAIGHT_UP + DEFAULT_HANDLING.aimSpeed * 500 - DEFAULT_HANDLING.preciseAimSpeed * 1000,
+    );
+  });
+
+  it('is calculated between inputs and stops at the limits', () => {
+    const state = run(createGame(EMPTY, DEFAULT_HANDLING, 1), [
+      { t: 0, type: 'press', control: 'left' },
+    ]);
+    expect(angleAt(state.aim, EMPTY, DEFAULT_HANDLING, 250)).toBe(STRAIGHT_UP + 15_000);
+    expect(angleAt(state.aim, EMPTY, DEFAULT_HANDLING, 60_000)).toBe(EMPTY.maxAngle * 1000);
+  });
+
+  it("follows the player's own handling", () => {
+    const fast = { aimSpeed: 120, preciseAimSpeed: 1 };
+    const state = run(createGame(EMPTY, fast, 1), [
+      { t: 0, type: 'press', control: 'left' },
+      { t: 250, type: 'release', control: 'left' },
+    ]);
+    expect(state.aim.angle).toBe(STRAIGHT_UP + 30_000);
+  });
+
+  it('centers and mirrors', () => {
+    const turned = run(createGame(EMPTY, DEFAULT_HANDLING, 1), [
+      { t: 0, type: 'press', control: 'left' },
+      { t: 500, type: 'release', control: 'left' },
+      { t: 500, type: 'mirror' },
+    ]);
+    expect(turned.aim.angle).toBe(STRAIGHT_UP - 30_000);
+    expect(step(turned, { t: 501, type: 'center' }).state.aim.angle).toBe(STRAIGHT_UP);
+  });
+
+  it('points up at 90° and mirrors left and right', () => {
+    expect(shotDirection(STRAIGHT_UP)).toEqual({ x: -0, y: -1 });
+    const left = shotDirection(135_000);
+    const right = shotDirection(45_000);
+    expect(left.x).toBeCloseTo(-Math.SQRT1_2, 12);
+    expect(right.x).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(left.y).toBe(right.y);
+  });
+});
+
+describe('shooting', () => {
+  it('sticks to the ceiling when nothing is in the way', () => {
+    const { events } = step(gameWith({}, 2), { t: 0, type: 'shoot' });
+    expect(events[0]).toMatchObject({ type: 'shot', color: 2, target: { row: 0 }, bounces: 0 });
+  });
+
+  it('slips through gaps narrower than a bubble thanks to its smaller flight hitbox', () => {
+    // Row 1 is small: columns 2 and 4 sit 2 radii either side of the cannon.
+    const gap = { 1: { 2: 3, 4: 3 } };
+    const through = step(gameWith(gap, 2), { t: 0, type: 'shoot' }).events[0];
+    const blocked = step(gameWith(gap, 2, { ...EMPTY, flightHitbox: 1.1 }), {
+      t: 0,
+      type: 'shoot',
+    }).events[0];
+    expect(through).toMatchObject({ type: 'shot', target: { row: 0 } });
+    expect(blocked).toMatchObject({ type: 'shot', target: { row: 1, col: 3 } });
+  });
+
+  it('bounces off the walls', () => {
+    const state = run(gameWith({}, 2), [
+      { t: 0, type: 'press', control: 'right' },
+      { t: 2000, type: 'release', control: 'right' },
+    ]);
+    const path = previewShot(state, 2000);
+    expect(path.bounces).toBeGreaterThan(0);
+    expect(path.target.row).toBe(0);
+  });
+
+  it('clears three of a color and drops what hung from them', () => {
+    // Row 1 is small: its column 3 sits under columns 3 and 4 of row 0.
+    const state = gameWith({ 0: { 3: 1, 4: 1 }, 1: { 2: 5 } }, 1, { ...EMPTY, dropFloating: true });
+    const { state: after, events } = step(state, { t: 0, type: 'shoot' });
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'shot', target: { row: 1, col: 3 } }),
+    );
+    expect(events).toContainEqual({
+      type: 'dropped',
+      bubbles: [{ row: 1, col: 2, color: 5 }],
+    });
+    expect(after.stats).toMatchObject({ cleared: 3, dropped: 1, perfectClears: 1 });
+    expect(events).toContainEqual({ type: 'attack', rows: 7 });
+  });
+
+  it('wins when enough bubbles are cleared, timed to that shot', () => {
+    const state = gameWith({ 0: { 3: 1, 4: 1 } }, 1, { ...EMPTY, clearTarget: 3 });
+    const after = step(state, { t: 41_237, type: 'shoot' }).state;
+    expect(after).toMatchObject({ status: 'won', endedAt: 41_237 });
+    expect(step(after, { t: 50_000, type: 'shoot' }).state).toBe(after);
+  });
+
+  it('loses when a bubble stays in the death rows', () => {
+    const settings: GameSettings = { ...EMPTY, rows: 2 };
+    const state = gameWith(
+      {
+        0: { ...Array.from({ length: 8 }, () => 0) },
+        1: { ...Array.from({ length: 7 }, () => 0) },
+      },
+      1,
+      settings,
+    );
+    const { state: after, events } = step(state, { t: 0, type: 'shoot' });
+    expect(events.at(-1)).toEqual({ type: 'ended', status: 'lost' });
+    expect(after.status).toBe('lost');
+  });
+});
+
+describe('bubbles', () => {
+  it('deals the same bubbles for the same seed', () => {
+    const a = createGame(SPRINT_SETTINGS, DEFAULT_HANDLING, 42);
+    const b = createGame(SPRINT_SETTINGS, DEFAULT_HANDLING, 42);
+    const c = createGame(SPRINT_SETTINGS, DEFAULT_HANDLING, 43);
+    expect(a).toEqual(b);
+    expect([a.current, ...a.queue]).not.toEqual([c.current, ...c.queue]);
+  });
+
+  it('deals every color once per bag before repeating', () => {
+    const settings = { ...EMPTY, bagSize: 7, previewSize: 13 };
+    const state = createGame(settings, DEFAULT_HANDLING, 7);
+    const firstBag = [state.current, ...state.queue.slice(0, 6)];
+    expect(firstBag.toSorted()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it('holds the current bubble and swaps it back', () => {
+    const start = createGame(EMPTY, DEFAULT_HANDLING, 3);
+    const held = step(start, { t: 0, type: 'hold' }).state;
+    expect(held.hold).toBe(start.current);
+    expect(held.current).toBe(start.queue[0]);
+    const swapped = step(held, { t: 0, type: 'hold' }).state;
+    expect([swapped.current, swapped.hold]).toEqual([held.hold, held.current]);
+  });
+});
+
+describe('garbage', () => {
+  const levels = Object.keys(MESSINESS) as Messiness[];
+
+  it.each(levels)('never makes three of a color when %s', (messiness) => {
+    for (let seed = 0; seed < 40; seed++) {
+      expect(largestGroup(prefilled(messiness, seed))).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('makes pairs when clean and none when at its worst', () => {
+    expect(countPairs(prefilled('clean', 9))).toBeGreaterThan(10);
+    expect(countPairs(prefilled('worst', 9))).toBe(0);
+  });
+
+  it('is cancelled by attacks before any is sent', () => {
+    const state = step(gameWith({ 0: { 3: 1, 4: 1 } }, 1), {
+      t: 0,
+      type: 'garbage',
+      rows: 2,
+    }).state;
+    const { state: after, events } = step(state, { t: 1, type: 'shoot' });
+    expect(after.incoming).toHaveLength(0);
+    expect(events).toContainEqual({ type: 'attack', rows: 5 });
+  });
+
+  it('is queued as it arrives and lands one row at a time', () => {
+    const queued = step(gameWith({}, 2), { t: 0, type: 'garbage', rows: 2 });
+    expect(queued.events).toContainEqual({ type: 'garbageQueued', rows: 2 });
+    expect(queued.state.incoming.map((row) => row.landsAt)).toEqual([4000, 8000]);
+
+    expect(advance(queued.state, 3999).state.incoming).toHaveLength(2);
+    const first = advance(queued.state, 4000);
+    expect(first.events).toEqual([{ type: 'garbageLanded', at: 4000 }]);
+    expect(first.state.board.rows[0]?.every((cell) => cell !== null)).toBe(true);
+
+    const second = step(first.state, { t: 9000, type: 'hold' });
+    expect(second.events).toContainEqual({ type: 'garbageLanded', at: 8000 });
+    expect(second.state.incoming).toHaveLength(0);
+  });
+
+  it('pushes you out when it reaches the death rows, even while you wait', () => {
+    const settings: GameSettings = { ...EMPTY, rows: 2 };
+    const state = gameWith(
+      {
+        0: { ...Array.from({ length: 8 }, () => 0) },
+        1: { ...Array.from({ length: 7 }, () => 1) },
+      },
+      2,
+      settings,
+    );
+    const queued = step(state, { t: 0, type: 'garbage', rows: 1 }).state;
+    const { state: after, events } = advance(queued, 10_000);
+    expect(events.at(-1)).toEqual({ type: 'ended', status: 'lost' });
+    expect(after).toMatchObject({ status: 'lost', endedAt: 4000 });
+  });
+});
+
+describe('replays', () => {
+  it.each([
+    ['random inputs', randomReplay(2024, 400)],
+    ['a greedy player', botReplay(2024, 150)],
+  ])('play the same every time with %s', (_, replay) => {
+    const states = replayStates(replay);
+    expect(replayStates(replay)).toEqual(states);
+    expect(states).toHaveLength(replay.inputs.length + 1);
+  });
+
+  it('never change a state they step from', () => {
+    const replay = randomReplay(99, 400);
+    // Frozen objects throw when written to, as test files run in strict mode.
+    const frozen = replay.inputs.reduce(
+      (state, input) => deepFreeze(step(state, input).state),
+      deepFreeze(createGame(replay.settings, replay.handling, replay.seed)),
+    );
+    expect(frozen).toEqual(replayStates(replay).at(-1));
+  });
+
+  it('keep the engine stable: raise GAME_RULES_VERSION when this changes', () => {
+    const states = replayStates(botReplay(7, 150));
+    const last = states.at(-1);
+    expect({
+      status: last?.status,
+      t: last?.t,
+      endedAt: last?.endedAt,
+      stats: last?.stats,
+      board: last?.board.rows.map((cells: Cell[]) => cells.map((cell) => cell ?? '-').join('')),
+    }).toMatchSnapshot();
+  });
+
+  it('refuse other rules versions', () => {
+    expect(() => replayStates({ ...randomReplay(1, 1), rulesVersion: 0 })).toThrow(RangeError);
+  });
+
+  it('reject inputs that go back in time', () => {
+    const state = step(createGame(EMPTY, DEFAULT_HANDLING, 1), { t: 100, type: 'hold' }).state;
+    expect(() => step(state, { t: 99, type: 'hold' })).toThrow(RangeError);
+  });
+});
+
+function countPairs(board: Board): number {
+  return allCells(board).filter((start) => {
+    const color = cellAt(board, start);
+    return color !== null && connectedCells(board, [start], (cell) => cell === color).length === 2;
+  }).length;
+}
+
+/** A board with 14 rows of garbage */
+function prefilled(messiness: Messiness, seed: number): Board {
+  const settings = { ...EMPTY, prefillRows: 14, prefillMessiness: messiness };
+  return createGame(settings, DEFAULT_HANDLING, seed).board;
+}

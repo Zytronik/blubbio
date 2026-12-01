@@ -33,7 +33,7 @@ jobs:
         run: npx turbo run lint --continue -- --deny-warnings
 
   build:
-    name: Build, typecheck & Storybook
+    name: Build, typecheck, test & Storybook
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -45,7 +45,7 @@ jobs:
           cache: npm
 
       - run: npm ci
-      - run: npx turbo run build typecheck build-storybook --continue
+      - run: npx turbo run build typecheck test build-storybook --continue
 
   api-image:
     name: API Docker image
