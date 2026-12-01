@@ -3,7 +3,7 @@
 | Part      | Where                                       | Why                                     |
 | --------- | ------------------------------------------- | --------------------------------------- |
 | `web`     | Vercel project `blubbio`, static files      | CDN for the Angular app                 |
-| `api`     | DigitalOcean App Platform app `blubbio`     | A long-running server for websockets    |
+| `api`     | DigitalOcean App Platform app `blubbio`, component `blubbio-backend` | A long-running server for websockets    |
 | Postgres  | Neon, one `prod` and one `dev` database     | Connected to the Vercel project         |
 | Files     | Vercel Blob, one `prod` and one `dev` store | Connected to the Vercel project         |
 
@@ -50,8 +50,8 @@ To go back to an older version: roll back in the DigitalOcean and Vercel dashboa
 
 ## Setting up the hosts (once)
 
-1. **DigitalOcean:** `doctl apps create --spec .do/app.yaml`, connect GitHub when asked, fill in
-   the secret variables, then add the domain `api.blubb.io` (Settings → Domains).
+1. **DigitalOcean:** the app `blubbio` exists; its spec is mirrored in `.do/app.yaml` (without the
+   secrets). Change it in the dashboard (Settings → App Spec) and update the file to match.
 2. **Vercel:** in the `blubbio` project leave the root directory at the repository root (the
    build settings come from `vercel.json`), create a Deploy Hook for `main`, and add `blubb.io`
    as the domain.
