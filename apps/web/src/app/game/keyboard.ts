@@ -7,9 +7,16 @@ export interface ActionEvent {
   time: number;
 }
 
+/** The only browser shortcuts a game leaves alone: dev tools and a hard reload */
+function isAllowedShortcut(event: KeyboardEvent): boolean {
+  return event.code === 'F12' || (event.ctrlKey && event.shiftKey && event.code === 'KeyR');
+}
+
 /**
  * Turns key presses into actions and knows nothing about the game. Auto-repeat is ignored, and
- * losing focus releases every key: its keyup would never arrive. Returns a function that stops it.
+ * losing focus releases every key: its keyup would never arrive. While it runs, every other key
+ * does nothing in the browser: Alt would focus the menu bar, Tab the page, Ctrl+F a search box.
+ * Returns a function that stops it.
  */
 export function readKeyboard(
   controls: Controls,
@@ -22,10 +29,10 @@ export function readKeyboard(
   const held = new Set<string>();
 
   const onKey = (event: KeyboardEvent): void => {
+    if (isAllowedShortcut(event)) return;
+    event.preventDefault();
     const action = actionOf.get(event.code);
     if (action === undefined) return;
-    // Space, arrows and Ctrl would scroll the page or trigger browser shortcuts.
-    event.preventDefault();
     const pressed = event.type === 'keydown';
     if (pressed === held.has(event.code)) return;
     if (pressed) held.add(event.code);
