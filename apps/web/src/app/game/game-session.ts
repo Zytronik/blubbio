@@ -1,6 +1,6 @@
+import { type ControlAction } from '@blubbio/shared';
 import {
   type AimControl,
-  type ControlAction,
   type GameEvent,
   type GameInput,
   type GameSettings,
@@ -9,7 +9,7 @@ import {
   advance,
   createGame,
   step,
-} from '@blubbio/shared';
+} from '@blubbio/game';
 import type { ActionEvent } from './keyboard';
 
 const AIM_CONTROLS: Partial<Record<ControlAction, AimControl>> = {

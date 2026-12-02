@@ -3,9 +3,9 @@ import {
   DEFAULT_SETTINGS,
   type AudioSettings,
   type Controls,
-  type HandlingSettings,
   type PlayerSettings,
 } from '@blubbio/shared';
+import { type HandlingSettings } from '@blubbio/game';
 
 export class HandlingSettingsResponse implements HandlingSettings {
   /** Degrees per second, 1–240 */

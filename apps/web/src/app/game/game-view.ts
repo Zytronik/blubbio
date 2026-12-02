@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { type GameEvent, type GameSettings, type GameStats, bubblesLeft } from '@blubbio/shared';
+import { type GameEvent, type GameSettings, type GameStats, bubblesLeft } from '@blubbio/game';
 import { css } from 'styled-system/css';
 import { AudioService } from '../audio/audio.service';
 import { SettingsStore } from '../settings/settings.store';

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { SPRINT_SETTINGS } from '@blubbio/shared';
+import { SPRINT_SETTINGS } from '@blubbio/game';
 import { FormButton } from '../forms/form-button';
 import { type GameResult, GameView } from '../game/game-view';
 import { SoloResults } from '../game/solo-results';

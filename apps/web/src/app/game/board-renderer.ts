@@ -7,7 +7,7 @@ import {
   angleAt,
   cellCenter,
   previewShot,
-} from '@blubbio/shared';
+} from '@blubbio/game';
 import type { Application, Container, Graphics, Text } from 'pixi.js';
 
 /** Bubble color names in the engine's order: color 0 is `bubble.red` */

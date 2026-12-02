@@ -1,4 +1,4 @@
-import { DEFAULT_HANDLING, type HandlingSettings } from './game';
+import { DEFAULT_HANDLING, type HandlingSettings } from '@blubbio/game';
 import { isRecord } from './guards';
 
 /** What a key can do in the game */

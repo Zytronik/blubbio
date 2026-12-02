@@ -17,6 +17,7 @@
     "user:reset-link": "ts-node --transpile-only scripts/reset-link.ts"
   },
   "dependencies": {
+    "@blubbio/game": "*",
     "@blubbio/shared": "*",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
