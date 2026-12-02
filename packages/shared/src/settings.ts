@@ -5,7 +5,7 @@ import { isRecord } from './guards';
 export type ControlAction =
   | 'aimLeft'
   | 'aimRight'
-  | 'preciseAim'
+  | 'aimToggle'
   | 'center'
   | 'mirror'
   | 'shoot'
@@ -16,7 +16,7 @@ export type ControlAction =
 export const CONTROL_ACTIONS: readonly ControlAction[] = [
   'aimLeft',
   'aimRight',
-  'preciseAim',
+  'aimToggle',
   'center',
   'mirror',
   'shoot',
@@ -47,10 +47,12 @@ export interface PlayerSettings {
   audio: AudioSettings;
 }
 
-/** Whole numbers only: handling speeds are degrees per second and must stay exact. */
+/**
+ * Whole numbers only: handling speeds are degrees per second and must stay exact. Both aim speeds
+ * share one range, so either can be the precise one.
+ */
 export const SETTING_LIMITS = {
-  aimSpeed: { min: 10, max: 240 },
-  preciseAimSpeed: { min: 1, max: 60 },
+  aimSpeed: { min: 1, max: 240 },
   volume: { min: 0, max: 100 },
 } as const;
 
@@ -59,7 +61,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   controls: {
     aimLeft: ['ArrowLeft'],
     aimRight: ['ArrowRight'],
-    preciseAim: ['ShiftLeft'],
+    aimToggle: ['ShiftLeft'],
     center: ['ArrowUp'],
     mirror: ['ArrowDown'],
     shoot: ['Space'],
@@ -99,8 +101,8 @@ export function handlingError(value: unknown): string | null {
   if (!isWholeIn(value['aimSpeed'], SETTING_LIMITS.aimSpeed)) {
     return rangeMessage('Aim speed', SETTING_LIMITS.aimSpeed);
   }
-  if (!isWholeIn(value['preciseAimSpeed'], SETTING_LIMITS.preciseAimSpeed)) {
-    return rangeMessage('Precise aim speed', SETTING_LIMITS.preciseAimSpeed);
+  if (!isWholeIn(value['toggleAimSpeed'], SETTING_LIMITS.aimSpeed)) {
+    return rangeMessage('Toggle aim speed', SETTING_LIMITS.aimSpeed);
   }
   return null;
 }
@@ -154,7 +156,7 @@ export function parseSettings(value: unknown): PlayerSettings {
       isRecord(handling) && handlingError(handling) === null
         ? {
             aimSpeed: Number(handling['aimSpeed']),
-            preciseAimSpeed: Number(handling['preciseAimSpeed']),
+            toggleAimSpeed: Number(handling['toggleAimSpeed']),
           }
         : { ...DEFAULT_SETTINGS.handling },
     controls: parsedControls,

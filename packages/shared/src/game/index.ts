@@ -18,6 +18,7 @@ export {
   type RemovedBubble,
   type StepResult,
   advance,
+  bubblesLeft,
   createGame,
   previewShot,
   step,
@@ -26,6 +27,9 @@ export type { GarbageRow } from './garbage';
 export { GAME_RULES_VERSION, type Replay, replayStates } from './replay';
 export {
   DEFAULT_HANDLING,
+  DEFAULT_RULES,
+  type Floating,
+  type GameRules,
   type GameSettings,
   type HandlingSettings,
   MESSINESS,

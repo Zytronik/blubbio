@@ -20,7 +20,7 @@ import { type Tab, Tabs } from '../ui/tabs';
 const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>> = {
   aimLeft: { label: 'Aim left', hint: 'Turns the cannon left while held.' },
   aimRight: { label: 'Aim right', hint: 'Turns the cannon right while held.' },
-  preciseAim: { label: 'Precise aim', hint: 'Turns at the precise speed while held.' },
+  aimToggle: { label: 'Aim toggle', hint: 'Turns at the toggle speed while held.' },
   center: { label: 'Aim straight up', hint: 'Sets the angle to 90°.' },
   mirror: { label: 'Mirror aim', hint: 'Flips the angle to the other side.' },
   shoot: { label: 'Shoot', hint: 'Fires the current bubble.' },
@@ -67,14 +67,14 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
               (valueChange)="setHandling('aimSpeed', $event)"
             />
             <app-slider-field
-              label="Precise aim speed"
-              hint="How fast it turns while you hold precise aim."
+              label="Toggle aim speed"
+              hint="How fast it turns while you hold the aim toggle, slower or faster than aim speed."
               unit=" °/s"
-              [min]="limits.preciseAimSpeed.min"
-              [max]="limits.preciseAimSpeed.max"
-              [defaultValue]="defaults.handling.preciseAimSpeed"
-              [value]="settings.handling.preciseAimSpeed"
-              (valueChange)="setHandling('preciseAimSpeed', $event)"
+              [min]="limits.aimSpeed.min"
+              [max]="limits.aimSpeed.max"
+              [defaultValue]="defaults.handling.toggleAimSpeed"
+              [value]="settings.handling.toggleAimSpeed"
+              (valueChange)="setHandling('toggleAimSpeed', $event)"
             />
           }
           @case ('audio') {

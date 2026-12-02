@@ -6,6 +6,7 @@ import {
   type GameInput,
   type GameState,
   advance,
+  bubblesLeft,
   createGame,
   previewShot,
   step,
@@ -14,13 +15,42 @@ import { GAME_RULES_VERSION, type Replay, replayStates } from './replay';
 import { randomInt } from './rng';
 import {
   DEFAULT_HANDLING,
+  type GameRules,
   type GameSettings,
   MESSINESS,
   type Messiness,
-  SPRINT_SETTINGS,
 } from './settings';
 
-const EMPTY: GameSettings = { ...SPRINT_SETTINGS, prefillRows: 0, refillRows: 0 };
+/** Fixed here, not the sprint's, so tuning a mode never changes what the tests check */
+const SETTINGS: GameSettings = {
+  rules: {
+    columns: 8,
+    rows: 15,
+    deathRows: 3,
+    colors: 7,
+    minAngle: 12,
+    maxAngle: 168,
+    flightHitbox: 0.8,
+    bagSize: 10,
+    clearSize: 3,
+  },
+  previewSize: 5,
+  floating: 'stay',
+  prefillRows: 0,
+  prefillMessiness: 'worst',
+  refillRows: 6,
+  refillMessiness: 'worst',
+  garbageMessiness: 'regular',
+  garbageDelay: 4000,
+  maxGarbageAtOnce: 3,
+  clearTarget: 100,
+};
+
+const EMPTY: GameSettings = { ...SETTINGS, refillRows: 0 };
+
+function withRules(rules: Partial<GameRules>): GameSettings {
+  return { ...EMPTY, rules: { ...EMPTY.rules, ...rules } };
+}
 
 /** A game on an empty board with `current` as the bubble to shoot */
 function gameWith(
@@ -29,7 +59,7 @@ function gameWith(
   settings = EMPTY,
 ): GameState {
   const state = createGame(settings, DEFAULT_HANDLING, 1);
-  state.board = emptyBoard(settings);
+  state.board = emptyBoard(settings.rules);
   for (const [row, cols] of Object.entries(rows)) {
     for (const [col, color] of Object.entries(cols)) {
       const cells = state.board.rows[Number(row)];
@@ -70,7 +100,7 @@ function randomReplay(seed: number, inputCount: number): Replay {
   for (let i = 0; i < inputCount; i++) {
     t += randomInt(rng, 300);
     const roll = randomInt(rng, 20);
-    const control = (['left', 'right', 'precise'] as const)[randomInt(rng, 3)] ?? 'left';
+    const control = (['left', 'right', 'toggle'] as const)[randomInt(rng, 3)] ?? 'left';
     if (roll < 4) inputs.push({ t, type: 'press', control });
     else if (roll < 8) inputs.push({ t, type: 'release', control });
     else if (roll < 9) inputs.push({ t, type: 'center' });
@@ -81,7 +111,7 @@ function randomReplay(seed: number, inputCount: number): Replay {
   }
   return {
     rulesVersion: GAME_RULES_VERSION,
-    settings: SPRINT_SETTINGS,
+    settings: SETTINGS,
     handling: DEFAULT_HANDLING,
     seed,
     inputs,
@@ -95,7 +125,7 @@ function randomReplay(seed: number, inputCount: number): Replay {
  */
 function botReplay(seed: number, shots: number): Replay {
   const rng = { state: seed };
-  const settings = SPRINT_SETTINGS;
+  const settings = SETTINGS;
   let state = createGame(settings, DEFAULT_HANDLING, seed);
   const inputs: GameInput[] = [];
   const play = (input: GameInput): void => {
@@ -155,12 +185,12 @@ describe('aiming', () => {
     const state = run(createGame(EMPTY, DEFAULT_HANDLING, 1), [
       { t: 0, type: 'press', control: 'left' },
       { t: 500, type: 'release', control: 'left' },
-      { t: 600, type: 'press', control: 'precise' },
+      { t: 600, type: 'press', control: 'toggle' },
       { t: 600, type: 'press', control: 'right' },
       { t: 1600, type: 'release', control: 'right' },
     ]);
     expect(state.aim.angle).toBe(
-      STRAIGHT_UP + DEFAULT_HANDLING.aimSpeed * 500 - DEFAULT_HANDLING.preciseAimSpeed * 1000,
+      STRAIGHT_UP + DEFAULT_HANDLING.aimSpeed * 500 - DEFAULT_HANDLING.toggleAimSpeed * 1000,
     );
   });
 
@@ -168,12 +198,14 @@ describe('aiming', () => {
     const state = run(createGame(EMPTY, DEFAULT_HANDLING, 1), [
       { t: 0, type: 'press', control: 'left' },
     ]);
-    expect(angleAt(state.aim, EMPTY, DEFAULT_HANDLING, 250)).toBe(STRAIGHT_UP + 15_000);
-    expect(angleAt(state.aim, EMPTY, DEFAULT_HANDLING, 60_000)).toBe(EMPTY.maxAngle * 1000);
+    expect(angleAt(state.aim, EMPTY.rules, DEFAULT_HANDLING, 250)).toBe(STRAIGHT_UP + 15_000);
+    expect(angleAt(state.aim, EMPTY.rules, DEFAULT_HANDLING, 60_000)).toBe(
+      EMPTY.rules.maxAngle * 1000,
+    );
   });
 
   it("follows the player's own handling", () => {
-    const fast = { aimSpeed: 120, preciseAimSpeed: 1 };
+    const fast = { aimSpeed: 120, toggleAimSpeed: 1 };
     const state = run(createGame(EMPTY, fast, 1), [
       { t: 0, type: 'press', control: 'left' },
       { t: 250, type: 'release', control: 'left' },
@@ -211,7 +243,7 @@ describe('shooting', () => {
     // Row 1 is small: columns 2 and 4 sit 2 radii either side of the cannon.
     const gap = { 1: { 2: 3, 4: 3 } };
     const through = step(gameWith(gap, 2), { t: 0, type: 'shoot' }).events[0];
-    const blocked = step(gameWith(gap, 2, { ...EMPTY, flightHitbox: 1.1 }), {
+    const blocked = step(gameWith(gap, 2, withRules({ flightHitbox: 1.1 })), {
       t: 0,
       type: 'shoot',
     }).events[0];
@@ -231,7 +263,7 @@ describe('shooting', () => {
 
   it('clears three of a color and drops what hung from them', () => {
     // Row 1 is small: its column 3 sits under columns 3 and 4 of row 0.
-    const state = gameWith({ 0: { 3: 1, 4: 1 }, 1: { 2: 5 } }, 1, { ...EMPTY, dropFloating: true });
+    const state = gameWith({ 0: { 3: 1, 4: 1 }, 1: { 2: 5 } }, 1, { ...EMPTY, floating: 'drop' });
     const { state: after, events } = step(state, { t: 0, type: 'shoot' });
     expect(events).toContainEqual(
       expect.objectContaining({ type: 'shot', target: { row: 1, col: 3 } }),
@@ -251,8 +283,21 @@ describe('shooting', () => {
     expect(step(after, { t: 50_000, type: 'shoot' }).state).toBe(after);
   });
 
+  it('counts dropped bubbles toward the clear target only when set to', () => {
+    const board = { 0: { 3: 1, 4: 1 }, 1: { 2: 5 } };
+    const target = { ...EMPTY, clearTarget: 4 };
+    const counted = gameWith(board, 1, { ...target, floating: 'count' });
+    expect(step(counted, { t: 0, type: 'shoot' }).state.status).toBe('won');
+    const dropped = step(gameWith(board, 1, { ...target, floating: 'drop' }), {
+      t: 0,
+      type: 'shoot',
+    });
+    expect(dropped.state.status).toBe('playing');
+    expect(bubblesLeft(dropped.state)).toBe(1);
+  });
+
   it('loses when a bubble stays in the death rows', () => {
-    const settings: GameSettings = { ...EMPTY, rows: 2 };
+    const settings = withRules({ rows: 2 });
     const state = gameWith(
       {
         0: { ...Array.from({ length: 8 }, () => 0) },
@@ -269,15 +314,15 @@ describe('shooting', () => {
 
 describe('bubbles', () => {
   it('deals the same bubbles for the same seed', () => {
-    const a = createGame(SPRINT_SETTINGS, DEFAULT_HANDLING, 42);
-    const b = createGame(SPRINT_SETTINGS, DEFAULT_HANDLING, 42);
-    const c = createGame(SPRINT_SETTINGS, DEFAULT_HANDLING, 43);
+    const a = createGame(SETTINGS, DEFAULT_HANDLING, 42);
+    const b = createGame(SETTINGS, DEFAULT_HANDLING, 42);
+    const c = createGame(SETTINGS, DEFAULT_HANDLING, 43);
     expect(a).toEqual(b);
     expect([a.current, ...a.queue]).not.toEqual([c.current, ...c.queue]);
   });
 
   it('deals every color once per bag before repeating', () => {
-    const settings = { ...EMPTY, bagSize: 7, previewSize: 13 };
+    const settings = { ...withRules({ bagSize: 7 }), previewSize: 13 };
     const state = createGame(settings, DEFAULT_HANDLING, 7);
     const firstBag = [state.current, ...state.queue.slice(0, 6)];
     expect(firstBag.toSorted()).toEqual([0, 1, 2, 3, 4, 5, 6]);
@@ -294,11 +339,24 @@ describe('bubbles', () => {
 });
 
 describe('garbage', () => {
-  const levels = Object.keys(MESSINESS) as Messiness[];
+  const levels = (Object.keys(MESSINESS) as Messiness[]).filter((level) => level !== 'v1');
 
   it.each(levels)('never makes three of a color when %s', (messiness) => {
     for (let seed = 0; seed < 40; seed++) {
       expect(largestGroup(prefilled(messiness, seed))).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('makes a pair in every row, like the first version, when v1', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const board = prefilled('v1', seed);
+      for (const [row, cells] of board.rows.slice(0, 14).entries()) {
+        const pair = cells.some((color, col) => {
+          if (color === null || cells[col + 1] !== color) return false;
+          return connectedCells(board, [{ row, col }], (cell) => cell === color).length >= 2;
+        });
+        expect(pair).toBe(true);
+      }
     }
   });
 
@@ -360,7 +418,7 @@ describe('garbage', () => {
   });
 
   it('pushes you out when it reaches the death rows, even while you wait', () => {
-    const settings: GameSettings = { ...EMPTY, rows: 2 };
+    const settings = withRules({ rows: 2 });
     const state = gameWith(
       {
         0: { ...Array.from({ length: 8 }, () => 0) },

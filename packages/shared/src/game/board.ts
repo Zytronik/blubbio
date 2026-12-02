@@ -1,4 +1,4 @@
-import type { GameSettings } from './settings';
+import type { GameRules } from './settings';
 
 /** A bubble color, `0` to `colors - 1` */
 export type Color = number;
@@ -26,24 +26,22 @@ export interface Point {
 
 export const ROW_HEIGHT = Math.sqrt(3);
 
-function totalRows(settings: GameSettings): number {
-  return settings.rows + settings.deathRows;
+function totalRows(rules: GameRules): number {
+  return rules.rows + rules.deathRows;
 }
 
 export function isSmallRow(board: Board, row: number): boolean {
   return board.topRowSmall !== (row % 2 === 1);
 }
 
-function rowLength(settings: GameSettings, small: boolean): number {
-  return small ? settings.columns - 1 : settings.columns;
+function rowLength(rules: GameRules, small: boolean): number {
+  return small ? rules.columns - 1 : rules.columns;
 }
 
-export function emptyBoard(settings: GameSettings): Board {
+export function emptyBoard(rules: GameRules): Board {
   const board: Board = { topRowSmall: false, rows: [] };
-  for (let row = 0; row < totalRows(settings); row++) {
-    board.rows.push(
-      Array.from({ length: rowLength(settings, isSmallRow(board, row)) }, () => null),
-    );
+  for (let row = 0; row < totalRows(rules); row++) {
+    board.rows.push(Array.from({ length: rowLength(rules, isSmallRow(board, row)) }, () => null));
   }
   return board;
 }
@@ -127,8 +125,8 @@ export function isBoardEmpty(board: Board): boolean {
 }
 
 /** Whether any bubble sits in the death rows */
-export function reachesDeathRows(board: Board, settings: GameSettings): boolean {
-  return board.rows.slice(settings.rows).some((cells) => cells.some((cell) => cell !== null));
+export function reachesDeathRows(board: Board, rules: GameRules): boolean {
+  return board.rows.slice(rules.rows).some((cells) => cells.some((cell) => cell !== null));
 }
 
 /** Pushes a row in at the top; every row moves down one and the bottom row falls off. */

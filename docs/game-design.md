@@ -30,8 +30,8 @@ game design and implementation (gameplay, multiplayer, spectating).
   garbage decision comes from it, with a custom RNG (JS `Math.random` can't be seeded, and its
   distribution looked biased to us). Gameplay has no other randomness.
 - **Uncapped speed.** No artificial delays; the player's hands are the limit.
-- **Modern conveniences.** Hold, a queue preview, bag-based colors, adjustable aim speed with a
-  precise-aim toggle.
+- **Modern conveniences.** Hold, a queue preview, bag-based colors, adjustable aim speed with an
+  aim toggle: a second speed while it's held, slower or faster.
 
 ## What the earlier versions taught us
 
@@ -62,6 +62,42 @@ follow personal goals.
 - I realised I dislike OOP. We drifted towards data-oriented code without knowing the term; it was
   not fully there, old habits die hard.
 
+Bugs found while porting it to the current engine, all fixed there:
+
+- Snapping to the nearest empty spot took the last free neighbor it checked, not the nearest.
+- Garbage could form three of a color across rows.
+- The aim toggle flipped speed on press and on release, so a lost key release left it swapped.
+- Aim limits were hard-coded to 12° and 168°, the angle was rounded to 0.1° and it turned by frame
+  time, so it depended slightly on the frame rate.
+- The aim preview and the real shot were two copies of the same code and could disagree.
+
+## Deliberate choices
+
+Things that may look like bugs or loose ends but are meant that way.
+
+- **You can play on "Go!".** Input counts the moment "Go!" appears, not after it fades.
+- **Clutch clears save you.** A shot that lands in the death rows only kills when it clears
+  nothing. Clearing anything there, however big, keeps you alive.
+- **Rules and mode settings are separate.** Board size, colors, aim limits, flight hitbox, death
+  rows, clear size and bag size are the game's rules, the same in every mode. Only a custom lobby
+  might change them one day. Everything else belongs to a mode.
+- **Sprint is played alone.** Garbage kills as soon as it pushes a bubble into the death rows: no
+  opponent surprises you, only digging too deep without clearing elsewhere. The garbage delay is
+  short on purpose; waiting seconds for a refill was annoying. Still being tuned.
+- **Refill keeps the flow going.** Once a top row has a gap, refill fills every row from there
+  down, not just the missing ones. With a bag of 10, a single leftover bubble could otherwise take
+  almost two bags to clear. Refill is a sprint setting; multiplayer would leave it at 0. Refilling
+  only the missing rows could become its own setting.
+- **The attack table is unfinished.** It's v1's, where a 5+ clear can send less than a clear of 4.
+  For v2 we had a new table in mind: less combo scaling, plus burning bubbles and the rainbow meter
+  (which did scale with combo). Revisit with multiplayer.
+- **Floating bubbles** can stay, drop, or drop and count toward the sprint goal. v1 and v2 only had
+  stay or drop as a setting.
+- **Clear size is a setting** though a bubble shooter clears in threes: it was hard-coded before,
+  and a setting leaves room to experiment.
+- **v1's garbage is kept** as a messiness level, `v1`, to compare against the newer ones. It can
+  make three of a color.
+
 ## Open problems
 
 - **It devolves into matching 3.** The loop offers little strategy. There are no chain reactions
@@ -83,7 +119,7 @@ We never reached the experimentation phase. Gameplay:
 
 Visuals:
 
-- **Gears for aim speed:** the precise-aim button slows the cursor, like shifting gears. Each
+- **Gears for aim speed:** the aim toggle switches the cursor's speed, like shifting gears. Each
   player's aim speeds are drawn as gears (smaller is faster) and the button flips between two
   chosen gears. Looks great, gives sound design a hook and shows which settings the opponent plays
   with.

@@ -15,8 +15,9 @@ describe('settings', () => {
   });
 
   it('rejects speeds and volumes out of range or with fractions', () => {
-    expect(handlingError({ aimSpeed: 9, preciseAimSpeed: 1 })).not.toBeNull();
-    expect(handlingError({ aimSpeed: 60, preciseAimSpeed: 1.5 })).not.toBeNull();
+    expect(handlingError({ aimSpeed: 0, toggleAimSpeed: 1 })).not.toBeNull();
+    expect(handlingError({ aimSpeed: 60, toggleAimSpeed: 241 })).not.toBeNull();
+    expect(handlingError({ aimSpeed: 60, toggleAimSpeed: 1.5 })).not.toBeNull();
     expect(audioError({ music: 101, sfx: 0 })).not.toBeNull();
   });
 
@@ -32,11 +33,11 @@ describe('settings', () => {
 
   it('falls back to defaults part by part and drops unknown fields', () => {
     const parsed = parseSettings({
-      handling: { aimSpeed: 90, preciseAimSpeed: 2, extra: true },
+      handling: { aimSpeed: 90, toggleAimSpeed: 2, extra: true },
       audio: 'loud',
       controls: { shoot: ['KeyJ'] },
     });
-    expect(parsed.handling).toEqual({ aimSpeed: 90, preciseAimSpeed: 2 });
+    expect(parsed.handling).toEqual({ aimSpeed: 90, toggleAimSpeed: 2 });
     expect(parsed.audio).toEqual(DEFAULT_SETTINGS.audio);
     expect(parsed.controls.shoot).toEqual(['KeyJ']);
     expect(parsed.controls.hold).toEqual(DEFAULT_SETTINGS.controls.hold);

@@ -15,7 +15,7 @@ import type { ActionEvent } from './keyboard';
 const AIM_CONTROLS: Partial<Record<ControlAction, AimControl>> = {
   aimLeft: 'left',
   aimRight: 'right',
-  preciseAim: 'precise',
+  aimToggle: 'toggle',
 };
 
 /** Actions the engine takes as they are; the rest are aim keys or the page's to handle */

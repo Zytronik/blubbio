@@ -101,7 +101,7 @@ export class BoardRenderer {
   /** Draws `state` at game time `t`; `now` times the effects. */
   render(state: GameState, t: number, now: number, events: GameEvent[]): void {
     this.collectEffects(state, events, now);
-    const { columns } = state.settings;
+    const { columns } = state.settings.rules;
     const boardWidth = 2 * columns;
     const boardHeight = state.board.rows.length * ROW_HEIGHT + 2;
     const width = SIDE + GAP + boardWidth + GAP + SIDE;
@@ -135,11 +135,12 @@ export class BoardRenderer {
   }
 
   private drawBoard(state: GameState, width: number, height: number, t: number): void {
-    const { board, settings } = state;
+    const { board } = state;
+    const { rules } = state.settings;
     const g = this.graphics;
     g.rect(0, 0, width, height).fill(this.palette.board);
 
-    const deathLine = 1 + (settings.rows - 0.5) * ROW_HEIGHT;
+    const deathLine = 1 + (rules.rows - 0.5) * ROW_HEIGHT;
     g.moveTo(0, deathLine).lineTo(width, deathLine).stroke({
       width: 0.1,
       color: this.palette.danger,
@@ -163,7 +164,7 @@ export class BoardRenderer {
     }
 
     const launcher = shot.points[0] ?? { x: width / 2, y: height - 1 };
-    const angle = (angleAt(state.aim, settings, state.handling, t) / 1000) * (Math.PI / 180);
+    const angle = (angleAt(state.aim, rules, state.handling, t) / 1000) * (Math.PI / 180);
     g.moveTo(launcher.x, launcher.y)
       .lineTo(launcher.x + Math.cos(angle) * 3, launcher.y - Math.sin(angle) * 3)
       .stroke({ width: 0.25, color: this.palette.aim });

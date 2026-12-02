@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { GameEvent, GameSettings, GameStats } from '@blubbio/shared';
+import { type GameEvent, type GameSettings, type GameStats, bubblesLeft } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { AudioService } from '../audio/audio.service';
 import { SettingsStore } from '../settings/settings.store';
@@ -182,11 +182,8 @@ export class GameView {
 
   private showStats(session: GameSession, now: number, t: number): void {
     const { state } = session;
-    const { clearTarget } = state.settings;
     this.time.set(formatGameTime(t));
-    this.remaining.set(
-      clearTarget === null ? null : Math.max(0, clearTarget - state.stats.cleared),
-    );
+    this.remaining.set(bubblesLeft(state));
     this.perSecond.set(t > 0 ? ((state.stats.shots * 1000) / t).toFixed(2) : '0.00');
 
     const countdownLeft = session.countdownLeft(now);
