@@ -1,4 +1,12 @@
-import { type GameInput, type GameState, type GameStats, createGame, step } from './game';
+import {
+  type GameEvent,
+  type GameState,
+  type GameStats,
+  type PlayerInput,
+  createGame,
+  step,
+} from './game';
+import { type MatchReplay, createMatch, matchResult, stepMatch } from './match';
 import { type Replay, checkRulesVersion } from './replay';
 
 export interface ClearCounts {
@@ -21,6 +29,8 @@ export interface GameSummary {
   stats: PlayStats;
 }
 
+type ShotCounts = Pick<PlayStats, 'wallBounces' | 'largestClear' | 'clears' | 'bounceClears'>;
+
 function twoDecimals(value: number): number {
   return Math.round(value * 100) / 100;
 }
@@ -33,55 +43,77 @@ function emptyCounts(): ClearCounts {
   return { three: 0, four: 0, fiveOrMore: 0 };
 }
 
+function emptyShotCounts(): ShotCounts {
+  return { wallBounces: 0, largestClear: 0, clears: emptyCounts(), bounceClears: emptyCounts() };
+}
+
 function countClear(counts: ClearCounts, size: number): void {
   if (size >= 5) counts.fiveOrMore++;
   else if (size === 4) counts.four++;
   else if (size === 3) counts.three++;
 }
 
-export function summarizeReplay(replay: Replay): GameSummary {
-  checkRulesVersion(replay);
-  let state = createGame(replay.settings, replay.handling, replay.seed);
-  let wallBounces = 0;
-  let largestClear = 0;
-  const clears = emptyCounts();
-  const bounceClears = emptyCounts();
-
-  for (const input of replay.inputs) {
-    const result = step(state, input);
-    state = result.state;
-    let bounces = 0;
-    for (const event of result.events) {
-      if (event.type === 'shot') {
-        bounces = event.bounces;
-        wallBounces += bounces;
-      } else if (event.type === 'cleared') {
-        const size = event.bubbles.length;
-        largestClear = Math.max(largestClear, size);
-        countClear(bounces > 0 ? bounceClears : clears, size);
-      }
+// The events of one input: a clear follows the shot that made it.
+function countShots(counts: ShotCounts, events: GameEvent[]): void {
+  let bounces = 0;
+  for (const event of events) {
+    if (event.type === 'shot') {
+      bounces = event.bounces;
+      counts.wallBounces += bounces;
+    } else if (event.type === 'cleared') {
+      const size = event.bubbles.length;
+      counts.largestClear = Math.max(counts.largestClear, size);
+      countClear(bounces > 0 ? counts.bounceClears : counts.clears, size);
     }
   }
+}
 
-  const duration = state.endedAt ?? replay.duration;
+function summarize(state: GameState, duration: number, counts: ShotCounts): GameSummary {
   return {
     status: state.status,
     duration,
     stats: {
       ...state.stats,
       shotsPerSecond: shotsPerSecond(state.stats.shots, duration),
-      wallBounces,
-      largestClear,
-      clears,
-      bounceClears,
+      ...counts,
     },
   };
+}
+
+export function summarizeReplay(replay: Replay): GameSummary {
+  checkRulesVersion(replay);
+  let state = createGame(replay.settings, replay.handling, replay.seed);
+  const counts = emptyShotCounts();
+  for (const input of replay.inputs) {
+    const result = step(state, input);
+    state = result.state;
+    countShots(counts, result.events);
+  }
+  return summarize(state, state.endedAt ?? replay.duration, counts);
+}
+
+export function summarizeMatch(replay: MatchReplay): GameSummary[] {
+  checkRulesVersion(replay);
+  let match = createMatch(replay.settings, replay.handlings, replay.seed);
+  const counts = replay.handlings.map(emptyShotCounts);
+  for (const input of replay.inputs) {
+    const result = stepMatch(match, input);
+    match = result.state;
+    result.events.forEach((events, seat) => {
+      const seatCounts = counts[seat];
+      if (seatCounts) countShots(seatCounts, events);
+    });
+  }
+  const end = matchResult(match)?.endedAt ?? replay.duration;
+  return match.boards.map((board, seat) =>
+    summarize(board, board.endedAt ?? end, counts[seat] ?? emptyShotCounts()),
+  );
 }
 
 const AIM_CONTROLS = new Set(['left', 'right', 'toggle']);
 const BUTTONS = new Set(['center', 'mirror', 'shoot', 'hold']);
 
-function isInput(value: unknown): value is GameInput {
+export function isPlayerInput(value: unknown): value is PlayerInput {
   if (typeof value !== 'object' || value === null) return false;
   const input = value as Record<string, unknown>;
   const { t, type } = input;
@@ -89,20 +121,15 @@ function isInput(value: unknown): value is GameInput {
   if (type === 'press' || type === 'release') {
     return typeof input['control'] === 'string' && AIM_CONTROLS.has(input['control']);
   }
-  if (type === 'garbage') {
-    return (
-      typeof input['rows'] === 'number' && Number.isInteger(input['rows']) && input['rows'] > 0
-    );
-  }
   return typeof type === 'string' && BUTTONS.has(type);
 }
 
-export function parseInputs(value: unknown, max: number): GameInput[] | null {
+export function parseInputs(value: unknown, max: number): PlayerInput[] | null {
   if (!Array.isArray(value) || value.length > max) return null;
   let last = 0;
   for (const input of value as unknown[]) {
-    if (!isInput(input) || input.t < last) return null;
+    if (!isPlayerInput(input) || input.t < last) return null;
     last = input.t;
   }
-  return value as GameInput[];
+  return value as PlayerInput[];
 }

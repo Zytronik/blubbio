@@ -1,4 +1,4 @@
-import type { GameInput, GameOutcome, HandlingSettings, PlayStats } from '@blubbio/game';
+import type { GameOutcome, HandlingSettings, PlayStats, PlayerInput } from '@blubbio/game';
 
 export const GAME_MODES = ['sprint'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
@@ -19,7 +19,7 @@ export interface GameSubmission {
   rulesVersion: number;
   seed: number;
   handling: HandlingSettings;
-  inputs: GameInput[];
+  inputs: PlayerInput[];
 }
 
 export interface SprintResult {

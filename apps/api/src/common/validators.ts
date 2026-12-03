@@ -60,8 +60,8 @@ export const IsHandlingSettings = sharedRule('isHandlingSettings', handlingError
 export const IsControls = sharedRule('isControls', controlsError);
 export const IsAudioSettings = sharedRule('isAudioSettings', audioError);
 
-export const IsGameInputs = sharedRule('isGameInputs', (value) =>
+export const IsPlayerInputs = sharedRule('isPlayerInputs', (value) =>
   parseInputs(value, MAX_GAME_INPUTS) === null
-    ? `Inputs are up to ${MAX_GAME_INPUTS} known actions, in order of time.`
+    ? `Inputs are up to ${MAX_GAME_INPUTS} of the player's own actions, in order of time.`
     : null,
 );

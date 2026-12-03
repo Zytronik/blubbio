@@ -3,19 +3,19 @@ import type { GameSettings, HandlingSettings } from './settings';
 
 export const GAME_RULES_VERSION = 1;
 
-export interface Replay {
+export interface Replay<Input extends GameInput = GameInput> {
   rulesVersion: number;
   settings: GameSettings;
   handling: HandlingSettings;
   seed: number;
-  inputs: GameInput[];
+  inputs: Input[];
   duration: number;
 }
 
-export function checkRulesVersion(replay: Replay): void {
-  if (replay.rulesVersion !== GAME_RULES_VERSION) {
+export function checkRulesVersion({ rulesVersion }: { rulesVersion: number }): void {
+  if (rulesVersion !== GAME_RULES_VERSION) {
     throw new RangeError(
-      `This replay needs rules version ${replay.rulesVersion}, not ${GAME_RULES_VERSION}`,
+      `This replay needs rules version ${rulesVersion}, not ${GAME_RULES_VERSION}`,
     );
   }
 }

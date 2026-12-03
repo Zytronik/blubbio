@@ -1,8 +1,8 @@
-import type { GameInput } from '@blubbio/game';
+import type { PlayerInput } from '@blubbio/game';
 import { GAME_MODES, type GameMode, type GameSubmission } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsInt, Max, Min } from 'class-validator';
-import { IsGameInputs, IsHandlingSettings } from '../../common/validators';
+import { IsPlayerInputs, IsHandlingSettings } from '../../common/validators';
 import { HandlingSettingsResponse } from '../../settings/dto/settings.response';
 
 export class GameSubmissionBody implements GameSubmission {
@@ -30,6 +30,6 @@ export class GameSubmissionBody implements GameSubmission {
       { t: 180, type: 'shoot' },
     ],
   })
-  @IsGameInputs()
-  inputs: GameInput[];
+  @IsPlayerInputs()
+  inputs: PlayerInput[];
 }

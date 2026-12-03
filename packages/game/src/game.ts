@@ -61,10 +61,11 @@ export interface GameStats {
 
 export type AimControl = 'left' | 'right' | 'toggle';
 
-export type GameInput =
+export type PlayerInput =
   | { t: number; type: 'press' | 'release'; control: AimControl }
-  | { t: number; type: 'center' | 'mirror' | 'shoot' | 'hold' }
-  | { t: number; type: 'garbage'; rows: number };
+  | { t: number; type: 'center' | 'mirror' | 'shoot' | 'hold' };
+
+export type GameInput = PlayerInput | { t: number; type: 'garbage'; rows: number };
 
 export interface RemovedBubble extends CellRef {
   color: Color;

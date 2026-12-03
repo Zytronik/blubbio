@@ -55,9 +55,6 @@ export class GamesService {
     if (submission.rulesVersion !== GAME_RULES_VERSION) {
       throw new ConflictException('This game was played under older rules. Reload the page.');
     }
-    if (submission.inputs.some((input) => input.type === 'garbage')) {
-      throw new BadRequestException('Solo games get no garbage from opponents.');
-    }
     try {
       return summarizeReplay({
         rulesVersion: submission.rulesVersion,

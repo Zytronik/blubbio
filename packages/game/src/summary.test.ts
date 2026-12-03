@@ -47,9 +47,13 @@ describe('parseInputs', () => {
     const inputs = [
       { t: 0, type: 'press', control: 'right' },
       { t: 10, type: 'shoot' },
-      { t: 10, type: 'garbage', rows: 2 },
+      { t: 10, type: 'hold' },
     ];
     expect(parseInputs(inputs, 10)).toEqual(inputs);
+  });
+
+  it('refuses garbage: only the game sends it', () => {
+    expect(parseInputs([{ t: 10, type: 'garbage', rows: 2 }], 10)).toBeNull();
   });
 
   it('refuses unknown inputs, times out of order and too many inputs', () => {
