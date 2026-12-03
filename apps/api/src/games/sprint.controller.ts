@@ -1,15 +1,13 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { Controller, Get } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import type { SessionUser } from '@blubbio/shared';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { SignedIn } from '../auth/signed-in.decorator';
 import { SprintLeaderboardResponse } from './dto/sprint-leaderboard.response';
 import { SprintBestsService } from './sprint-bests.service';
 
 @ApiTags('sprint')
-@ApiBearerAuth()
-@ApiUnauthorizedResponse({ description: 'Not logged in' })
-@UseGuards(JwtAuthGuard)
+@SignedIn()
 @Controller('sprint')
 export class SprintController {
   constructor(private readonly sprintBests: SprintBestsService) {}

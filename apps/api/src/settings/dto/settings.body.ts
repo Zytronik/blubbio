@@ -1,17 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { DEFAULT_SETTINGS, type Controls, type PlayerSettings } from '@blubbio/shared';
+import type { Controls, PlayerSettings } from '@blubbio/shared';
 import { IsAudioSettings, IsControls, IsHandlingSettings } from '../../common/validators';
-import { AudioSettingsResponse, HandlingSettingsResponse } from './settings.response';
+import { ApiControls, AudioSettingsResponse, HandlingSettingsResponse } from './settings.response';
 
 export class SettingsBody implements PlayerSettings {
   @IsHandlingSettings()
   handling: HandlingSettingsResponse;
 
-  @ApiProperty({
-    type: 'object',
-    additionalProperties: { type: 'array', items: { type: 'string' }, maxItems: 3 },
-    example: DEFAULT_SETTINGS.controls,
-  })
+  @ApiControls()
   @IsControls()
   controls: Controls;
 

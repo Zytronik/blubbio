@@ -1,11 +1,20 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   DEFAULT_SETTINGS,
+  KEYS_PER_ACTION,
   type AudioSettings,
   type Controls,
   type PlayerSettings,
 } from '@blubbio/shared';
-import { type HandlingSettings } from '@blubbio/game';
+import type { HandlingSettings } from '@blubbio/game';
+
+export function ApiControls(): PropertyDecorator {
+  return ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'array', items: { type: 'string' }, maxItems: KEYS_PER_ACTION },
+    example: DEFAULT_SETTINGS.controls,
+  });
+}
 
 export class HandlingSettingsResponse implements HandlingSettings {
   aimSpeed: number;
@@ -22,11 +31,7 @@ export class AudioSettingsResponse implements AudioSettings {
 export class SettingsResponse implements PlayerSettings {
   handling: HandlingSettingsResponse;
 
-  @ApiProperty({
-    type: 'object',
-    additionalProperties: { type: 'array', items: { type: 'string' }, maxItems: 3 },
-    example: DEFAULT_SETTINGS.controls,
-  })
+  @ApiControls()
   controls: Controls;
 
   audio: AudioSettingsResponse;

@@ -39,6 +39,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
+  @ApiBadRequestResponse({ description: 'Username or password missing or too long' })
   @ApiUnauthorizedResponse({ description: 'Wrong username or password' })
   async login(
     @Body() body: LoginBody,

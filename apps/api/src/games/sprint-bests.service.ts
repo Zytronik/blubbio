@@ -53,6 +53,7 @@ export class SprintBestsService {
       rank: await this.rank(best),
     };
   }
+
   async leaderboard(player: SessionUser): Promise<SprintLeaderboard> {
     const bests = await this.sprintBests.find({
       relations: { user: true },
@@ -76,6 +77,7 @@ export class SprintBestsService {
     });
     return { entries, you: own ? toEntry(own, await this.rank(own)) : null };
   }
+
   private async rank(best: Pick<SprintBestEntity, 'timeMs' | 'achievedAt'>): Promise<number> {
     const ahead = await this.sprintBests
       .createQueryBuilder('best')
