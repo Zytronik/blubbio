@@ -1,13 +1,8 @@
 import type { GameRules } from './settings';
 
-/** A bubble color, `0` to `colors - 1` */
 export type Color = number;
 export type Cell = Color | null;
 
-/**
- * Rows from the top. Rows alternate between full (`columns` cells) and small (one less, shifted by
- * half a bubble). Garbage pushes in from the top, flipping which rows are small.
- */
 export interface Board {
   topRowSmall: boolean;
   rows: Cell[][];
@@ -18,7 +13,6 @@ export interface CellRef {
   col: number;
 }
 
-/** In bubble radii: a bubble is 2 wide, and rows are √3 apart, as on a hexagonal grid. */
 export interface Point {
   x: number;
   y: number;
@@ -62,7 +56,6 @@ export function setCell(board: Board, { row, col }: CellRef, cell: Cell): void {
   cells[col] = cell;
 }
 
-/** Columns of the touching cells in the row above or below, given the row's own size */
 export function verticalNeighborColumns(col: number, small: boolean): [number, number] {
   return small ? [col, col + 1] : [col - 1, col];
 }
@@ -82,7 +75,6 @@ export function neighbors(board: Board, cell: CellRef): CellRef[] {
   return result;
 }
 
-/** Every cell connected to one of `starts` through cells that match, matching starts included */
 export function connectedCells(
   board: Board,
   starts: CellRef[],
@@ -109,7 +101,6 @@ export function allCells(board: Board): CellRef[] {
   return board.rows.flatMap((cells, row) => cells.map((_, col) => ({ row, col })));
 }
 
-/** Bubbles no longer connected to the top row */
 export function floatingCells(board: Board): CellRef[] {
   const topRow = (board.rows[0] ?? []).map((_, col) => ({ row: 0, col }));
   const anchored = new Set(
@@ -124,12 +115,10 @@ export function isBoardEmpty(board: Board): boolean {
   return board.rows.every((cells) => cells.every((cell) => cell === null));
 }
 
-/** Whether any bubble sits in the death rows */
 export function reachesDeathRows(board: Board, rules: GameRules): boolean {
   return board.rows.slice(rules.rows).some((cells) => cells.some((cell) => cell !== null));
 }
 
-/** Pushes a row in at the top; every row moves down one and the bottom row falls off. */
 export function pushRow(board: Board, cells: Cell[]): void {
   const small = !board.topRowSmall;
   const expected = board.rows[1]?.length;

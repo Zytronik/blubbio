@@ -1,13 +1,3 @@
-/**
- * A password reset link for a player, valid for 48 hours. There's no mail server: support sends it
- * back to the player who asked from their account's email.
- *
- *   npm run user:reset-link -w api -- <username or email>
- *
- * Runs against the database in `.env`. For production, set `DATABASE_URL_UNPOOLED` to its URL
- * for this one command: that variable wins over `DATABASE_URL`, and the shell's over `.env`'s.
- * The link points to `WEB_URL`, https://blubb.io unless set.
- */
 import { normalizeEmail, usernameKey } from '@blubbio/shared';
 import { issuePasswordResetToken, PASSWORD_RESET_TTL_MS } from '../src/auth/password-reset-tokens';
 import { PasswordResetTokenEntity } from '../src/auth/password-reset-token.entity';

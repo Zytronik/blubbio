@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 
-/** For the content of an `<app-auth-panel>` */
 export const AUTH_STYLES = {
   text: css({ textStyle: 'body.default', layerStyle: 'muted' }),
   name: css({ color: 'fg.default', fontWeight: 'bold' }),
@@ -11,7 +10,6 @@ export const AUTH_STYLES = {
   link: link({ tone: 'inline' }),
 };
 
-/** The centered panel the welcome and reset screens put their forms in. */
 @Component({
   selector: 'app-auth-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,

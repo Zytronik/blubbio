@@ -4,7 +4,6 @@ import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { MenuSound } from '../audio/menu-sound';
 
-/** The menu or game mode a screen belongs to; picks its color (`mode.*`). */
 export type PageMode =
   | 'menu'
   | 'multiplayer'
@@ -15,7 +14,6 @@ export type PageMode =
   | 'ranked'
   | 'rooms';
 
-/** A screen of the game: its title in its mode's color, the content, and a way back. */
 @Component({
   selector: 'app-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,7 +31,6 @@ export type PageMode =
 export class Screen {
   readonly title = input.required<string>();
   readonly mode = input<PageMode>('menu');
-  /** Where Back leads; no link when `null` */
   readonly back = input<string | null>(null);
 
   protected readonly styles = {

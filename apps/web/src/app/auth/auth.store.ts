@@ -13,12 +13,10 @@ import { ToastStore } from '../layout/toast.store';
 import { AuthApiService } from './auth-api.service';
 import { clearGuestSession, loadGuestSession, saveGuestSession } from './guest-session';
 
-/** `unknown` until the first page asks: a guest from this tab, or a user's refresh cookie. */
 type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
 
 interface AuthState {
   user: SessionUser | null;
-  /** Kept in memory (a guest's also in `sessionStorage`); a user's refresh token is a cookie. */
   accessToken: string | null;
   status: AuthStatus;
   pending: boolean;
@@ -58,7 +56,6 @@ export const AuthStore = signalStore(
         patchState(store, { user: null, accessToken: null, status: 'anonymous', pending: false });
       };
 
-      /** A session that ran out while playing: say so and go back to the start. */
       const expire = (): void => {
         const wasPlaying = store.status() === 'authenticated';
         clearSession();
@@ -67,10 +64,6 @@ export const AuthStore = signalStore(
         void router.navigateByUrl('/welcome');
       };
 
-      /**
-       * A user's new access token from the refresh cookie. Concurrent callers share one request,
-       * since each refresh rotates the cookie. A guest can't refresh: their session is over.
-       */
       const refresh = (): Promise<string | null> => {
         if (store.user()?.role === 'guest') {
           expire();
@@ -94,7 +87,6 @@ export const AuthStore = signalStore(
         return refreshing;
       };
 
-      /** Runs a call that starts a session; on failure the message shows as a toast. */
       const start = async (call: () => Promise<AuthSession>): Promise<boolean> => {
         patchState(store, { pending: true });
         try {
@@ -110,7 +102,6 @@ export const AuthStore = signalStore(
       return {
         refresh,
 
-        /** Once, before the first page: this tab's guest, or a user's refresh cookie. */
         async ensureSession(): Promise<boolean> {
           if (store.status() === 'unknown') {
             const guest = loadGuestSession();

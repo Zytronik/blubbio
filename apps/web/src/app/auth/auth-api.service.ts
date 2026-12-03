@@ -13,10 +13,6 @@ import type {
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../core/api-url';
 
-/**
- * `withCredentials` on the session calls, so the refresh token cookie is sent and stored: the API
- * runs on its own origin (`api.blubb.io`).
- */
 @Injectable({ providedIn: 'root' })
 export class AuthApiService {
   private readonly http = inject(HttpClient);

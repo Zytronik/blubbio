@@ -4,7 +4,6 @@ import { FormButton } from '../forms/form-button';
 import { formatGameTime } from './format-time';
 import type { GameResult } from './game-view';
 
-/** After a solo game, on the page of its mode */
 @Component({
   selector: 'app-solo-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,7 +29,6 @@ import type { GameResult } from './game-view';
 })
 export class SoloResults {
   readonly result = input.required<GameResult>();
-  /** A personal best, a rank, or why nothing was saved */
   readonly note = input<string | null>(null);
   readonly again = output();
   readonly closed = output();

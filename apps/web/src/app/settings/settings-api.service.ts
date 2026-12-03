@@ -4,7 +4,6 @@ import type { PlayerSettings } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../core/api-url';
 
-/** A registered player's settings; guests keep theirs in the browser (`guest-settings.ts`). */
 @Injectable({ providedIn: 'root' })
 export class SettingsApiService {
   private readonly http = inject(HttpClient);

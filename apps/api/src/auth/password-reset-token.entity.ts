@@ -10,7 +10,6 @@ import {
 import type { StoredToken } from '../common/secret-token';
 import { UserEntity } from '../users/user.entity';
 
-/** A reset link support handed out (`npm run user:reset-link -w api`); usable once. */
 @Entity('password_reset_tokens')
 export class PasswordResetTokenEntity implements StoredToken {
   @PrimaryColumn({ type: 'uuid', primaryKeyConstraintName: 'PK_password_reset_tokens' })

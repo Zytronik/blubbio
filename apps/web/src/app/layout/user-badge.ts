@@ -6,7 +6,6 @@ import { FormButton } from '../forms/form-button';
 import { PlayerName } from '../profiles/player-name';
 import { ToastStore } from './toast.store';
 
-/** Who is playing, top right, with a way out. */
 @Component({
   selector: 'app-user-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,

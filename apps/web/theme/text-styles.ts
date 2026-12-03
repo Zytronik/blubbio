@@ -19,7 +19,6 @@ export const textStyles = defineTextStyles({
     small: {
       value: { fontSize: 'sm', lineHeight: 'normal' },
     },
-    /** Uppercase labels: tabs, tags, column headers */
     label: {
       value: {
         fontSize: 'sm',

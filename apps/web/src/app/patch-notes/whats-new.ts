@@ -25,10 +25,6 @@ function writeSeen(version: string): void {
   }
 }
 
-/**
- * The latest patch notes, once per release for returning players. A first visit only remembers
- * the version: new players don't need to know what changed.
- */
 @Component({
   selector: 'app-whats-new',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,7 +42,6 @@ function writeSeen(version: string): void {
   `,
 })
 export class WhatsNew {
-  /** Only this release's: an older top entry means the build has no notes for it. */
   protected readonly latest = PATCH_NOTES[0]?.version === APP_VERSION ? PATCH_NOTES[0] : null;
   protected readonly open = signal(this.shouldOpen());
   protected readonly actions = css({ display: 'flex', flexWrap: 'wrap', gap: 'field' });

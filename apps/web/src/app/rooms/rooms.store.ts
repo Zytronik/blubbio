@@ -8,20 +8,16 @@ import { ToastStore } from '../layout/toast.store';
 const ANSWER_TIMEOUT_MS = 8000;
 
 interface RoomsState {
-  /** Public rooms, while the listing is open; `null` before the first answer */
   listing: RoomSummary[] | null;
-  /** The room this player is in */
   room: Room | null;
 }
 
-/** Rooms through the socket: the listing, and the player's own room kept up to date by the API. */
 export const RoomsStore = signalStore(
   { providedIn: 'root' },
   withState<RoomsState>({ listing: null, room: null }),
   withMethods((store, { socket } = inject(SocketService), toasts = inject(ToastStore)) => {
     let watching = false;
 
-    /** Applies a room result; on failure the reason shows as a toast. */
     const settle = async (request: () => Promise<RoomResult>): Promise<boolean> => {
       try {
         const result = await request();
@@ -53,7 +49,6 @@ export const RoomsStore = signalStore(
         watching = false;
         socket.emit('rooms:unwatch');
       },
-      /** A new socket isn't watching yet: the listing asks again. */
       rewatch(): void {
         if (watching) void watch();
       },

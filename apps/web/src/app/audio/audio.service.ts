@@ -7,7 +7,6 @@ function soundUrl(file: string): string {
   return `/sounds/${file}`;
 }
 
-/** Plays effects and one music track at a time, at the player's volumes. */
 @Injectable({ providedIn: 'root' })
 export class AudioService {
   private volumes: AudioSettings = DEFAULT_SETTINGS.audio;
@@ -30,7 +29,6 @@ export class AudioService {
     howl.play();
   }
 
-  /** Switches to `track`, looping; keeps playing if it already is. */
   playMusic(track: Track): void {
     if (this.music?.track === track) return;
     this.stopMusic();

@@ -8,8 +8,7 @@
         "name": "@nestjs/swagger",
         "options": {
           "dtoFileNameSuffix": [".body.ts", ".query.ts", ".response.ts"],
-          "classValidatorShim": true,
-          "introspectComments": true
+          "classValidatorShim": true
         }
       }
     ]

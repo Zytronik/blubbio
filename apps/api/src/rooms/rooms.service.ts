@@ -11,7 +11,6 @@ import {
 } from '@blubbio/shared';
 import { randomInt } from 'node:crypto';
 
-/** Without 0/O and 1/I/L, so a code read out loud can't be mistyped. */
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_LENGTH = 6;
 
@@ -23,15 +22,10 @@ function succeed(room: Room): RoomResult {
   return { ok: true, room };
 }
 
-/**
- * Every room, in memory: rooms only last while their players are online, and the API runs as one
- * container. Each player is in one room at most.
- */
 @Injectable()
 export class RoomsService {
   private readonly rooms = new Map<string, Room>();
   private readonly roomOf = new Map<string, string>();
-  /** Per room: players the host kicked, who can't come back */
   private readonly kicked = new Map<string, Set<string>>();
 
   roomFor(playerId: string): Room | null {
@@ -52,7 +46,6 @@ export class RoomsService {
       }));
   }
 
-  /** The player must have left any other room first. */
   create(player: RoomPlayer, settings: RoomSettings): Room {
     const room: Room = {
       id: this.newRoomId(),
@@ -68,7 +61,6 @@ export class RoomsService {
     return room;
   }
 
-  /** The player must have left any other room first. */
   join(player: RoomPlayer, roomId: string): RoomResult {
     const room = this.rooms.get(roomId.toUpperCase());
     if (!room) return fail("This room doesn't exist anymore.");
@@ -80,10 +72,6 @@ export class RoomsService {
     return succeed(room);
   }
 
-  /**
-   * Takes the player out of their room. The first remaining player becomes host if the host left;
-   * an empty room closes (`room: null`).
-   */
   leave(playerId: string): { roomId: string; room: Room | null } | null {
     const room = this.roomFor(playerId);
     if (!room) return null;
@@ -99,7 +87,6 @@ export class RoomsService {
     return { roomId: room.id, room };
   }
 
-  /** Marks a player's connection; their room, if they're in one */
   setConnected(playerId: string, connected: boolean): Room | null {
     const room = this.roomFor(playerId);
     const player = room?.players.find((member) => member.id === playerId);

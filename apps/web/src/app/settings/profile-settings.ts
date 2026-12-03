@@ -20,7 +20,6 @@ import { errorMessage } from '../core/error-message';
 import { ImageField } from '../forms/image-field';
 import { ToastStore } from '../layout/toast.store';
 
-/** The Profile tab: what others will see of the player. Registered players only. */
 @Component({
   selector: 'app-profile-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,

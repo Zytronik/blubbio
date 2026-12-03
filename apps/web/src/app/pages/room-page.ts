@@ -28,10 +28,6 @@ import { RoomsStore } from '../rooms/rooms.store';
 import { PlayerName } from '../profiles/player-name';
 import { PlayerRow } from '../ui/player-row';
 
-/**
- * `/rooms/:roomId`: joins the room on arrival and leaves it on the way out. The game runs on the
- * same URL. The host changes the settings, hands over the room, kicks players and starts.
- */
 @Component({
   selector: 'app-room-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -175,7 +171,6 @@ import { PlayerRow } from '../ui/player-row';
   `,
 })
 export class RoomPage implements OnInit {
-  /** From the route, `/rooms/:roomId` */
   readonly roomId = input.required<string>();
 
   protected readonly rooms = inject(RoomsStore);

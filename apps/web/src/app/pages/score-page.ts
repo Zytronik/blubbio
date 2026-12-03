@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { PagePlaceholder, type PageLink } from '../layout/page-placeholder';
 
-/** Will hold its lobby, game and results on this one URL, like the sprint page. */
 @Component({
   selector: 'app-score-page',
   changeDetection: ChangeDetectionStrategy.OnPush,

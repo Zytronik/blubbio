@@ -20,15 +20,10 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
   MetaRight: 'Right Meta',
 };
 
-/** `KeyA` → `A`, `Digit1` → `1`, `Numpad1` → `Num 1` */
 function keyName(code: string): string {
   return KEY_NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad(.+)$/, 'Num $1');
 }
 
-/**
- * The keys of one action, in up to three slots. Clicking a slot waits for the next key, which
- * takes it; a right-click clears it.
- */
 @Component({
   selector: 'app-key-binding-field',
   changeDetection: ChangeDetectionStrategy.OnPush,

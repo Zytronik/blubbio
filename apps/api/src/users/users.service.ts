@@ -14,7 +14,6 @@ import { BlobStorage } from '../common/blob-storage';
 import { sniffImageType } from '../common/image-type';
 import { UserEntity } from './user.entity';
 
-/** What multer hands over for an uploaded file */
 export interface UploadedImage {
   buffer: Buffer;
   size: number;
@@ -59,7 +58,6 @@ export class UsersService {
     return toAccount(await this.findUser(id));
   }
 
-  /** Stores the image and deletes the one it replaces. */
   async setImage(
     id: string,
     kind: ProfileImageKind,

@@ -11,7 +11,6 @@ import {
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 
-/** Every finished game of a registered player, in every mode: the stats all modes share */
 @Entity('games')
 @Index('IDX_games_user_mode', ['userId', 'mode', 'playedAt'])
 export class GameEntity {
@@ -31,11 +30,9 @@ export class GameEntity {
   @Column({ type: 'varchar', length: 8 })
   status: 'won' | 'lost';
 
-  /** Ms */
   @Column({ name: 'duration_ms', type: 'integer' })
   durationMs: number;
 
-  /** From the replay (`summarizeReplay`); fields may grow, so read old rows defensively. */
   @Column({ type: 'jsonb' })
   stats: PlayStats;
 

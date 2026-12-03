@@ -24,19 +24,11 @@ import { type Rng, seedStreams, takeRandom } from './rng';
 import type { GameSettings, HandlingSettings, Messiness } from './settings';
 import { type ShotPath, traceShot } from './shot';
 
-/**
- * Everything about one player's game, as plain data. The engine never mutates a state it's given,
- * so keeping every state is enough to jump around a replay.
- */
 export interface GameState {
-  /** The mode's rules; never change during a game */
   settings: GameSettings;
-  /** The player's own; never change during a game */
   handling: HandlingSettings;
-  /** Game time this state is at, in ms since the countdown ended */
   t: number;
   status: 'playing' | 'won' | 'lost';
-  /** Game time the game was won or lost: a sprint's time */
   endedAt: number | null;
   board: Board;
   current: Color;
@@ -44,51 +36,41 @@ export interface GameState {
   queue: Color[];
   rng: { bubbles: Rng; garbage: Rng };
   aim: Aim;
-  /** Garbage waiting to land, oldest first */
   incoming: IncomingGarbage[];
-  /** Clearing shots in a row */
   combo: number;
   stats: GameStats;
 }
 
 export interface IncomingGarbage extends GarbageRow {
-  /** Game time the row pushes onto the board */
   landsAt: number;
 }
 
 export interface GameStats {
   shots: number;
-  /** Bubbles cleared by matching colors */
   cleared: number;
-  /** Bubbles that fell after being cut off */
   dropped: number;
   wallBounceClears: number;
   perfectClears: number;
   maxCombo: number;
-  /** Garbage rows earned, whether they cancelled incoming garbage or were sent */
   attack: number;
   garbageReceived: number;
 }
 
 export type AimControl = 'left' | 'right' | 'toggle';
 
-/** One action of a player, at game time `t` in whole ms */
 export type GameInput =
   | { t: number; type: 'press' | 'release'; control: AimControl }
   | { t: number; type: 'center' | 'mirror' | 'shoot' | 'hold' }
-  /** Garbage rows sent by opponents, as it reached this player */
   | { t: number; type: 'garbage'; rows: number };
 
 export interface RemovedBubble extends CellRef {
   color: Color;
 }
 
-/** What happened during a step: for animations, sound and the network, never needed to play. */
 export type GameEvent =
   | { type: 'shot'; color: Color; path: Point[]; target: CellRef; bounces: number }
   | { type: 'cleared'; bubbles: RemovedBubble[] }
   | { type: 'dropped'; bubbles: RemovedBubble[] }
-  /** Garbage rows for opponents, left after cancelling incoming garbage */
   | { type: 'attack'; rows: number }
   | { type: 'garbageQueued'; rows: number }
   | { type: 'garbageLanded'; at: number }
@@ -100,7 +82,6 @@ export interface StepResult {
   events: GameEvent[];
 }
 
-/** The game as the countdown ends. Players given the same seed get the same bubbles. */
 export function createGame(
   settings: GameSettings,
   handling: HandlingSettings,
@@ -136,10 +117,6 @@ export function createGame(
   return state;
 }
 
-/**
- * Applies one input, after anything due before it, like garbage landing. Inputs must come in order
- * of time; after the game ends they do nothing.
- */
 export function step(state: GameState, input: GameInput): StepResult {
   const { state: next, events } = advance(state, input.t);
   if (next.status !== 'playing') return { state: next, events };
@@ -170,10 +147,6 @@ export function step(state: GameState, input: GameInput): StepResult {
   return { state: next, events };
 }
 
-/**
- * The game at time `t` without an input: garbage lands on its own. Call it every frame to show
- * the game between inputs.
- */
 export function advance(state: GameState, t: number): StepResult {
   if (!Number.isInteger(t) || t < state.t) {
     throw new RangeError(`Game time ${t} ms comes before ${state.t} ms`);
@@ -186,8 +159,6 @@ export function advance(state: GameState, t: number): StepResult {
   return { state: next, events };
 }
 
-/** Where a shot fired at game time `t` would go, for the aiming line */
-/** Bubbles still to clear to win, or `null` without a clear target */
 export function bubblesLeft({ settings, stats }: GameState): number | null {
   if (settings.clearTarget === null) return null;
   const counted = stats.cleared + (settings.floating === 'count' ? stats.dropped : 0);
@@ -215,7 +186,6 @@ function cloneState(state: GameState): GameState {
   };
 }
 
-/** Deals bags until the preview is full, then takes the next bubble. */
 function takeNextBubble(state: GameState): void {
   const { previewSize, rules } = state.settings;
   const { colors, bagSize } = rules;
@@ -245,10 +215,6 @@ function removeBubbles(board: Board, cells: CellRef[]): RemovedBubble[] {
   });
 }
 
-/**
- * Garbage rows a clear earns. `combo` counts the clearing shots before this one; a perfect clear
- * empties the board.
- */
 function attackFor(cleared: number, clearSize: number, combo: number, perfect: boolean): number {
   const extra = cleared - clearSize;
   let rows = 0;
@@ -319,7 +285,6 @@ function shoot(state: GameState, events: GameEvent[]): void {
   takeNextBubble(state);
 }
 
-/** Queues garbage until the top `refillRows` rows are full again. */
 function refill(state: GameState, events: GameEvent[]): void {
   const { refillRows, refillMessiness } = state.settings;
   const firstGap = state.board.rows
@@ -346,7 +311,6 @@ function nextLanding(state: GameState): number {
   return sharing < maxGarbageAtOnce ? last.landsAt : last.landsAt + garbageDelay;
 }
 
-/** Lands every row that is due by `state.t`, one after another; a row may push you out. */
 function landDueGarbage(state: GameState, events: GameEvent[]): void {
   for (;;) {
     const row = state.incoming[0];
@@ -361,11 +325,6 @@ function landDueGarbage(state: GameState, events: GameEvent[]): void {
   }
 }
 
-/**
- * Garbage is generated as it arrives, so players can see what's coming. Each row lands
- * up to `maxGarbageAtOnce` rows at a time, `garbageDelay` ms after the previous landing, or after
- * arriving when none is waiting. A row joins the last landing while it has room.
- */
 function queueGarbage(
   state: GameState,
   rows: number,

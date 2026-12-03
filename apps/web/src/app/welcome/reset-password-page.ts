@@ -24,7 +24,6 @@ type LinkState =
   | { status: 'valid'; username: string }
   | { status: 'invalid'; message: string };
 
-/** `/reset-password?token=…`, the link support sends: sets a new password. */
 @Component({
   selector: 'app-reset-password-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,7 +79,6 @@ type LinkState =
   `,
 })
 export class ResetPasswordPage implements OnInit {
-  /** From the link's query, `?token=` */
   readonly token = input<string>();
 
   private readonly api = inject(AuthApiService);

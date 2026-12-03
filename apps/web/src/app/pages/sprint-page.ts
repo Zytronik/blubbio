@@ -12,7 +12,6 @@ import { Screen } from '../layout/screen';
 import { ToastStore } from '../layout/toast.store';
 import { SprintLeaderboard } from '../leaderboards/sprint-leaderboard';
 
-/** The lobby, the game and its results, all on this one URL. */
 type Phase = { name: 'lobby' } | { name: 'playing' } | { name: 'results'; result: GameResult };
 
 function bestNote({ time, previousBest, rank }: SprintResult): string {
@@ -71,7 +70,6 @@ export class SprintPage {
     this.phase.set({ name: 'playing' });
   }
 
-  /** Shows the results at once; a registered player's game is saved meanwhile. */
   protected async finish(result: GameResult): Promise<void> {
     this.phase.set({ name: 'results', result });
     this.note.set(null);

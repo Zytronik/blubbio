@@ -25,7 +25,6 @@ import { UsernameQuery } from './dto/username.query';
 import type { UploadedImage } from './users.service';
 import { UsersService } from './users.service';
 
-/** One image in the multipart field `file` */
 function ImageUpload(): ReturnType<typeof applyDecorators> {
   return applyDecorators(
     ApiConsumes('multipart/form-data'),
@@ -49,21 +48,18 @@ function ImageUpload(): ReturnType<typeof applyDecorators> {
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
-  /** Whether a username can still be registered: the welcome screen asks before logging in. */
   @Get('username-available')
   @ApiBadRequestResponse({ description: 'Not a valid username' })
   usernameAvailable(@Query() query: UsernameQuery): Promise<UsernameAvailabilityResponse> {
     return this.users.usernameAvailability(query.username);
   }
 
-  /** The logged-in player's account. */
   @Get('me')
   @UsersOnly()
   me(@CurrentUser() user: SessionUser): Promise<AccountResponse> {
     return this.users.account(user.id);
   }
 
-  /** Sets the profile picture: JPEG, PNG or WebP, up to 2 MB. Returns the account. */
   @Put('me/avatar')
   @UsersOnly()
   @ImageUpload()
@@ -74,14 +70,12 @@ export class UsersController {
     return this.users.setImage(user.id, 'avatar', file);
   }
 
-  /** Removes the profile picture. Returns the account. */
   @Delete('me/avatar')
   @UsersOnly()
   removeAvatar(@CurrentUser() user: SessionUser): Promise<AccountResponse> {
     return this.users.removeImage(user.id, 'avatar');
   }
 
-  /** Sets the profile banner: JPEG, PNG or WebP, up to 2 MB. Returns the account. */
   @Put('me/banner')
   @UsersOnly()
   @ImageUpload()
@@ -92,7 +86,6 @@ export class UsersController {
     return this.users.setImage(user.id, 'banner', file);
   }
 
-  /** Removes the profile banner. Returns the account. */
   @Delete('me/banner')
   @UsersOnly()
   removeBanner(@CurrentUser() user: SessionUser): Promise<AccountResponse> {

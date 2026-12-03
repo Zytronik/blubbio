@@ -4,7 +4,6 @@ import { button, spinner } from 'styled-system/recipes';
 type ButtonTone = 'primary' | 'secondary' | 'ghost';
 type ButtonSize = 'md' | 'sm';
 
-/** While `pending`, it's disabled and shows a spinner before its label. */
 @Component({
   selector: 'button[appButton], a[appButton]',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,7 +24,6 @@ export class FormButton {
   readonly disabled = input(false);
   readonly tone = input<ButtonTone>('primary');
   readonly size = input<ButtonSize>('md');
-  /** Full width */
   readonly block = input(false);
 
   private readonly variants = {

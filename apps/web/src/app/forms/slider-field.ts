@@ -5,7 +5,6 @@ import { FormButton } from './form-button';
 
 let nextSliderId = 0;
 
-/** A whole number on a slider, with its value shown and a way back to the default. */
 @Component({
   selector: 'app-slider-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,11 +50,9 @@ export class SliderField {
   readonly min = input.required<number>();
   readonly max = input.required<number>();
   readonly defaultValue = input.required<number>();
-  /** After the value, e.g. ` °/s` */
   readonly unit = input('');
   readonly disabled = input(false);
   readonly value = model.required<number>();
-  /** When the player lets go of the slider or resets it */
   readonly committed = output<number>();
 
   protected readonly id = `slider-${nextSliderId++}`;

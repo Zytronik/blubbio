@@ -12,7 +12,6 @@ function violatedConstraint(error: unknown): string | null {
   return typeof constraint === 'string' ? constraint : null;
 }
 
-/** Runs a write; hitting the unique index `constraint` becomes a 409 with `message`. */
 export async function uniqueOrConflict<T>(
   write: Promise<T>,
   constraint: string,

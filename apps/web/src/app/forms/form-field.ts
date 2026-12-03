@@ -17,10 +17,6 @@ import { errorText } from './validators';
 
 let nextFieldId = 0;
 
-/**
- * On an input, textarea or select with a form control inside `<app-form-field>`. Its error
- * appears once the field was touched, so an empty form doesn't start out red.
- */
 @Directive({
   selector: 'input[appFieldControl], select[appFieldControl], textarea[appFieldControl]',
   host: {
@@ -50,7 +46,6 @@ export class FieldControl implements OnInit {
   }
 }
 
-/** A label above its control, with the control's error below it, otherwise the hint. */
 @Component({
   selector: 'app-form-field',
   changeDetection: ChangeDetectionStrategy.OnPush,

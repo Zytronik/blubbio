@@ -20,7 +20,6 @@ export class SettingsService {
     return parseSettings(user.settings);
   }
 
-  /** Stores only known fields. */
   async save(userId: string, settings: PlayerSettings): Promise<PlayerSettings> {
     const parsed = parseSettings(settings);
     const { affected } = await this.users.update(userId, { settings: parsed });

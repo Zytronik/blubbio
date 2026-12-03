@@ -14,13 +14,8 @@ import { ToastStore } from '../layout/toast.store';
 import { loadGuestSettings, saveGuestSettings } from './guest-settings';
 import { SettingsApiService } from './settings-api.service';
 
-/** Sliders change settings many times a second; the account gets the last value. */
 const SAVE_DELAY_MS = 800;
 
-/**
- * The player's settings: a user's from their account, a guest's from the browser. Changes apply at
- * once and are saved in the background.
- */
 export const SettingsStore = signalStore(
   { providedIn: 'root' },
   withState<{ settings: PlayerSettings }>({ settings: DEFAULT_SETTINGS }),
@@ -52,7 +47,6 @@ export const SettingsStore = signalStore(
       };
 
       return {
-        /** For a new session: a change still waiting for the previous one is dropped. */
         async load(): Promise<void> {
           if (pendingSave !== null) clearTimeout(pendingSave);
           pendingSave = null;
@@ -73,7 +67,6 @@ export const SettingsStore = signalStore(
           save();
         },
 
-        /** Binds `keys` to `action`; an action that had one of them loses it. */
         bindKeys(action: ControlAction, keys: string[]): void {
           const current = store.settings().controls;
           const controls = { ...current };

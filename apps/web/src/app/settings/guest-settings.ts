@@ -1,6 +1,5 @@
 import { DEFAULT_SETTINGS, parseSettings, type PlayerSettings } from '@blubbio/shared';
 
-/** In `localStorage`: unlike the guest session, a guest's settings outlast the tab. */
 const KEY = 'blubbio.settings';
 
 export function loadGuestSettings(): PlayerSettings {

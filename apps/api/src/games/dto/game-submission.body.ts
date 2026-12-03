@@ -10,11 +10,9 @@ export class GameSubmissionBody implements GameSubmission {
   @IsIn(GAME_MODES)
   mode: GameMode;
 
-  /** `GAME_RULES_VERSION` the game was played under */
   @IsInt()
   rulesVersion: number;
 
-  /** The game's seed, 0 to 2³² − 1 */
   @IsInt()
   @Min(0)
   @Max(2 ** 32 - 1)
@@ -23,7 +21,6 @@ export class GameSubmissionBody implements GameSubmission {
   @IsHandlingSettings()
   handling: HandlingSettingsResponse;
 
-  /** Every input in order of time, as the engine took them: `{ t, type, control? , rows? }` */
   @ApiProperty({
     type: 'array',
     items: { type: 'object' },

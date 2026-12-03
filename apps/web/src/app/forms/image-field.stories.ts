@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { ImageField } from './image-field';
 
-/** Drawn inline: stories never load pictures from the network. */
 function sample(width: number, height: number): string {
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`,

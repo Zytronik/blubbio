@@ -23,18 +23,15 @@ import { PasswordResetTokenEntity } from './password-reset-token.entity';
 import { TokenService } from './token.service';
 
 const BCRYPT_ROUNDS = 10;
-/** Compared against when the username doesn't exist, so both cases take as long. */
 const DUMMY_PASSWORD_HASH = hashSync('not-a-real-password', BCRYPT_ROUNDS);
 const INVALID_RESET_LINK = 'This reset link is invalid or has expired. Ask support for a new one.';
 
-/** Six letters and digits for a guest who didn't pick a name */
 function randomGuestName(): string {
   return randomBytes(6).toString('base64url').replace(/[-_]/g, 'x').slice(0, 6);
 }
 
 export interface IssuedSession {
   session: AuthSession;
-  /** Users only: set as the refresh cookie */
   refreshToken: string | null;
 }
 
@@ -71,7 +68,6 @@ export class AuthService {
     return this.userSession(user);
   }
 
-  /** Nothing is stored: the guest exists as long as their access token. */
   guest({ name }: GuestRequest): IssuedSession {
     const chosen = (name ?? '').trim();
     const user: SessionUser = {
@@ -101,7 +97,6 @@ export class AuthService {
     return { username: stored.user.username };
   }
 
-  /** Uses up the link, and logs out every device. */
   async resetPassword({ token, password }: PasswordResetRequest): Promise<void> {
     const stored = await this.findResetToken(token);
     await this.users.update(stored.userId, { passwordHash: await hash(password, BCRYPT_ROUNDS) });

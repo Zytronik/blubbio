@@ -9,7 +9,6 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ProfileResponse } from './dto/profile.response';
 import { UsersService } from './users.service';
 
-/** Registered players' public profiles; guests have none. Any session may look. */
 @ApiTags('profiles')
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: 'Not logged in' })
@@ -18,7 +17,6 @@ import { UsersService } from './users.service';
 export class ProfilesController {
   constructor(private readonly users: UsersService) {}
 
-  /** A player's profile, found by username regardless of case. */
   @Get(':username')
   @ApiNotFoundResponse({ description: 'No registered player with that name' })
   profile(@Param('username') username: string): Promise<ProfileResponse> {

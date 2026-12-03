@@ -7,17 +7,11 @@ import { createStoredToken, isLiveToken, parseSecretToken } from '../common/secr
 import { RefreshTokenEntity } from './refresh-token.entity';
 
 const USER_ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
-/** Guests can't refresh, so theirs lasts a whole play session. */
 const GUEST_ACCESS_TOKEN_TTL_SECONDS = 12 * 60 * 60;
-/** Users stay logged in for 30 days per device. */
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 const ROLES: readonly Role[] = ['user', 'guest'];
 
-/**
- * Access tokens are JWTs (stateless, checked on every request and socket). Refresh tokens are
- * random and stored hashed, so they can be revoked per device and are rotated on every use.
- */
 @Injectable()
 export class TokenService {
   constructor(

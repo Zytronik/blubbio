@@ -6,7 +6,6 @@ export interface Tab {
   label: string;
 }
 
-/** A row of tabs; the page shows the selected one's content. Arrow keys move between them. */
 @Component({
   selector: 'app-tabs',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,7 +32,6 @@ export interface Tab {
 export class Tabs {
   readonly tabs = input.required<Tab[]>();
   readonly selected = model.required<string>();
-  /** What the tabs switch between, for screen readers */
   readonly label = input.required<string>();
 
   protected readonly styles = {

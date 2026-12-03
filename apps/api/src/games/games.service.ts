@@ -22,7 +22,6 @@ import { Repository } from 'typeorm';
 import { GameEntity } from './game.entity';
 import { SprintBestEntity } from './sprint-best.entity';
 
-/** Each mode's settings: the API's own, whatever a submission might claim */
 const MODE_SETTINGS: Readonly<Record<GameMode, GameSettings>> = { sprint: SPRINT_SETTINGS };
 
 function toEntry(best: SprintBestEntity, rank: number): SprintLeaderboardEntry {
@@ -45,7 +44,6 @@ export class GamesService {
     private readonly sprintBests: Repository<SprintBestEntity>,
   ) {}
 
-  /** Plays the game again from its inputs and keeps what it adds up to. */
   async submit(userId: string, submission: GameSubmission): Promise<GameRecord> {
     const summary = this.replay(submission);
     if (summary.status === 'playing') throw new BadRequestException("This game didn't end.");
@@ -72,7 +70,6 @@ export class GamesService {
     };
   }
 
-  /** The fastest players, and the asking one's own best if it's further down */
   async sprintLeaderboard(player: SessionUser): Promise<SprintLeaderboard> {
     const bests = await this.sprintBests.find({
       relations: { user: true },
@@ -118,7 +115,6 @@ export class GamesService {
     }
   }
 
-  /** Keeps the sprint if it's the player's fastest; the check and the write are one statement. */
   private async recordSprint(game: GameEntity): Promise<SprintResult> {
     const previous = await this.sprintBests.findOneBy({ userId: game.userId });
     await this.sprintBests.query(
@@ -143,7 +139,6 @@ export class GamesService {
     };
   }
 
-  /** 1 + the bests ahead: faster, or as fast but earlier. Uses the time index. */
   private async sprintRank(best: Pick<SprintBestEntity, 'timeMs' | 'achievedAt'>): Promise<number> {
     const ahead = await this.sprintBests
       .createQueryBuilder('best')

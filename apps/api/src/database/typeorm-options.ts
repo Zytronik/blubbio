@@ -14,7 +14,6 @@ const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
   SprintBestEntity,
 ];
 
-/** SSL comes from the connection string (`?sslmode=require` on Neon), so a local Postgres works. */
 export function typeOrmOptions(url: string): DataSourceOptions {
   return {
     type: 'postgres',

@@ -1,6 +1,5 @@
 import { defineSlotRecipe } from '@pandacss/dev';
 
-/** A message at the bottom center, on top of everything */
 export const toast = defineSlotRecipe({
   className: 'toast',
   slots: ['root', 'text', 'close'],
