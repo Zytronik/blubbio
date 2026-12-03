@@ -73,9 +73,6 @@ export const tokens = defineTokens({
     keySlot: { value: '112px' },
     slider: { value: '200px' },
     avatar: { value: '96px' },
-    avatarSm: { value: '56px' },
-    /** The profile card shown on hovering a name */
-    profilePreview: { value: '320px' },
   },
   aspectRatios: {
     /** The remake's profile banner, 1920 × 170 */

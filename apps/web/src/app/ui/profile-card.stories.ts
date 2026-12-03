@@ -16,7 +16,6 @@ const meta: Meta<ProfileCard> = {
   title: 'UI/Profile card',
   component: ProfileCard,
   args: {
-    size: 'preview',
     profile: {
       username: 'Zytronik',
       avatarUrl: sample(96, 96, '#0ca789', '#812151'),
@@ -26,15 +25,15 @@ const meta: Meta<ProfileCard> = {
   },
   render: (args) => ({
     props: args,
-    template: `<app-profile-card [profile]="profile" [size]="size" style="max-width: 320px" />`,
+    template: `<app-profile-card [profile]="profile" style="max-width: 420px" />`,
   }),
 };
 export default meta;
 
 type Story = StoryObj<ProfileCard>;
 
-export const Preview: Story = {};
-/** No picture or banner yet: the initial and an empty band */
+export const WithImages: Story = {};
+/** No picture or banner yet: name and date only */
 export const WithoutImages: Story = {
   args: {
     profile: {
@@ -44,11 +43,4 @@ export const WithoutImages: Story = {
       joinedAt: '2026-12-02T10:00:00Z',
     },
   },
-};
-export const Page: Story = {
-  args: { size: 'page' },
-  render: (args) => ({
-    props: args,
-    template: `<app-profile-card [profile]="profile" [size]="size" />`,
-  }),
 };

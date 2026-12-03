@@ -58,8 +58,8 @@ export class PlayerName {
     link: link({ tone: 'name' }),
   };
   protected readonly cards = {
-    start: css({ pos: 'absolute', insetInlineStart: '0', zIndex: 'overlay', w: 'profilePreview' }),
-    end: css({ pos: 'absolute', insetInlineEnd: '0', zIndex: 'overlay', w: 'profilePreview' }),
+    start: css({ pos: 'absolute', insetInlineStart: '0', zIndex: 'overlay', w: 'panel' }),
+    end: css({ pos: 'absolute', insetInlineEnd: '0', zIndex: 'overlay', w: 'panel' }),
   };
 
   constructor() {

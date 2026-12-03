@@ -18,7 +18,7 @@ import { ProfileCard } from '../ui/profile-card';
       } @else if (profile.error(); as error) {
         <p [class]="message">{{ errorText(error) }}</p>
       } @else if (profile.value(); as found) {
-        <app-profile-card [profile]="found" size="page" />
+        <app-profile-card [profile]="found" />
       } @else {
         <p [class]="message">There's no player called {{ username() }}.</p>
       }
