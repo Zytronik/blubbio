@@ -20,6 +20,10 @@ export class UserEntity {
   @Column({ name: 'password_hash', type: 'varchar' })
   passwordHash: string;
 
+  // ISO 3166-1 alpha-2, from the IP at registration
+  @Column({ type: 'varchar', length: 2, nullable: true })
+  country: string | null;
+
   @Column({ name: 'avatar_url', type: 'varchar', length: 512, nullable: true })
   avatarUrl: string | null;
 

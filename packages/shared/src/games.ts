@@ -6,6 +6,14 @@ export type GameMode = (typeof GAME_MODES)[number];
 export const MAX_GAME_INPUTS = 20_000;
 export const SPRINT_LEADERBOARD_SIZE = 50;
 
+// `national`: the asking player's country only. A player's own times have their own route.
+export const LEADERBOARD_SCOPES = ['global', 'national'] as const;
+export type LeaderboardScope = (typeof LEADERBOARD_SCOPES)[number];
+
+export interface SprintLeaderboardQuery {
+  scope: LeaderboardScope;
+}
+
 export interface GameSubmission {
   mode: GameMode;
   rulesVersion: number;

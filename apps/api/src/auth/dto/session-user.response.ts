@@ -8,4 +8,7 @@ export class SessionUserResponse implements SessionUser {
 
   @ApiProperty({ enum: ['user', 'guest'] })
   role: Role;
+
+  @ApiProperty({ type: String, nullable: true, example: 'CH' })
+  country: string | null;
 }

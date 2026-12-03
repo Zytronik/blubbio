@@ -23,6 +23,9 @@ export interface SessionUser {
   id: string;
   username: string;
   role: Role;
+  // ISO 3166-1 alpha-2 (`CH`), from the IP at registration or when the guest started; for the
+  // national leaderboard. `null` when it couldn't be told.
+  country: string | null;
 }
 
 export interface AuthSession {
@@ -88,6 +91,10 @@ function isUsernameShaped(value: string, minLength: number): boolean {
   return (
     value.length >= minLength && value.length <= USERNAME_MAX_LENGTH && USERNAME_PATTERN.test(value)
   );
+}
+
+export function isCountryCode(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Z]{2}$/.test(value);
 }
 
 export function isGuestName(value: string): boolean {
