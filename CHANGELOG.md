@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.5.0](https://github.com/Zytronik/blubbio/compare/v1.4.0...v1.5.0) (2026-12-03)
+
+
+### Features
+
+* bring back game stats and the sprint leaderboard ([#137](https://github.com/Zytronik/blubbio/issues/137)) ([3c2ffa6](https://github.com/Zytronik/blubbio/commit/3c2ffa6dc463857c8e2df096ba5457d96d53f24a))
+* bringing back v1 sprint settings ([#134](https://github.com/Zytronik/blubbio/issues/134)) ([8bacdab](https://github.com/Zytronik/blubbio/commit/8bacdab7b76d69a9d2ff1cfd3c38e86f30449ee5))
+* open a player's profile from their name ([#135](https://github.com/Zytronik/blubbio/issues/135)) ([0858705](https://github.com/Zytronik/blubbio/commit/08587057682afe860e13d603f599960ad50307ce))
+
+
+### Refactoring
+
+* clean up after stats and the jsdoc removal ([#139](https://github.com/Zytronik/blubbio/issues/139)) ([d661df4](https://github.com/Zytronik/blubbio/commit/d661df42f8259491ff06f69267901cee796f4ffc))
+* remove every jsdoc comment ([#138](https://github.com/Zytronik/blubbio/issues/138)) ([c14c31c](https://github.com/Zytronik/blubbio/commit/c14c31c0cafb0e357ee9abece1d549c17538d02a))
+* **visuals:** pixi in its own subfolder ([#140](https://github.com/Zytronik/blubbio/issues/140)) ([25adc74](https://github.com/Zytronik/blubbio/commit/25adc74190df6b6738dbad7f63b52fe3f354baed))
+
 ## [1.4.0](https://github.com/Zytronik/blubbio/compare/v1.3.0...v1.4.0) (2026-12-01)
 
 
