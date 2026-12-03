@@ -30,8 +30,6 @@ export class PlayStatsResponse implements PlayStats {
   clears: ClearCountsResponse;
   /** Clears after a wall bounce */
   bounceClears: ClearCountsResponse;
-  /** Shots per second through the game, one value per second */
-  shotsPerSecondGraph: number[];
 }
 
 export class SprintResultResponse implements SprintResult {

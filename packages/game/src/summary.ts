@@ -19,8 +19,6 @@ export interface PlayStats extends GameStats {
   clears: ClearCounts;
   /** The same, for clears after a wall bounce */
   bounceClears: ClearCounts;
-  /** Shots per second through the game, one value per second, each over the 4 s around it */
-  shotsPerSecondGraph: number[];
 }
 
 export interface GameSummary {
@@ -30,9 +28,6 @@ export interface GameSummary {
   duration: number;
   stats: PlayStats;
 }
-
-/** Half the window each graph value covers, in ms */
-const GRAPH_HALF_WINDOW_MS = 2000;
 
 function twoDecimals(value: number): number {
   return Math.round(value * 100) / 100;
@@ -48,16 +43,6 @@ function countClear(counts: ClearCounts, size: number): void {
   else if (size === 3) counts.three++;
 }
 
-function shotsPerSecondGraph(shotTimes: number[], duration: number): number[] {
-  return Array.from({ length: Math.floor(duration / 1000) + 1 }, (_, second) => {
-    const from = Math.max(0, second * 1000 - GRAPH_HALF_WINDOW_MS);
-    const to = Math.min(duration, second * 1000 + GRAPH_HALF_WINDOW_MS);
-    if (to <= from) return 0;
-    const shots = shotTimes.filter((t) => t >= from && t < to).length;
-    return twoDecimals((shots * 1000) / (to - from));
-  });
-}
-
 /**
  * Plays a replay and adds up its stats. The browser and the API both call it, so a submitted game
  * is counted from its inputs, never from numbers the browser claims.
@@ -69,7 +54,6 @@ export function summarizeReplay(replay: Replay): GameSummary {
   let largestClear = 0;
   const clears = emptyCounts();
   const bounceClears = emptyCounts();
-  const shotTimes: number[] = [];
 
   for (const input of replay.inputs) {
     const result = step(state, input);
@@ -79,7 +63,6 @@ export function summarizeReplay(replay: Replay): GameSummary {
       if (event.type === 'shot') {
         bounces = event.bounces;
         wallBounces += bounces;
-        shotTimes.push(input.t);
       } else if (event.type === 'cleared') {
         const size = event.bubbles.length;
         largestClear = Math.max(largestClear, size);
@@ -99,7 +82,6 @@ export function summarizeReplay(replay: Replay): GameSummary {
       largestClear,
       clears,
       bounceClears,
-      shotsPerSecondGraph: shotsPerSecondGraph(shotTimes, duration),
     },
   };
 }
