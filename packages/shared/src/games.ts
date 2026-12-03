@@ -1,7 +1,10 @@
 import type { GameOutcome, HandlingSettings, PlayStats, PlayerInput } from '@blubbio/game';
 
-export const GAME_MODES = ['sprint'] as const;
+export const GAME_MODES = ['sprint', 'versus'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
+// Played alone and sent in by the player; versus games are recorded by the server.
+export const SOLO_MODES = ['sprint'] as const satisfies readonly GameMode[];
+export type SoloMode = (typeof SOLO_MODES)[number];
 
 export const MAX_GAME_INPUTS = 20_000;
 export const SPRINT_LEADERBOARD_SIZE = 50;
@@ -15,7 +18,7 @@ export interface SprintLeaderboardQuery {
 }
 
 export interface GameSubmission {
-  mode: GameMode;
+  mode: SoloMode;
   rulesVersion: number;
   seed: number;
   handling: HandlingSettings;

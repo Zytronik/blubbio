@@ -13,7 +13,7 @@ import {
   removeInput,
   settleTimeline,
 } from '@blubbio/game';
-import type { MatchSnapshot, MatchStart, MatchTick } from './match';
+import type { InputResult, MatchSnapshot, MatchStart, MatchTick } from './match';
 
 // A player's side of a match: their own inputs count at once, everyone else's are slotted into
 // the past as they arrive.
@@ -91,17 +91,15 @@ export function receiveInput(client: MatchClient, input: SeatedInput): ClientUpd
   };
 }
 
-export function receiveAck(client: MatchClient, t: number | null): MatchClient {
+export function receiveAck(client: MatchClient, result: InputResult): MatchClient {
   const [sent, ...unacked] = client.unacked;
   if (!sent) return client;
-  if (t === sent.input.t) return { ...client, unacked };
+  if (result.ok && result.t === sent.input.t) return { ...client, unacked };
   const timeline = removeInput(client.timeline, sent);
   const moved = { ...client, unacked, moved: client.moved + 1 };
-  if (t === null) return withTimeline(moved, timeline);
-  return withTimeline(
-    moved,
-    insertInput(timeline, { ...sent, input: { ...sent.input, t } }).timeline,
-  );
+  if (!result.ok) return withTimeline(moved, timeline);
+  const retimed = { ...sent, input: { ...sent.input, t: result.t } };
+  return withTimeline(moved, insertInput(timeline, retimed).timeline);
 }
 
 // Returns whether this player's match differs from the server's: a desync, to fix with a snapshot.

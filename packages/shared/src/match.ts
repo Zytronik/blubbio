@@ -1,10 +1,4 @@
-import type {
-  GameSettings,
-  HandlingSettings,
-  MatchResult,
-  PlayerInput,
-  SeatedInput,
-} from '@blubbio/game';
+import type { GameSettings, HandlingSettings, PlayerInput, SeatedInput } from '@blubbio/game';
 
 // How late an input may reach the server and still count at its own time. Each player's follows
 // how late their inputs arrive, within these bounds; it must stay below the versus garbageDelay.
@@ -40,17 +34,24 @@ export interface MatchTick {
   graces: number[];
 }
 
+// Knocked out, left, or ended by the host without a result
+export type MatchEndReason = 'knockout' | 'left' | 'host';
+
 export interface MatchEnd {
-  result: MatchResult;
+  // A seat, or null for a draw or when the host ended it
+  winner: number | null;
+  reason: MatchEndReason;
 }
 
-// The input's time as the server took it, or null when it was refused.
-export type InputAck = (t: number | null) => void;
+// The input's time as the server took it
+export type InputResult = { ok: true; t: number } | { ok: false };
+
+export type MatchSyncResult = { ok: true; snapshot: MatchSnapshot } | { ok: false };
 
 export interface MatchClientEvents {
   'clock:sync': (ack: (serverTime: number) => void) => void;
-  'match:input': (input: PlayerInput, ack: InputAck) => void;
-  'match:sync': (ack: (snapshot: MatchSnapshot | null) => void) => void;
+  'match:input': (input: PlayerInput, ack: (result: InputResult) => void) => void;
+  'match:sync': (ack: (result: MatchSyncResult) => void) => void;
 }
 
 export interface MatchServerEvents {

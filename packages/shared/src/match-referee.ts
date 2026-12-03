@@ -34,7 +34,7 @@ export interface Referee {
   lateness: number[][];
 }
 
-export function createReferee(start: MatchStart, latencies: number[]): Referee {
+export function createReferee(start: MatchStart): Referee {
   return {
     start,
     state: createMatch(start.settings, start.handlings, start.seed),
@@ -42,7 +42,8 @@ export function createReferee(start: MatchStart, latencies: number[]): Referee {
     settled: [],
     pending: [],
     lastT: start.handlings.map(() => 0),
-    lateness: start.handlings.map((_, seat) => [latencies[seat] ?? 0]),
+    // No samples yet: the widest grace until a player's first input arrives.
+    lateness: start.handlings.map(() => []),
   };
 }
 

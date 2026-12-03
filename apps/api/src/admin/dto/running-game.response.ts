@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
-  GAME_MODES,
-  type GameMode,
+  SOLO_MODES,
+  type SoloMode,
   type RunningGame,
   type RunningGamePlayer,
 } from '@blubbio/shared';
@@ -15,8 +15,8 @@ class RunningGamePlayerResponse implements RunningGamePlayer {
 export class RunningGameResponse implements RunningGame {
   player: RunningGamePlayerResponse;
 
-  @ApiProperty({ enum: GAME_MODES })
-  mode: GameMode;
+  @ApiProperty({ enum: SOLO_MODES })
+  mode: SoloMode;
 
   startedAt: string;
 }

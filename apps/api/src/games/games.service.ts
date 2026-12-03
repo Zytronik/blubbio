@@ -4,16 +4,24 @@ import {
   GAME_RULES_VERSION,
   type GameSettings,
   type GameSummary,
+  type MatchReplay,
   SPRINT_SETTINGS,
+  summarizeMatch,
   summarizeReplay,
 } from '@blubbio/game';
-import type { GameMode, GameRecord, GameSubmission, SessionUser } from '@blubbio/shared';
+import type {
+  GameRecord,
+  GameSubmission,
+  RoomPlayer,
+  SessionUser,
+  SoloMode,
+} from '@blubbio/shared';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { GameEntity } from './game.entity';
 import { SprintBestsService } from './sprint-bests.service';
 
-const MODE_SETTINGS: Readonly<Record<GameMode, GameSettings>> = { sprint: SPRINT_SETTINGS };
+const MODE_SETTINGS: Readonly<Record<SoloMode, GameSettings>> = { sprint: SPRINT_SETTINGS };
 
 @Injectable()
 export class GamesService {
@@ -49,6 +57,28 @@ export class GamesService {
       playedAt: game.playedAt.toISOString(),
       sprint,
     };
+  }
+
+  // One game per registered player, counted from the server's own match. A draw is lost by both.
+  async recordVersus(
+    players: RoomPlayer[],
+    replay: MatchReplay,
+    winner: number | null,
+  ): Promise<void> {
+    const summaries = summarizeMatch(replay);
+    const games = players.flatMap((player, seat) => {
+      const summary = summaries[seat];
+      if (player.isGuest || !summary) return [];
+      return this.games.create({
+        id: randomUUID(),
+        userId: player.id,
+        mode: 'versus',
+        status: seat === winner ? 'won' : 'lost',
+        durationMs: summary.duration,
+        stats: summary.stats,
+      });
+    });
+    if (games.length > 0) await this.games.save(games);
   }
 
   private replay(submission: GameSubmission): GameSummary {

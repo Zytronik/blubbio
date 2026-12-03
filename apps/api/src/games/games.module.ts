@@ -11,5 +11,6 @@ import { SprintBestEntity } from './sprint-best.entity';
   imports: [TypeOrmModule.forFeature([GameEntity, SprintBestEntity])],
   controllers: [GamesController, SprintController],
   providers: [GamesService, SprintBestsService],
+  exports: [GamesService],
 })
 export class GamesModule {}

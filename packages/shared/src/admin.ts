@@ -1,12 +1,12 @@
 import type { AccountRole } from './auth';
-import type { GameMode } from './games';
+import type { SoloMode } from './games';
 import type { Room, RoomPlayer } from './rooms';
 
-export type RunningGamePlayer = Omit<RoomPlayer, 'connected'>;
+export type RunningGamePlayer = Pick<RoomPlayer, 'id' | 'username' | 'isGuest'>;
 
 export interface RunningGame {
   player: RunningGamePlayer;
-  mode: GameMode;
+  mode: SoloMode;
   // ISO time
   startedAt: string;
 }
