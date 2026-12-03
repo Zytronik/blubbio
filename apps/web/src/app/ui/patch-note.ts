@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { PatchNote } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 
-/** One release's notes: its version, date and what changed. */
 @Component({
   selector: 'app-patch-note',
   changeDetection: ChangeDetectionStrategy.OnPush,

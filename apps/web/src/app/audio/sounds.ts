@@ -1,4 +1,3 @@
-/** Sound effects; `volume` is relative to the player's effects volume. */
 export const SFX = {
   menuHover: { file: 'menu-hover.mp3', volume: 0.05 },
   menuFront: { file: 'menu-front.mp3', volume: 0.3 },

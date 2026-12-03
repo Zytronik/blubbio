@@ -9,7 +9,6 @@ import { SocketAdapter } from './common/socket-adapter';
 import { validationException } from './common/validation-errors';
 import { setupSwagger } from './swagger';
 
-/** Comma-separated in `CORS_ORIGINS`; none locally, where the dev server proxies the API. */
 function corsOrigins(): string[] {
   return (process.env['CORS_ORIGINS'] ?? '')
     .split(',')

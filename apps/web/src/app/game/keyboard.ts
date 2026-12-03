@@ -1,23 +1,15 @@
 import type { ControlAction, Controls } from '@blubbio/shared';
 
-/** A key bound to an action went down or up, at `time` on the `performance.now()` clock */
 export interface ActionEvent {
   action: ControlAction;
   pressed: boolean;
   time: number;
 }
 
-/** The only browser shortcuts a game leaves alone: dev tools and a hard reload */
 function isAllowedShortcut(event: KeyboardEvent): boolean {
   return event.code === 'F12' || (event.ctrlKey && event.shiftKey && event.code === 'KeyR');
 }
 
-/**
- * Turns key presses into actions and knows nothing about the game. Auto-repeat is ignored, and
- * losing focus releases every key: its keyup would never arrive. While it runs, every other key
- * does nothing in the browser: Alt would focus the menu bar, Tab the page, Ctrl+F a search box.
- * Returns a function that stops it.
- */
 export function readKeyboard(
   controls: Controls,
   onAction: (event: ActionEvent) => void,

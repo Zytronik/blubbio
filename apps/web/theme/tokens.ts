@@ -1,12 +1,7 @@
 import { defineTokens } from '@pandacss/dev';
 
-/**
- * Raw values. Components never use these directly but the semantic tokens built from them
- * (`semantic-tokens.ts`).
- */
 export const tokens = defineTokens({
   colors: {
-    /** The old site's menu and game mode colors, used as `mode.*` (`semantic-tokens.ts`) */
     magenta: { 500: { value: '#da0063' } },
     teal: { 500: { value: '#0ca789' } },
     yellow: { 400: { value: '#fac710' } },
@@ -26,7 +21,6 @@ export const tokens = defineTokens({
       400: { value: '#ff6b6b' },
       700: { value: '#b3261e' },
     },
-    /** v2's bubble tints, used as `bubble.*` */
     tint: {
       red: { value: '#ff0000' },
       orange: { value: '#ffa600' },
@@ -61,21 +55,16 @@ export const tokens = defineTokens({
     control: { value: '44px' },
     controlSm: { value: '32px' },
     spinner: { value: '16px' },
-    /** The welcome and reset forms */
     panel: { value: '420px' },
     toast: { value: '480px' },
     dialog: { value: '520px' },
-    /** A dialog's height, so its own content scrolls */
     dialogMax: { value: '85dvh' },
-    /** The settings screen */
     settings: { value: '760px' },
-    /** A key binding's button, wide enough for "Right Shift" */
     keySlot: { value: '112px' },
     slider: { value: '200px' },
     avatar: { value: '96px' },
   },
   aspectRatios: {
-    /** The remake's profile banner, 1920 × 170 */
     banner: { value: '1920 / 170' },
   },
   radii: {

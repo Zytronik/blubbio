@@ -9,7 +9,6 @@ import type { SessionUser } from '@blubbio/shared';
 import type { AuthenticatedRequest } from './auth-user';
 import { TokenService } from './token.service';
 
-/** Any session: a user or a guest. */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(private readonly tokens: TokenService) {}
@@ -30,7 +29,6 @@ export class JwtAuthGuard implements CanActivate {
   }
 }
 
-/** Only registered users: guests get a 403. */
 @Injectable()
 export class UserAuthGuard extends JwtAuthGuard {
   protected override allows(user: SessionUser): boolean {

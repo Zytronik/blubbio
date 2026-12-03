@@ -1,6 +1,5 @@
 import { defineSlotRecipe } from '@pandacss/dev';
 
-/** A dialog over a dimmed screen */
 export const modal = defineSlotRecipe({
   className: 'modal',
   slots: ['backdrop', 'content', 'header', 'title', 'close', 'body'],

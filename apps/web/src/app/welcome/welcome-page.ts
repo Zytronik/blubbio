@@ -23,10 +23,8 @@ import { ToastStore } from '../layout/toast.store';
 import { AUTH_STYLES, AuthPanel } from './auth-panel';
 import { newPasswordControls } from './new-password';
 
-/** First the name; whether it's taken decides between logging in and claiming it. */
 type Step = 'username' | 'login' | 'register' | 'forgot';
 
-/** Before the game: log in, claim a free username, or play as a guest under the typed name. */
 @Component({
   selector: 'app-welcome-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +32,6 @@ type Step = 'username' | 'login' | 'register' | 'forgot';
   templateUrl: './welcome-page.html',
 })
 export class WelcomePage {
-  /** Where the player wanted to go before they were sent here */
   readonly returnUrl = input<string>();
 
   protected readonly auth = inject(AuthStore);
@@ -87,7 +84,6 @@ export class WelcomePage {
     return `mailto:${SUPPORT_EMAIL}?subject=${subject}`;
   }
 
-  /** Login if the name is taken, sign-up if it's free. */
   protected async continue(): Promise<void> {
     if (!checkForm(this.usernameForm)) return;
     this.checking.set(true);

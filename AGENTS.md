@@ -27,8 +27,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 - Explicit return types; no `any` (use `unknown` and narrow); no `oxlint-disable` without a reason.
 - Prettier-formatted (`npm run format`).
-- Comments only for what code can't say (why, constraints, units): no restating names, no notes on
-  rules already in this file. JSDoc on DTO fields and controller methods (Swagger).
+- No JSDoc (`/** */`). Other comments only for what code can't say (why, constraints, units): no
+  restating names, no notes on rules already in this file.
 - Everything crossing the network has a shared type in `packages/shared` (game data in
   `packages/game`); change it first.
 - No dead code or unused exports. Logic used twice becomes one helper (rules in `packages/shared`,

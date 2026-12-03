@@ -39,5 +39,4 @@ export const WithHint: Story = {
   args: { label: 'Email (optional)', hint: 'Only for support and password resets.' },
 };
 export const Filled: Story = { args: { value: 'Zytronik' } };
-/** The error shows once the field was touched. */
 export const Invalid: Story = { args: { touched: true } };

@@ -14,7 +14,6 @@ import { GamesService } from './games.service';
 export class SprintController {
   constructor(private readonly games: GamesService) {}
 
-  /** The 50 fastest players' best sprints, and the asking player's own best if it's further down. */
   @Get('leaderboard')
   leaderboard(@CurrentUser() user: SessionUser): Promise<SprintLeaderboardResponse> {
     return this.games.sprintLeaderboard(user);

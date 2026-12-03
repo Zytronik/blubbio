@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { ProfileCard } from './profile-card';
 
-/** Drawn inline: stories never load pictures from the network. */
 function sample(width: number, height: number, from: string, to: string): string {
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`,
@@ -33,7 +32,6 @@ export default meta;
 type Story = StoryObj<ProfileCard>;
 
 export const WithImages: Story = {};
-/** No picture or banner yet: name and date only */
 export const WithoutImages: Story = {
   args: {
     profile: {

@@ -6,7 +6,6 @@ import { Screen } from '../layout/screen';
 import { ProfileService } from '../profiles/profile.service';
 import { ProfileCard } from '../ui/profile-card';
 
-/** `/u/:username`: a registered player's profile. For now only what the account holds. */
 @Component({
   selector: 'app-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,7 +25,6 @@ import { ProfileCard } from '../ui/profile-card';
   `,
 })
 export class ProfilePage {
-  /** From the route */
   readonly username = input.required<string>();
 
   private readonly profiles = inject(ProfileService);

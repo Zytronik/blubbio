@@ -14,10 +14,6 @@ import { StartMenu } from './pages/start-menu';
 import { ResetPasswordPage } from './welcome/reset-password-page';
 import { WelcomePage } from './welcome/welcome-page';
 
-/**
- * The screens of the remake (`archive/v2-remake`), each with its own URL now. The game and solo
- * results have none: they run inside the page of their mode, so the URL never shows them.
- */
 export const routes: Routes = [
   {
     path: 'welcome',

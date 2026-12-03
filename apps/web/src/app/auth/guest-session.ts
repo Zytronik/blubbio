@@ -1,9 +1,5 @@
 import { isRecord, type AuthSession } from '@blubbio/shared';
 
-/**
- * A guest's session lives in `sessionStorage`: it survives a reload but not the tab, like the
- * guest itself. Users never land here; their refresh token is an httpOnly cookie.
- */
 const KEY = 'blubbio.guest';
 
 function isAuthSession(value: unknown): value is AuthSession {

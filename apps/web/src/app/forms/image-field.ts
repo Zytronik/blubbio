@@ -3,7 +3,6 @@ import { css } from 'styled-system/css';
 import { setting } from 'styled-system/recipes';
 import { FormButton } from './form-button';
 
-/** An image with a preview, to upload, replace or remove. Checking the file is up to the page. */
 @Component({
   selector: 'app-image-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,9 +45,7 @@ export class ImageField {
   readonly hint = input<string>();
   readonly url = input<string | null>(null);
   readonly shape = input<'round' | 'wide'>('round');
-  /** File types the picker offers, e.g. `image/png,image/jpeg` */
   readonly accept = input('image/*');
-  /** While an upload or removal runs */
   readonly pending = input(false);
   readonly picked = output<File>();
   readonly removed = output();

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { PublicProfile } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 
-/** A registered player's banner, picture, name and join date. Kept plain until profiles grow. */
 @Component({
   selector: 'app-profile-card',
   changeDetection: ChangeDetectionStrategy.OnPush,

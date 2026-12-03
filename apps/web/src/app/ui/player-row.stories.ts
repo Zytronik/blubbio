@@ -37,5 +37,4 @@ export const Player: Story = {};
 export const HostAndYou: Story = { args: { host: true, you: true } };
 export const Guest: Story = { args: { username: 'Guest-x7k2pq', guest: true } };
 export const Reconnecting: Story = { args: { connected: false } };
-/** As the host sees other players */
 export const WithHostActions: Story = { args: { withActions: true } };

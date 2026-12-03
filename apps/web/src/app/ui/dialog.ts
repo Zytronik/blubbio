@@ -3,7 +3,6 @@ import { modal } from 'styled-system/recipes';
 
 let nextDialogId = 0;
 
-/** A dialog with a title and projected content. Closes on the ×, a click outside or Escape. */
 @Component({
   selector: 'app-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,

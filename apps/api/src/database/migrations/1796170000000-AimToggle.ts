@@ -1,6 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-/** Precise aim became the aim toggle: saved settings keep their speed and keys. */
 export class AimToggle1796170000000 implements MigrationInterface {
   name = 'AimToggle1796170000000';
 

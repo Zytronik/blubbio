@@ -10,16 +10,11 @@ import {
 } from '@blubbio/game';
 import type { Application, Container, Graphics, Text } from 'pixi.js';
 
-/** Bubble color names in the engine's order: color 0 is `bubble.red` */
 const BUBBLE_TOKENS = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'magenta'] as const;
-/** Bubbles drawn a little smaller than they are, so neighbors don't merge into one blob */
 const BUBBLE_SIZE = 0.92;
-/** Width of the hold and queue columns beside the board, in bubble radii */
 const SIDE = 4;
 const GAP = 1;
-/** Room above the board for the garbage about to land */
 const TOP = 2;
-/** Pixi renders text at this size, then scales it to bubble radii, so it stays sharp */
 const TEXT_PX = 64;
 const EFFECT_MS = 200;
 
@@ -33,7 +28,6 @@ interface Palette {
   font: string;
 }
 
-/** A cleared or dropped bubble fading out */
 interface Effect {
   at: Point;
   color: Color;
@@ -41,7 +35,6 @@ interface Effect {
   falls: boolean;
 }
 
-/** Colors come from the design tokens, read from their CSS variables. */
 function readPalette(element: HTMLElement): Palette {
   const style = getComputedStyle(element);
   const read = (name: string): string => style.getPropertyValue(`--colors-${name}`).trim();
@@ -56,16 +49,11 @@ function readPalette(element: HTMLElement): Palette {
   };
 }
 
-/**
- * Draws a player's game with Pixi, from the state alone: any state can be drawn at any time, which
- * replays need. Events only add effects on top. Everything is in bubble radii, scaled to fit.
- */
 export class BoardRenderer {
   private readonly effects: Effect[] = [];
 
   private constructor(
     private readonly app: Application,
-    /** Everything, in bubble radii with the board's top left corner at the origin */
     private readonly world: Container,
     private readonly graphics: Graphics,
     private readonly garbageCount: Text,
@@ -98,7 +86,6 @@ export class BoardRenderer {
     return new BoardRenderer(app, world, graphics, garbageCount, palette);
   }
 
-  /** Draws `state` at game time `t`; `now` times the effects. */
   render(state: GameState, t: number, now: number, events: GameEvent[]): void {
     this.collectEffects(state, events, now);
     const { columns } = state.settings.rules;
@@ -171,10 +158,6 @@ export class BoardRenderer {
     this.bubble(launcher, state.current);
   }
 
-  /**
-   * Garbage about to land, above the board so it never covers play: the lower arcs of the row
-   * that lands first (it ends up nearest the bubbles below) and how many rows are waiting.
-   */
   private drawIncoming(state: GameState, width: number, t: number): void {
     const { board, settings, incoming } = state;
     const next = incoming[0];

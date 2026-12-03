@@ -13,7 +13,6 @@ import { Screen } from '../layout/screen';
 import { PlayerName } from '../profiles/player-name';
 import { RoomsStore } from '../rooms/rooms.store';
 
-/** Public rooms, updated live, with ways to open a new room or join a private one by its code. */
 @Component({
   selector: 'app-room-listing',
   changeDetection: ChangeDetectionStrategy.OnPush,

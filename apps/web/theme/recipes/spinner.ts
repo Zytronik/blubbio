@@ -1,6 +1,5 @@
 import { defineRecipe } from '@pandacss/dev';
 
-/** Turning ring in the text color, e.g. inside a submit button while its request runs */
 export const spinner = defineRecipe({
   className: 'spinner',
   base: {

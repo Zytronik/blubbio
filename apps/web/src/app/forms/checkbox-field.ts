@@ -4,7 +4,6 @@ import { setting } from 'styled-system/recipes';
 
 let nextCheckboxId = 0;
 
-/** A yes-or-no setting. */
 @Component({
   selector: 'app-checkbox-field',
   changeDetection: ChangeDetectionStrategy.OnPush,

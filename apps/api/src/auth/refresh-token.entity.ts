@@ -10,7 +10,6 @@ import {
 import type { StoredToken } from '../common/secret-token';
 import { UserEntity } from '../users/user.entity';
 
-/** One row per logged-in device of a user */
 @Entity('refresh_tokens')
 export class RefreshTokenEntity implements StoredToken {
   @PrimaryColumn({ type: 'uuid', primaryKeyConstraintName: 'PK_refresh_tokens' })

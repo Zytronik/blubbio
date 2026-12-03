@@ -10,7 +10,6 @@ import { PasswordResetTokenEntity } from './password-reset-token.entity';
 import { RefreshTokenEntity } from './refresh-token.entity';
 import { TokenService } from './token.service';
 
-/** Global, since most features have routes guarded by `JwtAuthGuard`. */
 @Global()
 @Module({
   imports: [

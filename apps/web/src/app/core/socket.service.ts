@@ -6,10 +6,6 @@ import { AuthStore } from '../auth/auth.store';
 
 export type GameSocket = Socket<RoomServerEvents, RoomClientEvents>;
 
-/**
- * The one socket.io connection, open while there's a session. It logs in with the access token
- * and reconnects as the new player when the session changes.
- */
 @Injectable({ providedIn: 'root' })
 export class SocketService {
   private readonly auth = inject(AuthStore);

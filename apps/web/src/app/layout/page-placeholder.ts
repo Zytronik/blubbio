@@ -8,14 +8,9 @@ import { type PageMode, Screen } from './screen';
 export interface PageLink {
   label: string;
   path: string;
-  /** Goes back a level: plays the back sound */
   back?: boolean;
 }
 
-/**
- * Stand-in for a screen that isn't built yet: its name, the actions projected into it, and links
- * to where it leads, so every screen can be reached. Goes away screen by screen.
- */
 @Component({
   selector: 'app-page-placeholder',
   changeDetection: ChangeDetectionStrategy.OnPush,

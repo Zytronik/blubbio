@@ -2,7 +2,6 @@ import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { API_PREFIX, APP_NAME, APP_VERSION } from '@blubbio/shared';
 
-/** Swagger UI under `/api`, the JSON under `/api-json`. DTOs are documented by the CLI plugin. */
 export function setupSwagger(app: INestApplication): void {
   const config = new DocumentBuilder()
     .setTitle(`${APP_NAME} API`)

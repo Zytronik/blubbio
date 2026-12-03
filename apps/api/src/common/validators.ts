@@ -14,10 +14,6 @@ import { ValidateBy, type ValidationOptions } from 'class-validator';
 
 type SharedRule = (options?: ValidationOptions) => PropertyDecorator;
 
-/**
- * A decorator around a shared rule, so the API and the web app can't drift apart. `error` gives
- * the message for an invalid value, or `null` when it's fine.
- */
 function sharedRule(name: string, error: (value: unknown) => string | null): SharedRule {
   return (options) =>
     ValidateBy(
@@ -32,7 +28,6 @@ function sharedRule(name: string, error: (value: unknown) => string | null): Sha
     );
 }
 
-/** `null` and `undefined` are fine: the field is optional. */
 function optional(error: (value: unknown) => string | null): (value: unknown) => string | null {
   return (value) => (value === null || value === undefined ? null : error(value));
 }
@@ -45,7 +40,6 @@ export const IsPassword = sharedRule('isPassword', (value) =>
   typeof value === 'string' && isValidPassword(value) ? null : ACCOUNT_FIELD_ERRORS.password,
 );
 
-/** Empty, `null` or a name shaped like a username */
 export const IsGuestNameOrEmpty = sharedRule(
   'isGuestNameOrEmpty',
   optional((value) =>
@@ -53,7 +47,6 @@ export const IsGuestNameOrEmpty = sharedRule(
   ),
 );
 
-/** Empty, `null` or an email address */
 export const IsEmailOrEmpty = sharedRule(
   'isEmailOrEmpty',
   optional((value) =>

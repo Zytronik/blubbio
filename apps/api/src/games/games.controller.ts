@@ -18,10 +18,6 @@ import { GamesService } from './games.service';
 export class GamesController {
   constructor(private readonly games: GamesService) {}
 
-  /**
-   * Records a finished game. The API plays it again from its inputs with the mode's own settings,
-   * so the stats and a sprint's time are its own count. A won sprint may set a new best.
-   */
   @Post()
   @ApiBadRequestResponse({ description: "Invalid inputs, or a game that didn't end" })
   @ApiConflictResponse({ description: 'Played under other rules: the page needs a reload' })

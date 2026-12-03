@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { css } from 'styled-system/css';
 
-/** A player in a room: the name (projected with the `name` attribute), tags, and actions at the end. */
 @Component({
   selector: 'app-player-row',
   changeDetection: ChangeDetectionStrategy.OnPush,

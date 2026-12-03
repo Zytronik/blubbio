@@ -12,10 +12,8 @@ import {
 import type { GameRules } from './settings';
 
 export interface ShotPath {
-  /** From the cannon, through every wall bounce, to where the bubble stops */
   points: Point[];
   bounces: number;
-  /** The empty cell the bubble snaps into */
   target: CellRef;
 }
 
@@ -23,7 +21,6 @@ function dot(a: Point, b: Point): number {
   return a.x * b.x + a.y * b.y;
 }
 
-/** Distance along `direction` until the bubble touches `center`, or `Infinity` */
 function timeToTouch(from: Point, direction: Point, center: Point, reach: number): number {
   const offset = { x: from.x - center.x, y: from.y - center.y };
   const c = dot(offset, offset) - reach * reach;
@@ -35,10 +32,6 @@ function timeToTouch(from: Point, direction: Point, center: Point, reach: number
   return t >= 0 ? t : Infinity;
 }
 
-/**
- * Where a shot at `angle` millidegrees goes. Solved exactly per straight segment instead of moving
- * the bubble in small steps.
- */
 export function traceShot(board: Board, rules: GameRules, angle: number): ShotPath {
   const hitbox = rules.flightHitbox;
   const leftWall = hitbox;
@@ -79,7 +72,6 @@ export function traceShot(board: Board, rules: GameRules, angle: number): ShotPa
   return { points, bounces, target: snapToCell(board, position) };
 }
 
-/** The nearest empty cell that touches a bubble or the ceiling */
 function snapToCell(board: Board, point: Point): CellRef {
   let best: CellRef | null = null;
   let bestDistance = Infinity;

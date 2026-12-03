@@ -6,9 +6,7 @@ export interface Toast {
   text: string;
 }
 
-/** Errors stay longer: they usually need reading twice. */
 const DURATION_MS = { success: 4000, error: 7000 } as const;
-/** Older ones make room, so a burst of messages doesn't cover the page. */
 const MAX_TOASTS = 3;
 
 export const ToastStore = signalStore(

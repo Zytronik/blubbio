@@ -18,7 +18,6 @@ export default meta;
 
 type Story = StoryObj<SliderField>;
 
-/** Reset is disabled at the default. */
 export const AtDefault: Story = {};
 export const Changed: Story = { args: { value: 120 } };
 export const WithoutHint: Story = {

@@ -4,7 +4,6 @@ import type { GameRecord, GameSubmission, SprintLeaderboard } from '@blubbio/sha
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../core/api-url';
 
-/** Finished games and leaderboards. Only registered players' games are recorded. */
 @Injectable({ providedIn: 'root' })
 export class GamesApiService {
   private readonly http = inject(HttpClient);

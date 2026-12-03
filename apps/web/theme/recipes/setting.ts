@@ -1,6 +1,5 @@
 import { defineSlotRecipe } from '@pandacss/dev';
 
-/** A setting: name and hint on the left, its control on the right (below on narrow screens) */
 export const setting = defineSlotRecipe({
   className: 'setting',
   slots: ['root', 'text', 'label', 'hint', 'control'],

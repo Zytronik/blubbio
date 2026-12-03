@@ -29,7 +29,6 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
   back: { label: 'Back', hint: 'Leaves the game or goes back a menu.' },
 };
 
-/** Saved with the account, or in this browser for guests. Profiles are for registered players. */
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,

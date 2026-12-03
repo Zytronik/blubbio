@@ -6,7 +6,6 @@ import { MenuSound } from '../audio/menu-sound';
 import { PATCH_NOTES } from '../patch-notes/patch-notes';
 import { PatchNoteView } from '../ui/patch-note';
 
-/** Every release's notes, newest first. Open to everyone, no session needed. */
 @Component({
   selector: 'app-patch-notes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,

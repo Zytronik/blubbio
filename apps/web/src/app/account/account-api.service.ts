@@ -4,7 +4,6 @@ import type { Account, ProfileImageKind } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../core/api-url';
 
-/** The logged-in player's account; guests have none. */
 @Injectable({ providedIn: 'root' })
 export class AccountApiService {
   private readonly http = inject(HttpClient);

@@ -1,6 +1,5 @@
 import { defineRecipe } from '@pandacss/dev';
 
-/** Text inputs */
 export const input = defineRecipe({
   className: 'input',
   base: {

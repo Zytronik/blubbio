@@ -3,7 +3,6 @@ import { isRecord } from '@blubbio/shared';
 
 const FALLBACK = 'Something went wrong.';
 
-/** A message for the player from a failed request; the API's own message when it sent one. */
 export function errorMessage(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) {
     return error instanceof Error && error.message ? error.message : FALLBACK;

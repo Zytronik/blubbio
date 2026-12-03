@@ -15,7 +15,6 @@ export default meta;
 
 type Story = StoryObj<KeyBindingField>;
 
-/** Reset is disabled at the default. Click a slot to see it wait for a key. */
 export const AtDefault: Story = {};
 export const AllSlots: Story = { args: { keys: ['Space', 'KeyJ', 'Numpad0'] } };
 export const Unbound: Story = { args: { keys: [] } };

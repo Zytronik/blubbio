@@ -26,23 +26,16 @@ import { formatGameTime } from './format-time';
 import { GameSession } from './game-session';
 import { type ActionEvent, readKeyboard } from './keyboard';
 
-/** A finished game: its replay, and the stats counted from it the way the API counts them */
 export interface GameResult {
   replay: Replay;
   summary: GameSummary;
 }
 
-/** v2's countdown: 3, 2, 1, then Go! while the game already runs, a quarter of 1.2 s each */
 const COUNTDOWN_STEP_MS = 300;
 const COUNTDOWN_STEPS = ['3', '2', '1'];
 const COUNTDOWN_MS = COUNTDOWN_STEPS.length * COUNTDOWN_STEP_MS;
-/** How long the finished board stays before the results */
 const END_PAUSE_MS = 1500;
 
-/**
- * The game itself. Not a route: it runs inside the page of its mode (`/solo/sprint`, a room, ...),
- * so the URL never shows it. Resetting starts a new game right here.
- */
 @Component({
   selector: 'app-game-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,7 +127,6 @@ export class GameView {
     });
   }
 
-  /** Runs the game until destroyed; returns what stops it. */
   private run(renderer: BoardRenderer): () => void {
     const { handling, controls } = this.settingsStore.settings();
     const session = new GameSession(this.settings(), handling, COUNTDOWN_MS, performance.now());

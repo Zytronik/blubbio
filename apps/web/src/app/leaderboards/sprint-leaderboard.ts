@@ -6,7 +6,6 @@ import { formatGameTime } from '../game/format-time';
 import { GamesApiService } from '../game/games-api.service';
 import { PlayerName } from '../profiles/player-name';
 
-/** The fastest players' best sprints, and the player's own place below if it's further down. */
 @Component({
   selector: 'app-sprint-leaderboard',
   changeDetection: ChangeDetectionStrategy.OnPush,

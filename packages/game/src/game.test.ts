@@ -21,7 +21,6 @@ import {
   type Messiness,
 } from './settings';
 
-/** Fixed here, not the sprint's, so tuning a mode never changes what the tests check */
 const SETTINGS: GameSettings = {
   rules: {
     columns: 8,
@@ -52,7 +51,6 @@ function withRules(rules: Partial<GameRules>): GameSettings {
   return { ...EMPTY, rules: { ...EMPTY.rules, ...rules } };
 }
 
-/** A game on an empty board with `current` as the bubble to shoot */
 function gameWith(
   rows: Record<number, Record<number, number>>,
   current: number,
@@ -92,7 +90,6 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** A long, varied game from a seeded generator */
 function randomReplay(seed: number, inputCount: number): Replay {
   const rng = { state: seed };
   const inputs: GameInput[] = [];
@@ -119,10 +116,6 @@ function randomReplay(seed: number, inputCount: number): Replay {
   };
 }
 
-/**
- * A greedy player: before each shot it tries every angle it can reach by holding a direction and
- * takes the biggest clear. Opponents send garbage now and then.
- */
 function botReplay(seed: number, shots: number): Replay {
   const rng = { state: seed };
   const settings = SETTINGS;
@@ -483,7 +476,6 @@ function countPairs(board: Board): number {
   }).length;
 }
 
-/** A board with 14 rows of garbage */
 function prefilled(messiness: Messiness, seed: number): Board {
   const settings = { ...EMPTY, prefillRows: 14, prefillMessiness: messiness };
   return createGame(settings, DEFAULT_HANDLING, seed).board;

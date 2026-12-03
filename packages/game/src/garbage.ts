@@ -9,18 +9,14 @@ import {
 import { type GameSettings, MESSINESS, type Messiness } from './settings';
 import { type Rng, randomInt, takeRandom } from './rng';
 
-/** A generated garbage row waiting to land */
 export interface GarbageRow {
   cells: Color[];
-  /** Size of each cell's color group, so the row above won't make it a triple */
   groupSizes: number[];
 }
 
-/** What a new row is built on: the row below it, with the size of each cell's color group */
 interface RowBelow {
   cells: Cell[];
   small: boolean;
-  /** Cells in the same group share an id */
   group: number[];
   size: number[];
 }
@@ -41,10 +37,6 @@ export function rowBelowFromBoard(board: Board, row: number): RowBelow {
   return { cells, small: isSmallRow(board, row), group, size };
 }
 
-/**
- * Neighbors of one color share a group. Cells joined only through the row below count as separate
- * groups, which overestimates their size: never a triple, at worst one pair less.
- */
 export function rowBelowFromGarbage(garbage: GarbageRow, columns: number): RowBelow {
   const group = garbage.cells.map((_, col) => col);
   garbage.cells.forEach((color, col) => {
@@ -58,10 +50,6 @@ export function rowBelowFromGarbage(garbage: GarbageRow, columns: number): RowBe
   };
 }
 
-/**
- * A garbage row above `below`. It never makes three connected bubbles of one color; `messiness`
- * sets how many colors it uses and how many pairs it forms.
- */
 export function generateGarbageRow(
   below: RowBelow,
   messiness: Messiness,
@@ -89,7 +77,6 @@ export function generateGarbageRow(
   belowGroup.forEach((id, col) => sizes.set(id, below.size[col] ?? 0));
   let nextGroup = Math.max(-1, ...belowGroup) + 1;
 
-  /** Ids of the same-colored groups a bubble at `col` would touch */
   const touchedGroups = (col: number, color: Color): Set<number> => {
     const touched = new Set<number>();
     for (const side of [col - 1, col + 1]) {
@@ -103,7 +90,6 @@ export function generateGarbageRow(
   const groupSize = (col: number, color: Color): number =>
     1 + [...touchedGroups(col, color)].reduce((sum, id) => sum + (sizes.get(id) ?? 0), 0);
 
-  /** Prefers the palette, then the chosen colors, then any color. */
   const pick = (col: number, wanted: number): Color | null => {
     for (const candidates of [palette, chosen, allColors]) {
       const fitting = candidates.filter((color) => groupSize(col, color) === wanted);
@@ -144,7 +130,6 @@ export function generateGarbageRow(
   };
 }
 
-/** The first version's row: a pair of one color at a random spot, the rest any other color */
 function v1GarbageRow(length: number, colors: Color[], rng: Rng): GarbageRow {
   const others = [...colors];
   const pairColor = takeRandom(rng, others);
@@ -155,7 +140,6 @@ function v1GarbageRow(length: number, colors: Color[], rng: Rng): GarbageRow {
   return { cells, groupSizes: runLengths(cells) };
 }
 
-/** Each cell's run of one color within the row */
 function runLengths(cells: Color[]): number[] {
   const sizes: number[] = [];
   let start = 0;
@@ -171,7 +155,6 @@ function smallestGroupColor(colors: Color[], sizeOf: (color: Color) => number): 
   return colors.reduce((best, color) => (sizeOf(color) < sizeOf(best) ? color : best));
 }
 
-/** Fills the top rows bottom-up, so each row is built on the one below it. */
 export function prefillBoard(board: Board, settings: GameSettings, rng: Rng): void {
   const rows = Math.min(settings.prefillRows, board.rows.length - 1);
   for (let row = rows - 1; row >= 0; row--) {

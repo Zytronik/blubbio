@@ -29,12 +29,9 @@ interface SocketData {
 type RoomServer = Server<RoomClientEvents, RoomServerEvents, Record<string, never>, SocketData>;
 type RoomSocket = Socket<RoomClientEvents, RoomServerEvents, Record<string, never>, SocketData>;
 
-/** Sockets watching the room listing */
 const LISTING = 'listing';
-/** Long enough for a page reload, short enough that a closed tab frees its seat */
 const RECONNECT_GRACE_MS = 15_000;
 
-/** Every socket of one player: several tabs act as one player */
 function playerChannel(playerId: string): string {
   return `player:${playerId}`;
 }
@@ -47,10 +44,6 @@ function toPlayer({ id, username, role }: SessionUser): RoomPlayer {
   return { id, username, isGuest: role === 'guest', connected: true };
 }
 
-/**
- * Multiplayer rooms over socket.io. Sockets log in with their access token (`auth.token`); the
- * handlers' return values are the acknowledgements.
- */
 @WebSocketGateway()
 export class RoomsGateway
   implements
@@ -93,7 +86,6 @@ export class RoomsGateway
     }
   }
 
-  /** The player stays in their room for a moment: their other tabs or a reload keep the seat. */
   async handleDisconnect(socket: RoomSocket): Promise<void> {
     const { id } = socket.data.user;
     if (await this.isOnline(id)) return;
@@ -204,7 +196,6 @@ export class RoomsGateway
     else this.broadcastListing();
   }
 
-  /** Tells the player's tabs they're out of the room. */
   private left(playerId: string, roomId: string): void {
     this.server.in(playerChannel(playerId)).socketsLeave(roomChannel(roomId));
     this.server.to(playerChannel(playerId)).emit('room:update', null);

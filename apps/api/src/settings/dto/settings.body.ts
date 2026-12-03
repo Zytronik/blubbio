@@ -7,7 +7,6 @@ export class SettingsBody implements PlayerSettings {
   @IsHandlingSettings()
   handling: HandlingSettingsResponse;
 
-  /** Up to 3 `KeyboardEvent.code`s per action; a key does one thing only. */
   @ApiProperty({
     type: 'object',
     additionalProperties: { type: 'array', items: { type: 'string' }, maxItems: 3 },

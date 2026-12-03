@@ -10,7 +10,6 @@ export const layerStyles = defineLayerStyles({
   backdrop: {
     value: { bg: 'bg.overlay' },
   },
-  /** Keyboard focus, the same everywhere */
   focusRing: {
     value: {
       outlineWidth: 'thick',

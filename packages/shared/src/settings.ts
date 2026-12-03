@@ -1,7 +1,6 @@
 import { DEFAULT_HANDLING, type HandlingSettings } from '@blubbio/game';
 import { isRecord } from './guards';
 
-/** What a key can do in the game */
 export type ControlAction =
   | 'aimLeft'
   | 'aimRight'
@@ -27,30 +26,19 @@ export const CONTROL_ACTIONS: readonly ControlAction[] = [
 
 export const KEYS_PER_ACTION = 3;
 
-/**
- * Each action's keys as `KeyboardEvent.code` (`KeyA`, `ArrowLeft`, ...), so a binding stays on the
- * same physical key whatever the keyboard layout. A key does one thing only.
- */
 export type Controls = Record<ControlAction, string[]>;
 
 export interface AudioSettings {
-  /** 0–100 */
   music: number;
-  /** 0–100 */
   sfx: number;
 }
 
-/** A player's own settings: with their account, or in the browser for a guest */
 export interface PlayerSettings {
   handling: HandlingSettings;
   controls: Controls;
   audio: AudioSettings;
 }
 
-/**
- * Whole numbers only: handling speeds are degrees per second and must stay exact. Both aim speeds
- * share one range, so either can be the precise one.
- */
 export const SETTING_LIMITS = {
   aimSpeed: { min: 1, max: 240 },
   volume: { min: 0, max: 100 },
@@ -95,7 +83,6 @@ function rangeMessage(name: string, limits: { min: number; max: number }): strin
   return `${name} is a whole number from ${limits.min} to ${limits.max}.`;
 }
 
-/** The message for invalid handling settings, or `null` when they're fine */
 export function handlingError(value: unknown): string | null {
   if (!isRecord(value)) return 'Handling settings are missing.';
   if (!isWholeIn(value['aimSpeed'], SETTING_LIMITS.aimSpeed)) {
@@ -132,10 +119,6 @@ export function controlsError(value: unknown): string | null {
   return null;
 }
 
-/**
- * Settings as stored, maybe by an older version: each invalid or missing part falls back to its
- * default, unknown fields are dropped, and a key bound twice stays with the first action.
- */
 export function parseSettings(value: unknown): PlayerSettings {
   const stored = isRecord(value) ? value : {};
   const handling = stored['handling'];

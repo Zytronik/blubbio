@@ -27,7 +27,6 @@ export class AuthController {
     private readonly config: ConfigService,
   ) {}
 
-  /** Creates the account and logs in: sets the refresh token cookie. */
   @Post('register')
   @ApiBadRequestResponse({ description: 'Invalid username, password or email' })
   @ApiConflictResponse({ description: 'Username or email taken' })
@@ -38,7 +37,6 @@ export class AuthController {
     return this.issue(await this.auth.register(body), response);
   }
 
-  /** Sets the refresh token cookie. */
   @Post('login')
   @HttpCode(200)
   @ApiUnauthorizedResponse({ description: 'Wrong username or password' })
@@ -49,7 +47,6 @@ export class AuthController {
     return this.issue(await this.auth.login(body), response);
   }
 
-  /** A guest session: an access token for 12 hours, no cookie, nothing stored. */
   @Post('guest')
   @HttpCode(200)
   @ApiBadRequestResponse({ description: 'Invalid guest name' })
@@ -57,7 +54,6 @@ export class AuthController {
     return this.auth.guest(body).session;
   }
 
-  /** New access token from the refresh token cookie, which is rotated. Users only. */
   @Post('refresh')
   @HttpCode(200)
   @ApiCookieAuth()
@@ -76,7 +72,6 @@ export class AuthController {
     }
   }
 
-  /** Ends this device's session. */
   @Post('logout')
   @HttpCode(204)
   @ApiCookieAuth()
@@ -90,7 +85,6 @@ export class AuthController {
     clearRefreshCookie(response, this.config);
   }
 
-  /** Whether a reset link still works, and whose password it resets. */
   @Post('password-reset/check')
   @HttpCode(200)
   @ApiBadRequestResponse({ description: 'Invalid or expired link' })
@@ -98,7 +92,6 @@ export class AuthController {
     return this.auth.checkPasswordReset(body.token);
   }
 
-  /** Sets a new password with a reset link; logs out every device. */
   @Post('password-reset')
   @HttpCode(204)
   @ApiNoContentResponse()

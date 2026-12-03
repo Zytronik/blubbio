@@ -1,8 +1,5 @@
-/** One release, as players see it in the game */
 export interface PatchNote {
-  /** `1.2.0` */
   version: string;
-  /** `2026-12-01`, or `null` when the changelog has none */
   date: string | null;
   sections: PatchNoteSection[];
 }
@@ -12,23 +9,17 @@ export interface PatchNoteSection {
   entries: string[];
 }
 
-/** release-please's sections that players care about, under friendlier titles. Others are left out. */
 const SECTION_TITLES: Readonly<Record<string, string>> = {
   Features: 'New',
   'Bug Fixes': 'Fixed',
   Performance: 'Faster',
 };
 
-/** `## 1.0.0 (2026-12-01)` or `## [1.1.0](compare-url) (2026-12-02)` */
 const VERSION_LINE =
   /^##\s+\[?(\d+\.\d+\.\d+[^\]\s]*)\]?(?:\([^)]*\))?\s*(?:\((\d{4}-\d{2}-\d{2})\))?/;
 const SECTION_LINE = /^###\s+(.+)$/;
 const ENTRY_LINE = /^\*\s+(.+)$/;
 
-/**
- * `* **api:** redirect the bare domain ([#117](…)) ([0f94cca](…))` → `Redirect the bare domain`:
- * without the scope and the links to issues and commits.
- */
 function cleanEntry(text: string): string {
   const plain = text
     .replace(/^\*\*[^*]+:\*\*\s*/, '')
@@ -38,10 +29,6 @@ function cleanEntry(text: string): string {
   return plain.charAt(0).toUpperCase() + plain.slice(1);
 }
 
-/**
- * The patch notes in release-please's `CHANGELOG.md`, newest first. Versions without anything for
- * players (only refactoring, say) are left out.
- */
 export function parseChangelog(markdown: string): PatchNote[] {
   const notes: PatchNote[] = [];
   let note: PatchNote | null = null;

@@ -7,7 +7,6 @@ import { AuthStore } from './auth.store';
 const API_ROOT = apiUrl('');
 const AUTH_PATH = apiUrl('auth/');
 
-/** Adds the access token to API calls and, on a 401, refreshes it once and retries. */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith(API_ROOT) || request.url.startsWith(AUTH_PATH)) return next(request);
 
