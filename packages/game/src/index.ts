@@ -42,5 +42,6 @@ export {
   type GameSummary,
   type PlayStats,
   parseInputs,
+  shotsPerSecond,
   summarizeReplay,
 } from './summary';

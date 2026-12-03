@@ -7,41 +7,20 @@ import {
   SPRINT_SETTINGS,
   summarizeReplay,
 } from '@blubbio/game';
-import {
-  SPRINT_LEADERBOARD_SIZE,
-  type GameMode,
-  type GameRecord,
-  type GameSubmission,
-  type SessionUser,
-  type SprintLeaderboard,
-  type SprintLeaderboardEntry,
-  type SprintResult,
-} from '@blubbio/shared';
+import type { GameMode, GameRecord, GameSubmission } from '@blubbio/shared';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { GameEntity } from './game.entity';
-import { SprintBestEntity } from './sprint-best.entity';
+import { SprintBestsService } from './sprint-bests.service';
 
 const MODE_SETTINGS: Readonly<Record<GameMode, GameSettings>> = { sprint: SPRINT_SETTINGS };
-
-function toEntry(best: SprintBestEntity, rank: number): SprintLeaderboardEntry {
-  return {
-    rank,
-    username: best.user.username,
-    avatarUrl: best.user.avatarUrl,
-    time: best.timeMs,
-    shotsPerSecond: best.shotsPerSecond,
-    achievedAt: best.achievedAt.toISOString(),
-  };
-}
 
 @Injectable()
 export class GamesService {
   constructor(
     @InjectRepository(GameEntity)
     private readonly games: Repository<GameEntity>,
-    @InjectRepository(SprintBestEntity)
-    private readonly sprintBests: Repository<SprintBestEntity>,
+    private readonly sprintBests: SprintBestsService,
   ) {}
 
   async submit(userId: string, submission: GameSubmission): Promise<GameRecord> {
@@ -58,7 +37,7 @@ export class GamesService {
       }),
     );
     const sprint =
-      game.mode === 'sprint' && game.status === 'won' ? await this.recordSprint(game) : null;
+      game.mode === 'sprint' && game.status === 'won' ? await this.sprintBests.record(game) : null;
     return {
       id: game.id,
       mode: game.mode,
@@ -68,30 +47,6 @@ export class GamesService {
       playedAt: game.playedAt.toISOString(),
       sprint,
     };
-  }
-
-  async sprintLeaderboard(player: SessionUser): Promise<SprintLeaderboard> {
-    const bests = await this.sprintBests.find({
-      relations: { user: true },
-      select: {
-        userId: true,
-        timeMs: true,
-        shotsPerSecond: true,
-        achievedAt: true,
-        user: { id: true, username: true, avatarUrl: true },
-      },
-      order: { timeMs: 'ASC', achievedAt: 'ASC' },
-      take: SPRINT_LEADERBOARD_SIZE,
-    });
-    const entries = bests.map((best, index) => toEntry(best, index + 1));
-    if (player.role !== 'user' || bests.some((best) => best.userId === player.id)) {
-      return { entries, you: null };
-    }
-    const own = await this.sprintBests.findOne({
-      where: { userId: player.id },
-      relations: { user: true },
-    });
-    return { entries, you: own ? toEntry(own, await this.sprintRank(own)) : null };
   }
 
   private replay(submission: GameSubmission): GameSummary {
@@ -113,40 +68,5 @@ export class GamesService {
     } catch {
       throw new BadRequestException("These inputs can't be played.");
     }
-  }
-
-  private async recordSprint(game: GameEntity): Promise<SprintResult> {
-    const previous = await this.sprintBests.findOneBy({ userId: game.userId });
-    await this.sprintBests.query(
-      `INSERT INTO "sprint_bests" ("user_id", "game_id", "time_ms", "shots_per_second", "achieved_at")
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT ("user_id") DO UPDATE SET
-         "game_id" = EXCLUDED."game_id",
-         "time_ms" = EXCLUDED."time_ms",
-         "shots_per_second" = EXCLUDED."shots_per_second",
-         "achieved_at" = EXCLUDED."achieved_at"
-       WHERE "sprint_bests"."time_ms" > EXCLUDED."time_ms"`,
-      [game.userId, game.id, game.durationMs, game.stats.shotsPerSecond, game.playedAt],
-    );
-    const best =
-      previous && previous.timeMs <= game.durationMs
-        ? previous
-        : { timeMs: game.durationMs, achievedAt: game.playedAt };
-    return {
-      time: game.durationMs,
-      previousBest: previous?.timeMs ?? null,
-      rank: await this.sprintRank(best),
-    };
-  }
-
-  private async sprintRank(best: Pick<SprintBestEntity, 'timeMs' | 'achievedAt'>): Promise<number> {
-    const ahead = await this.sprintBests
-      .createQueryBuilder('best')
-      .where('best.timeMs < :time OR (best.timeMs = :time AND best.achievedAt < :at)', {
-        time: best.timeMs,
-        at: best.achievedAt,
-      })
-      .getCount();
-    return ahead + 1;
   }
 }

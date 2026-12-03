@@ -4,7 +4,7 @@ export interface PatchNote {
   sections: PatchNoteSection[];
 }
 
-export interface PatchNoteSection {
+interface PatchNoteSection {
   title: string;
   entries: string[];
 }

@@ -16,6 +16,7 @@ import {
   type GameSummary,
   type Replay,
   bubblesLeft,
+  shotsPerSecond,
   summarizeReplay,
 } from '@blubbio/game';
 import { css } from 'styled-system/css';
@@ -180,7 +181,7 @@ export class GameView {
     const { state } = session;
     this.time.set(formatGameTime(t));
     this.remaining.set(bubblesLeft(state));
-    this.perSecond.set(t > 0 ? ((state.stats.shots * 1000) / t).toFixed(2) : '0.00');
+    this.perSecond.set(shotsPerSecond(state.stats.shots, t).toFixed(2));
 
     const countdownLeft = session.countdownLeft(now);
     if (state.status === 'won') this.banner.set('Finished!');

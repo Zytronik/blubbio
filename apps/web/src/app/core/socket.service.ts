@@ -4,7 +4,7 @@ import { io, type Socket } from 'socket.io-client';
 import { environment } from '../../environments/environment';
 import { AuthStore } from '../auth/auth.store';
 
-export type GameSocket = Socket<RoomServerEvents, RoomClientEvents>;
+type GameSocket = Socket<RoomServerEvents, RoomClientEvents>;
 
 @Injectable({ providedIn: 'root' })
 export class SocketService {

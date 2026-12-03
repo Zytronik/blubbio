@@ -1,6 +1,6 @@
 import type { SprintLeaderboard, SprintLeaderboardEntry } from '@blubbio/shared';
 
-export class SprintLeaderboardEntryResponse implements SprintLeaderboardEntry {
+class SprintLeaderboardEntryResponse implements SprintLeaderboardEntry {
   rank: number;
   username: string;
   avatarUrl: string | null;
