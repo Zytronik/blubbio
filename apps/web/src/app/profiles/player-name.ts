@@ -36,7 +36,7 @@ const HOVER_DELAY_MS = 300;
     @if (guest()) {
       <span>{{ username() }}</span>
     } @else {
-      <a [routerLink]="['/players', username()]" [class]="styles.link">{{ username() }}</a>
+      <a [routerLink]="['/u', username()]" [class]="styles.link">{{ username() }}</a>
       @if (preview(); as profile) {
         <app-profile-card [profile]="profile" [class]="cards[align()]" />
       }
@@ -58,8 +58,8 @@ export class PlayerName {
     link: link({ tone: 'name' }),
   };
   protected readonly cards = {
-    start: css({ pos: 'absolute', insetInlineStart: '0', zIndex: 'overlay', w: 'panel' }),
-    end: css({ pos: 'absolute', insetInlineEnd: '0', zIndex: 'overlay', w: 'panel' }),
+    start: css({ pos: 'absolute', start: '0', zIndex: 'overlay', w: 'panel' }),
+    end: css({ pos: 'absolute', end: '0', zIndex: 'overlay', w: 'panel' }),
   };
 
   constructor() {

@@ -39,7 +39,7 @@ export const routes: Routes = [
       { path: 'multi/ranked', component: RankedPage, title: 'Ranked · blubb.io' },
       { path: 'multi/rooms', component: RoomListing, title: 'Rooms · blubb.io' },
       { path: 'rooms/:roomId', component: RoomPage, title: 'Room · blubb.io' },
-      { path: 'players/:username', component: ProfilePage, title: 'Profile · blubb.io' },
+      { path: 'u/:username', component: ProfilePage, title: 'Profile · blubb.io' },
       { path: 'settings', component: SettingsPage, title: 'Configuration · blubb.io' },
     ],
   },

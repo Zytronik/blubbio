@@ -6,7 +6,7 @@ import { Screen } from '../layout/screen';
 import { ProfileService } from '../profiles/profile.service';
 import { ProfileCard } from '../ui/profile-card';
 
-/** `/players/:username`: a registered player's profile. For now only what the account holds. */
+/** `/u/:username`: a registered player's profile. For now only what the account holds. */
 @Component({
   selector: 'app-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
