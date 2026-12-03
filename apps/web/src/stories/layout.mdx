@@ -3,18 +3,40 @@ import { Meta } from '@storybook/addon-docs/blocks';
 <Meta title="Foundations/Layout" />
 
 export const Row = ({ name, children }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-stack)', padding: 'var(--spacing-field) 0' }}>
+  <div
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: 'var(--spacing-stack)',
+      padding: 'var(--spacing-field) 0',
+    }}
+  >
     <code style={{ minWidth: '9rem' }}>{name}</code>
     {children}
   </div>
 );
 
 export const Bar = ({ width }) => (
-  <div style={{ width, height: 'var(--spacing-16)', background: 'var(--colors-accent-default)', borderRadius: 'var(--radii-sm)' }} />
+  <div
+    style={{
+      width,
+      height: 'var(--spacing-16)',
+      background: 'var(--colors-accent-default)',
+      borderRadius: 'var(--radii-sm)',
+    }}
+  />
 );
 
 export const Box = ({ radius, shadow }) => (
-  <div style={{ width: '4rem', height: '4rem', background: 'var(--colors-bg-raised)', borderRadius: radius, boxShadow: shadow }} />
+  <div
+    style={{
+      width: '4rem',
+      height: '4rem',
+      background: 'var(--colors-bg-raised)',
+      borderRadius: radius,
+      boxShadow: shadow,
+    }}
+  />
 );
 
 # Layout
@@ -26,45 +48,64 @@ uses margins: space comes from `gap` and padding.
 
 Four semantic steps, the only ones between things:
 
-<Row name="field"><Bar width="var(--spacing-field)" /> a label to its control; list entries</Row>
-<Row name="stack"><Bar width="var(--spacing-stack)" /> one control or field to the next</Row>
-<Row name="gutter"><Bar width="var(--spacing-gutter)" /> page padding at the sides</Row>
-<Row name="section"><Bar width="var(--spacing-section)" /> the parts of a screen</Row>
+<Row name="field">
+  <Bar width="var(--spacing-field)" /> a label to its control; list entries
+</Row>
+<Row name="stack">
+  <Bar width="var(--spacing-stack)" /> one control or field to the next
+</Row>
+<Row name="gutter">
+  <Bar width="var(--spacing-gutter)" /> page padding at the sides
+</Row>
+<Row name="section">
+  <Bar width="var(--spacing-section)" /> the parts of a screen
+</Row>
 
 Inside components (button padding, toast offsets) the raw scale is used: `0 2 4 8 12 16 20 24 32 48 64` px.
 
 ## Sizes
 
-| Token | Value | For |
-| --- | --- | --- |
-| `control` / `controlSm` | 44 / 32 px | height of inputs and buttons, small buttons |
-| `spinner` | 16 px | the loading ring |
-| `avatar` | 96 px | profile pictures |
-| `keySlot` | 112 px | a key binding's button |
-| `slider` | 200 px | a settings slider |
-| `panel` | 420 px | the welcome and reset forms, profile previews |
-| `toast` | 480 px | toasts |
-| `dialog` / `dialogMax` | 520 px / 85 dvh | dialogs; their content scrolls past the height |
-| `settings` | 760 px | the settings screen |
-| `full` / `screen` | 100 % / 100 dvh | |
+| Token                   | Value           | For                                            |
+| ----------------------- | --------------- | ---------------------------------------------- |
+| `control` / `controlSm` | 44 / 32 px      | height of inputs and buttons, small buttons    |
+| `spinner`               | 16 px           | the loading ring                               |
+| `avatar`                | 96 px           | profile pictures                               |
+| `keySlot`               | 112 px          | a key binding's button                         |
+| `slider`                | 200 px          | a settings slider                              |
+| `panel`                 | 420 px          | the welcome and reset forms, profile previews  |
+| `toast`                 | 480 px          | toasts                                         |
+| `dialog` / `dialogMax`  | 520 px / 85 dvh | dialogs; their content scrolls past the height |
+| `settings`              | 760 px          | the settings screen                            |
+| `full` / `screen`       | 100 % / 100 dvh |                                                |
 
 Aspect ratio `banner`: 1920 / 170, the profile banner.
 
 ## Corners and shadows
 
-<Row name="radii.sm"><Box radius="var(--radii-sm)" /></Row>
-<Row name="radii.md"><Box radius="var(--radii-md)" /> panels, dialogs, toasts</Row>
-<Row name="radii.full"><Box radius="var(--radii-full)" /> pills, avatars, spinners</Row>
-<Row name="shadows.raised"><Box radius="var(--radii-md)" shadow="var(--shadows-raised)" /> panels and dialogs above the page</Row>
+<Row name="radii.sm">
+  <Box radius="var(--radii-sm)" />
+</Row>
+<Row name="radii.md">
+  <Box radius="var(--radii-md)" /> panels, dialogs, toasts
+</Row>
+<Row name="radii.full">
+  <Box radius="var(--radii-full)" /> pills, avatars, spinners
+</Row>
+<Row name="shadows.raised">
+  <Box radius="var(--radii-md)" shadow="var(--shadows-raised)" /> panels and dialogs above the page
+</Row>
 
 Borders `thin` 1 px and `thick` 2 px (focus ring, selected tab). Opacity `inactive` 0.4 for
 disabled controls, `muted` 0.75 on hover.
 
+Layer styles (`theme/layer-styles.ts`): `muted` for secondary text, `backdrop` behind dialogs,
+`focusRing` on whatever has keyboard focus.
+
 ## Layers
 
-`zIndex`: `background` −1, `raised` 10 (the user badge), `overlay` 1000 (dialogs), `toast` 1300.
+`zIndex`: `raised` 10 (the user badge), `overlay` 1000 (dialogs), `toast` 1300.
 
 ## Motion
 
-`fadeIn` and `slideIn` (0.3 s) for things that appear, `spin` (0.8 s) for spinners, `pulse`
-(1.5 s) for things that wait.
+`fadeIn` and `slideIn` (0.3 s) for things that appear, `spin` (0.8 s) for spinners. Hover and
+focus changes take `fast` (0.15 s).

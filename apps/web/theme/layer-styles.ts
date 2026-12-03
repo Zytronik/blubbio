@@ -1,9 +1,6 @@
 import { defineLayerStyles } from '@pandacss/dev';
 
 export const layerStyles = defineLayerStyles({
-  surface: {
-    value: { bg: 'bg.surface', color: 'fg.default' },
-  },
   muted: {
     value: { color: 'fg.muted' },
   },

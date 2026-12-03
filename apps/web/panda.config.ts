@@ -43,9 +43,6 @@ export default defineConfig({
       spin: {
         to: { transform: 'rotate(360deg)' },
       },
-      pulse: {
-        '50%': { opacity: '0.4' },
-      },
       slideIn: {
         from: { opacity: '0', transform: 'translateY(8px)' },
         to: { opacity: '1', transform: 'translateY(0)' },
