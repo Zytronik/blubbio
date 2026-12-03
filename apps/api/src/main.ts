@@ -19,6 +19,8 @@ function corsOrigins(): string[] {
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // A submitted game carries every input: more than the default 100 kB for long games.
+  app.useBodyParser('json', { limit: '1mb' });
   app.enableShutdownHooks();
 
   app.setGlobalPrefix(API_PREFIX);
