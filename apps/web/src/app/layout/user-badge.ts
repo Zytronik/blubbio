@@ -3,18 +3,19 @@ import { Router } from '@angular/router';
 import { css } from 'styled-system/css';
 import { AuthStore } from '../auth/auth.store';
 import { FormButton } from '../forms/form-button';
+import { PlayerName } from '../profiles/player-name';
 import { ToastStore } from './toast.store';
 
 /** Who is playing, top right, with a way out. */
 @Component({
   selector: 'app-user-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton],
+  imports: [FormButton, PlayerName],
   template: `
     @if (auth.user(); as user) {
       <div [class]="styles.root">
         <div [class]="styles.who">
-          <span [class]="styles.name">{{ user.username }}</span>
+          <app-player-name [username]="user.username" align="end" [class]="styles.name" />
           <span [class]="styles.role">{{ auth.isGuest() ? 'Guest' : 'Registered' }}</span>
         </div>
         <button type="button" appButton tone="ghost" size="sm" (click)="logout()">

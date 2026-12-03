@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { css } from 'styled-system/css';
 
-/** A player in a room: name, tags, and actions projected at the end. */
+/** A player in a room: the name (projected with the `name` attribute), tags, and actions at the end. */
 @Component({
   selector: 'app-player-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'styles.root' },
   template: `
-    <span [class]="connected() ? styles.name : styles.away">{{ username() }}</span>
+    <span [class]="connected() ? styles.name : styles.away"><ng-content select="[name]" /></span>
     @if (you()) {
       <span [class]="styles.tag">You</span>
     }
@@ -24,7 +24,6 @@ import { css } from 'styled-system/css';
   `,
 })
 export class PlayerRow {
-  readonly username = input.required<string>();
   readonly host = input(false);
   readonly guest = input(false);
   readonly you = input(false);

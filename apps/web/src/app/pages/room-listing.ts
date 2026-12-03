@@ -10,13 +10,22 @@ import { FormButton } from '../forms/form-button';
 import { FieldControl, FormField } from '../forms/form-field';
 import { checkForm, required, rule } from '../forms/validators';
 import { Screen } from '../layout/screen';
+import { PlayerName } from '../profiles/player-name';
 import { RoomsStore } from '../rooms/rooms.store';
 
 /** Public rooms, updated live, with ways to open a new room or join a private one by its code. */
 @Component({
   selector: 'app-room-listing',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Screen, FormButton, FormField, FieldControl, MenuSound],
+  imports: [
+    ReactiveFormsModule,
+    Screen,
+    FormButton,
+    FormField,
+    FieldControl,
+    MenuSound,
+    PlayerName,
+  ],
   template: `
     <app-screen title="Rooms" mode="rooms" back="/multi">
       <div [class]="styles.actions">
@@ -48,7 +57,10 @@ import { RoomsStore } from '../rooms/rooms.store';
               <div [class]="styles.text">
                 <span [class]="styles.name">{{ room.name }}</span>
                 <span [class]="styles.meta">
-                  {{ room.hostName }} · {{ room.players }}/{{ room.maxPlayers }} players
+                  <app-player-name [username]="room.hostName" /> · {{ room.players }}/{{
+                    room.maxPlayers
+                  }}
+                  players
                   @if (room.status === 'playing') {
                     · Playing
                   }

@@ -25,6 +25,7 @@ import { PagePlaceholder } from '../layout/page-placeholder';
 import { Screen } from '../layout/screen';
 import { ToastStore } from '../layout/toast.store';
 import { RoomsStore } from '../rooms/rooms.store';
+import { PlayerName } from '../profiles/player-name';
 import { PlayerRow } from '../ui/player-row';
 
 /**
@@ -43,6 +44,7 @@ import { PlayerRow } from '../ui/player-row';
     SliderField,
     CheckboxField,
     PlayerRow,
+    PlayerName,
     PagePlaceholder,
     MenuSound,
   ],
@@ -77,12 +79,12 @@ import { PlayerRow } from '../ui/player-row';
               @for (player of room.players; track player.id) {
                 <li>
                   <app-player-row
-                    [username]="player.username"
                     [host]="player.id === room.hostId"
                     [guest]="player.isGuest"
                     [you]="player.id === me()"
                     [connected]="player.connected"
                   >
+                    <app-player-name name [username]="player.username" />
                     @if (isHost() && player.id !== me()) {
                       <button
                         type="button"
