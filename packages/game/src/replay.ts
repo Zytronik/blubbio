@@ -18,17 +18,22 @@ export interface Replay {
   duration: number;
 }
 
+/** Throws for a replay recorded under other rules: it would play out differently. */
+export function checkRulesVersion(replay: Replay): void {
+  if (replay.rulesVersion !== GAME_RULES_VERSION) {
+    throw new RangeError(
+      `This replay needs rules version ${replay.rulesVersion}, not ${GAME_RULES_VERSION}`,
+    );
+  }
+}
+
 /**
  * The state at the start and after every input: index `n` is the game after `n` inputs, so
  * jumping anywhere or stepping backwards is a lookup. The game at any time in between is
  * `advance(state, t)` from the last state before it.
  */
 export function replayStates(replay: Replay): GameState[] {
-  if (replay.rulesVersion !== GAME_RULES_VERSION) {
-    throw new RangeError(
-      `This replay needs rules version ${replay.rulesVersion}, not ${GAME_RULES_VERSION}`,
-    );
-  }
+  checkRulesVersion(replay);
   const states = [createGame(replay.settings, replay.handling, replay.seed)];
   for (const input of replay.inputs) {
     const last = states[states.length - 1];
