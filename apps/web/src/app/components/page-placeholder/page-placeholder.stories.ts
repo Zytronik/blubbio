@@ -1,0 +1,31 @@
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { storyApp } from '../../../stories/story-app';
+import { PagePlaceholder } from './page-placeholder';
+
+const meta: Meta<PagePlaceholder> = {
+  title: 'Components/Page placeholder',
+  component: PagePlaceholder,
+  decorators: [storyApp({ session: null })],
+  parameters: { layout: 'fullscreen' },
+  args: { title: 'Highscore', mode: 'highscore', links: [] },
+  render: (args) => ({
+    props: args,
+    template: `<app-page-placeholder [title]="title" [mode]="mode" [links]="links" />`,
+  }),
+};
+export default meta;
+
+type Story = StoryObj<PagePlaceholder>;
+
+export const WithoutLinks: Story = {};
+export const WithLinks: Story = {
+  args: {
+    title: 'Singleplayer',
+    mode: 'singleplayer',
+    links: [
+      { label: 'Sprint', path: '/solo/sprint' },
+      { label: 'Highscore', path: '/solo/score' },
+      { label: 'Back', path: '/', back: true },
+    ],
+  },
+};

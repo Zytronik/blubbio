@@ -5,11 +5,12 @@ import { Meta } from '@storybook/addon-docs/blocks';
 # blubb.io
 
 The building blocks of the game's screens: menus, game mode pages, the leaderboards and the
-controls they share. Every reusable component in `src/app/ui/` and `src/app/forms/` gets its
-stories here.
+controls they share. Every component gets its stories here, next to it in its own folder.
 
 - **Foundations**: the colors, typography and layout tokens everything is styled with (`theme/`)
-- **Forms** and **UI**: the components, one story per state
+- **Components**: the ones several pages share (`src/app/components/`), one story per state
+- **Pages**: each page and the components only it uses (`src/app/pages/`), with a fake API and
+  sample data
 
 Components use only the semantic tokens (`theme/semantic-tokens.ts`). Each menu and game mode
 has its own color (`mode.*`).

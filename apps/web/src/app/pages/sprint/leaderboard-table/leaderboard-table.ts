@@ -1,0 +1,66 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import type { SprintLeaderboard } from '@blubbio/shared';
+import { css } from 'styled-system/css';
+import { formatGameTime } from '../format-time';
+import { PlayerName } from '../../../components/player-name/player-name';
+
+@Component({
+  selector: 'app-leaderboard-table',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PlayerName],
+  template: `
+    @if (board().entries.length === 0) {
+      <p [class]="styles.muted">{{ empty() }}</p>
+    } @else {
+      <table [class]="styles.table">
+        <thead>
+          <tr>
+            <th scope="col" [class]="styles.head">#</th>
+            <th scope="col" [class]="styles.head">Player</th>
+            <th scope="col" [class]="styles.numberHead">Time</th>
+            <th scope="col" [class]="styles.numberHead">Shots/s</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of rows(); track $index) {
+            <tr [class]="entry === board().you ? styles.you : undefined">
+              <td [class]="styles.cell">{{ entry.rank }}</td>
+              <td [class]="styles.cell"><app-player-name [username]="entry.username" /></td>
+              <td [class]="styles.number">{{ time(entry.time) }}</td>
+              <td [class]="styles.number">{{ entry.shotsPerSecond.toFixed(2) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  `,
+})
+export class LeaderboardTable {
+  readonly board = input.required<SprintLeaderboard>();
+  readonly empty = input.required<string>();
+
+  protected readonly time = formatGameTime;
+  protected readonly rows = computed(() => {
+    const { entries, you } = this.board();
+    return you ? [...entries, you] : entries;
+  });
+
+  protected readonly styles = {
+    muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
+    table: css({ w: 'full', borderCollapse: 'collapse' }),
+    head: css({ py: '8', textAlign: 'start', textStyle: 'body.small', layerStyle: 'muted' }),
+    numberHead: css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
+    cell: css({ py: '8', textStyle: 'body.default' }),
+    number: css({
+      py: '8',
+      textAlign: 'end',
+      textStyle: 'body.default',
+      fontVariantNumeric: 'tabular-nums',
+    }),
+    you: css({
+      borderBlockStartWidth: 'thin',
+      borderBlockStartStyle: 'solid',
+      borderColor: 'border.subtle',
+    }),
+  };
+}

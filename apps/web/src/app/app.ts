@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { AudioService } from './audio/audio.service';
-import { AuthStore } from './auth/auth.store';
-import { Toaster } from './layout/toaster';
-import { UserBadge } from './layout/user-badge';
-import { WhatsNew } from './patch-notes/whats-new';
-import { SettingsStore } from './settings/settings.store';
+import { AudioService } from './core/audio/audio.service';
+import { AuthStore } from './core/auth/auth.store';
+import { Toaster } from './components/toaster/toaster';
+import { UserBadge } from './components/user-badge/user-badge';
+import { WhatsNew } from './components/whats-new/whats-new';
+import { SettingsStore } from './core/settings/settings.store';
 
 @Component({
   selector: 'app-root',

@@ -1,0 +1,19 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import type { PlayerSettings } from '@blubbio/shared';
+import { firstValueFrom } from 'rxjs';
+import { apiUrl } from '../api/api-url';
+
+@Injectable({ providedIn: 'root' })
+export class SettingsApiService {
+  private readonly http = inject(HttpClient);
+  private readonly url = apiUrl('users/me/settings');
+
+  get(): Promise<PlayerSettings> {
+    return firstValueFrom(this.http.get<PlayerSettings>(this.url));
+  }
+
+  save(settings: PlayerSettings): Promise<PlayerSettings> {
+    return firstValueFrom(this.http.put<PlayerSettings>(this.url, settings));
+  }
+}
