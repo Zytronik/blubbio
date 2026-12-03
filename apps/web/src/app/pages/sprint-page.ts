@@ -7,6 +7,7 @@ import { FormButton } from '../forms/form-button';
 import { formatGameTime } from '../game/format-time';
 import { type GameResult, GameView } from '../game/game-view';
 import { GamesApiService } from '../game/games-api.service';
+import { saveGuestSprint } from '../game/guest-sprints';
 import { SoloResults } from '../game/solo-results';
 import { Screen } from '../layout/screen';
 import { ToastStore } from '../layout/toast.store';
@@ -70,12 +71,28 @@ export class SprintPage {
     this.phase.set({ name: 'playing' });
   }
 
+  // Kept in this browser only; the note compares with the guest's own best.
+  private saveGuestSprint({ summary }: GameResult): string {
+    const time = summary.duration;
+    const previousBest = saveGuestSprint({
+      time,
+      shotsPerSecond: summary.stats.shotsPerSecond,
+      achievedAt: new Date().toISOString(),
+    });
+    const register = 'Register to get on the leaderboards.';
+    if (previousBest === null) return `Your first sprint! ${register}`;
+    if (time < previousBest) {
+      return `New personal best, ${formatGameTime(previousBest - time)} faster! ${register}`;
+    }
+    return `Your best is ${formatGameTime(previousBest)}. ${register}`;
+  }
+
   protected async finish(result: GameResult): Promise<void> {
     this.phase.set({ name: 'results', result });
     this.note.set(null);
     const won = result.summary.status === 'won';
     if (this.auth.isGuest()) {
-      if (won) this.note.set('Register to save your times and get on the leaderboard.');
+      if (won) this.note.set(this.saveGuestSprint(result));
       return;
     }
     const { rulesVersion, seed, handling, inputs } = result.replay;

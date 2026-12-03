@@ -75,6 +75,10 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   game again with the mode's own settings and stores its own count, never the browser's.
 - All modes: `games` (one row per finished game, stats as jsonb). Per mode: its own table, e.g.
   `sprint_bests`, one row per player and indexed by time, which the leaderboard reads.
+- Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global.
+  Only registered players' games reach the database. A player's country (ISO code in the session)
+  is looked up from the IP (`CountryLookup`, `do-connecting-ip`) at registration, on login when
+  missing, and when a guest starts; `sprint_bests.country` copies it for an indexed national board.
 
 ## API
 
