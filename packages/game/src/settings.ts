@@ -23,7 +23,7 @@ export interface GameRules {
   clearSize: number;
 }
 
-export const DEFAULT_RULES: GameRules = {
+const DEFAULT_RULES: GameRules = {
   columns: 8,
   rows: 15,
   deathRows: 3,
