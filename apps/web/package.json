@@ -21,9 +21,9 @@
     "@angular/router": "^22.3.0",
     "@blubbio/game": "*",
     "@blubbio/shared": "*",
+    "@blubbio/visuals": "*",
     "@ngrx/signals": "^22.0.1",
     "howler": "^2.2.4",
-    "pixi.js": "^8.23.0",
     "rxjs": "~7.8.2",
     "socket.io-client": "^4.8.4",
     "tslib": "^2.9.1"

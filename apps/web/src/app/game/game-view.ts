@@ -19,13 +19,14 @@ import {
   shotsPerSecond,
   summarizeReplay,
 } from '@blubbio/game';
+import { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
 import { AudioService } from '../audio/audio.service';
 import { SettingsStore } from '../settings/settings.store';
-import { BoardRenderer } from './board-renderer';
 import { formatGameTime } from './format-time';
 import { GameSession } from './game-session';
 import { type ActionEvent, readKeyboard } from './keyboard';
+import { readPalette } from './palette';
 
 export interface GameResult {
   replay: Replay;
@@ -119,7 +120,8 @@ export class GameView {
     });
 
     afterNextRender(async () => {
-      const renderer = await BoardRenderer.create(this.stage().nativeElement);
+      const stage = this.stage().nativeElement;
+      const renderer = await BoardRenderer.create(stage, readPalette(stage));
       if (destroyed) {
         renderer.destroy();
         return;
