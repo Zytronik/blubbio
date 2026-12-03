@@ -10,3 +10,12 @@ export function profileImageError(type: string, bytes: number): string | null {
   if (bytes > PROFILE_IMAGE_MAX_BYTES) return 'Images can be up to 2 MB.';
   return null;
 }
+
+/** Response of `GET /api/profiles/:username`: what every player sees of a registered one */
+export interface PublicProfile {
+  username: string;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+  /** ISO 8601 */
+  joinedAt: string;
+}

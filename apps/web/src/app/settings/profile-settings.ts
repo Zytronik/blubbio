@@ -15,6 +15,7 @@ import {
 } from '@blubbio/shared';
 import { spinner } from 'styled-system/recipes';
 import { AccountApiService } from '../account/account-api.service';
+import { ProfileService } from '../profiles/profile.service';
 import { errorMessage } from '../core/error-message';
 import { ImageField } from '../forms/image-field';
 import { ToastStore } from '../layout/toast.store';
@@ -54,6 +55,7 @@ import { ToastStore } from '../layout/toast.store';
 })
 export class ProfileSettings {
   private readonly api = inject(AccountApiService);
+  private readonly profiles = inject(ProfileService);
   private readonly toasts = inject(ToastStore);
 
   protected readonly account = resource({ loader: () => this.api.get() });
@@ -90,7 +92,10 @@ export class ProfileSettings {
   ): Promise<void> {
     this.pending.set(kind);
     try {
-      this.account.set(await call());
+      const account = await call();
+      this.account.set(account);
+      // Hovering their own name shows the new picture.
+      this.profiles.forget(account.username);
       this.toasts.success(done);
     } catch (error: unknown) {
       this.toasts.error(errorMessage(error));

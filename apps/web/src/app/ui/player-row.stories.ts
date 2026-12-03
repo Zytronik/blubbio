@@ -2,7 +2,7 @@ import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vit
 import { FormButton } from '../forms/form-button';
 import { PlayerRow } from './player-row';
 
-type Args = PlayerRow & { withActions: boolean };
+type Args = PlayerRow & { username: string; withActions: boolean };
 
 const meta: Meta<Args> = {
   title: 'UI/Player row',
@@ -19,7 +19,8 @@ const meta: Meta<Args> = {
   render: (args) => ({
     props: args,
     template: `
-      <app-player-row [username]="username" [host]="host" [guest]="guest" [you]="you" [connected]="connected">
+      <app-player-row [host]="host" [guest]="guest" [you]="you" [connected]="connected">
+        <span name>{{ username }}</span>
         @if (withActions) {
           <button type="button" appButton tone="ghost" size="sm">Make host</button>
           <button type="button" appButton tone="secondary" size="sm">Kick</button>

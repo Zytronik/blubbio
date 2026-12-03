@@ -7,6 +7,8 @@ export const link = defineRecipe({
     tone: {
       /** Moves between screens: Back, a menu entry */
       nav: { textStyle: 'body.label', _hover: { color: 'accent.default' } },
+      /** A player's name: looks like text until hovered */
+      name: { textDecoration: 'none', color: 'inherit', _hover: { textDecoration: 'underline' } },
       /** Inside running text */
       inline: { color: 'accent.default', _hover: { opacity: 'muted' } },
     },

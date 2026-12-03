@@ -6,6 +6,7 @@ import {
   usernameKey,
   type Account,
   type ProfileImageKind,
+  type PublicProfile,
   type UsernameAvailability,
 } from '@blubbio/shared';
 import { Repository } from 'typeorm';
@@ -41,6 +42,17 @@ export class UsersService {
   async usernameAvailability(username: string): Promise<UsernameAvailability> {
     const taken = await this.users.existsBy({ usernameKey: usernameKey(username) });
     return { username: normalizeUsername(username), available: !taken };
+  }
+
+  async profile(username: string): Promise<PublicProfile> {
+    const user = await this.users.findOneBy({ usernameKey: usernameKey(username) });
+    if (!user) throw new NotFoundException(`There's no player called ${username}.`);
+    return {
+      username: user.username,
+      avatarUrl: user.avatarUrl,
+      bannerUrl: user.bannerUrl,
+      joinedAt: user.createdAt.toISOString(),
+    };
   }
 
   async account(id: string): Promise<Account> {
