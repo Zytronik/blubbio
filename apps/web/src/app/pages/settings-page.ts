@@ -6,7 +6,7 @@ import {
   type AudioSettings,
   type ControlAction,
 } from '@blubbio/shared';
-import { type HandlingSettings } from '@blubbio/game';
+import type { HandlingSettings } from '@blubbio/game';
 import { css } from 'styled-system/css';
 import { AudioService } from '../audio/audio.service';
 import { AuthStore } from '../auth/auth.store';

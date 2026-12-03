@@ -1,4 +1,4 @@
-import type { PlayerSettings } from '@blubbio/shared';
+import { EMAIL_MAX_LENGTH, USERNAME_MAX_LENGTH, type PlayerSettings } from '@blubbio/shared';
 import { Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity('users')
@@ -6,15 +6,15 @@ export class UserEntity {
   @PrimaryColumn({ type: 'uuid', primaryKeyConstraintName: 'PK_users' })
   id: string;
 
-  @Column({ type: 'varchar', length: 15 })
+  @Column({ type: 'varchar', length: USERNAME_MAX_LENGTH })
   username: string;
 
   @Index('UQ_users_username_key', { unique: true })
-  @Column({ name: 'username_key', type: 'varchar', length: 15 })
+  @Column({ name: 'username_key', type: 'varchar', length: USERNAME_MAX_LENGTH })
   usernameKey: string;
 
   @Index('UQ_users_email', { unique: true })
-  @Column({ type: 'varchar', length: 254, nullable: true })
+  @Column({ type: 'varchar', length: EMAIL_MAX_LENGTH, nullable: true })
   email: string | null;
 
   @Column({ name: 'password_hash', type: 'varchar' })

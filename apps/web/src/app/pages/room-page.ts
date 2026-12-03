@@ -24,8 +24,8 @@ import { ruleWithMessage } from '../forms/validators';
 import { PagePlaceholder } from '../layout/page-placeholder';
 import { Screen } from '../layout/screen';
 import { ToastStore } from '../layout/toast.store';
-import { RoomsStore } from '../rooms/rooms.store';
 import { PlayerName } from '../profiles/player-name';
+import { RoomsStore } from '../rooms/rooms.store';
 import { PlayerRow } from '../ui/player-row';
 
 @Component({

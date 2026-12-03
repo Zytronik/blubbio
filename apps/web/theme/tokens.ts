@@ -78,13 +78,11 @@ export const tokens = defineTokens({
   fontSizes: {
     sm: { value: '0.875rem' },
     md: { value: '1rem' },
-    lg: { value: '1.125rem' },
     xl: { value: '1.5rem' },
     '2xl': { value: 'clamp(1.75rem, 4vw, 2.5rem)' },
     hero: { value: 'clamp(3rem, 10vw, 8rem)' },
   },
   fontWeights: {
-    light: { value: '300' },
     normal: { value: '400' },
     bold: { value: '700' },
     black: { value: '900' },
@@ -100,21 +98,17 @@ export const tokens = defineTokens({
     wide: { value: '0.08em' },
   },
   borderWidths: {
-    none: { value: '0' },
     thin: { value: '1px' },
     thick: { value: '2px' },
   },
   opacity: {
-    hidden: { value: '0' },
     inactive: { value: '0.4' },
     muted: { value: '0.75' },
-    full: { value: '1' },
   },
   durations: {
     fast: { value: '0.15s' },
     normal: { value: '0.3s' },
     spin: { value: '0.8s' },
-    pulse: { value: '1.5s' },
   },
   easings: {
     default: { value: 'ease' },
@@ -122,14 +116,12 @@ export const tokens = defineTokens({
   animations: {
     fadeIn: { value: 'fadeIn {durations.normal} {easings.default}' },
     spin: { value: 'spin {durations.spin} linear infinite' },
-    pulse: { value: 'pulse {durations.pulse} {easings.default} infinite' },
     slideIn: { value: 'slideIn {durations.normal} {easings.default}' },
   },
   shadows: {
     raised: { value: '0 8px 24px rgba(0, 0, 0, 0.5)' },
   },
   zIndex: {
-    background: { value: '-1' },
     raised: { value: '10' },
     overlay: { value: '1000' },
     toast: { value: '1300' },

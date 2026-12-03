@@ -24,11 +24,14 @@ import { type Rng, seedStreams, takeRandom } from './rng';
 import type { GameSettings, HandlingSettings, Messiness } from './settings';
 import { type ShotPath, traceShot } from './shot';
 
+export const GAME_OUTCOMES = ['won', 'lost'] as const;
+export type GameOutcome = (typeof GAME_OUTCOMES)[number];
+
 export interface GameState {
   settings: GameSettings;
   handling: HandlingSettings;
   t: number;
-  status: 'playing' | 'won' | 'lost';
+  status: 'playing' | GameOutcome;
   endedAt: number | null;
   board: Board;
   current: Color;
@@ -75,7 +78,7 @@ export type GameEvent =
   | { type: 'garbageQueued'; rows: number }
   | { type: 'garbageLanded'; at: number }
   | { type: 'hold' }
-  | { type: 'ended'; status: 'won' | 'lost' };
+  | { type: 'ended'; status: GameOutcome };
 
 export interface StepResult {
   state: GameState;
@@ -224,7 +227,7 @@ function attackFor(cleared: number, clearSize: number, combo: number, perfect: b
   return perfect ? rows + 7 : rows;
 }
 
-function end(state: GameState, status: 'won' | 'lost', at: number, events: GameEvent[]): void {
+function end(state: GameState, status: GameOutcome, at: number, events: GameEvent[]): void {
   state.status = status;
   state.endedAt = at;
   events.push({ type: 'ended', status });

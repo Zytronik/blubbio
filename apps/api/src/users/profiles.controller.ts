@@ -1,18 +1,11 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiNotFoundResponse,
-  ApiTags,
-  ApiUnauthorizedResponse,
-} from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Controller, Get, Param } from '@nestjs/common';
+import { ApiNotFoundResponse, ApiTags } from '@nestjs/swagger';
+import { SignedIn } from '../auth/signed-in.decorator';
 import { ProfileResponse } from './dto/profile.response';
 import { UsersService } from './users.service';
 
 @ApiTags('profiles')
-@ApiBearerAuth()
-@ApiUnauthorizedResponse({ description: 'Not logged in' })
-@UseGuards(JwtAuthGuard)
+@SignedIn()
 @Controller('profiles')
 export class ProfilesController {
   constructor(private readonly users: UsersService) {}

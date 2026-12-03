@@ -1,4 +1,4 @@
-import { type ControlAction } from '@blubbio/shared';
+import type { ControlAction } from '@blubbio/shared';
 import {
   type AimControl,
   type GameEvent,
@@ -85,16 +85,6 @@ export class GameSession {
     return [...events, ...result.events];
   }
 
-  private isRunning(now: number): boolean {
-    return now >= this.startsAt && this.state.status === 'playing';
-  }
-
-  private start(): GameEvent[] {
-    if (this.started) return [];
-    this.started = true;
-    return [...this.held].flatMap((control) => this.apply({ t: 0, type: 'press', control }));
-  }
-
   replay(): Replay {
     return {
       rulesVersion: GAME_RULES_VERSION,
@@ -104,6 +94,16 @@ export class GameSession {
       inputs: [...this.inputs],
       duration: this.state.endedAt ?? this.state.t,
     };
+  }
+
+  private isRunning(now: number): boolean {
+    return now >= this.startsAt && this.state.status === 'playing';
+  }
+
+  private start(): GameEvent[] {
+    if (this.started) return [];
+    this.started = true;
+    return [...this.held].flatMap((control) => this.apply({ t: 0, type: 'press', control }));
   }
 
   private apply(input: GameInput): GameEvent[] {

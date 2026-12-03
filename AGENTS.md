@@ -55,8 +55,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `blubbio_refresh`. Guests: 12-h JWT, nothing stored, kept in `sessionStorage`.
 - Usernames unique regardless of case, not starting with `Guest-`. Email optional, unverified.
 - No mail server: `npm run user:reset-link -w api -- <name or email>` makes a reset link.
-- Guards: `JwtAuthGuard` (any session), `@UsersOnly()` (users only, with its Swagger responses),
-  `@CurrentUser()`.
+- Guards: `@SignedIn()` (any session) and `@UsersOnly()` (users only), each with its Swagger
+  responses; `@CurrentUser()`.
 
 ## Rooms
 

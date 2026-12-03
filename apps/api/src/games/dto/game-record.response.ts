@@ -1,4 +1,4 @@
-import type { ClearCounts, PlayStats } from '@blubbio/game';
+import { GAME_OUTCOMES, type ClearCounts, type GameOutcome, type PlayStats } from '@blubbio/game';
 import { GAME_MODES, type GameMode, type GameRecord, type SprintResult } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -36,8 +36,8 @@ export class GameRecordResponse implements GameRecord {
   @ApiProperty({ enum: GAME_MODES })
   mode: GameMode;
 
-  @ApiProperty({ enum: ['won', 'lost'] })
-  status: 'won' | 'lost';
+  @ApiProperty({ enum: GAME_OUTCOMES })
+  status: GameOutcome;
 
   duration: number;
 
