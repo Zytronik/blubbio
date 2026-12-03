@@ -1,5 +1,6 @@
 import {
   ACCOUNT_FIELD_ERRORS,
+  MAX_GAME_INPUTS,
   audioError,
   controlsError,
   handlingError,
@@ -8,6 +9,7 @@ import {
   isValidPassword,
   usernameError,
 } from '@blubbio/shared';
+import { parseInputs } from '@blubbio/game';
 import { ValidateBy, type ValidationOptions } from 'class-validator';
 
 type SharedRule = (options?: ValidationOptions) => PropertyDecorator;
@@ -64,3 +66,9 @@ export const IsEmailOrEmpty = sharedRule(
 export const IsHandlingSettings = sharedRule('isHandlingSettings', handlingError);
 export const IsControls = sharedRule('isControls', controlsError);
 export const IsAudioSettings = sharedRule('isAudioSettings', audioError);
+
+export const IsGameInputs = sharedRule('isGameInputs', (value) =>
+  parseInputs(value, MAX_GAME_INPUTS) === null
+    ? `Inputs are up to ${MAX_GAME_INPUTS} known actions, in order of time.`
+    : null,
+);

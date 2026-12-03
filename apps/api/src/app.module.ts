@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { typeOrmOptions } from './database/typeorm-options';
+import { GamesModule } from './games/games.module';
 import { HealthModule } from './health/health.module';
 import { RoomsModule } from './rooms/rooms.module';
 import { SettingsModule } from './settings/settings.module';
@@ -22,6 +23,7 @@ import { UsersModule } from './users/users.module';
       }),
     }),
     AuthModule,
+    GamesModule,
     HealthModule,
     RoomsModule,
     SettingsModule,

@@ -1,29 +1,47 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { SPRINT_SETTINGS } from '@blubbio/game';
+import type { SprintResult } from '@blubbio/shared';
+import { AuthStore } from '../auth/auth.store';
+import { errorMessage } from '../core/error-message';
 import { FormButton } from '../forms/form-button';
+import { formatGameTime } from '../game/format-time';
 import { type GameResult, GameView } from '../game/game-view';
+import { GamesApiService } from '../game/games-api.service';
 import { SoloResults } from '../game/solo-results';
-import { PagePlaceholder, type PageLink } from '../layout/page-placeholder';
+import { Screen } from '../layout/screen';
+import { ToastStore } from '../layout/toast.store';
+import { SprintLeaderboard } from '../leaderboards/sprint-leaderboard';
 
 /** The lobby, the game and its results, all on this one URL. */
 type Phase = { name: 'lobby' } | { name: 'playing' } | { name: 'results'; result: GameResult };
 
+function bestNote({ time, previousBest, rank }: SprintResult): string {
+  if (previousBest === null) return `Your first sprint! You're #${rank}.`;
+  if (time < previousBest) {
+    return `New personal best, ${formatGameTime(previousBest - time)} faster! You're #${rank}.`;
+  }
+  return `Your best is ${formatGameTime(previousBest)}, #${rank} on the leaderboard.`;
+}
+
 @Component({
   selector: 'app-sprint-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PagePlaceholder, FormButton, GameView, SoloResults],
+  imports: [Screen, FormButton, GameView, SoloResults, SprintLeaderboard],
   template: `
     @let current = phase();
     @switch (current.name) {
       @case ('lobby') {
-        <app-page-placeholder title="Sprint" mode="sprint" [links]="links">
-          <button type="button" appButton (click)="play()">Play</button>
-        </app-page-placeholder>
+        <app-screen title="Sprint" mode="sprint" back="/solo">
+          <div>
+            <button type="button" appButton (click)="play()">Play</button>
+          </div>
+          <app-sprint-leaderboard />
+        </app-screen>
       }
       @case ('playing') {
         <app-game-view
           [settings]="settings"
-          (finished)="phase.set({ name: 'results', result: $event })"
+          (finished)="finish($event)"
           (left)="phase.set({ name: 'lobby' })"
         />
       }
@@ -31,6 +49,7 @@ type Phase = { name: 'lobby' } | { name: 'playing' } | { name: 'results'; result
         @if (current.name === 'results') {
           <app-solo-results
             [result]="current.result"
+            [note]="note()"
             (again)="play()"
             (closed)="phase.set({ name: 'lobby' })"
           />
@@ -40,11 +59,42 @@ type Phase = { name: 'lobby' } | { name: 'playing' } | { name: 'results'; result
   `,
 })
 export class SprintPage {
+  private readonly auth = inject(AuthStore);
+  private readonly api = inject(GamesApiService);
+  private readonly toasts = inject(ToastStore);
+
   protected readonly phase = signal<Phase>({ name: 'lobby' });
+  protected readonly note = signal<string | null>(null);
   protected readonly settings = SPRINT_SETTINGS;
-  protected readonly links: PageLink[] = [{ label: 'Back', path: '/solo', back: true }];
 
   protected play(): void {
     this.phase.set({ name: 'playing' });
+  }
+
+  /** Shows the results at once; a registered player's game is saved meanwhile. */
+  protected async finish(result: GameResult): Promise<void> {
+    this.phase.set({ name: 'results', result });
+    this.note.set(null);
+    const won = result.summary.status === 'won';
+    if (this.auth.isGuest()) {
+      if (won) this.note.set('Register to save your times and get on the leaderboard.');
+      return;
+    }
+    const { rulesVersion, seed, handling, inputs } = result.replay;
+    try {
+      const record = await this.api.submit({
+        mode: 'sprint',
+        rulesVersion,
+        seed,
+        handling,
+        inputs,
+      });
+      const shown = this.phase();
+      if (record.sprint && shown.name === 'results' && shown.result === result) {
+        this.note.set(bestNote(record.sprint));
+      }
+    } catch (error: unknown) {
+      this.toasts.error(`Your game couldn't be saved. ${errorMessage(error)}`);
+    }
   }
 }

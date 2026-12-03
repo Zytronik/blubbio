@@ -1,5 +1,6 @@
 export * from './auth';
 export * from './constants';
+export * from './games';
 export * from './guards';
 export * from './health';
 export * from './patch-notes';
