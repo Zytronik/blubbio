@@ -12,6 +12,9 @@ import type { GameResult } from './game-view';
   template: `
     <main [class]="styles.main">
       <h1 [class]="styles.title">{{ headline() }}</h1>
+      @if (note(); as text) {
+        <p [class]="styles.note">{{ text }}</p>
+      }
       <dl [class]="styles.stats">
         @for (stat of stats(); track stat.label) {
           <dt [class]="styles.label">{{ stat.label }}</dt>
@@ -27,25 +30,35 @@ import type { GameResult } from './game-view';
 })
 export class SoloResults {
   readonly result = input.required<GameResult>();
+  /** A personal best, a rank, or why nothing was saved */
+  readonly note = input<string | null>(null);
   readonly again = output();
   readonly closed = output();
 
   protected readonly headline = computed(() => {
-    const { status, time } = this.result();
-    return status === 'won' ? formatGameTime(time) : 'Topped out';
+    const { status, duration } = this.result().summary;
+    return status === 'won' ? formatGameTime(duration) : 'Topped out';
   });
 
   protected readonly stats = computed(() => {
-    const { time, stats } = this.result();
+    const { stats } = this.result().summary;
+    const { clears, bounceClears } = stats;
     return [
-      { label: 'Bubbles cleared', value: stats.cleared },
+      { label: 'Shots per second', value: stats.shotsPerSecond.toFixed(2) },
+      { label: 'Bubbles cleared', value: stats.cleared + stats.dropped },
       { label: 'Shots', value: stats.shots },
+      { label: 'Largest clear', value: stats.largestClear },
       {
-        label: 'Shots per second',
-        value: time > 0 ? ((stats.shots * 1000) / time).toFixed(2) : '0.00',
+        label: 'Clears of 3 / 4 / 5+',
+        value: `${clears.three} / ${clears.four} / ${clears.fiveOrMore}`,
       },
-      { label: 'Wall bounce clears', value: stats.wallBounceClears },
+      {
+        label: 'Wall bounce clears of 3 / 4 / 5+',
+        value: `${bounceClears.three} / ${bounceClears.four} / ${bounceClears.fiveOrMore}`,
+      },
+      { label: 'Wall bounces', value: stats.wallBounces },
       { label: 'Best combo', value: stats.maxCombo },
+      { label: 'Perfect clears', value: stats.perfectClears },
     ];
   });
 
@@ -56,6 +69,7 @@ export class SoloResults {
       color: 'mode.sprint',
       fontVariantNumeric: 'tabular-nums',
     }),
+    note: css({ textStyle: 'body.default' }),
     stats: css({ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 'field' }),
     label: css({ textStyle: 'body.default', layerStyle: 'muted' }),
     value: css({ textStyle: 'body.label', fontVariantNumeric: 'tabular-nums' }),

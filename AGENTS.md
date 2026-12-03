@@ -67,6 +67,14 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   ends games; when the host leaves, the next player is host.
 - Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
 
+## Games and stats
+
+- `GameSession` records a game's inputs; `summarizeReplay` (`packages/game`) counts the stats every
+  mode shares from the replay. The browser shows them; `POST /api/games` (users only) plays the
+  game again with the mode's own settings and stores its own count, never the browser's.
+- All modes: `games` (one row per finished game, stats as jsonb). Per mode: its own table, e.g.
+  `sprint_bests`, one row per player and indexed by time, which the leaderboard reads.
+
 ## API
 
 - One module per feature. Request DTOs `*.body.ts` / `*.query.ts` implement the shared type;

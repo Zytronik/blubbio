@@ -6,6 +6,8 @@ import {
   type GameSettings,
   type GameState,
   type HandlingSettings,
+  type Replay,
+  GAME_RULES_VERSION,
   advance,
   createGame,
   step,
@@ -31,6 +33,9 @@ function isGameButton(action: ControlAction): action is GameButton {
  */
 export class GameSession {
   state!: GameState;
+  private seed = 0;
+  /** Every input the engine took, for the replay */
+  private inputs: GameInput[] = [];
   /** `performance.now()` at which game time 0 begins */
   private startsAt = 0;
   private started = false;
@@ -48,8 +53,9 @@ export class GameSession {
 
   /** A new game with new bubbles, after a new countdown */
   restart(now: number): void {
-    const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
-    this.state = createGame(this.settings, this.handling, seed);
+    this.seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+    this.inputs = [];
+    this.state = createGame(this.settings, this.handling, this.seed);
     this.startsAt = now + this.countdown;
     this.started = false;
   }
@@ -102,7 +108,20 @@ export class GameSession {
     return [...this.held].flatMap((control) => this.apply({ t: 0, type: 'press', control }));
   }
 
+  /** Everything needed to play this game again, as far as it got */
+  replay(): Replay {
+    return {
+      rulesVersion: GAME_RULES_VERSION,
+      settings: this.settings,
+      handling: this.handling,
+      seed: this.seed,
+      inputs: [...this.inputs],
+      duration: this.state.endedAt ?? this.state.t,
+    };
+  }
+
   private apply(input: GameInput): GameEvent[] {
+    this.inputs.push(input);
     const result = step(this.state, input);
     this.state = result.state;
     return result.events;

@@ -10,7 +10,14 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { type GameEvent, type GameSettings, type GameStats, bubblesLeft } from '@blubbio/game';
+import {
+  type GameEvent,
+  type GameSettings,
+  type GameSummary,
+  type Replay,
+  bubblesLeft,
+  summarizeReplay,
+} from '@blubbio/game';
 import { css } from 'styled-system/css';
 import { AudioService } from '../audio/audio.service';
 import { SettingsStore } from '../settings/settings.store';
@@ -19,11 +26,10 @@ import { formatGameTime } from './format-time';
 import { GameSession } from './game-session';
 import { type ActionEvent, readKeyboard } from './keyboard';
 
+/** A finished game: its replay, and the stats counted from it the way the API counts them */
 export interface GameResult {
-  status: 'won' | 'lost';
-  /** Game time it ended at: a sprint's time */
-  time: number;
-  stats: GameStats;
+  replay: Replay;
+  summary: GameSummary;
 }
 
 /** v2's countdown: 3, 2, 1, then Go! while the game already runs, a quarter of 1.2 s each */
@@ -162,11 +168,9 @@ export class GameView {
 
       if (state.status !== 'playing' && !reported) {
         reported = true;
-        const { status, endedAt, stats } = state;
-        endTimer = setTimeout(
-          () => this.finished.emit({ status, time: endedAt ?? t, stats }),
-          END_PAUSE_MS,
-        );
+        const replay = session.replay();
+        const summary = summarizeReplay(replay);
+        endTimer = setTimeout(() => this.finished.emit({ replay, summary }), END_PAUSE_MS);
       }
       frame = requestAnimationFrame(draw);
     };
