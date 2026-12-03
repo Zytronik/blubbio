@@ -10,7 +10,7 @@ import type { SprintLeaderboard as Board } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { AuthStore } from '../../../core/auth/auth.store';
-import { errorMessage } from '../../../core/error-message';
+import { errorMessage } from '../../../core/api/error-message';
 import { GamesApiService } from '../games-api.service';
 import { loadGuestSprints } from '../guest-sprints';
 import { type Tab, Tabs } from '../../../components/tabs/tabs';

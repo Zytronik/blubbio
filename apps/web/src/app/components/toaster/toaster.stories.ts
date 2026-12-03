@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { storyApp } from '../../../stories/story-app';
-import { ToastStore } from '../../core/toast.store';
+import { ToastStore } from '../../core/toasts/toast.store';
 import { Toaster } from './toaster';
 
 const meta: Meta<Toaster> = {

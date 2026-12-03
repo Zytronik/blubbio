@@ -11,7 +11,7 @@ import type {
   UsernameAvailabilityQuery,
 } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
-import { apiUrl } from '../api-url';
+import { apiUrl } from '../api/api-url';
 
 @Injectable({ providedIn: 'root' })
 export class AuthApiService {

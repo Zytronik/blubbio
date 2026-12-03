@@ -9,8 +9,8 @@ import {
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
 import { AudioService } from '../audio/audio.service';
 import { AuthStore } from '../auth/auth.store';
-import { errorMessage } from '../error-message';
-import { ToastStore } from '../toast.store';
+import { errorMessage } from '../api/error-message';
+import { ToastStore } from '../toasts/toast.store';
 import { loadGuestSettings, saveGuestSettings } from './guest-settings';
 import { SettingsApiService } from './settings-api.service';
 

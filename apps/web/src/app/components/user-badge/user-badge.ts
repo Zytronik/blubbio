@@ -4,7 +4,7 @@ import { css } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
 import { FormButton } from '../form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
-import { ToastStore } from '../../core/toast.store';
+import { ToastStore } from '../../core/toasts/toast.store';
 
 @Component({
   selector: 'app-user-badge',

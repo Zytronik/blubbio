@@ -11,10 +11,10 @@ import { FieldControl, FormField } from '../../components/form-field/form-field'
 import { checkForm, required, rule } from '../../core/forms/validators';
 import { Screen } from '../../components/screen/screen';
 import { PlayerName } from '../../components/player-name/player-name';
-import { RoomsStore } from '../../core/rooms.store';
+import { RoomsStore } from '../../core/rooms/rooms.store';
 
 @Component({
-  selector: 'app-room-listing',
+  selector: 'app-room-listing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
@@ -87,7 +87,7 @@ import { RoomsStore } from '../../core/rooms.store';
     </app-screen>
   `,
 })
-export class RoomListing {
+export class RoomListingPage {
   protected readonly rooms = inject(RoomsStore);
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);

@@ -15,10 +15,10 @@ import {
 } from '@blubbio/shared';
 import { spinner } from 'styled-system/recipes';
 import { AccountApiService } from './account-api.service';
-import { errorMessage } from '../../../core/error-message';
+import { errorMessage } from '../../../core/api/error-message';
 import { ImageField } from '../image-field/image-field';
-import { ToastStore } from '../../../core/toast.store';
-import { ProfileService } from '../../../core/profile.service';
+import { ToastStore } from '../../../core/toasts/toast.store';
+import { ProfileService } from '../../../core/profiles/profile.service';
 
 @Component({
   selector: 'app-profile-settings',

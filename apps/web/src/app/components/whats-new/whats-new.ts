@@ -5,7 +5,7 @@ import { css } from 'styled-system/css';
 import { FormButton } from '../form-button/form-button';
 import { Dialog } from '../dialog/dialog';
 import { PatchNoteView } from '../patch-note/patch-note';
-import { PATCH_NOTES } from '../../core/patch-notes';
+import { PATCH_NOTES } from '../../core/patch-notes/patch-notes';
 
 const SEEN_KEY = 'blubbio.seenVersion';
 

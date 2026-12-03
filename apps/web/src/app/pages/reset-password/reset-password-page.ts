@@ -11,11 +11,11 @@ import { Router, RouterLink } from '@angular/router';
 import { PASSWORD_MAX_LENGTH, SUPPORT_EMAIL } from '@blubbio/shared';
 import { AuthApiService } from '../../core/auth/auth-api.service';
 import { AuthStore } from '../../core/auth/auth.store';
-import { errorMessage } from '../../core/error-message';
+import { errorMessage } from '../../core/api/error-message';
 import { FormButton } from '../../components/form-button/form-button';
 import { FieldControl, FormField } from '../../components/form-field/form-field';
 import { checkForm } from '../../core/forms/validators';
-import { ToastStore } from '../../core/toast.store';
+import { ToastStore } from '../../core/toasts/toast.store';
 import { AUTH_STYLES, AuthPanel } from '../../components/auth-panel/auth-panel';
 import { newPasswordControls } from '../../core/forms/new-password';
 

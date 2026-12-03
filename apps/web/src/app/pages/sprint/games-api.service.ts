@@ -7,7 +7,7 @@ import type {
   SprintLeaderboard,
 } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
-import { apiUrl } from '../../core/api-url';
+import { apiUrl } from '../../core/api/api-url';
 
 @Injectable({ providedIn: 'root' })
 export class GamesApiService {

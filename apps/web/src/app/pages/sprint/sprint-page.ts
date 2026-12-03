@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { SPRINT_SETTINGS } from '@blubbio/game';
 import type { SprintResult } from '@blubbio/shared';
 import { AuthStore } from '../../core/auth/auth.store';
-import { errorMessage } from '../../core/error-message';
+import { errorMessage } from '../../core/api/error-message';
 import { FormButton } from '../../components/form-button/form-button';
 import { formatGameTime } from './format-time';
 import { type GameResult, GameView } from './game-view/game-view';
@@ -10,7 +10,7 @@ import { GamesApiService } from './games-api.service';
 import { saveGuestSprint } from './guest-sprints';
 import { SoloResults } from './solo-results/solo-results';
 import { Screen } from '../../components/screen/screen';
-import { ToastStore } from '../../core/toast.store';
+import { ToastStore } from '../../core/toasts/toast.store';
 import { SprintLeaderboard } from './sprint-leaderboard/sprint-leaderboard';
 
 type Phase = { name: 'lobby' } | { name: 'playing' } | { name: 'results'; result: GameResult };

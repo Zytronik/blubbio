@@ -8,8 +8,8 @@ import type {
   SessionUser,
 } from '@blubbio/shared';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { errorMessage } from '../error-message';
-import { ToastStore } from '../toast.store';
+import { errorMessage } from '../api/error-message';
+import { ToastStore } from '../toasts/toast.store';
 import { AuthApiService } from './auth-api.service';
 import { clearGuestSession, loadGuestSession, saveGuestSession } from './guest-session';
 

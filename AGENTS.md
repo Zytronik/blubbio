@@ -94,8 +94,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   Tokens only (semantic for colors), no margins, every `@pandacss/eslint-plugin` rule on.
 - Folders in `src/app`: `pages/<page>/` holds a page and the components and helpers only it
   uses; `components/<name>/` the components several pages (or the app shell) use; `core/` the
-  services, stores, guards and helpers the whole app uses. Each component has its own folder with
-  its `*.stories.ts`. When a second page needs a page's component, it moves to `components/`.
+  services, stores, guards and helpers the whole app uses, one folder per subject (`core/auth/`,
+  `core/rooms/`, …). A page is `pages/<page>/<page>-page.ts` (`StartMenuPage`), a component
+  `<name>/<name>.ts` with its `*.stories.ts` next to it. When a second page needs a page's component, it moves to `components/`.
 - Stories never use the network: `storyApp()` (`src/stories/story-app.ts`) logs in and answers
   the API and the socket with sample data (`src/stories/sample-data.ts`).
 - Player settings (controls, handling, audio): rules in `packages/shared/src/settings.ts`, state in

@@ -1,7 +1,7 @@
 import { HttpErrorResponse, type HttpInterceptorFn, type HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
-import { apiUrl } from '../api-url';
+import { apiUrl } from '../api/api-url';
 import { AuthStore } from './auth.store';
 
 const API_ROOT = apiUrl('');

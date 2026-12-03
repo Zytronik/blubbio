@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { toast as toastRecipe } from 'styled-system/recipes';
-import type { Toast } from '../../core/toast.store';
+import type { Toast } from '../../core/toasts/toast.store';
 
 @Component({
   selector: 'app-toast',

@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { storyApp } from '../../../stories/story-app';
-import { StartMenu } from './start-menu';
+import { SoloMenuPage } from './solo-menu-page';
 
-const meta: Meta<StartMenu> = {
-  title: 'Pages/Start menu',
-  component: StartMenu,
+const meta: Meta<SoloMenuPage> = {
+  title: 'Pages/Solo menu',
+  component: SoloMenuPage,
   decorators: [storyApp()],
   parameters: { layout: 'fullscreen' },
 };
 export default meta;
 
-type Story = StoryObj<StartMenu>;
+type Story = StoryObj<SoloMenuPage>;
 
 export const Menu: Story = {};

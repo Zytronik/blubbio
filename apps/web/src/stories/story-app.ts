@@ -10,9 +10,9 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { DEFAULT_SETTINGS, type Role, type RoomClientEvents } from '@blubbio/shared';
 import { applicationConfig } from '@storybook/angular-vite';
 import { NEVER, of, throwError } from 'rxjs';
-import { apiUrl } from '../app/core/api-url';
+import { apiUrl } from '../app/core/api/api-url';
 import { AuthStore } from '../app/core/auth/auth.store';
-import { SocketService } from '../app/core/socket.service';
+import { SocketService } from '../app/core/rooms/socket.service';
 import { SESSIONS } from './sample-data';
 
 // An answer that never comes: the loading state.

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input, resource } from '@angular/core';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { errorMessage } from '../../core/error-message';
+import { errorMessage } from '../../core/api/error-message';
 import { Screen } from '../../components/screen/screen';
-import { ProfileService } from '../../core/profile.service';
+import { ProfileService } from '../../core/profiles/profile.service';
 import { ProfileCard } from '../../components/profile-card/profile-card';
 
 @Component({

@@ -23,9 +23,9 @@ import { SliderField } from '../../components/slider-field/slider-field';
 import { ruleWithMessage } from '../../core/forms/validators';
 import { PagePlaceholder } from '../../components/page-placeholder/page-placeholder';
 import { Screen } from '../../components/screen/screen';
-import { ToastStore } from '../../core/toast.store';
+import { ToastStore } from '../../core/toasts/toast.store';
 import { PlayerName } from '../../components/player-name/player-name';
-import { RoomsStore } from '../../core/rooms.store';
+import { RoomsStore } from '../../core/rooms/rooms.store';
 import { PlayerRow } from './player-row/player-row';
 
 @Component({

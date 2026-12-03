@@ -12,7 +12,7 @@ import { isGuestName, type PublicProfile } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { ProfileCard } from '../profile-card/profile-card';
-import { ProfileService } from '../../core/profile.service';
+import { ProfileService } from '../../core/profiles/profile.service';
 
 const HOVER_DELAY_MS = 300;
 

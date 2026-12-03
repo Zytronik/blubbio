@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { usernameKey, type PublicProfile } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
-import { apiUrl } from './api-url';
+import { apiUrl } from '../api/api-url';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {

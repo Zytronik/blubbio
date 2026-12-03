@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { PlayerSettings } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
-import { apiUrl } from '../api-url';
+import { apiUrl } from '../api/api-url';
 
 @Injectable({ providedIn: 'root' })
 export class SettingsApiService {
