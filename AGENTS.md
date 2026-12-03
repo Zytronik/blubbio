@@ -98,7 +98,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `core/rooms/`, …). A page is `pages/<page>/<page>-page.ts` (`StartMenuPage`), a component
   `<name>/<name>.ts` with its `*.stories.ts` next to it. When a second page needs a page's component, it moves to `components/`.
 - Stories never use the network: `storyApp()` (`src/stories/story-app.ts`) logs in and answers
-  the API and the socket with sample data (`src/stories/sample-data.ts`).
+  the API and the socket with sample data (`src/stories/sample-data.ts`). `npm run test -w web`
+  renders every story in Chromium (Storybook's Vitest addon); a story that throws fails CI.
 - Player settings (controls, handling, audio): rules in `packages/shared/src/settings.ts`, state in
   `SettingsStore`; saved to `/api/users/me/settings` for users, `localStorage` for guests.
   Profile picture and banner (users only): `/api/users/me/avatar|banner`, files in Vercel Blob.

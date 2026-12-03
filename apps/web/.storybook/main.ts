@@ -6,7 +6,7 @@ const config: StorybookConfig = {
   // Only inputs and outputs in the docs' tables, not the components' internals
   framework: { name: '@storybook/angular-vite', options: { propsTable: 'inputs' } },
   stories: ['../src/**/*.mdx', '../src/**/*.stories.ts'],
-  addons: ['@storybook/addon-docs'],
+  addons: ['@storybook/addon-docs', '@storybook/addon-vitest'],
   staticDirs: ['../public'],
   async viteFinal(viteConfig) {
     const { mergeConfig } = await import('vite');
