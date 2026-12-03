@@ -4,7 +4,7 @@ import type { SessionUser } from '@blubbio/shared';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SprintLeaderboardResponse } from './dto/sprint-leaderboard.response';
-import { GamesService } from './games.service';
+import { SprintBestsService } from './sprint-bests.service';
 
 @ApiTags('sprint')
 @ApiBearerAuth()
@@ -12,10 +12,10 @@ import { GamesService } from './games.service';
 @UseGuards(JwtAuthGuard)
 @Controller('sprint')
 export class SprintController {
-  constructor(private readonly games: GamesService) {}
+  constructor(private readonly sprintBests: SprintBestsService) {}
 
   @Get('leaderboard')
   leaderboard(@CurrentUser() user: SessionUser): Promise<SprintLeaderboardResponse> {
-    return this.games.sprintLeaderboard(user);
+    return this.sprintBests.leaderboard(user);
   }
 }

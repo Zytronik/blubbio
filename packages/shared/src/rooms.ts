@@ -18,7 +18,7 @@ export interface RoomPlayer {
   connected: boolean;
 }
 
-export type RoomStatus = 'waiting' | 'playing';
+type RoomStatus = 'waiting' | 'playing';
 
 export interface Room {
   id: string;

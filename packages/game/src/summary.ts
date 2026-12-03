@@ -25,6 +25,10 @@ function twoDecimals(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+export function shotsPerSecond(shots: number, duration: number): number {
+  return duration > 0 ? twoDecimals((shots * 1000) / duration) : 0;
+}
+
 function emptyCounts(): ClearCounts {
   return { three: 0, four: 0, fiveOrMore: 0 };
 }
@@ -65,7 +69,7 @@ export function summarizeReplay(replay: Replay): GameSummary {
     duration,
     stats: {
       ...state.stats,
-      shotsPerSecond: duration > 0 ? twoDecimals((state.stats.shots * 1000) / duration) : 0,
+      shotsPerSecond: shotsPerSecond(state.stats.shots, duration),
       wallBounces,
       largestClear,
       clears,
