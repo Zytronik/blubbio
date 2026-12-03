@@ -9,16 +9,11 @@ import { GAP, SIDE, TEXT_PX, TOP, layoutOf } from './layout';
 import type { Palette } from './palette';
 import { drawHold, drawQueue } from './side';
 
-/**
- * Draws a player's game with Pixi, from the state alone: any state can be drawn at any time, which
- * replays need. Events only add effects on top. Everything is in bubble radii, scaled to fit.
- */
 export class BoardRenderer {
   private effects: Effect[] = [];
 
   private constructor(
     private readonly app: Application,
-    /** Everything, in bubble radii with the board's top left corner at the origin */
     private readonly world: Container,
     private readonly draw: Draw,
     private readonly garbageCount: Text,
@@ -49,7 +44,6 @@ export class BoardRenderer {
     return new BoardRenderer(app, world, { graphics, palette }, garbageCount);
   }
 
-  /** Draws `state` at game time `t`; `now` times the effects. */
   render(state: GameState, t: number, now: number, events: GameEvent[]): void {
     this.effects = updateEffects(this.effects, state, events, now);
     const layout = layoutOf(state);

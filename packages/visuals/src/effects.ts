@@ -4,16 +4,13 @@ import { BUBBLE_SIZE } from './layout';
 
 const EFFECT_MS = 200;
 
-/** A cleared or dropped bubble fading out */
 export interface Effect {
   at: Point;
   color: Color;
-  /** When it started, on the `now` clock */
   start: number;
   falls: boolean;
 }
 
-/** The effects still running at `now`, plus new ones for this frame's clears and drops */
 export function updateEffects(
   effects: readonly Effect[],
   state: GameState,

@@ -3,10 +3,6 @@ import type { Text } from 'pixi.js';
 import type { Draw } from './draw';
 import { BUBBLE_SIZE, type Layout, TOP } from './layout';
 
-/**
- * Garbage about to land, above the board so it never covers play: the lower arcs of the row
- * that lands first (it ends up nearest the bubbles below) and how many rows are waiting.
- */
 export function drawIncoming(
   { graphics, palette }: Draw,
   count: Text,

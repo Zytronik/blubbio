@@ -2,7 +2,6 @@ import { type GameState, angleAt, cellCenter, previewShot } from '@blubbio/game'
 import { type Draw, bubble } from './draw';
 import type { Layout } from './layout';
 
-/** Where the next shot goes, the ghost bubble where it lands and the launcher, at game time `t` */
 export function drawAim(
   draw: Draw,
   state: GameState,

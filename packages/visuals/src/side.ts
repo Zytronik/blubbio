@@ -2,7 +2,6 @@ import type { GameState } from '@blubbio/game';
 import { type Draw, bubble } from './draw';
 import { GAP, type Layout, SIDE } from './layout';
 
-/** The held bubble, left of the board */
 export function drawHold(draw: Draw, state: GameState): void {
   const left = -(SIDE + GAP);
   draw.graphics
@@ -11,7 +10,6 @@ export function drawHold(draw: Draw, state: GameState): void {
   if (state.hold !== null) bubble(draw, { x: left + SIDE / 2, y: SIDE / 2 }, state.hold, 1, 1.2);
 }
 
-/** The next bubbles, right of the board */
 export function drawQueue(draw: Draw, state: GameState, { boardWidth }: Layout): void {
   const left = boardWidth + GAP;
   const { previewSize } = state.settings;

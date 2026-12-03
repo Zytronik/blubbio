@@ -3,7 +3,6 @@ import type { Graphics } from 'pixi.js';
 import { BUBBLE_SIZE } from './layout';
 import type { Palette } from './palette';
 
-/** What every draw function draws with, cleared each frame */
 export interface Draw {
   graphics: Graphics;
   palette: Palette;

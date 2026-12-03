@@ -2,7 +2,6 @@ import { type GameState, ROW_HEIGHT, cellCenter } from '@blubbio/game';
 import { type Draw, bubble } from './draw';
 import type { Layout } from './layout';
 
-/** The board's background, its death line and its bubbles */
 export function drawBoard(draw: Draw, state: GameState, { boardWidth, boardHeight }: Layout): void {
   const { board } = state;
   const { graphics, palette } = draw;
