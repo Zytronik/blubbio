@@ -31,7 +31,7 @@ export class SprintBestsService {
 
   async record(game: GameEntity): Promise<SprintResult> {
     const previous = await this.sprintBests.findOneBy({ userId: game.userId });
-    // One statement, so two sprints finishing at once can't replace a faster time with a slower one.
+    // One statement, so two sprints finishing at once can't replace a faster time.
     await this.sprintBests.query(
       `INSERT INTO "sprint_bests" ("user_id", "game_id", "time_ms", "shots_per_second", "achieved_at")
        VALUES ($1, $2, $3, $4, $5)
