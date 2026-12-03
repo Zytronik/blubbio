@@ -18,6 +18,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { uniqueOrConflict } from '../common/database-errors';
 import { isLiveToken, parseSecretToken } from '../common/secret-token';
+import { SprintBestEntity } from '../games/sprint-best.entity';
 import { UserEntity } from '../users/user.entity';
 import { PasswordResetTokenEntity } from './password-reset-token.entity';
 import { TokenService } from './token.service';
@@ -42,16 +43,22 @@ export class AuthService {
     private readonly users: Repository<UserEntity>,
     @InjectRepository(PasswordResetTokenEntity)
     private readonly resetTokens: Repository<PasswordResetTokenEntity>,
+    @InjectRepository(SprintBestEntity)
+    private readonly sprintBests: Repository<SprintBestEntity>,
     private readonly tokens: TokenService,
   ) {}
 
-  async register({ username, password, email }: RegisterRequest): Promise<IssuedSession> {
+  async register(
+    { username, password, email }: RegisterRequest,
+    country: string | null,
+  ): Promise<IssuedSession> {
     const user = this.users.create({
       id: randomUUID(),
       username: normalizeUsername(username),
       usernameKey: usernameKey(username),
       email: normalizeEmail(email),
       passwordHash: await hash(password, BCRYPT_ROUNDS),
+      country,
     });
     const saved = await uniqueOrConflict(
       uniqueOrConflict(this.users.save(user), 'UQ_users_username_key', 'That username is taken.'),
@@ -61,19 +68,28 @@ export class AuthService {
     return this.userSession(saved);
   }
 
-  async login({ username, password }: LoginRequest): Promise<IssuedSession> {
+  // `lookUpCountry` runs only for an account without one, e.g. registered before countries existed.
+  async login(
+    { username, password }: LoginRequest,
+    lookUpCountry: () => Promise<string | null>,
+  ): Promise<IssuedSession> {
     const user = await this.users.findOneBy({ usernameKey: usernameKey(username) });
     const valid = await compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || !valid) throw new UnauthorizedException('Wrong username or password.');
+    if (user.country === null) {
+      user.country = await lookUpCountry();
+      if (user.country !== null) await this.setCountry(user.id, user.country);
+    }
     return this.userSession(user);
   }
 
-  guest({ name }: GuestRequest): IssuedSession {
+  guest({ name }: GuestRequest, country: string | null): IssuedSession {
     const chosen = (name ?? '').trim();
     const user: SessionUser = {
       id: `guest:${randomUUID()}`,
       username: `${GUEST_PREFIX}${chosen.length > 0 ? chosen : randomGuestName()}`,
       role: 'guest',
+      country,
     };
     return {
       session: { accessToken: this.tokens.signAccessToken(user), user },
@@ -115,6 +131,11 @@ export class AuthService {
     return stored;
   }
 
+  private async setCountry(userId: string, country: string): Promise<void> {
+    await this.users.update(userId, { country });
+    await this.sprintBests.update({ userId }, { country });
+  }
+
   private async userSession(user: UserEntity): Promise<IssuedSession> {
     return {
       session: this.session(user),
@@ -123,7 +144,12 @@ export class AuthService {
   }
 
   private session(user: UserEntity): AuthSession {
-    const sessionUser: SessionUser = { id: user.id, username: user.username, role: 'user' };
+    const sessionUser: SessionUser = {
+      id: user.id,
+      username: user.username,
+      role: 'user',
+      country: user.country,
+    };
     return { accessToken: this.tokens.signAccessToken(sessionUser), user: sessionUser };
   }
 }

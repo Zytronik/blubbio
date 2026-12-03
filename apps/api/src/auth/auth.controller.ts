@@ -9,6 +9,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { CountryLookup } from '../common/country-lookup';
 import { AuthService, type IssuedSession } from './auth.service';
 import { AuthSessionResponse } from './dto/auth-session.response';
 import { GuestBody } from './dto/guest.body';
@@ -25,6 +26,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly config: ConfigService,
+    private readonly countries: CountryLookup,
   ) {}
 
   @Post('register')
@@ -32,9 +34,11 @@ export class AuthController {
   @ApiConflictResponse({ description: 'Username or email taken' })
   async register(
     @Body() body: RegisterBody,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionResponse> {
-    return this.issue(await this.auth.register(body), response);
+    const country = await this.countries.ofRequest(request);
+    return this.issue(await this.auth.register(body, country), response);
   }
 
   @Post('login')
@@ -43,16 +47,18 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'Wrong username or password' })
   async login(
     @Body() body: LoginBody,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionResponse> {
-    return this.issue(await this.auth.login(body), response);
+    const session = await this.auth.login(body, () => this.countries.ofRequest(request));
+    return this.issue(session, response);
   }
 
   @Post('guest')
   @HttpCode(200)
   @ApiBadRequestResponse({ description: 'Invalid guest name' })
-  guest(@Body() body: GuestBody): AuthSessionResponse {
-    return this.auth.guest(body).session;
+  async guest(@Body() body: GuestBody, @Req() request: Request): Promise<AuthSessionResponse> {
+    return this.auth.guest(body, await this.countries.ofRequest(request)).session;
   }
 
   @Post('refresh')

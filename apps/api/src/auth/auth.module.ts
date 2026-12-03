@@ -2,6 +2,8 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CountryLookup } from '../common/country-lookup';
+import { SprintBestEntity } from '../games/sprint-best.entity';
 import { UserEntity } from '../users/user.entity';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -13,7 +15,12 @@ import { TokenService } from './token.service';
 @Global()
 @Module({
   imports: [
-    TypeOrmModule.forFeature([UserEntity, RefreshTokenEntity, PasswordResetTokenEntity]),
+    TypeOrmModule.forFeature([
+      UserEntity,
+      RefreshTokenEntity,
+      PasswordResetTokenEntity,
+      SprintBestEntity,
+    ]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -22,7 +29,7 @@ import { TokenService } from './token.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, TokenService, JwtAuthGuard, UserAuthGuard],
+  providers: [AuthService, TokenService, JwtAuthGuard, UserAuthGuard, CountryLookup],
   exports: [TokenService, JwtAuthGuard, UserAuthGuard],
 })
 export class AuthModule {}

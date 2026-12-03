@@ -1,84 +1,92 @@
-import { ChangeDetectionStrategy, Component, inject, resource } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  resource,
+  signal,
+} from '@angular/core';
+import type { SprintLeaderboard as Board } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
+import { AuthStore } from '../auth/auth.store';
 import { errorMessage } from '../core/error-message';
-import { formatGameTime } from '../game/format-time';
 import { GamesApiService } from '../game/games-api.service';
-import { PlayerName } from '../profiles/player-name';
+import { loadGuestSprints } from '../game/guest-sprints';
+import { type Tab, Tabs } from '../ui/tabs';
+import { LeaderboardTable } from './leaderboard-table';
+
+type Scope = 'me' | 'national' | 'global';
+
+const EMPTY: Readonly<Record<Scope, string>> = {
+  me: 'No finished sprints yet.',
+  national: 'No times from your country yet. Be the first!',
+  global: 'No times yet. Be the first!',
+};
 
 @Component({
   selector: 'app-sprint-leaderboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName],
+  imports: [Tabs, LeaderboardTable],
   template: `
     <section [class]="styles.root" aria-labelledby="sprint-leaderboard">
       <h2 id="sprint-leaderboard" [class]="styles.heading">Leaderboard</h2>
-      @if (board.isLoading()) {
-        <span [class]="loading" role="status" aria-label="Loading the leaderboard"></span>
-      } @else if (board.error(); as error) {
-        <p [class]="styles.muted">{{ errorText(error) }}</p>
-      } @else if (board.hasValue()) {
-        @let current = board.value();
-        @if (current.entries.length === 0) {
-          <p [class]="styles.muted">No times yet. Be the first!</p>
-        } @else {
-          <table [class]="styles.table">
-            <thead>
-              <tr>
-                <th scope="col" [class]="styles.head">#</th>
-                <th scope="col" [class]="styles.head">Player</th>
-                <th scope="col" [class]="styles.numberHead">Time</th>
-                <th scope="col" [class]="styles.numberHead">Shots/s</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (entry of current.entries; track entry.rank) {
-                <tr>
-                  <td [class]="styles.cell">{{ entry.rank }}</td>
-                  <td [class]="styles.cell"><app-player-name [username]="entry.username" /></td>
-                  <td [class]="styles.number">{{ time(entry.time) }}</td>
-                  <td [class]="styles.number">{{ entry.shotsPerSecond.toFixed(2) }}</td>
-                </tr>
-              }
-              @if (current.you; as you) {
-                <tr [class]="styles.you">
-                  <td [class]="styles.cell">{{ you.rank }}</td>
-                  <td [class]="styles.cell"><app-player-name [username]="you.username" /></td>
-                  <td [class]="styles.number">{{ time(you.time) }}</td>
-                  <td [class]="styles.number">{{ you.shotsPerSecond.toFixed(2) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+      <app-tabs label="Leaderboard" [tabs]="tabs()" [(selected)]="scope" />
+      <div role="tabpanel" [attr.aria-labelledby]="'tab-' + scope()">
+        @if (scope() === 'national' && !country()) {
+          <p [class]="styles.muted">We couldn't tell which country you're playing from.</p>
+        } @else if (board.isLoading()) {
+          <span [class]="loading" role="status" aria-label="Loading the leaderboard"></span>
+        } @else if (board.error(); as error) {
+          <p [class]="styles.muted">{{ errorText(error) }}</p>
+        } @else if (board.hasValue()) {
+          <app-leaderboard-table [board]="board.value()" [empty]="empty()" />
         }
+      </div>
+      @if (scope() === 'me' && isGuest()) {
+        <p [class]="styles.muted">
+          Saved in this browser only. Register to get on the leaderboards.
+        </p>
       }
     </section>
   `,
 })
 export class SprintLeaderboard {
   private readonly api = inject(GamesApiService);
-  protected readonly board = resource({ loader: () => this.api.sprintLeaderboard() });
-  protected readonly time = formatGameTime;
+  private readonly auth = inject(AuthStore);
+
+  protected readonly scope = signal<string>('global');
+  protected readonly isGuest = this.auth.isGuest;
+  protected readonly country = computed(() => this.auth.user()?.country ?? null);
+  protected readonly tabs = computed((): Tab[] => [
+    { id: 'me', label: 'Me' },
+    { id: 'national', label: this.country() ? `National (${this.country()})` : 'National' },
+    { id: 'global', label: 'Global' },
+  ]);
+  protected readonly empty = computed(() => EMPTY[this.scope() as Scope] ?? EMPTY.global);
+
+  protected readonly board = resource({
+    params: () => this.scope(),
+    loader: ({ params }) => this.load(params),
+  });
   protected readonly errorText = errorMessage;
   protected readonly loading = spinner();
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
     heading: css({ textStyle: 'heading.sub' }),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
-    table: css({ w: 'full', borderCollapse: 'collapse' }),
-    head: css({ py: '8', textAlign: 'start', textStyle: 'body.small', layerStyle: 'muted' }),
-    numberHead: css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
-    cell: css({ py: '8', textStyle: 'body.default' }),
-    number: css({
-      py: '8',
-      textAlign: 'end',
-      textStyle: 'body.default',
-      fontVariantNumeric: 'tabular-nums',
-    }),
-    you: css({
-      borderBlockStartWidth: 'thin',
-      borderBlockStartStyle: 'solid',
-      borderColor: 'border.subtle',
-    }),
   };
+
+  private load(scope: string): Promise<Board> {
+    if (scope === 'global' || scope === 'national') return this.api.sprintLeaderboard(scope);
+    if (!this.isGuest()) return this.api.mySprints();
+    const username = this.auth.user()?.username ?? '';
+    const entries = loadGuestSprints().map((sprint, index) => ({
+      ...sprint,
+      rank: index + 1,
+      username,
+      avatarUrl: null,
+    }));
+    return Promise.resolve({ entries, you: null });
+  }
 }

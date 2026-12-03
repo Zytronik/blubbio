@@ -4,6 +4,7 @@ import { GameEntity } from './game.entity';
 
 @Entity('sprint_bests')
 @Index('IDX_sprint_bests_time', ['timeMs', 'achievedAt'])
+@Index('IDX_sprint_bests_country_time', ['country', 'timeMs', 'achievedAt'])
 export class SprintBestEntity {
   @PrimaryColumn({ name: 'user_id', type: 'uuid', primaryKeyConstraintName: 'PK_sprint_bests' })
   userId: string;
@@ -24,6 +25,10 @@ export class SprintBestEntity {
 
   @Column({ name: 'shots_per_second', type: 'real' })
   shotsPerSecond: number;
+
+  // The player's, copied here so the national leaderboard reads one index like the global one.
+  @Column({ type: 'varchar', length: 2, nullable: true })
+  country: string | null;
 
   @Column({ name: 'achieved_at', type: 'timestamptz' })
   achievedAt: Date;

@@ -26,6 +26,6 @@ export class GamesController {
     @CurrentUser() user: SessionUser,
     @Body() body: GameSubmissionBody,
   ): Promise<GameRecordResponse> {
-    return this.games.submit(user.id, body);
+    return this.games.submit(user, body);
   }
 }

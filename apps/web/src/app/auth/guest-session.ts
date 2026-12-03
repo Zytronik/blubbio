@@ -1,4 +1,4 @@
-import { isRecord, type AuthSession } from '@blubbio/shared';
+import { isCountryCode, isRecord, type AuthSession } from '@blubbio/shared';
 
 const KEY = 'blubbio.guest';
 
@@ -9,7 +9,8 @@ function isAuthSession(value: unknown): value is AuthSession {
     isRecord(user) &&
     typeof user['id'] === 'string' &&
     typeof user['username'] === 'string' &&
-    user['role'] === 'guest'
+    user['role'] === 'guest' &&
+    (user['country'] === null || isCountryCode(user['country']))
   );
 }
 

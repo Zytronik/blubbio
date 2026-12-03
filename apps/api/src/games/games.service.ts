@@ -7,7 +7,7 @@ import {
   SPRINT_SETTINGS,
   summarizeReplay,
 } from '@blubbio/game';
-import type { GameMode, GameRecord, GameSubmission } from '@blubbio/shared';
+import type { GameMode, GameRecord, GameSubmission, SessionUser } from '@blubbio/shared';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { GameEntity } from './game.entity';
@@ -23,13 +23,13 @@ export class GamesService {
     private readonly sprintBests: SprintBestsService,
   ) {}
 
-  async submit(userId: string, submission: GameSubmission): Promise<GameRecord> {
+  async submit(player: SessionUser, submission: GameSubmission): Promise<GameRecord> {
     const summary = this.replay(submission);
     if (summary.status === 'playing') throw new BadRequestException("This game didn't end.");
     const game = await this.games.save(
       this.games.create({
         id: randomUUID(),
-        userId,
+        userId: player.id,
         mode: submission.mode,
         status: summary.status,
         durationMs: summary.duration,
@@ -37,7 +37,9 @@ export class GamesService {
       }),
     );
     const sprint =
-      game.mode === 'sprint' && game.status === 'won' ? await this.sprintBests.record(game) : null;
+      game.mode === 'sprint' && game.status === 'won'
+        ? await this.sprintBests.record(game, player.country)
+        : null;
     return {
       id: game.id,
       mode: game.mode,

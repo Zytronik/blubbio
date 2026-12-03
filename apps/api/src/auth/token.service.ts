@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { isOneOf, isRecord, type Role, type SessionUser } from '@blubbio/shared';
+import { isCountryCode, isOneOf, isRecord, type Role, type SessionUser } from '@blubbio/shared';
 import { LessThan, Repository } from 'typeorm';
 import { createStoredToken, isLiveToken, parseSecretToken } from '../common/secret-token';
 import { RefreshTokenEntity } from './refresh-token.entity';
@@ -22,7 +22,7 @@ export class TokenService {
 
   signAccessToken(user: SessionUser): string {
     return this.jwt.sign(
-      { sub: user.id, username: user.username, role: user.role },
+      { sub: user.id, username: user.username, role: user.role, country: user.country },
       {
         expiresIn:
           user.role === 'guest' ? GUEST_ACCESS_TOKEN_TTL_SECONDS : USER_ACCESS_TOKEN_TTL_SECONDS,
@@ -34,10 +34,11 @@ export class TokenService {
     try {
       const payload: unknown = this.jwt.verify(token);
       if (!isRecord(payload)) return null;
-      const { sub, username, role } = payload;
+      const { sub, username, role, country } = payload;
       if (typeof sub !== 'string' || typeof username !== 'string' || !isOneOf(ROLES, role))
         return null;
-      return { id: sub, username, role };
+      // Tokens from before countries existed have none.
+      return { id: sub, username, role, country: isCountryCode(country) ? country : null };
     } catch {
       return null;
     }
