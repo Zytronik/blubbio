@@ -13,6 +13,28 @@ permissions:
   contents: read
 
 jobs:
+  commit-authors:
+    name: Commit authors
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A squash merge credits every commit author as co-author, so an AI author or
+      # co-author line in a PR would end up on main and in the contributor list.
+      - name: No AI authors or co-authors
+        env:
+          RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: |
+          found=$( (git log --format='%h %an <%ae>' "$RANGE"; git log --format='%(trailers:key=Co-authored-by)' "$RANGE") | grep -iE 'claude|anthropic|copilot|openai' || true)
+          if [ -n "$found" ]; then
+            echo "::error::Commits by or co-authored with an AI: $found"
+            exit 1
+          fi
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
