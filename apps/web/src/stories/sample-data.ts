@@ -1,0 +1,138 @@
+import { DEFAULT_HANDLING, GAME_RULES_VERSION, SPRINT_SETTINGS } from '@blubbio/game';
+import type {
+  Account,
+  AuthSession,
+  PublicProfile,
+  Role,
+  Room,
+  RoomSummary,
+  SprintLeaderboard,
+  SprintLeaderboardEntry,
+} from '@blubbio/shared';
+import type { GameResult } from '../app/pages/sprint/game-view/game-view';
+import { sampleImage } from './sample-image';
+
+export const SESSIONS: Readonly<Record<Role, AuthSession>> = {
+  user: {
+    accessToken: 'story',
+    user: { id: 'user-1', username: 'Zytronik', role: 'user', country: 'CH' },
+  },
+  guest: {
+    accessToken: 'story',
+    user: { id: 'guest-1', username: 'Guest-x7k2pq', role: 'guest', country: 'CH' },
+  },
+};
+
+export const PROFILE: PublicProfile = {
+  username: 'Zytronik',
+  avatarUrl: sampleImage(96, 96, '#0ca789', '#812151'),
+  bannerUrl: sampleImage(1920, 170, '#812151', '#0ca789'),
+  joinedAt: '2026-12-01T10:00:00Z',
+};
+
+export const ACCOUNT: Account = {
+  id: 'user-1',
+  username: 'Zytronik',
+  email: null,
+  createdAt: '2026-12-01T10:00:00Z',
+  avatarUrl: PROFILE.avatarUrl,
+  bannerUrl: PROFILE.bannerUrl,
+};
+
+function sprint(rank: number, username: string, time: number): SprintLeaderboardEntry {
+  return {
+    rank,
+    username,
+    avatarUrl: null,
+    time,
+    shotsPerSecond: Math.round(200_000 / time) / 100,
+    achievedAt: '2026-12-02T18:00:00Z',
+  };
+}
+
+export const LEADERBOARD: SprintLeaderboard = {
+  entries: [
+    sprint(1, 'simitomorrow', 38_412),
+    sprint(2, 'Zytronik', 41_087),
+    sprint(3, 'bubblequeen', 45_930),
+    sprint(4, 'popcorn', 52_301),
+  ],
+  you: null,
+};
+
+export const LEADERBOARD_WITH_YOU: SprintLeaderboard = {
+  entries: LEADERBOARD.entries.filter((entry) => entry.username !== 'Zytronik'),
+  you: sprint(87, 'Zytronik', 71_560),
+};
+
+export const NO_SPRINTS: SprintLeaderboard = { entries: [], you: null };
+
+export const ROOMS: RoomSummary[] = [
+  {
+    id: 'K4T9QZ',
+    name: "simitomorrow's room",
+    hostName: 'simitomorrow',
+    players: 2,
+    maxPlayers: 8,
+    status: 'waiting',
+  },
+  {
+    id: 'P2M7XA',
+    name: 'Sprint practice',
+    hostName: 'Guest-a8b3cd',
+    players: 8,
+    maxPlayers: 8,
+    status: 'waiting',
+  },
+  {
+    id: 'Z9R4WE',
+    name: 'Finals',
+    hostName: 'bubblequeen',
+    players: 4,
+    maxPlayers: 4,
+    status: 'playing',
+  },
+];
+
+export const ROOM: Room = {
+  id: 'K4T9QZ',
+  settings: { name: "Zytronik's room", maxPlayers: 8, isPrivate: false },
+  hostId: SESSIONS.user.user.id,
+  players: [
+    { id: SESSIONS.user.user.id, username: 'Zytronik', isGuest: false, connected: true },
+    { id: 'user-2', username: 'simitomorrow', isGuest: false, connected: true },
+    { id: 'guest-2', username: 'Guest-a8b3cd', isGuest: true, connected: false },
+  ],
+  status: 'waiting',
+  seed: null,
+};
+
+export const SPRINT_RESULT: GameResult = {
+  replay: {
+    rulesVersion: GAME_RULES_VERSION,
+    settings: SPRINT_SETTINGS,
+    handling: DEFAULT_HANDLING,
+    seed: 1,
+    inputs: [],
+    duration: 41_087,
+  },
+  summary: {
+    status: 'won',
+    duration: 41_087,
+    stats: {
+      shots: 96,
+      cleared: 112,
+      dropped: 31,
+      wallBounceClears: 9,
+      perfectClears: 1,
+      maxCombo: 6,
+      attack: 0,
+      garbageReceived: 0,
+      shotsPerSecond: 2.34,
+      wallBounces: 27,
+      largestClear: 11,
+      clears: { three: 18, four: 7, fiveOrMore: 4 },
+      bounceClears: { three: 5, four: 3, fiveOrMore: 1 },
+    },
+  },
+};

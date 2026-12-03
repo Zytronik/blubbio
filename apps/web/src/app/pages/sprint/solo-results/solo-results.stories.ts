@@ -1,0 +1,25 @@
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { SPRINT_RESULT } from '../../../../stories/sample-data';
+import { SoloResults } from './solo-results';
+
+const meta: Meta<SoloResults> = {
+  title: 'Pages/Sprint/Solo results',
+  component: SoloResults,
+  parameters: { layout: 'fullscreen' },
+  args: { result: SPRINT_RESULT, note: null },
+  render: (args) => ({
+    props: args,
+    template: `<app-solo-results [result]="result" [note]="note" />`,
+  }),
+};
+export default meta;
+
+type Story = StoryObj<SoloResults>;
+
+export const Won: Story = {};
+export const WithNote: Story = {
+  args: { note: "New personal best, 0:02.310 faster! You're #2." },
+};
+export const ToppedOut: Story = {
+  args: { result: { ...SPRINT_RESULT, summary: { ...SPRINT_RESULT.summary, status: 'lost' } } },
+};
