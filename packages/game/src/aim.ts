@@ -1,5 +1,5 @@
 import type { Point } from './board';
-import type { GameSettings, HandlingSettings } from './settings';
+import type { GameRules, HandlingSettings } from './settings';
 
 /**
  * The cannon's angle is never stored per frame: it's `angle` at time `since`, turning while a
@@ -12,33 +12,24 @@ export interface Aim {
   since: number;
   left: boolean;
   right: boolean;
-  precise: boolean;
+  /** The aim toggle is held: turning at the toggle speed */
+  toggle: boolean;
 }
 
 export const STRAIGHT_UP = 90_000;
 
 /** The angle at game time `t`, in millidegrees */
-export function angleAt(
-  aim: Aim,
-  settings: GameSettings,
-  handling: HandlingSettings,
-  t: number,
-): number {
+export function angleAt(aim: Aim, rules: GameRules, handling: HandlingSettings, t: number): number {
   const direction = Number(aim.left) - Number(aim.right);
   // Degrees per second are millidegrees per millisecond.
-  const speed = aim.precise ? handling.preciseAimSpeed : handling.aimSpeed;
+  const speed = aim.toggle ? handling.toggleAimSpeed : handling.aimSpeed;
   const angle = aim.angle + direction * speed * (t - aim.since);
-  return Math.min(settings.maxAngle * 1000, Math.max(settings.minAngle * 1000, angle));
+  return Math.min(rules.maxAngle * 1000, Math.max(rules.minAngle * 1000, angle));
 }
 
 /** Fixes the current angle as the new starting point, before the aim changes. */
-export function settleAim(
-  aim: Aim,
-  settings: GameSettings,
-  handling: HandlingSettings,
-  t: number,
-): void {
-  aim.angle = angleAt(aim, settings, handling, t);
+export function settleAim(aim: Aim, rules: GameRules, handling: HandlingSettings, t: number): void {
+  aim.angle = angleAt(aim, rules, handling, t);
   aim.since = t;
 }
 

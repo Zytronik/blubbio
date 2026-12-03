@@ -9,7 +9,7 @@ import {
   cellCenter,
   neighbors,
 } from './board';
-import type { GameSettings } from './settings';
+import type { GameRules } from './settings';
 
 export interface ShotPath {
   /** From the cannon, through every wall bounce, to where the bubble stops */
@@ -39,10 +39,10 @@ function timeToTouch(from: Point, direction: Point, center: Point, reach: number
  * Where a shot at `angle` millidegrees goes. Solved exactly per straight segment instead of moving
  * the bubble in small steps.
  */
-export function traceShot(board: Board, settings: GameSettings, angle: number): ShotPath {
-  const hitbox = settings.flightHitbox;
+export function traceShot(board: Board, rules: GameRules, angle: number): ShotPath {
+  const hitbox = rules.flightHitbox;
   const leftWall = hitbox;
-  const rightWall = 2 * settings.columns - hitbox;
+  const rightWall = 2 * rules.columns - hitbox;
   const ceiling = hitbox;
   // A board bubble's full radius plus the flying bubble's hitbox
   const contact = 1 + hitbox;
@@ -52,7 +52,7 @@ export function traceShot(board: Board, settings: GameSettings, angle: number): 
 
   const direction = shotDirection(angle);
   // A radius above the board's bottom edge
-  let position: Point = { x: settings.columns, y: board.rows.length * ROW_HEIGHT - 1 };
+  let position: Point = { x: rules.columns, y: board.rows.length * ROW_HEIGHT - 1 };
   const points = [position];
   let bounces = 0;
 

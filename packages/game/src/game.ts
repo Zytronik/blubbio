@@ -70,7 +70,7 @@ export interface GameStats {
   garbageReceived: number;
 }
 
-export type AimControl = 'left' | 'right' | 'precise';
+export type AimControl = 'left' | 'right' | 'toggle';
 
 /** One action of a player, at game time `t` in whole ms */
 export type GameInput =
@@ -112,12 +112,12 @@ export function createGame(
     t: 0,
     status: 'playing',
     endedAt: null,
-    board: emptyBoard(settings),
+    board: emptyBoard(settings.rules),
     current: 0,
     hold: null,
     queue: [],
     rng: seedStreams(seed),
-    aim: { angle: STRAIGHT_UP, since: 0, left: false, right: false, precise: false },
+    aim: { angle: STRAIGHT_UP, since: 0, left: false, right: false, toggle: false },
     incoming: [],
     combo: 0,
     stats: {
@@ -143,7 +143,7 @@ export function createGame(
 export function step(state: GameState, input: GameInput): StepResult {
   const { state: next, events } = advance(state, input.t);
   if (next.status !== 'playing') return { state: next, events };
-  settleAim(next.aim, next.settings, next.handling, input.t);
+  settleAim(next.aim, next.settings.rules, next.handling, input.t);
 
   switch (input.type) {
     case 'press':
@@ -187,9 +187,16 @@ export function advance(state: GameState, t: number): StepResult {
 }
 
 /** Where a shot fired at game time `t` would go, for the aiming line */
+/** Bubbles still to clear to win, or `null` without a clear target */
+export function bubblesLeft({ settings, stats }: GameState): number | null {
+  if (settings.clearTarget === null) return null;
+  const counted = stats.cleared + (settings.floating === 'count' ? stats.dropped : 0);
+  return Math.max(0, settings.clearTarget - counted);
+}
+
 export function previewShot(state: GameState, t: number): ShotPath {
-  const angle = angleAt(state.aim, state.settings, state.handling, t);
-  return traceShot(state.board, state.settings, angle);
+  const angle = angleAt(state.aim, state.settings.rules, state.handling, t);
+  return traceShot(state.board, state.settings.rules, angle);
 }
 
 function cloneState(state: GameState): GameState {
@@ -210,7 +217,8 @@ function cloneState(state: GameState): GameState {
 
 /** Deals bags until the preview is full, then takes the next bubble. */
 function takeNextBubble(state: GameState): void {
-  const { colors, bagSize, previewSize } = state.settings;
+  const { previewSize, rules } = state.settings;
+  const { colors, bagSize } = rules;
   while (state.queue.length <= previewSize) {
     let left: Color[] = [];
     for (let dealt = 0; dealt < bagSize; dealt++) {
@@ -258,7 +266,8 @@ function end(state: GameState, status: 'won' | 'lost', at: number, events: GameE
 
 function shoot(state: GameState, events: GameEvent[]): void {
   const { settings, board, stats } = state;
-  const path = traceShot(board, settings, state.aim.angle);
+  const { rules } = settings;
+  const path = traceShot(board, rules, state.aim.angle);
   const color = state.current;
   setCell(board, path.target, color);
   events.push({
@@ -271,9 +280,11 @@ function shoot(state: GameState, events: GameEvent[]): void {
   stats.shots++;
 
   const group = connectedCells(board, [path.target], (cell) => cell === color);
-  const cleared = group.length >= settings.clearSize ? removeBubbles(board, group) : [];
+  const cleared = group.length >= rules.clearSize ? removeBubbles(board, group) : [];
   const dropped =
-    cleared.length > 0 && settings.dropFloating ? removeBubbles(board, floatingCells(board)) : [];
+    cleared.length > 0 && settings.floating !== 'stay'
+      ? removeBubbles(board, floatingCells(board))
+      : [];
   if (cleared.length > 0) events.push({ type: 'cleared', bubbles: cleared });
   if (dropped.length > 0) events.push({ type: 'dropped', bubbles: dropped });
   stats.cleared += cleared.length;
@@ -281,7 +292,7 @@ function shoot(state: GameState, events: GameEvent[]): void {
 
   if (cleared.length > 0) {
     const perfect = isBoardEmpty(board);
-    const attack = attackFor(cleared.length, settings.clearSize, state.combo, perfect);
+    const attack = attackFor(cleared.length, rules.clearSize, state.combo, perfect);
     state.combo++;
     stats.maxCombo = Math.max(stats.maxCombo, state.combo);
     if (path.bounces > 0) stats.wallBounceClears++;
@@ -292,13 +303,13 @@ function shoot(state: GameState, events: GameEvent[]): void {
     state.incoming.splice(state.incoming.length - cancelled, cancelled);
     if (attack > cancelled) events.push({ type: 'attack', rows: attack - cancelled });
 
-    if (settings.clearTarget !== null && stats.cleared >= settings.clearTarget) {
+    if (bubblesLeft(state) === 0) {
       end(state, 'won', state.t, events);
       return;
     }
   } else {
     state.combo = 0;
-    if (path.target.row >= settings.rows) {
+    if (path.target.row >= rules.rows) {
       end(state, 'lost', state.t, events);
       return;
     }
@@ -343,7 +354,7 @@ function landDueGarbage(state: GameState, events: GameEvent[]): void {
     state.incoming.shift();
     pushRow(state.board, row.cells);
     events.push({ type: 'garbageLanded', at: row.landsAt });
-    if (reachesDeathRows(state.board, state.settings)) {
+    if (reachesDeathRows(state.board, state.settings.rules)) {
       end(state, 'lost', row.landsAt, events);
       return;
     }
@@ -364,10 +375,10 @@ function queueGarbage(
   for (let added = 0; added < rows; added++) {
     const last = state.incoming.at(-1);
     const below = last
-      ? rowBelowFromGarbage(last, state.settings.columns)
+      ? rowBelowFromGarbage(last, state.settings.rules.columns)
       : rowBelowFromBoard(state.board, 0);
     state.incoming.push({
-      ...generateGarbageRow(below, messiness, state.settings.colors, state.rng.garbage),
+      ...generateGarbageRow(below, messiness, state.settings.rules.colors, state.rng.garbage),
       landsAt: nextLanding(state),
     });
   }

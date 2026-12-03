@@ -1,7 +1,7 @@
 # blubb.io
 
 Multiplayer bubble-shooter. `apps/web` (Angular, Vercel), `apps/api` (NestJS, DigitalOcean),
-`packages/shared`.
+`packages/game` (the game's rules), `packages/shared` (everything else both apps share).
 
 ## Run locally
 

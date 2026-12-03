@@ -10,7 +10,10 @@ blubb.io, a multiplayer bubble-shooter. English UI. Turborepo, npm workspaces, N
   (Neon), Vercel Blob. Long-running Docker container on DigitalOcean.
 - `apps/web`: Angular 22 zoneless, NgRx SignalStore, Panda CSS, on Vercel. Dev server proxies
   `/api` and `/socket.io` to :3000; in production the API is `environment.apiUrl`.
-- `packages/shared`: types and rules for both apps. Plain TypeScript, no framework imports.
+- `packages/game`: the game's rules, the engine both apps run. Plain TypeScript, no framework
+  imports.
+- `packages/shared`: everything else both apps share: accounts, rooms, player settings. Plain
+  TypeScript, no framework imports.
 
 Game design, its history and open ideas: `docs/game-design.md`. Read it before gameplay work.
 
@@ -26,7 +29,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Prettier-formatted (`npm run format`).
 - Comments only for what code can't say (why, constraints, units): no restating names, no notes on
   rules already in this file. JSDoc on DTO fields and controller methods (Swagger).
-- Everything crossing the network has a shared type in `packages/shared`; change it first.
+- Everything crossing the network has a shared type in `packages/shared` (game data in
+  `packages/game`); change it first.
 - No dead code or unused exports. Logic used twice becomes one helper (rules in `packages/shared`,
   API helpers in `common/`, form helpers in `forms/`). Prefer the simplest code that reads well.
 - With every change, keep Swagger and Storybook current: each route documents its error responses
@@ -35,7 +39,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 ## Game
 
-- The rules live in `packages/shared/src/game`: plain data and pure functions, the same in the
+- The rules live in `packages/game`: plain data and pure functions, the same in the
   browser and on the server. Time only comes in as an argument, in whole ms of game time.
 - Deterministic on every JS engine: no `Math.random`, clocks, `Math.sin` / `Math.cos` or other
   functions engines may round differently. `step` never changes the state it gets.
@@ -86,8 +90,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 ## Git & releases
 
-- Conventional Commits (`feat(web): …`), scopes `api web shared ci deps`. No AI co-author lines
-  (`.claude/settings.json` turns off Claude Code's).
+- Conventional Commits (`feat(web): …`), scopes `api web game shared ci deps`. No AI co-author
+  lines (`.claude/settings.json` turns off Claude Code's).
 - Branch `<type>/<name>`, PR into `main`, squash merge. Never push to `main`.
 - release-please versions everything; never edit versions or `CHANGELOG.md`. The in-game patch
   notes come from it, so `feat` / `fix` summaries are written for players. A release deploys

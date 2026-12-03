@@ -1,6 +1,6 @@
+import { type ControlAction } from '@blubbio/shared';
 import {
   type AimControl,
-  type ControlAction,
   type GameEvent,
   type GameInput,
   type GameSettings,
@@ -9,13 +9,13 @@ import {
   advance,
   createGame,
   step,
-} from '@blubbio/shared';
+} from '@blubbio/game';
 import type { ActionEvent } from './keyboard';
 
 const AIM_CONTROLS: Partial<Record<ControlAction, AimControl>> = {
   aimLeft: 'left',
   aimRight: 'right',
-  preciseAim: 'precise',
+  aimToggle: 'toggle',
 };
 
 /** Actions the engine takes as they are; the rest are aim keys or the page's to handle */

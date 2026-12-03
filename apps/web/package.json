@@ -19,6 +19,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@blubbio/game": "*",
     "@blubbio/shared": "*",
     "@ngrx/signals": "^22.0.1",
     "howler": "^2.2.4",

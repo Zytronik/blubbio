@@ -3,16 +3,16 @@ import {
   DEFAULT_SETTINGS,
   type AudioSettings,
   type Controls,
-  type HandlingSettings,
   type PlayerSettings,
 } from '@blubbio/shared';
+import { type HandlingSettings } from '@blubbio/game';
 
 export class HandlingSettingsResponse implements HandlingSettings {
-  /** Degrees per second, 10–240 */
+  /** Degrees per second, 1–240 */
   aimSpeed: number;
 
-  /** Degrees per second while holding precise aim, 1–60 */
-  preciseAimSpeed: number;
+  /** Degrees per second while the aim toggle is held, 1–240 */
+  toggleAimSpeed: number;
 }
 
 export class AudioSettingsResponse implements AudioSettings {

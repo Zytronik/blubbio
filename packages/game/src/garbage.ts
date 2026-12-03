@@ -7,7 +7,7 @@ import {
   verticalNeighborColumns,
 } from './board';
 import { type GameSettings, MESSINESS, type Messiness } from './settings';
-import { type Rng, takeRandom } from './rng';
+import { type Rng, randomInt, takeRandom } from './rng';
 
 /** A generated garbage row waiting to land */
 export interface GarbageRow {
@@ -72,6 +72,7 @@ export function generateGarbageRow(
   const length = small ? below.cells.length - 1 : below.cells.length + 1;
   const { colors, pairs } = MESSINESS[messiness];
   const allColors = Array.from({ length: colorCount }, (_, color) => color);
+  if (messiness === 'v1') return v1GarbageRow(length, allColors.slice(0, colors), rng);
 
   const belowColors = allColors.filter((color) => below.cells.includes(color));
   const pool = messiness === 'copyClean' && belowColors.length > 0 ? belowColors : [...allColors];
@@ -143,6 +144,29 @@ export function generateGarbageRow(
   };
 }
 
+/** The first version's row: a pair of one color at a random spot, the rest any other color */
+function v1GarbageRow(length: number, colors: Color[], rng: Rng): GarbageRow {
+  const others = [...colors];
+  const pairColor = takeRandom(rng, others);
+  const pairAt = randomInt(rng, length - 1);
+  const cells = Array.from({ length }, (_, col) =>
+    col === pairAt || col === pairAt + 1 ? pairColor : (others[randomInt(rng, others.length)] ?? 0),
+  );
+  return { cells, groupSizes: runLengths(cells) };
+}
+
+/** Each cell's run of one color within the row */
+function runLengths(cells: Color[]): number[] {
+  const sizes: number[] = [];
+  let start = 0;
+  cells.forEach((color, col) => {
+    if (cells[col + 1] === color) return;
+    sizes.push(...Array.from({ length: col - start + 1 }, () => col - start + 1));
+    start = col + 1;
+  });
+  return sizes;
+}
+
 function smallestGroupColor(colors: Color[], sizeOf: (color: Color) => number): Color {
   return colors.reduce((best, color) => (sizeOf(color) < sizeOf(best) ? color : best));
 }
@@ -155,7 +179,7 @@ export function prefillBoard(board: Board, settings: GameSettings, rng: Rng): vo
     board.rows[row] = generateGarbageRow(
       below,
       settings.prefillMessiness,
-      settings.colors,
+      settings.rules.colors,
       rng,
     ).cells;
   }
