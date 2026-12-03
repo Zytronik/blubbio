@@ -1,18 +1,18 @@
 import type { Routes } from '@angular/router';
-import { sessionGuard, welcomeGuard } from './auth/auth.guards';
-import { MultiMenu } from './pages/multi-menu';
-import { PatchNotesPage } from './pages/patch-notes-page';
-import { ProfilePage } from './pages/profile-page';
-import { RankedPage } from './pages/ranked-page';
-import { RoomListing } from './pages/room-listing';
-import { RoomPage } from './pages/room-page';
-import { ScorePage } from './pages/score-page';
-import { SettingsPage } from './pages/settings-page';
-import { SoloMenu } from './pages/solo-menu';
-import { SprintPage } from './pages/sprint-page';
-import { StartMenu } from './pages/start-menu';
-import { ResetPasswordPage } from './welcome/reset-password-page';
-import { WelcomePage } from './welcome/welcome-page';
+import { sessionGuard, welcomeGuard } from './core/auth/auth.guards';
+import { MultiMenu } from './pages/multi-menu/multi-menu';
+import { PatchNotesPage } from './pages/patch-notes/patch-notes-page';
+import { ProfilePage } from './pages/profile/profile-page';
+import { RankedPage } from './pages/ranked/ranked-page';
+import { RoomListing } from './pages/room-listing/room-listing';
+import { RoomPage } from './pages/room/room-page';
+import { ScorePage } from './pages/score/score-page';
+import { SettingsPage } from './pages/settings/settings-page';
+import { SoloMenu } from './pages/solo-menu/solo-menu';
+import { SprintPage } from './pages/sprint/sprint-page';
+import { StartMenu } from './pages/start-menu/start-menu';
+import { ResetPasswordPage } from './pages/reset-password/reset-password-page';
+import { WelcomePage } from './pages/welcome/welcome-page';
 
 export const routes: Routes = [
   {
