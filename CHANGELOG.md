@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.6.0](https://github.com/Zytronik/blubbio/compare/v1.5.0...v1.6.0) (2026-12-03)
+
+
+### Features
+
+* own, national and global sprint leaderboards ([#143](https://github.com/Zytronik/blubbio/issues/143)) ([fab3ec6](https://github.com/Zytronik/blubbio/commit/fab3ec61c9428e1c18eac03bab3fa1d5773129c3))
+
+
+### Refactoring
+
+* clean-up run ([#141](https://github.com/Zytronik/blubbio/issues/141)) ([daa53be](https://github.com/Zytronik/blubbio/commit/daa53be650dbbe055b59894fc86c23ea12564946))
+* **web:** group pages and their components in folders ([#144](https://github.com/Zytronik/blubbio/issues/144)) ([79fbe98](https://github.com/Zytronik/blubbio/commit/79fbe9869ef46d89ac3c595325c233176d2f6865))
+
 ## [1.5.0](https://github.com/Zytronik/blubbio/compare/v1.4.0...v1.5.0) (2026-12-03)
 
 
