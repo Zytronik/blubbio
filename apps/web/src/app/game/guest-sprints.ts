@@ -29,7 +29,7 @@ export function saveGuestSprint(sprint: GuestSprint): number | null {
   const sprints = loadGuestSprints();
   const previousBest = sprints[0]?.time ?? null;
   const kept = [...sprints, sprint]
-    .sort((a, b) => a.time - b.time)
+    .toSorted((a, b) => a.time - b.time)
     .slice(0, SPRINT_LEADERBOARD_SIZE);
   try {
     localStorage.setItem(KEY, JSON.stringify(kept));
