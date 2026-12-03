@@ -84,7 +84,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 ## Git & releases
 
-- Conventional Commits (`feat(web): …`), scopes `api web shared ci deps`. No AI co-author lines.
+- Conventional Commits (`feat(web): …`), scopes `api web shared ci deps`. No AI co-author lines
+  (`.claude/settings.json` turns off Claude Code's).
 - Branch `<type>/<name>`, PR into `main`, squash merge. Never push to `main`.
 - release-please versions everything; never edit versions or `CHANGELOG.md`. The in-game patch
   notes come from it, so `feat` / `fix` summaries are written for players. A release deploys
