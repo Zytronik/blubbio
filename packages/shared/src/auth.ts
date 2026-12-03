@@ -119,7 +119,8 @@ function isUsernameShaped(value: string, minLength: number): boolean {
   );
 }
 
-function isReservedUsername(value: string): boolean {
+/** Guests' names: no account and no profile behind them */
+export function isGuestName(value: string): boolean {
   return usernameKey(value).startsWith(GUEST_PREFIX.toLowerCase());
 }
 
@@ -127,7 +128,7 @@ function isReservedUsername(value: string): boolean {
 export function usernameError(value: string): string | null {
   const username = normalizeUsername(value);
   if (!isUsernameShaped(username, USERNAME_MIN_LENGTH)) return ACCOUNT_FIELD_ERRORS.username;
-  if (isReservedUsername(username)) return ACCOUNT_FIELD_ERRORS.usernameReserved;
+  if (isGuestName(username)) return ACCOUNT_FIELD_ERRORS.usernameReserved;
   return null;
 }
 
