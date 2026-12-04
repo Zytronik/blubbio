@@ -9,6 +9,8 @@ import {
 import { type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
 import type {
   Account,
+  ModeSettings,
+  SprintSeason,
   MatchRecord,
   MatchSnapshot,
   ProfileGamesPage,
@@ -191,6 +193,7 @@ export const MATCH_RECORD: MatchRecord = recordMatch({
 });
 
 export const SPRINT_RESULT: GameResult = {
+  settingsId: 2,
   replay: {
     rulesVersion: GAME_RULES_VERSION,
     settings: SPRINT_SETTINGS,
@@ -438,10 +441,38 @@ export const PROFILE_GAMES: ProfileGamesPage = {
   hasMore: true,
 };
 
+export const SPRINT_MODE_SETTINGS: ModeSettings = {
+  id: 2,
+  mode: 'sprint',
+  settings: SPRINT_SETTINGS,
+  since: minutesAgo(60 * 24 * 3),
+  savedBy: 'Zytronik',
+};
+
+// The current one first
+export const SPRINT_SEASONS: SprintSeason[] = [
+  { id: 2, since: SPRINT_MODE_SETTINGS.since, until: null },
+  { id: 1, since: minutesAgo(60 * 24 * 40), until: SPRINT_MODE_SETTINGS.since },
+];
+
+// Versus as the migration wrote it
+export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
+  SPRINT_MODE_SETTINGS,
+  {
+    id: 1,
+    mode: 'versus',
+    settings: VERSUS_SETTINGS,
+    since: minutesAgo(60 * 24 * 40),
+    savedBy: null,
+  },
+];
+
 // A sprint a few shots in
 export const LIVE_SOLO: LiveSolo = {
   player: { id: 'user-2', username: 'simitomorrow', isGuest: false },
   mode: 'sprint',
+  settingsId: SPRINT_MODE_SETTINGS.id,
+  settings: SPRINT_SETTINGS,
   startedAt: minutesAgo(0.4),
   seed: 1,
   handling: DEFAULT_HANDLING,

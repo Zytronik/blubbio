@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { typeOrmOptions } from './database/typeorm-options';
+import { GameSettingsModule } from './game-settings/game-settings.module';
 import { GamesModule } from './games/games.module';
 import { HealthModule } from './health/health.module';
 import { RoomsModule } from './rooms/rooms.module';
@@ -25,6 +26,7 @@ import { UsersModule } from './users/users.module';
     }),
     AdminModule,
     AuthModule,
+    GameSettingsModule,
     GamesModule,
     HealthModule,
     RoomsModule,

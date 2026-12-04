@@ -6,7 +6,7 @@ import {
   createGame,
   step,
 } from '@blubbio/game';
-import { SOLO_SETTINGS, type LiveSolo, type SoloProgress } from '@blubbio/shared';
+import type { LiveSolo, SoloProgress } from '@blubbio/shared';
 import type { GameDriver, GameFrame } from '../../components/game-stage/game-stage';
 import { SOLO_COUNTDOWN_MS, soloBanner } from '../../core/game/solo-banner';
 
@@ -30,7 +30,7 @@ export class SoloWatcher implements GameDriver {
   }
 
   restart(game: LiveSolo, now: number): void {
-    this.state = createGame(SOLO_SETTINGS[game.mode], game.handling, game.seed);
+    this.state = createGame(game.settings, game.handling, game.seed);
     this.queue = [];
     this.known = 0;
     this.progress(game, now);

@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { decodeInputs } from '@blubbio/game';
 import {
   DELETED_PLAYER,
-  type GameMode,
+  type ProfileGamesQuery,
   type GameReplay,
   PROFILE_GAMES_PAGE_SIZE,
   type ProfileGamesPage,
@@ -62,8 +62,7 @@ export class ReplaysService {
 
   async profileGames(
     username: string,
-    mode: GameMode | undefined,
-    before: string | undefined,
+    { mode, season, before }: ProfileGamesQuery,
   ): Promise<ProfileGamesPage> {
     const user = await this.users.findOneBy({ usernameKey: usernameKey(username) });
     if (!user) throw new NotFoundException(`There's no player called ${username}.`);
@@ -82,6 +81,7 @@ export class ReplaysService {
       where: {
         userId: user.id,
         ...(mode && { mode }),
+        ...(mode === 'sprint' && season !== undefined && { settingsId: season }),
         ...(before !== undefined && { playedAt: LessThan(new Date(before)) }),
       },
       order: { playedAt: 'DESC' },

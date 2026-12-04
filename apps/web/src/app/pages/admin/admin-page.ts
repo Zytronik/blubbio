@@ -62,6 +62,11 @@ export class AdminPage {
         path: '/admin/users',
         summary: this.users.hasValue() ? `${this.users.value().total} accounts` : '…',
       },
+      {
+        label: 'Game settings',
+        path: '/admin/settings',
+        summary: 'General, sprint and versus',
+      },
     ];
   });
 

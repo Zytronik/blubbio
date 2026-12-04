@@ -38,6 +38,7 @@ import {
 } from '@blubbio/shared';
 import type { Server, Socket } from 'socket.io';
 import { TokenService } from '../auth/token.service';
+import { GameSettingsService } from '../game-settings/game-settings.service';
 import { MatchService } from './match.service';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
@@ -102,6 +103,7 @@ export class RoomsGateway
     private readonly runningGames: RunningGamesService,
     private readonly matches: MatchService,
     private readonly tokens: TokenService,
+    private readonly gameSettings: GameSettingsService,
   ) {}
 
   afterInit(server: RoomServer): void {
@@ -262,9 +264,10 @@ export class RoomsGateway
   @SubscribeMessage('solo:start')
   startSolo(@ConnectedSocket() socket: RoomSocket, @MessageBody() body: unknown): void {
     const start = parseSoloStart(body);
-    if (!start) return;
+    const played = start && this.gameSettings.known(start.settingsId, start.mode);
+    if (!start || !played) return;
     const { user } = socket.data;
-    const game = this.runningGames.start(user, start);
+    const game = this.runningGames.start(user, start, played.settings);
     this.server.to(soloWatchers(user.id)).emit('watched:solo', game);
   }
 

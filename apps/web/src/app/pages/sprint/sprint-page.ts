@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import type { SprintResult } from '@blubbio/shared';
+import type { ModeSettings, SprintResult } from '@blubbio/shared';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/api/error-message';
 import { FormButton } from '../../components/form-button/form-button';
 import { formatGameTime } from '../../core/game/format-time';
+import { GameSettingsApiService } from '../../core/game/game-settings-api.service';
 import { type GameResult, GameView } from './game-view/game-view';
 import { GamesApiService } from './games-api.service';
 import { saveGuestSprint } from './guest-sprints';
@@ -14,7 +15,10 @@ import { SprintLeaderboard } from './sprint-leaderboard/sprint-leaderboard';
 
 const NOT_SAVED = "This run isn't saved. Download the replay to keep it.";
 
-type Phase = { name: 'lobby' } | { name: 'playing' } | { name: 'results'; result: GameResult };
+type Phase =
+  | { name: 'lobby' }
+  | { name: 'playing'; settings: ModeSettings }
+  | { name: 'results'; result: GameResult };
 
 function bestNote({ time, previousBest, rank }: SprintResult): string {
   if (previousBest === null) return `Your first sprint! You're #${rank}.`;
@@ -34,17 +38,20 @@ function bestNote({ time, previousBest, rank }: SprintResult): string {
       @case ('lobby') {
         <app-screen title="Sprint" mode="sprint" back="/solo">
           <div>
-            <button type="button" appButton (click)="play()">Play</button>
+            <button type="button" appButton [pending]="starting()" (click)="play()">Play</button>
           </div>
           <app-sprint-leaderboard />
         </app-screen>
       }
       @case ('playing') {
-        <app-game-view
-          mode="sprint"
-          (finished)="finish($event)"
-          (left)="phase.set({ name: 'lobby' })"
-        />
+        @if (current.name === 'playing') {
+          <app-game-view
+            mode="sprint"
+            [settings]="current.settings"
+            (finished)="finish($event)"
+            (left)="phase.set({ name: 'lobby' })"
+          />
+        }
       }
       @case ('results') {
         @if (current.name === 'results') {
@@ -63,18 +70,30 @@ export class SprintPage {
   private readonly auth = inject(AuthStore);
   private readonly api = inject(GamesApiService);
   private readonly toasts = inject(ToastStore);
+  private readonly gameSettings = inject(GameSettingsApiService);
 
   protected readonly phase = signal<Phase>({ name: 'lobby' });
   protected readonly note = signal<string | null>(null);
+  protected readonly starting = signal(false);
 
-  protected play(): void {
-    this.phase.set({ name: 'playing' });
+  // Each game asks for the current settings: an admin may have changed them since the last.
+  protected async play(): Promise<void> {
+    this.starting.set(true);
+    try {
+      this.phase.set({ name: 'playing', settings: await this.gameSettings.current('sprint') });
+    } catch (error: unknown) {
+      this.toasts.error(`The game couldn't start. ${errorMessage(error)}`);
+      this.phase.set({ name: 'lobby' });
+    } finally {
+      this.starting.set(false);
+    }
   }
 
   // Kept in this browser only; the note compares with the guest's own best.
-  private saveGuestSprint({ summary }: GameResult): string {
+  private saveGuestSprint({ summary, settingsId }: GameResult): string {
     const time = summary.duration;
     const previousBest = saveGuestSprint({
+      settingsId,
       time,
       shotsPerSecond: summary.stats.shotsPerSecond,
       achievedAt: new Date().toISOString(),
@@ -102,6 +121,7 @@ export class SprintPage {
     try {
       const record = await this.api.submit({
         mode: 'sprint',
+        settingsId: result.settingsId,
         rulesVersion,
         seed,
         handling,

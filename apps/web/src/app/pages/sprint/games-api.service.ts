@@ -17,13 +17,17 @@ export class GamesApiService {
     return firstValueFrom(this.http.post<GameRecord>(apiUrl('games'), submission));
   }
 
-  sprintLeaderboard(scope: LeaderboardScope): Promise<SprintLeaderboard> {
+  sprintLeaderboard(scope: LeaderboardScope, season: number): Promise<SprintLeaderboard> {
     return firstValueFrom(
-      this.http.get<SprintLeaderboard>(apiUrl('sprint/leaderboard'), { params: { scope } }),
+      this.http.get<SprintLeaderboard>(apiUrl('sprint/leaderboard'), {
+        params: { scope, season },
+      }),
     );
   }
 
-  mySprints(): Promise<SprintLeaderboard> {
-    return firstValueFrom(this.http.get<SprintLeaderboard>(apiUrl('sprint/mine')));
+  mySprints(season: number): Promise<SprintLeaderboard> {
+    return firstValueFrom(
+      this.http.get<SprintLeaderboard>(apiUrl('sprint/mine'), { params: { season } }),
+    );
   }
 }

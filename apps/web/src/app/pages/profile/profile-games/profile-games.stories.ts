@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { PROFILE_GAMES } from '../../../../stories/sample-data';
 import { ApiError, PENDING, storyApp } from '../../../../stories/story-app';
 import { ProfileGames } from './profile-games';
@@ -18,6 +19,15 @@ type Story = StoryObj<ProfileGames>;
 
 export const Games: Story = {
   decorators: [storyApp({ api: { 'GET profiles/Zytronik/games': PROFILE_GAMES } })],
+};
+// Sprints by season: the current one first, older ones in the picker.
+export const SprintSeasons: Story = {
+  decorators: [storyApp({ api: { 'GET profiles/Zytronik/games': PROFILE_GAMES } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Sprint' }));
+    await expect(await canvas.findByRole('combobox', { name: 'Season' })).toBeInTheDocument();
+  },
 };
 export const AllShown: Story = {
   decorators: [

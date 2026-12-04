@@ -2,6 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   AccountRole,
+  GameMode,
+  GameSettingsUpdate,
+  ModeSettings,
   AdminRoom,
   AdminUser,
   AdminUserPage,
@@ -16,6 +19,16 @@ import { apiUrl } from '../api/api-url';
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
   private readonly http = inject(HttpClient);
+
+  gameSettings(): Promise<ModeSettings[]> {
+    return firstValueFrom(this.http.get<ModeSettings[]>(apiUrl('admin/game-settings')));
+  }
+
+  saveGameSettings(mode: GameMode, update: GameSettingsUpdate): Promise<ModeSettings> {
+    return firstValueFrom(
+      this.http.put<ModeSettings>(apiUrl(`admin/game-settings/${mode}`), update),
+    );
+  }
 
   rooms(): Promise<AdminRoom[]> {
     return firstValueFrom(this.http.get<AdminRoom[]>(apiUrl('admin/rooms')));
