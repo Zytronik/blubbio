@@ -69,6 +69,8 @@ export interface SprintLeaderboardEntry {
   time: number;
   shotsPerSecond: number;
   achievedAt: string;
+  // The game to watch at `/replays/:gameId`; null when it has no replay or is a guest's own
+  replayGameId: string | null;
 }
 
 export interface SprintLeaderboard {

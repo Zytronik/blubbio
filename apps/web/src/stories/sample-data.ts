@@ -71,6 +71,7 @@ function sprint(
   username: string,
   time: number,
   avatarUrl: string | null = null,
+  replayGameId: string | null = `game-${rank}`,
 ): SprintLeaderboardEntry {
   return {
     rank,
@@ -79,6 +80,7 @@ function sprint(
     time,
     shotsPerSecond: Math.round(200_000 / time) / 100,
     achievedAt: '2026-12-02T18:00:00Z',
+    replayGameId,
   };
 }
 
@@ -87,8 +89,20 @@ export const LEADERBOARD: SprintLeaderboard = {
     sprint(1, 'simitomorrow', 38_412),
     sprint(2, 'Zytronik', 41_087, PROFILE.avatarUrl),
     sprint(3, 'bubblequeen', 45_930),
-    sprint(4, 'popcorn', 52_301),
+    // Played before replays were kept
+    sprint(4, 'popcorn', 52_301, null, null),
   ],
+  you: null,
+};
+
+// A guest's own times: kept in the browser, without replays
+export const GUEST_SPRINTS: SprintLeaderboard = {
+  entries: LEADERBOARD.entries.map((entry) => ({
+    ...entry,
+    username: SESSIONS.guest.user.username,
+    avatarUrl: null,
+    replayGameId: null,
+  })),
   you: null,
 };
 
