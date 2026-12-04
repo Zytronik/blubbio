@@ -3,7 +3,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { defaultRoomSettings } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { spinner } from 'styled-system/recipes';
+import { listItem, spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { FormButton } from '../../components/form-button/form-button';
@@ -115,16 +115,7 @@ export class RoomListingPage {
     code: css({ display: 'flex', alignItems: 'flex-end', gap: 'field' }),
     codeInput: css({ textTransform: 'uppercase' }),
     list: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
-    room: css({
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 'stack',
-      py: '12',
-      px: '16',
-      bg: 'bg.surface',
-      rounded: 'md',
-    }),
+    room: listItem(),
     text: css({ display: 'flex', flexDir: 'column', minW: '0' }),
     name: css({ textStyle: 'body.default', fontWeight: 'bold' }),
     meta: css({ textStyle: 'body.small', layerStyle: 'muted' }),

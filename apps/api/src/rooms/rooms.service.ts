@@ -202,7 +202,7 @@ export class RoomsService {
     const series = room?.series;
     if (!room || !series || room.status !== 'playing') return false;
     if (winner !== null) series.wins[winner] = (series.wins[winner] ?? 0) + 1;
-    if (seriesWinner(series, room.settings.firstTo) !== null) return false;
+    if (seriesWinner(series.wins, room.settings.firstTo) !== null) return false;
     series.round++;
     this.gameStartedAt.set(room.id, new Date());
     return true;

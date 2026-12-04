@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  afterNextRender,
   inject,
   input,
   signal,
@@ -15,7 +14,8 @@ import { GameStage } from '../../components/game-stage/game-stage';
 import { PlayerName } from '../../components/player-name/player-name';
 import { Screen } from '../../components/screen/screen';
 import { MenuSound } from '../../core/audio/menu-sound';
-import { ANSWER_TIMEOUT_MS, SocketService } from '../../core/rooms/socket.service';
+import { keepWatching } from '../../core/rooms/keep-watching';
+import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from '../../core/rooms/socket.service';
 import { SoloWatcher } from './solo-watcher';
 
 type Watch =
@@ -78,20 +78,15 @@ export class AdminWatchSoloPage {
     const onProgress = (progress: SoloProgress): void =>
       this.watcher()?.progress(progress, performance.now());
     const onEnd = (): void => this.ended.set(true);
-    // A new connection isn't watching anything yet.
-    const onConnect = (): void => void this.join();
     socket.on('watched:solo', onRestart);
     socket.on('watched:progress', onProgress);
     socket.on('watched:soloEnd', onEnd);
-    socket.on('connect', onConnect);
-    if (socket.connected) afterNextRender(onConnect);
     inject(DestroyRef).onDestroy(() => {
       socket.off('watched:solo', onRestart);
       socket.off('watched:progress', onProgress);
       socket.off('watched:soloEnd', onEnd);
-      socket.off('connect', onConnect);
-      socket.emit('watch:stop');
     });
+    keepWatching(socket, () => void this.join());
   }
 
   private watcher(): SoloWatcher | null {
@@ -115,7 +110,7 @@ export class AdminWatchSoloPage {
         watcher: new SoloWatcher(result.game, performance.now()),
       });
     } catch {
-      this.watch.set({ status: 'failed', error: "The server didn't answer. Are you online?" });
+      this.watch.set({ status: 'failed', error: NO_ANSWER });
     }
   }
 }

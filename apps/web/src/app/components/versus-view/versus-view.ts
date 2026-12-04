@@ -14,7 +14,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { type GameState, shotsPerSecond } from '@blubbio/game';
-import type { MatchEnd } from '@blubbio/shared';
+import { seriesWinner, type MatchEnd } from '@blubbio/shared';
 import { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
 import { FormButton } from '../form-button/form-button';
@@ -26,8 +26,8 @@ import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
 import { readPalette } from '../../core/game/palette';
 import { ClockService } from '../../core/rooms/clock.service';
+import type { MatchPlayback } from '../../core/rooms/match-playback';
 import { MatchSession } from '../../core/rooms/match-session';
-import type { MatchWatch } from '../../core/rooms/match-watch';
 import { SettingsStore } from '../../core/settings/settings.store';
 
 const COUNTDOWN_STEP_MS = 1000;
@@ -71,7 +71,7 @@ function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
 }
 
 // Your board first, then your opponent's; watching, by seat
-function seatsOf(session: MatchSession | MatchWatch): number[] {
+function seatsOf(session: MatchPlayback): number[] {
   const seats = session.start.playerIds.map((_, seat) => seat);
   const own = session.seat;
   return own === null ? seats : [own, ...seats.filter((seat) => seat !== own)];
@@ -195,7 +195,7 @@ function seatsOf(session: MatchSession | MatchWatch): number[] {
 })
 export class VersusView {
   // Changes with every input: read each frame, not as a signal.
-  readonly session = input.required<MatchSession | MatchWatch>();
+  readonly session = input.required<MatchPlayback>();
   readonly end = input<MatchEnd | null>(null);
   // By seat
   readonly usernames = input<string[]>([]);
@@ -229,8 +229,8 @@ export class VersusView {
     if (!score) return null;
     const wins = this.seats().map((seat) => score.wins[seat] ?? 0);
     const line = `${wins.join(' – ')} · first to ${score.firstTo}`;
-    const leader = score.wins.findIndex((won) => won >= score.firstTo);
-    return score.over && leader !== -1 ? `${line} · ${this.nameOf(leader)} wins the match` : line;
+    const leader = seriesWinner(score.wins, score.firstTo);
+    return score.over && leader !== null ? `${line} · ${this.nameOf(leader)} wins the match` : line;
   });
   protected readonly result = computed(() => {
     const end = this.end();
@@ -414,7 +414,7 @@ export class VersusView {
     };
   }
 
-  private show(session: MatchSession | MatchWatch, t: number, seats: number[]): void {
+  private show(session: MatchPlayback, t: number, seats: number[]): void {
     const { state } = session;
     this.time.set(formatGameTime(state.t));
     if (session instanceof MatchSession) {

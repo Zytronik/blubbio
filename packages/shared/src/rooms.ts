@@ -133,9 +133,9 @@ export function seatedPlayers(room: Room): RoomPlayer[] {
   return room.players.filter((player) => player.playing);
 }
 
-// The seat that has won the match, if any
-export function seriesWinner(series: RoomSeries, firstTo: number): number | null {
-  const winner = series.wins.findIndex((wins) => wins >= firstTo);
+// The seat that has won the match, if any; `wins` by seat
+export function seriesWinner(wins: readonly number[], firstTo: number): number | null {
+  const winner = wins.findIndex((won) => won >= firstTo);
   return winner === -1 ? null : winner;
 }
 

@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { css } from 'styled-system/css';
-import { spinner } from 'styled-system/recipes';
+import { listItem, spinner } from 'styled-system/recipes';
 import { FormButton } from '../../components/form-button/form-button';
 import { PlayerName } from '../../components/player-name/player-name';
 import { Screen } from '../../components/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { clock, formatSince, liveResource } from '../../core/admin/live';
 import { errorMessage } from '../../core/api/error-message';
+import { ROLE_LABELS } from '../../core/auth/role-labels';
 import { MenuSound } from '../../core/audio/menu-sound';
 
 @Component({
@@ -77,7 +78,7 @@ import { MenuSound } from '../../core/audio/menu-sound';
                       @if (player.id === room.hostId) {
                         Host ·
                       }
-                      {{ player.isGuest ? 'Guest' : 'Registered' }}
+                      {{ roles[player.isGuest ? 'guest' : 'user'] }}
                       @if (!player.connected) {
                         · Reconnecting
                       }
@@ -99,19 +100,12 @@ export class AdminRoomsPage {
   private readonly router = inject(Router);
   private readonly now = clock();
   protected readonly rooms = liveResource(() => this.api.rooms());
+  protected readonly roles = ROLE_LABELS;
   protected readonly message = errorMessage;
   protected readonly loading = spinner();
   protected readonly styles = {
     list: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
-    room: css({
-      display: 'flex',
-      flexDir: 'column',
-      gap: 'field',
-      py: '12',
-      px: '16',
-      bg: 'bg.surface',
-      rounded: 'md',
-    }),
+    room: listItem({ layout: 'column' }),
     head: css({
       display: 'flex',
       alignItems: 'baseline',
