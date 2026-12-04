@@ -14,6 +14,7 @@ import {
   type GameEvent,
   type GameSettings,
   type GameSummary,
+  type PlayerInput,
   type Replay,
   bubblesLeft,
   shotsPerSecond,
@@ -30,7 +31,7 @@ import { countdownSound, eventSounds } from './game-sounds';
 import { readPalette } from './palette';
 
 export interface GameResult {
-  replay: Replay;
+  replay: Replay<PlayerInput>;
   summary: GameSummary;
 }
 

@@ -2,7 +2,7 @@ import type { ControlAction } from '@blubbio/shared';
 import {
   type AimControl,
   type GameEvent,
-  type GameInput,
+  type PlayerInput,
   type GameSettings,
   type GameState,
   type HandlingSettings,
@@ -29,7 +29,7 @@ function isGameButton(action: ControlAction): action is GameButton {
 export class GameSession {
   state!: GameState;
   private seed = 0;
-  private inputs: GameInput[] = [];
+  private inputs: PlayerInput[] = [];
   private startsAt = 0;
   private started = false;
   private readonly held = new Set<AimControl>();
@@ -85,7 +85,7 @@ export class GameSession {
     return [...events, ...result.events];
   }
 
-  replay(): Replay {
+  replay(): Replay<PlayerInput> {
     return {
       rulesVersion: GAME_RULES_VERSION,
       settings: this.settings,
@@ -106,7 +106,7 @@ export class GameSession {
     return [...this.held].flatMap((control) => this.apply({ t: 0, type: 'press', control }));
   }
 
-  private apply(input: GameInput): GameEvent[] {
+  private apply(input: PlayerInput): GameEvent[] {
     this.inputs.push(input);
     const result = step(this.state, input);
     this.state = result.state;

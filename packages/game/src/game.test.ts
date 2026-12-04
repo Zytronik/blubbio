@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STRAIGHT_UP, angleAt, shotDirection } from './aim';
-import { type Board, type Cell, allCells, cellAt, connectedCells, emptyBoard } from './board';
+import { type Board, type Cell, allCells, cellAt, connectedCells } from './board';
 import {
   type GameEvent,
   type GameInput,
@@ -20,6 +20,7 @@ import {
   MESSINESS,
   type Messiness,
 } from './settings';
+import { type Bubbles, withBubbles } from './testing';
 
 const SETTINGS: GameSettings = {
   rules: {
@@ -51,21 +52,8 @@ function withRules(rules: Partial<GameRules>): GameSettings {
   return { ...EMPTY, rules: { ...EMPTY.rules, ...rules } };
 }
 
-function gameWith(
-  rows: Record<number, Record<number, number>>,
-  current: number,
-  settings = EMPTY,
-): GameState {
-  const state = createGame(settings, DEFAULT_HANDLING, 1);
-  state.board = emptyBoard(settings.rules);
-  for (const [row, cols] of Object.entries(rows)) {
-    for (const [col, color] of Object.entries(cols)) {
-      const cells = state.board.rows[Number(row)];
-      if (cells) cells[Number(col)] = color;
-    }
-  }
-  state.current = current;
-  return state;
+function gameWith(bubbles: Bubbles, current: number, settings = EMPTY): GameState {
+  return withBubbles(createGame(settings, DEFAULT_HANDLING, 1), bubbles, current);
 }
 
 function run(state: GameState, inputs: GameInput[]): GameState {
