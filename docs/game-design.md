@@ -71,6 +71,15 @@ Bugs found while porting it to the current engine, all fixed there:
   time, so it depended slightly on the frame rate.
 - The aim preview and the real shot were two copies of the same code and could disagree.
 
+### v3 (this repo)
+
+- Online play finishes v2's idea: only inputs and their time are sent, and every client and the
+  server play both boards from them. There is no garbage or win message to fake or lose.
+- A late input is slotted in at its own time and the match replayed from there (rollback).
+  Garbage waits before it lands, which hides the replay. Details in `docs/multiplayer.md`.
+- The server checks every match by playing each input once, about 14 ms of CPU for a 3-minute
+  1v1. v1's server lagged with four matches.
+
 ## Deliberate choices
 
 Things that may look like bugs or loose ends but are meant that way.
@@ -86,8 +95,10 @@ Things that may look like bugs or loose ends but are meant that way.
   short on purpose; waiting seconds for a refill was annoying. Still being tuned.
 - **Refill keeps the flow going.** Once a top row has a gap, refill fills every row from there
   down, not just the missing ones. With a bag of 10, a single leftover bubble could otherwise take
-  almost two bags to clear. Refill is a sprint setting; multiplayer would leave it at 0. Refilling
-  only the missing rows could become its own setting.
+  almost two bags to clear. Refill is a sprint setting; versus leaves it at 0. Refilling only the
+  missing rows could become its own setting.
+- **Lag costs the laggy player.** An input that reaches the server later than the player's input
+  grace counts later; their opponent's game is never held back or changed by it.
 - **The attack table is unfinished.** It's v1's, where a 5+ clear can send less than a clear of 4.
   For v2 we had a new table in mind: less combo scaling, plus burning bubbles and the rainbow meter
   (which did scale with combo). Revisit with multiplayer.

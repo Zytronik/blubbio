@@ -71,7 +71,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
   session with its next refresh (≤ 15 min).
 - Solo games report `game:start` / `game:end` over the socket (`RunningGamesService`, in
-  memory); a new mode reports its games the same way and gets its admin page.
+  memory); a new solo mode reports its games the same way and gets its admin page. Versus
+  matches show as playing rooms in `/admin/rooms`.
 
 ## Rooms
 
@@ -79,10 +80,25 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `packages/shared/src/rooms.ts` (`RoomClientEvents`, `RoomServerEvents`); handlers answer through
   the ack with a `RoomResult`. Sockets log in with the access token (`auth.token`).
 - One room per player; a player's tabs act as one; a dropped connection keeps its seat for 15 s.
-  The host edits settings, kicks (no way back into that room), hands over the room, starts and
-  ends games; when the host leaves, the next player is host. Admins in a room may do all of that
-  too (`canManageRoom`).
+  The host edits settings, kicks between games (no way back into that room), hands over the
+  room, starts and ends games; when the host leaves, the next player is host. Admins in a room
+  may do all of that too (`canManageRoom`).
+- Two players per room until free-for-all targeting is designed. Players bring their aim handling
+  (`RoomPlayer.handling`): it's part of the game, so every board plays with its owner's.
 - Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
+
+## Matches
+
+- Model and tuning: `docs/multiplayer.md`. Only `PlayerInput`s and their time cross the network;
+  every client and the server play all boards from them as one match (`packages/game/src/match.ts`).
+  Events: `MatchClientEvents`, `MatchServerEvents` (`packages/shared/src/match.ts`).
+- Server: `MatchService` (api) runs a `Referee` per room. It times inputs within each player's
+  input grace and every `MATCH_TICK_MS` plays what can no longer change, with a hash for clients to
+  check. It records `versus` games for registered players.
+- Clients: `MatchClient` rolls back for late inputs and resyncs with `match:sync`. Web, in
+  `core/rooms/`: `ClockService` (the server's clock), `MatchService` and `MatchSession` (the
+  room's match); the screen is `VersusView`.
+- `INPUT_GRACE_MS.max` plus a player's lag must stay below `VERSUS_SETTINGS.garbageDelay`.
 
 ## Games and stats
 
