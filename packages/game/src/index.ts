@@ -41,6 +41,7 @@ export {
   encodeInputs,
   playForward,
   playbackAt,
+  rateAt,
   rateGraph,
   statsAt,
 } from './playback';

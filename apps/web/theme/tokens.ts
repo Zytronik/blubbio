@@ -55,6 +55,7 @@ export const tokens = defineTokens({
     control: { value: '44px' },
     controlSm: { value: '32px' },
     spinner: { value: '16px' },
+    icon: { value: '20px' },
     panel: { value: '420px' },
     toast: { value: '480px' },
     dialog: { value: '520px' },

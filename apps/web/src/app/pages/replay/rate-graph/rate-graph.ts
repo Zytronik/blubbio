@@ -1,5 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
-import { rateGraph } from '@blubbio/game';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
+import { rateAt, rateGraph } from '@blubbio/game';
 import { css } from 'styled-system/css';
 import { formatGameTime } from '../../../core/game/format-time';
 
@@ -10,69 +18,49 @@ export const DEFAULT_WINDOW_MS = 1500;
 const WINDOW_STEP_MS = 500;
 const WINDOW_STEPS = 10;
 
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 // The seek bar: shots per second over the game, averaged over ±window, with the garbage landings
-// and the knockout marked. Click or drag to seek.
+// and the knockout marked. Click or drag to seek; hovering reads the rate at that moment.
 @Component({
   selector: 'app-rate-graph',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'styles.root' },
   template: `
-    <svg
-      [class]="styles.graph"
-      [attr.viewBox]="viewBox"
-      preserveAspectRatio="none"
-      role="slider"
-      tabindex="0"
-      aria-label="Seek"
-      [attr.aria-valuemin]="0"
-      [attr.aria-valuemax]="duration()"
-      [attr.aria-valuenow]="t()"
-      [attr.aria-valuetext]="timeText()"
-      (pointerdown)="press($event)"
-      (pointermove)="drag($event)"
-    >
-      <path [class]="styles.area" [attr.d]="area()" />
-      <line
-        [class]="styles.average"
-        x1="0"
-        [attr.x2]="width"
-        [attr.y1]="averageY()"
-        [attr.y2]="averageY()"
-        vector-effect="non-scaling-stroke"
-      />
-      @for (x of landingXs(); track $index) {
-        <line
-          [class]="styles.landing"
-          [attr.x1]="x"
-          [attr.x2]="x"
-          [attr.y1]="height - 12"
-          [attr.y2]="height"
-          vector-effect="non-scaling-stroke"
-        />
-      }
-      @if (koX(); as x) {
-        <line
-          [class]="styles.ko"
-          [attr.x1]="x"
-          [attr.x2]="x"
-          y1="0"
-          [attr.y2]="height"
-          vector-effect="non-scaling-stroke"
-        />
-      }
-      <line
-        [class]="styles.playhead"
-        [attr.x1]="playheadX()"
-        [attr.x2]="playheadX()"
-        y1="0"
-        [attr.y2]="height"
-        vector-effect="non-scaling-stroke"
-      />
-    </svg>
     <div [class]="styles.legend">
-      <span>{{ average().toFixed(2) }} shots per second on average</span>
-      <label [class]="styles.window">
-        Averaged over ±{{ (window() / 1000).toFixed(1) }} s
+      <span [class]="styles.item">
+        <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
+          <rect [class]="styles.area" x="0" y="4" width="16" height="12" />
+        </svg>
+        Shots per second
+      </span>
+      <span [class]="styles.item">
+        <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
+          <line [class]="styles.average" x1="0" x2="16" y1="8" y2="8" />
+        </svg>
+        Average {{ average().toFixed(2) }}
+      </span>
+      @if (landings().length > 0) {
+        <span [class]="styles.item">
+          <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
+            <line [class]="styles.landing" x1="8" x2="8" y1="6" y2="16" />
+          </svg>
+          Garbage landed
+        </span>
+      }
+      @if (koAt() !== null) {
+        <span [class]="styles.item">
+          <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
+            <line [class]="styles.ko" x1="8" x2="8" y1="0" y2="16" />
+          </svg>
+          Knocked out
+        </span>
+      }
+      <label
+        [class]="styles.window"
+        title="Each point counts the shots this far before and after it. Wider is smoother."
+      >
+        Smoothing ±{{ (window() / 1000).toFixed(1) }} s
         <input
           type="range"
           [class]="styles.slider"
@@ -83,6 +71,100 @@ const WINDOW_STEPS = 10;
         />
       </label>
     </div>
+    <div [class]="styles.track">
+      <svg
+        [class]="styles.graph"
+        [attr.viewBox]="viewBox"
+        preserveAspectRatio="none"
+        role="slider"
+        tabindex="0"
+        aria-label="Seek"
+        [attr.aria-valuemin]="0"
+        [attr.aria-valuemax]="duration()"
+        [attr.aria-valuenow]="t()"
+        [attr.aria-valuetext]="timeText()"
+        (pointerdown)="press($event)"
+        (pointermove)="drag($event)"
+        (pointerleave)="hoverShare.set(null)"
+      >
+        <path [class]="styles.area" [attr.d]="area()" />
+        <line
+          [class]="styles.average"
+          x1="0"
+          [attr.x2]="width"
+          [attr.y1]="averageY()"
+          [attr.y2]="averageY()"
+          vector-effect="non-scaling-stroke"
+        />
+        @if (marks()) {
+          @for (x of markXs; track x) {
+            <line
+              [class]="styles.mark"
+              [attr.x1]="x"
+              [attr.x2]="x"
+              y1="0"
+              [attr.y2]="height"
+              vector-effect="non-scaling-stroke"
+            />
+          }
+        }
+        @for (x of landingXs(); track $index) {
+          <line
+            [class]="styles.landing"
+            [attr.x1]="x"
+            [attr.x2]="x"
+            [attr.y1]="height - 12"
+            [attr.y2]="height"
+            vector-effect="non-scaling-stroke"
+          />
+        }
+        @if (koX(); as x) {
+          <line
+            [class]="styles.ko"
+            [attr.x1]="x"
+            [attr.x2]="x"
+            y1="0"
+            [attr.y2]="height"
+            vector-effect="non-scaling-stroke"
+          />
+        }
+        @if (hover(); as at) {
+          <line
+            [class]="styles.hoverLine"
+            [attr.x1]="at.x"
+            [attr.x2]="at.x"
+            y1="0"
+            [attr.y2]="height"
+            vector-effect="non-scaling-stroke"
+          />
+        }
+        <line
+          [class]="styles.playhead"
+          [attr.x1]="playheadX()"
+          [attr.x2]="playheadX()"
+          y1="0"
+          [attr.y2]="height"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+      @if (hover(); as at) {
+        <p
+          [class]="styles.tip"
+          [style.left.%]="at.share * 100"
+          [style.translate]="-at.share * 100 + '% 0'"
+          aria-hidden="true"
+        >
+          {{ at.time }} · {{ at.rate }} shots/s
+        </p>
+      }
+    </div>
+    @if (marks()) {
+      <ol [class]="styles.marks" aria-label="Number keys jump here">
+        @for (digit of digits; track digit) {
+          <li [class]="styles.markLabel">{{ digit }}</li>
+        }
+      </ol>
+    }
   `,
 })
 export class RateGraph {
@@ -91,6 +173,8 @@ export class RateGraph {
   readonly koAt = input<number | null>(null);
   readonly duration = input.required<number>();
   readonly t = input.required<number>();
+  // Where the number keys jump, once the player has used one
+  readonly marks = input(false);
   readonly window = model(DEFAULT_WINDOW_MS);
   readonly seek = output<number>();
 
@@ -99,6 +183,10 @@ export class RateGraph {
   protected readonly viewBox = `0 0 ${WIDTH} ${HEIGHT}`;
   protected readonly windowStep = WINDOW_STEP_MS;
   protected readonly windowSteps = WINDOW_STEPS;
+  protected readonly digits = DIGITS;
+  protected readonly markXs = DIGITS.map((digit) => (digit * WIDTH) / 10);
+  // Under the pointer, from 0 to 1
+  protected readonly hoverShare = signal<number | null>(null);
 
   private readonly samples = computed(() =>
     rateGraph(this.shots(), this.duration(), {
@@ -127,12 +215,25 @@ export class RateGraph {
     return at === null ? null : this.xOf(at);
   });
   protected readonly playheadX = computed(() => this.xOf(this.t()));
+  protected readonly hover = computed(() => {
+    const share = this.hoverShare();
+    if (share === null) return null;
+    const duration = this.duration();
+    const at = Math.round(share * duration);
+    return {
+      share,
+      x: share * WIDTH,
+      time: formatGameTime(at),
+      rate: rateAt(this.shots(), duration, at, this.window()).toFixed(2),
+    };
+  });
   protected readonly timeText = computed(
     () => `${formatGameTime(this.t())} of ${formatGameTime(this.duration())}`,
   );
 
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
+    track: css({ pos: 'relative' }),
     graph: css({
       display: 'block',
       w: 'full',
@@ -148,15 +249,46 @@ export class RateGraph {
     landing: css({ stroke: 'status.error', strokeWidth: 'thick' }),
     ko: css({ stroke: 'status.error', strokeWidth: 'thick', strokeDasharray: '2 2' }),
     playhead: css({ stroke: 'fg.default', strokeWidth: 'thick' }),
-    legend: css({
-      display: 'flex',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      gap: 'stack',
+    hoverLine: css({ stroke: 'fg.muted', strokeWidth: 'thin' }),
+    mark: css({ stroke: 'fg.muted', strokeWidth: 'thin', strokeDasharray: '2 4' }),
+    tip: css({
+      pos: 'absolute',
+      insetBlockStart: '4',
+      py: '2',
+      px: '8',
+      bg: 'bg.raised',
+      rounded: 'sm',
+      textStyle: 'body.small',
+      fontVariantNumeric: 'tabular-nums',
+      whiteSpace: 'nowrap',
+      pointerEvents: 'none',
+    }),
+    marks: css({
+      display: 'grid',
+      gridTemplateColumns: 'repeat(10, minmax(0, 1fr))',
       textStyle: 'body.small',
       layerStyle: 'muted',
     }),
-    window: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
+    markLabel: css({ fontWeight: 'bold' }),
+    legend: css({
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 'section',
+      rowGap: 'field',
+      textStyle: 'body.small',
+      layerStyle: 'muted',
+    }),
+    item: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
+    swatch: css({ w: 'spinner', h: 'spinner', flexShrink: '0' }),
+    window: css({
+      flex: '1',
+      display: 'flex',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      gap: 'field',
+      whiteSpace: 'nowrap',
+    }),
     slider: css({ w: 'slider', accentColor: 'accent.default', cursor: 'pointer' }),
   };
 
@@ -168,6 +300,7 @@ export class RateGraph {
   }
 
   protected drag(event: PointerEvent): void {
+    this.hoverShare.set(this.shareOf(event));
     if (event.buttons === 1) this.seekTo(event);
   }
 
@@ -178,10 +311,14 @@ export class RateGraph {
   }
 
   private seekTo(event: PointerEvent): void {
-    if (!(event.currentTarget instanceof Element)) return;
+    const share = this.shareOf(event);
+    if (share !== null) this.seek.emit(Math.round(share * this.duration()));
+  }
+
+  private shareOf(event: PointerEvent): number | null {
+    if (!(event.currentTarget instanceof Element)) return null;
     const box = event.currentTarget.getBoundingClientRect();
-    const share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-    this.seek.emit(Math.round(share * this.duration()));
+    return Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
   }
 
   private xOf(t: number): number {

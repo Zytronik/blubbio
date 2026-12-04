@@ -29,8 +29,8 @@ import { ReplayPlayer, SPEEDS } from '../../../core/replays/replay-player';
 import type { LoadedReplay } from '../../../core/replays/replays-api.service';
 import { SettingsStore } from '../../../core/settings/settings.store';
 import { RateGraph } from '../rate-graph/rate-graph';
+import { ReplayControls, type ReplayCommand } from '../replay-controls/replay-controls';
 import { ShareMenu } from '../share-menu/share-menu';
-import { SpeedSlider } from '../speed-slider/speed-slider';
 
 // The watched board and the next ones; bigger lobbies get a grid of small boards with free-for-all.
 const MAX_BOARDS = 4;
@@ -38,14 +38,24 @@ const JUMP_MS = 5000;
 // Faster than this, the sounds would pile up.
 const MAX_SOUND_SPEED = 2;
 
-const KEYS = [
-  ['Space / K', 'Play or pause'],
-  ['← / →', 'Previous or next shot or garbage'],
-  ['J / L', '5 s back or forward'],
-  ['< / >', 'Slower or faster'],
-  ['0–9', 'Jump to 0–90 %'],
-  ['Home / End', 'Start or end'],
-] as const;
+type Action = (player: ReplayPlayer, now: number) => void;
+
+const COMMANDS: Readonly<Record<ReplayCommand, Action>> = {
+  back: (player, now) => player.seek(player.time(now) - JUMP_MS, now),
+  previous: (player, now) => player.skip(-1, now),
+  toggle: (player, now) => player.toggle(now),
+  next: (player, now) => player.skip(1, now),
+  forward: (player, now) => player.seek(player.time(now) + JUMP_MS, now),
+};
+
+const KEY_COMMANDS: Readonly<Record<string, ReplayCommand>> = {
+  Space: 'toggle',
+  KeyK: 'toggle',
+  ArrowLeft: 'previous',
+  ArrowRight: 'next',
+  KeyJ: 'back',
+  KeyL: 'forward',
+};
 
 type Renderer = Awaited<ReturnType<ReplayEngine['BoardRenderer']['create']>>;
 
@@ -68,17 +78,19 @@ function bannerOf(board: GameState): string | null {
 @Component({
   selector: 'app-replay-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormButton, MenuSound, PlayerName, RateGraph, ShareMenu, SpeedSlider],
+  imports: [RouterLink, FormButton, MenuSound, PlayerName, RateGraph, ReplayControls, ShareMenu],
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     <main [class]="styles.root">
       <header [class]="styles.header">
-        <h1 [class]="styles.title">
-          Watching
-          <app-player-name [username]="watched().username" [plain]="!watched().registered" />
-          play <span [class]="modeColors[replay().file.mode]">{{ modeName() }}</span>
-        </h1>
-        <span [class]="styles.muted">{{ playedAt() }}</span>
+        <div [class]="styles.headline">
+          <h1 [class]="styles.title">
+            Watching
+            <app-player-name [username]="watched().username" [plain]="!watched().registered" />
+            play <span [class]="modeColors[replay().file.mode]">{{ modeName() }}</span>
+          </h1>
+          <span [class]="styles.date">{{ playedAt() }}</span>
+        </div>
         <div [class]="styles.actions">
           <button type="button" appButton tone="secondary" size="sm" (click)="download()">
             Download
@@ -111,15 +123,6 @@ function bannerOf(board: GameState): string | null {
             </ol>
           </section>
         }
-        <section [class]="styles.panel">
-          <h2 [class]="styles.heading">Keys</h2>
-          <dl [class]="styles.grid">
-            @for (key of keys; track key[0]) {
-              <dt [class]="styles.key">{{ key[0] }}</dt>
-              <dd [class]="styles.muted">{{ key[1] }}</dd>
-            }
-          </dl>
-        </section>
       </aside>
 
       <div [class]="styles.boards">
@@ -155,41 +158,6 @@ function bannerOf(board: GameState): string | null {
       </aside>
 
       <footer [class]="styles.controls">
-        <div [class]="styles.bar">
-          <button
-            type="button"
-            appButton
-            size="sm"
-            [disabled]="player() === null"
-            (click)="act((player, now) => player.toggle(now))"
-          >
-            {{ playing() ? 'Pause' : 'Play' }}
-          </button>
-          <button
-            type="button"
-            appButton
-            tone="ghost"
-            size="sm"
-            aria-label="Previous shot or garbage"
-            [disabled]="player() === null"
-            (click)="act((player, now) => player.skip(-1, now))"
-          >
-            ←
-          </button>
-          <button
-            type="button"
-            appButton
-            tone="ghost"
-            size="sm"
-            aria-label="Next shot or garbage"
-            [disabled]="player() === null"
-            (click)="act((player, now) => player.skip(1, now))"
-          >
-            →
-          </button>
-          <span [class]="styles.time">{{ time() }}</span>
-          <app-speed-slider [speed]="speed()" (speedChange)="setSpeed($event)" />
-        </div>
         @if (player(); as shown) {
           <app-rate-graph
             [shots]="shown.watched.shots"
@@ -197,9 +165,18 @@ function bannerOf(board: GameState): string | null {
             [koAt]="shown.knockedOutAt"
             [duration]="shown.duration"
             [t]="t()"
+            [marks]="marks()"
             (seek)="act((player, now) => player.seek($event, now))"
           />
         }
+        <app-replay-controls
+          [playing]="playing()"
+          [disabled]="player() === null"
+          [time]="time()"
+          [speed]="speed()"
+          (speedChange)="setSpeed($event)"
+          (command)="act(commands[$event])"
+        />
       </footer>
     </main>
   `,
@@ -214,12 +191,13 @@ export class ReplayView {
   private readonly settingsStore = inject(SettingsStore);
   private readonly stages = viewChildren<ElementRef<HTMLElement>>('stage');
 
-  protected readonly keys = KEYS;
+  protected readonly commands = COMMANDS;
   protected readonly player = signal<ReplayPlayer | null>(null);
   protected readonly problem = signal<string | null>(null);
   protected readonly t = signal(0);
   protected readonly playing = signal(false);
   protected readonly speed = signal(1);
+  protected readonly marks = signal(false);
   protected readonly stats = signal<StatRow[]>([]);
   protected readonly banners = signal<readonly (string | null)[]>([], { equal: sameItems });
 
@@ -270,24 +248,27 @@ export class ReplayView {
       },
       gridTemplateAreas: {
         base: '"header" "boards" "controls" "stats" "series"',
-        lg: '"header header header" "series boards stats" "controls controls controls"',
+        // The player badge has the top of the right column.
+        lg: '"header header ." "series boards stats" "controls controls controls"',
       },
-      gap: 'section',
+      gap: 'stack',
       minH: 'screen',
       h: { lg: 'screen' },
       px: 'section',
-      paddingBlockEnd: 'section',
-      // Clear of the player badge in the top corner
-      paddingBlockStart: '64',
+      paddingBlockEnd: 'stack',
+      // Below the player badge on narrow screens, beside it on wide ones
+      paddingBlockStart: { base: '64', lg: '16' },
     }),
     header: css({
       gridArea: 'header',
       display: 'flex',
-      flexWrap: 'wrap',
-      alignItems: 'baseline',
+      alignItems: 'center',
       gap: 'stack',
+      minH: 'control',
     }),
-    title: css({ textStyle: 'heading.screen' }),
+    headline: css({ display: 'flex', flexDir: 'column', minW: '0' }),
+    title: css({ textStyle: 'heading.sub' }),
+    date: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     actions: css({ flex: '1', display: 'flex', justifyContent: 'flex-end', gap: 'field' }),
     series: css({
       gridArea: 'series',
@@ -317,7 +298,6 @@ export class ReplayView {
       rowGap: 'field',
       textStyle: 'body.small',
     }),
-    key: css({ fontWeight: 'bold', whiteSpace: 'nowrap' }),
     muted: css({ layerStyle: 'muted' }),
     value: css({ textAlign: 'end', fontVariantNumeric: 'tabular-nums' }),
     boards: css({
@@ -351,9 +331,7 @@ export class ReplayView {
       textStyle: 'body.default',
       color: 'status.error',
     }),
-    controls: css({ gridArea: 'controls', display: 'flex', flexDir: 'column', gap: 'stack' }),
-    bar: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'stack' }),
-    time: css({ textStyle: 'body.label', fontVariantNumeric: 'tabular-nums' }),
+    controls: css({ gridArea: 'controls', display: 'flex', flexDir: 'column', gap: 'field' }),
   };
 
   constructor() {
@@ -396,7 +374,7 @@ export class ReplayView {
     return this.replay().file.seats[seat]?.username ?? 'Player';
   }
 
-  protected act(change: (player: ReplayPlayer, now: number) => void): void {
+  protected act(change: Action): void {
     const player = this.player();
     if (player) change(player, performance.now());
   }
@@ -428,7 +406,7 @@ export class ReplayView {
     this.act(change);
   }
 
-  private keyAction(event: KeyboardEvent): ((player: ReplayPlayer, now: number) => void) | null {
+  private keyAction(event: KeyboardEvent): Action | null {
     // By the character: < and > sit on different keys in different layouts.
     if (event.key === '<' || event.key === '>') {
       const faster = event.key === '>';
@@ -441,27 +419,13 @@ export class ReplayView {
     }
     const digit = /^Digit(\d)$/.exec(event.code)?.[1];
     if (digit !== undefined) {
+      this.marks.set(true);
       return (player, now) => player.seek((player.duration * Number(digit)) / 10, now);
     }
-    switch (event.code) {
-      case 'Space':
-      case 'KeyK':
-        return (player, now) => player.toggle(now);
-      case 'ArrowLeft':
-        return (player, now) => player.skip(-1, now);
-      case 'ArrowRight':
-        return (player, now) => player.skip(1, now);
-      case 'KeyJ':
-        return (player, now) => player.seek(player.time(now) - JUMP_MS, now);
-      case 'KeyL':
-        return (player, now) => player.seek(player.time(now) + JUMP_MS, now);
-      case 'Home':
-        return (player, now) => player.seek(0, now);
-      case 'End':
-        return (player, now) => player.seek(player.duration, now);
-      default:
-        return null;
-    }
+    if (event.code === 'Home') return (player, now) => player.seek(0, now);
+    if (event.code === 'End') return (player, now) => player.seek(player.duration, now);
+    const command = KEY_COMMANDS[event.code];
+    return command ? COMMANDS[command] : null;
   }
 
   private run(player: ReplayPlayer, renderers: Renderer[]): () => void {

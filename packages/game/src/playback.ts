@@ -189,20 +189,22 @@ function partition(length: number, passes: (i: number) => boolean): number {
   return low;
 }
 
-// Per second at each sample: the times within ±window of it, over the length of that window
-// clipped to the game. Averaging per-shot rates (1 / gap) instead would always come out higher.
+// Per second at t: the times within ±window of it, over the length of that window clipped to the
+// game. Averaging per-shot rates (1 / gap) instead would always come out higher.
+export function rateAt(times: number[], duration: number, t: number, window: number): number {
+  const from = Math.max(0, t - window);
+  const to = Math.min(duration, t + window);
+  const upTo = partition(times.length, (i) => (times[i] ?? Infinity) <= to);
+  const count = upTo - partition(times.length, (i) => (times[i] ?? Infinity) < from);
+  return to > from ? (count * 1000) / (to - from) : 0;
+}
+
 export function rateGraph(
   times: number[],
   duration: number,
   { window, sampleMs }: { window: number; sampleMs: number },
 ): number[] {
   const samples: number[] = [];
-  for (let t = 0; t <= duration; t += sampleMs) {
-    const from = Math.max(0, t - window);
-    const to = Math.min(duration, t + window);
-    const upTo = partition(times.length, (i) => (times[i] ?? Infinity) <= to);
-    const count = upTo - partition(times.length, (i) => (times[i] ?? Infinity) < from);
-    samples.push(to > from ? (count * 1000) / (to - from) : 0);
-  }
+  for (let t = 0; t <= duration; t += sampleMs) samples.push(rateAt(times, duration, t, window));
   return samples;
 }
