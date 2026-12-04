@@ -6,7 +6,7 @@ let nextDialogId = 0;
 @Component({
   selector: 'app-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.escape)': 'open() && closed.emit()' },
+  host: { '(document:keydown.escape)': 'close($event)' },
   template: `
     @if (open()) {
       <div [class]="styles.backdrop" (click)="closed.emit()">
@@ -36,4 +36,11 @@ export class Dialog {
 
   protected readonly styles = modal();
   protected readonly titleId = `dialog-${nextDialogId++}`;
+
+  // Taken here, so the key doesn't also go back a page.
+  protected close(event: Event): void {
+    if (!this.open()) return;
+    event.preventDefault();
+    this.closed.emit();
+  }
 }
