@@ -80,7 +80,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   the ack with a `RoomResult`. Sockets log in with the access token (`auth.token`).
 - One room per player; a player's tabs act as one; a dropped connection keeps its seat for 15 s.
   The host edits settings, kicks (no way back into that room), hands over the room, starts and
-  ends games; when the host leaves, the next player is host.
+  ends games; when the host leaves, the next player is host. Admins in a room may do all of that
+  too (`canManageRoom`).
 - Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
 
 ## Games and stats

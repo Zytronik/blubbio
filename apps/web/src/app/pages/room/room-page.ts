@@ -11,7 +11,13 @@ import {
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ROOM_LIMITS, canStartGame, roomSettingsError, type RoomSettings } from '@blubbio/shared';
+import {
+  ROOM_LIMITS,
+  canManageRoom,
+  canStartGame,
+  roomSettingsError,
+  type RoomSettings,
+} from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
@@ -49,7 +55,7 @@ import { PlayerRow } from './player-row/player-row';
       @if (room.status === 'playing') {
         <!-- Rooms get the game once multiplayer runs it; until then the host ends it for everyone. -->
         <app-page-placeholder title="Game" mode="rooms">
-          @if (isHost()) {
+          @if (canManage()) {
             <button type="button" appButton (click)="rooms.end()">Finish</button>
           }
         </app-page-placeholder>
@@ -81,16 +87,18 @@ import { PlayerRow } from './player-row/player-row';
                     [connected]="player.connected"
                   >
                     <app-player-name name [username]="player.username" />
-                    @if (isHost() && player.id !== me()) {
-                      <button
-                        type="button"
-                        appButton
-                        tone="ghost"
-                        size="sm"
-                        (click)="rooms.makeHost(player.id)"
-                      >
-                        Make host
-                      </button>
+                    @if (canManage() && player.id !== me()) {
+                      @if (player.id !== room.hostId) {
+                        <button
+                          type="button"
+                          appButton
+                          tone="ghost"
+                          size="sm"
+                          (click)="rooms.makeHost(player.id)"
+                        >
+                          Make host
+                        </button>
+                      }
                       <button
                         type="button"
                         appButton
@@ -109,7 +117,7 @@ import { PlayerRow } from './player-row/player-row';
 
           <section [class]="styles.section" aria-labelledby="room-settings">
             <h2 id="room-settings" [class]="styles.heading">Settings</h2>
-            @if (!isHost()) {
+            @if (!canManage()) {
               <p [class]="styles.muted">Only the host can change these.</p>
             }
             <form [class]="styles.name" (ngSubmit)="saveName()">
@@ -130,20 +138,20 @@ import { PlayerRow } from './player-row/player-row';
               [max]="limits.players.max"
               [defaultValue]="limits.players.max"
               [value]="room.settings.maxPlayers"
-              [disabled]="!isHost()"
+              [disabled]="!canManage()"
               (committed)="update({ maxPlayers: $event })"
             />
             <app-checkbox-field
               label="Private room"
               hint="Not listed: players join with the invite link or the code."
               [checked]="room.settings.isPrivate"
-              [disabled]="!isHost()"
+              [disabled]="!canManage()"
               (checkedChange)="update({ isPrivate: $event })"
             />
           </section>
 
           <div [class]="styles.actions">
-            @if (isHost()) {
+            @if (canManage()) {
               <button
                 type="button"
                 appButton
@@ -179,10 +187,16 @@ export class RoomPage implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly me = computed(() => this.auth.user()?.id ?? '');
-  protected readonly isHost = computed(() => this.rooms.room()?.hostId === this.me());
+  // The host, or an admin in the room
+  protected readonly canManage = computed(() => {
+    const room = this.rooms.room();
+    const user = this.auth.user();
+    return room !== null && user !== null && canManageRoom(room, user);
+  });
   protected readonly canStart = computed(() => {
     const room = this.rooms.room();
-    return room !== null && canStartGame(room, this.me());
+    const user = this.auth.user();
+    return room !== null && user !== null && canStartGame(room, user);
   });
   protected readonly starting = signal(false);
   private readonly joined = signal(false);
@@ -216,7 +230,7 @@ export class RoomPage implements OnInit {
         return;
       }
       if (!this.name.dirty) this.name.setValue(room.settings.name);
-      if (this.isHost()) this.name.enable({ emitEvent: false });
+      if (this.canManage()) this.name.enable({ emitEvent: false });
       else this.name.disable({ emitEvent: false });
     });
     inject(DestroyRef).onDestroy(() => {
