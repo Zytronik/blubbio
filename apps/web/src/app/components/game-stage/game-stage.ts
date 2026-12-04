@@ -102,27 +102,25 @@ export class GameStage {
   constructor() {
     const { audio } = this;
     audio.playMusic('game');
-    let destroyed = false;
     let stop: (() => void) | undefined;
     inject(DestroyRef).onDestroy(() => {
-      destroyed = true;
       stop?.();
       audio.playMusic('menu');
     });
-
-    afterNextRender(async () => {
-      const stage = this.stage().nativeElement;
-      const renderer = await BoardRenderer.create(stage, readPalette(stage));
-      if (destroyed) {
-        renderer.destroy();
-        return;
-      }
-      stop = this.run(renderer);
+    afterNextRender(() => {
+      stop = this.run(this.stage().nativeElement);
     });
   }
 
-  private run(renderer: BoardRenderer): () => void {
+  // The game and its countdown run from the first frame; the board shows once Pixi has loaded.
+  private run(stage: HTMLElement): () => void {
     let frame = 0;
+    let stopped = false;
+    let renderer: BoardRenderer | null = null;
+    void BoardRenderer.create(stage, readPalette(stage)).then((created) => {
+      if (stopped) created.destroy();
+      else renderer = created;
+    });
     let shown: GameState | null = null;
     const draw = (now: number): void => {
       const { state, t, events, banner } = this.driver().frame(now);
@@ -131,7 +129,7 @@ export class GameStage {
       }
       if (state.status === 'won') this.audio.stopMusic();
       shown = state;
-      renderer.render(state, t, now, events);
+      renderer?.render(state, t, now, events);
       this.time.set(formatGameTime(t));
       this.remaining.set(bubblesLeft(state));
       this.perSecond.set(shotsPerSecond(state.stats.shots, t).toFixed(2));
@@ -144,8 +142,9 @@ export class GameStage {
     };
     frame = requestAnimationFrame(draw);
     return () => {
+      stopped = true;
       cancelAnimationFrame(frame);
-      renderer.destroy();
+      renderer?.destroy();
     };
   }
 }
