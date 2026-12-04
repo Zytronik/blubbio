@@ -65,7 +65,9 @@ export class BoardRenderer {
     this.app.render();
   }
 
+  // Every board on a screen is destroyed with it. Pixi's shared batching resources go too: kept
+  // past their renderer, they crash the next one (Pixi above 8.13).
   destroy(): void {
-    this.app.destroy(true, { children: true });
+    this.app.destroy({ removeView: true, releaseGlobalResources: true }, { children: true });
   }
 }

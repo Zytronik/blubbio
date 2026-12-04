@@ -8,6 +8,7 @@ export * from './patch-notes';
 export * from './profile';
 export * from './rooms';
 export * from './settings';
+export * from './watch';
 export * from './version';
 export * from './match';
 export * from './match-client';

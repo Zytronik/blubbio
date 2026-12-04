@@ -70,9 +70,14 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `users` (`AdminUser`, `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
   blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
   session with its next refresh (≤ 15 min).
-- Solo games report `game:start` / `game:end` over the socket (`RunningGamesService`, in
-  memory); a new solo mode reports its games the same way and gets its admin page. Versus
-  matches show as playing rooms in `/admin/rooms`.
+- Admins watch running solo games (`/admin/sprint/:playerId`) and room matches
+  (`/admin/rooms/:roomId`) live. Protocol in `packages/shared/src/watch.ts`; who may watch is
+  `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, seed, handling; again
+  on restart), `solo:progress` every 250 ms (new inputs and the game time they're complete up to)
+  and `solo:end`; `RunningGamesService` keeps it in memory. `SoloWatcher` plays it again about
+  600 ms behind on the shared `<app-game-stage>`. A match's watchers get its inputs, ticks and end
+  as `watched:*` events; `MatchWatch` shows it in `<app-versus-view>` a grace plus a tick behind,
+  so nothing rewinds. A new solo mode streams its games the same way and gets its admin page.
 
 ## Rooms
 
@@ -83,8 +88,15 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   The host edits settings, kicks between games (no way back into that room), hands over the
   room, starts and ends games; when the host leaves, the next player is host. Admins in a room
   may do all of that too (`canManageRoom`).
-- Two players per room until free-for-all targeting is designed. Players bring their aim handling
+- A room holds up to 8 (`ROOM_LIMITS.players`); `ROOM_LIMITS.seats` (2, until free-for-all
+  targeting is designed) of them play, the rest watch the match live (`MatchWatch`). Players take
+  or leave a seat (`room:play`) and get ready (`room:ready`) between matches; the host starts
+  once every seat is ready (`canStartGame`). Players bring their aim handling
   (`RoomPlayer.handling`): it's part of the game, so every board plays with its owner's.
+- A match is rounds until one player has won `settings.firstTo` (1–100, as in v1's ranked). The
+  room keeps `series` (players by seat, wins, round); the gateway starts the next round after
+  `ROUND_PAUSE_MS` with the score on screen, and a player leaving ends the series. Each round is
+  recorded as a `versus` game.
 - Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
 
 ## Matches

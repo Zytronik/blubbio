@@ -2,11 +2,10 @@ import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import type { MatchEnd, MatchSnapshot } from '@blubbio/shared';
 import { AuthStore } from '../auth/auth.store';
 import { ClockService } from './clock.service';
-import { SocketService } from './socket.service';
+import { ANSWER_TIMEOUT_MS, SocketService } from './socket.service';
 import { MatchSession } from './match-session';
+import { MatchWatch } from './match-watch';
 import { RoomsStore } from './rooms.store';
-
-const SYNC_TIMEOUT_MS = 8000;
 
 // The match played in the player's room, from its start until the player closes its results.
 @Injectable({ providedIn: 'root' })
@@ -17,8 +16,9 @@ export class MatchService {
   private readonly rooms = inject(RoomsStore);
   private syncing = false;
 
-  // Changes with every input: the versus view reads it each frame.
-  readonly session = signal<MatchSession | null>(null);
+  // Changes with every input: the versus view reads it each frame. Those in the room who
+  // don't play watch.
+  readonly session = signal<MatchSession | MatchWatch | null>(null);
   readonly end = signal<MatchEnd | null>(null);
   // By seat, kept when a player leaves the room
   readonly usernames = signal<string[]>([]);
@@ -33,7 +33,10 @@ export class MatchService {
       this.session()?.stop();
       this.end.set(end);
     });
-    this.socket.on('disconnect', () => this.session()?.disconnected());
+    this.socket.on('disconnect', () => {
+      const session = this.session();
+      if (session instanceof MatchSession) session.disconnected();
+    });
     this.socket.on('connect', () => {
       if (this.session() && this.end() === null) void this.sync();
     });
@@ -55,15 +58,18 @@ export class MatchService {
   private begin(snapshot: MatchSnapshot): void {
     const { playerIds } = snapshot.start;
     const seat = playerIds.indexOf(this.auth.user()?.id ?? '');
-    if (seat === -1) return;
     const players = this.rooms.room()?.players ?? [];
     this.usernames.set(
       playerIds.map((id) => players.find((player) => player.id === id)?.username ?? 'Player'),
     );
-    const session: MatchSession = new MatchSession(snapshot, seat, (input) =>
-      this.socket.emit('match:input', input, (result) => session.receiveAck(result)),
-    );
-    this.session.set(session);
+    if (seat === -1) {
+      this.session.set(new MatchWatch(snapshot));
+    } else {
+      const session: MatchSession = new MatchSession(snapshot, seat, (input) =>
+        this.socket.emit('match:input', input, (result) => session.receiveAck(result)),
+      );
+      this.session.set(session);
+    }
     this.end.set(null);
     void this.clock.sync();
   }
@@ -72,7 +78,7 @@ export class MatchService {
     if (this.syncing) return;
     this.syncing = true;
     try {
-      const result = await this.socket.timeout(SYNC_TIMEOUT_MS).emitWithAck('match:sync');
+      const result = await this.socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('match:sync');
       const session = this.session();
       if (!result.ok) {
         // Over while this player was away

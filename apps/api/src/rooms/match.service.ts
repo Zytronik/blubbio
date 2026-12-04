@@ -12,7 +12,6 @@ import {
   type MatchStart,
   type MatchTick,
   type Referee,
-  type Room,
   type RoomPlayer,
   acceptInput,
   createReferee,
@@ -43,16 +42,17 @@ export class MatchService {
     return performance.now();
   }
 
-  start(room: Room): MatchStart {
+  // One round of the room's series; players by seat
+  start(roomId: string, players: RoomPlayer[]): MatchStart {
     const start: MatchStart = {
       rulesVersion: GAME_RULES_VERSION,
       settings: VERSUS_SETTINGS,
       seed: randomInt(2 ** 32),
-      playerIds: room.players.map((player) => player.id),
-      handlings: room.players.map((player) => player.handling),
+      playerIds: players.map((player) => player.id),
+      handlings: players.map((player) => player.handling),
       startsAt: this.serverTime() + MATCH_LEAD_MS,
     };
-    this.matches.set(room.id, { players: [...room.players], referee: createReferee(start) });
+    this.matches.set(roomId, { players: [...players], referee: createReferee(start) });
     return start;
   }
 
@@ -76,6 +76,11 @@ export class MatchService {
     const result = refereeResult(referee);
     const end = result && this.finish(roomId, match, { winner: result.winner, reason: 'knockout' });
     return { tick, end };
+  }
+
+  // By seat, as they were when the match started
+  usernames(roomId: string): string[] {
+    return this.matches.get(roomId)?.players.map((player) => player.username) ?? [];
   }
 
   snapshot(roomId: string): MatchSnapshot | null {

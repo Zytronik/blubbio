@@ -43,6 +43,18 @@ import { MenuSound } from '../../core/audio/menu-sound';
                   >
                     Join
                   </button>
+                  @if (room.status === 'playing') {
+                    <button
+                      type="button"
+                      appButton
+                      tone="secondary"
+                      size="sm"
+                      appMenuSound
+                      (click)="watch(room.id)"
+                    >
+                      Watch
+                    </button>
+                  }
                 </div>
               </div>
               <span [class]="styles.muted">
@@ -121,6 +133,10 @@ export class AdminRoomsPage {
   // Like any player: full rooms and rooms in a game can't be joined.
   protected join(roomId: string): Promise<boolean> {
     return this.router.navigate(['/rooms', roomId]);
+  }
+
+  protected watch(roomId: string): Promise<boolean> {
+    return this.router.navigate(['/admin/rooms', roomId]);
   }
 
   protected since(iso: string): string {

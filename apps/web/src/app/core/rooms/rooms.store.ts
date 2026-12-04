@@ -4,9 +4,7 @@ import type { Room, RoomResult, RoomSettings, RoomSummary } from '@blubbio/share
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
 import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
-import { SocketService } from './socket.service';
-
-const ANSWER_TIMEOUT_MS = 8000;
+import { ANSWER_TIMEOUT_MS, SocketService } from './socket.service';
 
 interface RoomsState {
   listing: RoomSummary[] | null;
@@ -87,6 +85,10 @@ export const RoomsStore = signalStore(
           settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:start')),
         end: (): Promise<boolean> =>
           settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:end')),
+        ready: (ready: boolean): Promise<boolean> =>
+          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:ready', ready)),
+        play: (playing: boolean): Promise<boolean> =>
+          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:play', playing)),
       };
     },
   ),
