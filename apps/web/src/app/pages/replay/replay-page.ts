@@ -23,8 +23,9 @@ import { ReplayView } from './replay-view/replay-view';
   imports: [Screen, ReplayView],
   template: `
     @if (shown(); as replay) {
-      <!-- Made anew for another replay: a view plays the one it started with. -->
-      @for (current of [replay]; track current) {
+      <!-- Made anew for another replay: a view plays the one it started with. Another seat is
+        only another side of the same one, which the view switches to as it plays. -->
+      @for (current of [replay]; track current.file) {
         <app-replay-view [replay]="current" [startRound]="startRound()" [startAt]="startAt()" />
       }
     } @else {
