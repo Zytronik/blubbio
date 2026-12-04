@@ -32,7 +32,7 @@ import { PlayerName } from '../../components/player-name/player-name';
 import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { PlayerRow } from './player-row/player-row';
-import { VersusView } from './versus-view/versus-view';
+import { VersusView } from '../../components/versus-view/versus-view';
 
 @Component({
   selector: 'app-room-page',

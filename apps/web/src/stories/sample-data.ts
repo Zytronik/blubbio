@@ -10,6 +10,7 @@ import type {
   AdminRoom,
   AdminUserPage,
   AuthSession,
+  LiveSolo,
   PublicProfile,
   Role,
   Room,
@@ -264,5 +265,22 @@ export const ADMIN_USERS: AdminUserPage = {
       createdAt: '2026-12-03T21:12:00Z',
       bannedAt: '2026-12-04T09:00:00Z',
     },
+  ],
+};
+
+// A sprint a few shots in
+export const LIVE_SOLO: LiveSolo = {
+  player: { id: 'user-2', username: 'simitomorrow', isGuest: false },
+  mode: 'sprint',
+  startedAt: minutesAgo(0.4),
+  seed: 1,
+  handling: DEFAULT_HANDLING,
+  t: 4200,
+  inputs: [
+    { t: 900, type: 'shoot' },
+    { t: 1600, type: 'press', control: 'left' },
+    { t: 1900, type: 'release', control: 'left' },
+    { t: 2300, type: 'shoot' },
+    { t: 3400, type: 'shoot' },
   ],
 };

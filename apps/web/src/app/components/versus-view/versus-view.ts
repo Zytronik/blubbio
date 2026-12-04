@@ -17,17 +17,18 @@ import { type GameState, shotsPerSecond } from '@blubbio/game';
 import type { MatchEnd } from '@blubbio/shared';
 import { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
-import { FormButton } from '../../../components/form-button/form-button';
-import { PlayerName } from '../../../components/player-name/player-name';
-import { AudioService } from '../../../core/audio/audio.service';
-import { MenuSound } from '../../../core/audio/menu-sound';
-import { formatGameTime } from '../../../core/game/format-time';
-import { countdownSound, eventSounds } from '../../../core/game/game-sounds';
-import { type ActionEvent, readKeyboard } from '../../../core/game/keyboard';
-import { readPalette } from '../../../core/game/palette';
-import { ClockService } from '../../../core/rooms/clock.service';
-import type { MatchSession } from '../../../core/rooms/match-session';
-import { SettingsStore } from '../../../core/settings/settings.store';
+import { FormButton } from '../form-button/form-button';
+import { PlayerName } from '../player-name/player-name';
+import { AudioService } from '../../core/audio/audio.service';
+import { MenuSound } from '../../core/audio/menu-sound';
+import { formatGameTime } from '../../core/game/format-time';
+import { countdownSound, eventSounds } from '../../core/game/game-sounds';
+import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
+import { readPalette } from '../../core/game/palette';
+import { ClockService } from '../../core/rooms/clock.service';
+import { MatchSession } from '../../core/rooms/match-session';
+import type { MatchWatch } from '../../core/rooms/match-watch';
+import { SettingsStore } from '../../core/settings/settings.store';
 
 const COUNTDOWN_STEP_MS = 1000;
 const GO_MS = 500;
@@ -44,15 +45,17 @@ const STATS: { label: string; value: (board: GameState) => string | number }[] =
   { label: 'Best combo', value: (board) => board.stats.maxCombo },
 ];
 
-function headline({ winner, reason }: MatchEnd, seat: number): string {
+// Watching, the winner is named instead of "you".
+function headline({ winner, reason }: MatchEnd, seat: number | null, names: string[]): string {
+  if (winner !== null && seat === null) return `${names[winner] ?? 'Player'} wins!`;
   if (winner === seat) return 'You win!';
   if (winner !== null) return 'You lose';
   return reason === 'host' ? 'Game ended' : 'Draw';
 }
 
-function explanation({ winner, reason }: MatchEnd): string {
+function explanation({ winner, reason }: MatchEnd, seat: number | null): string {
   if (reason === 'host') return 'The host ended the game.';
-  if (reason === 'left') return 'Your opponent left.';
+  if (reason === 'left') return seat === null ? 'The other player left.' : 'Your opponent left.';
   return winner === null ? 'Both topped out at the same moment.' : 'Knockout.';
 }
 
@@ -60,10 +63,11 @@ function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
-// Your board first, then your opponent's
-function seatsOf(session: MatchSession): number[] {
+// Your board first, then your opponent's; watching, by seat
+function seatsOf(session: MatchSession | MatchWatch): number[] {
   const seats = session.start.playerIds.map((_, seat) => seat);
-  return [session.seat, ...seats.filter((seat) => seat !== session.seat)];
+  const own = session.seat;
+  return own === null ? seats : [own, ...seats.filter((seat) => seat !== own)];
 }
 
 @Component({
@@ -75,34 +79,49 @@ function seatsOf(session: MatchSession): number[] {
       <header [class]="styles.hud">
         <span [class]="styles.time">{{ time() }}</span>
         <!-- For tuning the input grace in playtests -->
-        <dl [class]="styles.readout" aria-label="Connection">
-          <dt>Ping</dt>
-          <dd [class]="styles.value">{{ ping() }}</dd>
-          <dt>Grace</dt>
-          <dd [class]="styles.value">{{ graces() }}</dd>
-          <dt>Moved</dt>
-          <dd [class]="styles.value">{{ moved() }}</dd>
-          <dt>Deepest rewind</dt>
-          <dd [class]="styles.value">{{ rewind() }} ms</dd>
-          <dt>Resyncs</dt>
-          <dd [class]="styles.value">{{ resyncs() }}</dd>
-        </dl>
+        @if (!watching()) {
+          <dl [class]="styles.readout" aria-label="Connection">
+            <dt>Ping</dt>
+            <dd [class]="styles.value">{{ ping() }}</dd>
+            <dt>Grace</dt>
+            <dd [class]="styles.value">{{ graces() }}</dd>
+            <dt>Moved</dt>
+            <dd [class]="styles.value">{{ moved() }}</dd>
+            <dt>Deepest rewind</dt>
+            <dd [class]="styles.value">{{ rewind() }} ms</dd>
+            <dt>Resyncs</dt>
+            <dd [class]="styles.value">{{ resyncs() }}</dd>
+          </dl>
+        }
         <div [class]="styles.actions">
-          @if (canEnd() && result() === null) {
-            <button type="button" appButton tone="secondary" size="sm" (click)="ended.emit()">
-              End game
+          @if (watching()) {
+            <button
+              type="button"
+              appButton
+              tone="ghost"
+              size="sm"
+              appMenuSound="back"
+              (click)="left.emit()"
+            >
+              Stop watching
+            </button>
+          } @else {
+            @if (canEnd() && result() === null) {
+              <button type="button" appButton tone="secondary" size="sm" (click)="ended.emit()">
+                End game
+              </button>
+            }
+            <button
+              type="button"
+              appButton
+              tone="ghost"
+              size="sm"
+              appMenuSound="back"
+              (click)="left.emit()"
+            >
+              Leave room
             </button>
           }
-          <button
-            type="button"
-            appButton
-            tone="ghost"
-            size="sm"
-            appMenuSound="back"
-            (click)="left.emit()"
-          >
-            Leave room
-          </button>
         </div>
       </header>
 
@@ -111,7 +130,7 @@ function seatsOf(session: MatchSession): number[] {
           <section [class]="styles.board" [attr.aria-label]="nameOf(seat) + '\\'s board'">
             <h2 [class]="styles.name">
               <app-player-name [username]="nameOf(seat)" />
-              @if ($first) {
+              @if ($first && !watching()) {
                 <span [class]="styles.muted">(you)</span>
               }
             </h2>
@@ -150,7 +169,7 @@ function seatsOf(session: MatchSession): number[] {
               </table>
               <div>
                 <button type="button" appButton appMenuSound="back" (click)="closed.emit()">
-                  Back to the room
+                  {{ watching() ? 'Back' : 'Back to the room' }}
                 </button>
               </div>
             </section>
@@ -162,7 +181,7 @@ function seatsOf(session: MatchSession): number[] {
 })
 export class VersusView {
   // Changes with every input: read each frame, not as a signal.
-  readonly session = input.required<MatchSession>();
+  readonly session = input.required<MatchSession | MatchWatch>();
   readonly end = input<MatchEnd | null>(null);
   // By seat
   readonly usernames = input<string[]>([]);
@@ -177,6 +196,7 @@ export class VersusView {
   private readonly stages = viewChildren<ElementRef<HTMLElement>>('stage');
 
   protected readonly seats = computed(() => seatsOf(this.session()));
+  protected readonly watching = computed(() => this.session().seat === null);
   protected readonly ping = computed(() => {
     const ping = this.clock.ping();
     return ping === null ? '–' : `${ping} ms`;
@@ -194,8 +214,8 @@ export class VersusView {
     const session = this.session();
     const boards = this.seats().map((seat) => session.state.boards[seat]);
     return {
-      headline: headline(end, session.seat),
-      explanation: explanation(end),
+      headline: headline(end, session.seat, this.usernames()),
+      explanation: explanation(end, session.seat),
       rows: STATS.map(({ label, value }) => ({
         label,
         values: boards.map((board) => (board ? value(board) : '')),
@@ -288,7 +308,8 @@ export class VersusView {
       const end = this.end();
       if (!end) return;
       audio.stopMusic();
-      if (end.winner === untracked(this.session).seat) audio.play('win');
+      const { seat } = untracked(this.session);
+      if (seat !== null && end.winner === seat) audio.play('win');
     });
 
     let destroyed = false;
@@ -323,8 +344,8 @@ export class VersusView {
         else this.left.emit();
         return;
       }
-      if (!this.clock.synced()) return;
       const session = this.session();
+      if (!this.clock.synced() || !(session instanceof MatchSession)) return;
       session.act(event, session.gameTime(this.clock.serverTime(event.time)));
     };
     const stopKeyboard = readKeyboard(this.settingsStore.settings().controls, onAction);
@@ -345,10 +366,11 @@ export class VersusView {
           const board = boards[seat];
           if (board) renderer.render(board, board.endedAt ?? board.t, now, events[seat] ?? []);
         });
-        const before = shown.boards[session.seat];
-        const after = boards[session.seat];
-        if (before && after) {
-          for (const sound of eventSounds(events[session.seat] ?? [], before, after)) {
+        const own = session.seat;
+        const before = own === null ? undefined : shown.boards[own];
+        const after = own === null ? undefined : boards[own];
+        if (own !== null && before && after) {
+          for (const sound of eventSounds(events[own] ?? [], before, after)) {
             this.audio.play(sound);
           }
         }
@@ -367,16 +389,21 @@ export class VersusView {
     };
   }
 
-  private show(session: MatchSession, t: number, seats: number[]): void {
-    const { state, numbers } = session;
+  private show(session: MatchSession | MatchWatch, t: number, seats: number[]): void {
+    const { state } = session;
     this.time.set(formatGameTime(state.t));
-    this.graces.set(seats.map((seat) => numbers.graces[seat] ?? 0).join(' / ') + ' ms');
-    this.moved.set(numbers.moved);
-    this.rewind.set(numbers.deepestRewind);
-    this.resyncs.set(numbers.resyncs);
+    if (session instanceof MatchSession) {
+      const { numbers } = session;
+      this.graces.set(seats.map((seat) => numbers.graces[seat] ?? 0).join(' / ') + ' ms');
+      this.moved.set(numbers.moved);
+      this.rewind.set(numbers.deepestRewind);
+      this.resyncs.set(numbers.resyncs);
+    }
+    // The countdown on your board; watching, on every board
+    const counted = session.seat;
     const banners = seats.map((seat) => {
       if (state.boards[seat]?.status === 'lost') return 'KO';
-      if (seat !== session.seat) return null;
+      if (counted !== null && seat !== counted) return null;
       if (t < 0) return String(Math.ceil(-t / COUNTDOWN_STEP_MS));
       return t < GO_MS ? 'Go!' : null;
     });

@@ -2,11 +2,9 @@ import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import type { MatchEnd, MatchSnapshot } from '@blubbio/shared';
 import { AuthStore } from '../auth/auth.store';
 import { ClockService } from './clock.service';
-import { SocketService } from './socket.service';
+import { ANSWER_TIMEOUT_MS, SocketService } from './socket.service';
 import { MatchSession } from './match-session';
 import { RoomsStore } from './rooms.store';
-
-const SYNC_TIMEOUT_MS = 8000;
 
 // The match played in the player's room, from its start until the player closes its results.
 @Injectable({ providedIn: 'root' })
@@ -72,7 +70,7 @@ export class MatchService {
     if (this.syncing) return;
     this.syncing = true;
     try {
-      const result = await this.socket.timeout(SYNC_TIMEOUT_MS).emitWithAck('match:sync');
+      const result = await this.socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('match:sync');
       const session = this.session();
       if (!result.ok) {
         // Over while this player was away

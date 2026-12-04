@@ -4,15 +4,20 @@ import type {
   MatchServerEvents,
   RoomClientEvents,
   RoomServerEvents,
+  WatchClientEvents,
+  WatchServerEvents,
 } from '@blubbio/shared';
 import { io, type Socket } from 'socket.io-client';
 import { environment } from '../../../environments/environment';
 import { AuthStore } from '../auth/auth.store';
 
 type GameSocket = Socket<
-  RoomServerEvents & MatchServerEvents,
-  RoomClientEvents & MatchClientEvents
+  RoomServerEvents & MatchServerEvents & WatchServerEvents,
+  RoomClientEvents & MatchClientEvents & WatchClientEvents
 >;
+
+// How long to wait for the server's answer to an event
+export const ANSWER_TIMEOUT_MS = 8000;
 
 @Injectable({ providedIn: 'root' })
 export class SocketService {

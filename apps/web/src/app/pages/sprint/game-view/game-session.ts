@@ -59,6 +59,10 @@ export class GameSession {
     return [...events, ...result.events];
   }
 
+  inputsFrom(index: number): PlayerInput[] {
+    return this.inputs.slice(index);
+  }
+
   replay(): Replay<PlayerInput> {
     return {
       rulesVersion: GAME_RULES_VERSION,
