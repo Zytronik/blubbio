@@ -12,3 +12,4 @@ export * from './version';
 export * from './match';
 export * from './match-client';
 export * from './match-referee';
+export * from './replays';

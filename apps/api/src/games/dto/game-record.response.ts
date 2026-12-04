@@ -8,7 +8,7 @@ class ClearCountsResponse implements ClearCounts {
   fiveOrMore: number;
 }
 
-class PlayStatsResponse implements PlayStats {
+export class PlayStatsResponse implements PlayStats {
   shots: number;
   cleared: number;
   dropped: number;
