@@ -41,6 +41,23 @@ const MARKS_MS = 3000;
 const MAX_SOUND_SPEED = 2;
 // The score between two rounds, before the next one plays
 const ROUND_PAUSE_MS = 2000;
+const AUTOPLAY_KEY = 'blubbio.replayAutoplay';
+
+function readAutoplay(): boolean {
+  try {
+    return localStorage.getItem(AUTOPLAY_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+function writeAutoplay(on: boolean): void {
+  try {
+    localStorage.setItem(AUTOPLAY_KEY, on ? 'on' : 'off');
+  } catch {
+    // Storage off: the next replay plays on again.
+  }
+}
 
 type Action = (player: ReplayPlayer, now: number) => void;
 
@@ -183,6 +200,10 @@ function bannerOf(board: GameState): string | null {
           [disabled]="player() === null"
           [time]="time()"
           [speed]="speed()"
+          [rounds]="roundSteps()"
+          [autoplay]="autoplay()"
+          (autoplayChange)="setAutoplay($event)"
+          (roundStep)="playRound(round() + $event)"
           (speedChange)="setSpeed($event)"
           (command)="act(commands[$event])"
         />
@@ -244,6 +265,12 @@ export class ReplayView {
     return file.players[seat] ?? { username: 'Player', registered: false };
   });
   protected readonly rounds = computed(() => this.replay().file.rounds);
+  protected readonly roundSteps = computed(() => {
+    const count = this.rounds().length;
+    const round = this.round();
+    return count > 1 ? { previous: round > 0, next: round < count - 1 } : null;
+  });
+  protected readonly autoplay = signal(readAutoplay());
   protected readonly modeName = computed(() => GAME_MODE_NAMES[this.replay().file.mode]);
   protected readonly playedAt = computed(() =>
     new Date(this.replay().file.playedAt).toLocaleString(undefined, {
@@ -443,7 +470,13 @@ export class ReplayView {
 
   // Keeps playing if it was.
   protected playRound(round: number): void {
+    if (round < 0 || round >= this.rounds().length) return;
     this.show(round, 0, this.player()?.playing ?? false);
+  }
+
+  protected setAutoplay(on: boolean): void {
+    this.autoplay.set(on);
+    writeAutoplay(on);
   }
 
   private show(round: number, startAt: number, play: boolean): void {
@@ -516,6 +549,10 @@ export class ReplayView {
         player.setSpeed(next ?? player.speed, now);
       };
     }
+    if (event.shiftKey && (event.code === 'KeyP' || event.code === 'KeyN')) {
+      const step = event.code === 'KeyN' ? 1 : -1;
+      return () => this.playRound(this.round() + step);
+    }
     const digit = /^Digit(\d)$/.exec(event.code)?.[1];
     if (digit !== undefined) {
       this.showMarks();
@@ -538,7 +575,8 @@ export class ReplayView {
     const draw = (now: number): void => {
       const wasPlaying = player.playing;
       const { t, boards, events } = player.frame(now);
-      if (wasPlaying && !player.playing && t >= player.duration && round < last) {
+      const ended = wasPlaying && !player.playing && t >= player.duration;
+      if (ended && round < last && this.autoplay()) {
         nextAt = now + ROUND_PAUSE_MS;
         this.pause.set(this.roundOver(round));
       } else if (nextAt !== null && (player.playing || t < player.duration)) {

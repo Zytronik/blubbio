@@ -57,8 +57,9 @@ gzipped; 200 players for 3 minutes about 350 kB.
 - `ReplayPlayer` (`apps/web/src/app/core/replays/`) keeps a `Playback` per shown board:
   keyframes every 50 inputs, so seeking plays at most 50 inputs and then advances.
 - The stops for ← / → are the watched board's shots and garbage landings.
-- A match lists its rounds on the left. Each round plays on its own seek bar; at a round's end the
-  score shows for 2 s and the next one plays. `?round=` (from 1) and `?t=` (seconds into that
+- A match lists its rounds on the left, and the arced buttons (Shift+P / Shift+N) step between
+  them. Each round plays on its own seek bar; at a round's end the score shows for 2 s and the next
+  one plays, unless autoplay is off (the toggle on the right, remembered in `localStorage`). `?round=` (from 1) and `?t=` (seconds into that
   round) open a shared link there.
 - The stats at any moment come from the board's state plus the shot counts the playback noted
   after each shot (`statsAt`), the same numbers the results screen shows.
