@@ -1,4 +1,5 @@
-export type Messiness = 'copyClean' | 'clean' | 'regular' | 'bad' | 'worst' | 'v1';
+export const MESSINESS = ['copyClean', 'clean', 'regular', 'bad', 'worst', 'v1'] as const;
+export type Messiness = (typeof MESSINESS)[number];
 
 // How many colors a garbage row draws from, and how many pairs it leaves. `copyClean` and `v1`
 // also pick colors their own way.
@@ -18,7 +19,8 @@ export const DEFAULT_MESSINESS: MessinessTable = {
   v1: { colors: 7, pairs: 1 },
 };
 
-export type Floating = 'stay' | 'drop' | 'count';
+export const FLOATING = ['stay', 'drop', 'count'] as const;
+export type Floating = (typeof FLOATING)[number];
 
 // Rows sent for a clear: by how many bubbles it went past `clearSize` (the last entry for anything
 // bigger), each worth `flat + perCombo × combo + perHalfCombo × ⌊combo / 2⌋`.

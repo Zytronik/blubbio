@@ -1,5 +1,6 @@
 import {
   MAX_SEED,
+  type GameSettings,
   type HandlingSettings,
   type PlayerInput,
   type SeatedInput,
@@ -15,9 +16,11 @@ import { handlingError } from './settings';
 // Admins watch solo games and room matches live. Both are deterministic: the seed, the handling
 // and the inputs are enough to play them again.
 
-// A solo game's start, reported by the player's tab; again on a restart.
+// A solo game's start, reported by the player's tab; again on a restart. `settingsId` is the
+// `ModeSettings` it plays.
 export interface SoloStart {
   mode: SoloMode;
+  settingsId: number;
   seed: number;
   handling: HandlingSettings;
 }
@@ -29,7 +32,9 @@ export interface SoloProgress {
   inputs: PlayerInput[];
 }
 
-export interface LiveSolo extends RunningGame, SoloStart, SoloProgress {}
+export interface LiveSolo extends RunningGame, SoloStart, SoloProgress {
+  settings: GameSettings;
+}
 
 export type WatchSoloResult = { ok: true; game: LiveSolo } | { ok: false; error: string };
 
@@ -63,10 +68,13 @@ export function canWatch(user: Pick<SessionUser, 'role'>): boolean {
 
 export function parseSoloStart(value: unknown): SoloStart | null {
   if (!isRecord(value)) return null;
-  const { mode, seed, handling } = value;
+  const { mode, settingsId, seed, handling } = value;
   const validSeed = isWholeIn(seed, { min: 0, max: MAX_SEED });
-  if (!isOneOf(SOLO_MODES, mode) || !validSeed || handlingError(handling) !== null) return null;
-  return { mode, seed, handling: handling as HandlingSettings };
+  const validId = isWholeIn(settingsId, { min: 1, max: Number.MAX_SAFE_INTEGER });
+  if (!isOneOf(SOLO_MODES, mode) || !validId || !validSeed || handlingError(handling) !== null) {
+    return null;
+  }
+  return { mode, settingsId, seed, handling: handling as HandlingSettings };
 }
 
 export function parseSoloProgress(value: unknown): SoloProgress | null {
