@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { SPRINT_RESULT } from '../../../../stories/sample-data';
+import { storyApp } from '../../../../stories/story-app';
 import { SoloResults } from './solo-results';
 
 const meta: Meta<SoloResults> = {
   title: 'Pages/Sprint/Solo results',
   component: SoloResults,
+  decorators: [storyApp()],
   parameters: { layout: 'fullscreen' },
   args: { result: SPRINT_RESULT, note: null },
   render: (args) => ({

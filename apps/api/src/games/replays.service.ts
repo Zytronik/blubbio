@@ -73,8 +73,8 @@ export class ReplaysService {
       relations: { replay: true },
       where: {
         userId: user.id,
-        mode,
-        playedAt: before === undefined ? undefined : LessThan(new Date(before)),
+        ...(mode && { mode }),
+        ...(before !== undefined && { playedAt: LessThan(new Date(before)) }),
       },
       order: { playedAt: 'DESC' },
       take: PROFILE_GAMES_PAGE_SIZE + 1,

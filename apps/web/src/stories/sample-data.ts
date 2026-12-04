@@ -1,12 +1,17 @@
 import {
   DEFAULT_HANDLING,
   GAME_RULES_VERSION,
+  type PlayerInput,
   SPRINT_SETTINGS,
   VERSUS_SETTINGS,
+  boardReplays,
 } from '@blubbio/game';
+import { recordMatch, replayFile } from '@blubbio/shared';
 import type {
   Account,
+  MatchRecord,
   MatchSnapshot,
+  ProfileGamesPage,
   AdminRoom,
   AdminUserPage,
   AuthSession,
@@ -18,6 +23,7 @@ import type {
   SprintLeaderboard,
   SprintLeaderboardEntry,
 } from '@blubbio/shared';
+import type { LoadedReplay } from '../app/core/replays/replays-api.service';
 import type { GameResult } from '../app/pages/sprint/game-view/game-view';
 import { sampleImage } from './sample-image';
 
@@ -162,6 +168,13 @@ export const MATCH_SNAPSHOT: MatchSnapshot = {
   ],
 };
 
+// The match so far, as the server sends it with match:end
+export const MATCH_RECORD: MatchRecord = recordMatch({
+  ...MATCH_SNAPSHOT.start,
+  inputs: MATCH_SNAPSHOT.inputs,
+  duration: 30_000,
+});
+
 export const SPRINT_RESULT: GameResult = {
   replay: {
     rulesVersion: GAME_RULES_VERSION,
@@ -265,4 +278,100 @@ export const ADMIN_USERS: AdminUserPage = {
       bannedAt: '2026-12-04T09:00:00Z',
     },
   ],
+};
+
+// A shot about every half second, aimed a little left or right in turn
+function sampleInputs(seconds: number, offset: number): PlayerInput[] {
+  return Array.from({ length: seconds * 2 }, (_, i): PlayerInput[] => {
+    const t = offset + i * 500;
+    const control = i % 2 === 0 ? 'left' : 'right';
+    return [
+      { t, type: 'press', control },
+      { t: t + 120 + (i % 3) * 40, type: 'release', control },
+      { t: t + 300, type: 'shoot' },
+    ];
+  }).flat();
+}
+
+export const SPRINT_REPLAY: LoadedReplay = {
+  file: replayFile(
+    'sprint',
+    '2026-12-03T19:42:00Z',
+    [{ username: 'Zytronik', registered: true }],
+    [
+      {
+        rulesVersion: GAME_RULES_VERSION,
+        settings: SPRINT_SETTINGS,
+        handling: DEFAULT_HANDLING,
+        seed: 3,
+        inputs: sampleInputs(40, 200),
+        duration: 41_000,
+      },
+    ],
+  ),
+  seat: 0,
+  gameId: 'game-1',
+  series: [{ id: 'game-1', status: 'won' }],
+};
+
+const VERSUS_INPUTS = [sampleInputs(30, 100), sampleInputs(30, 350)]
+  .flatMap((inputs, seat) => inputs.map((input) => ({ seat, input })))
+  .toSorted((a, b) => a.input.t - b.input.t || a.seat - b.seat);
+
+export const VERSUS_REPLAY: LoadedReplay = {
+  file: replayFile(
+    'versus',
+    '2026-12-03T20:05:00Z',
+    [
+      { username: 'Zytronik', registered: true },
+      { username: 'Guest-a8b3cd', registered: false },
+    ],
+    boardReplays({
+      rulesVersion: GAME_RULES_VERSION,
+      settings: VERSUS_SETTINGS,
+      handlings: [DEFAULT_HANDLING, DEFAULT_HANDLING],
+      seed: 11,
+      inputs: VERSUS_INPUTS,
+      duration: 31_000,
+    }),
+  ),
+  seat: 0,
+  gameId: 'game-2',
+  series: [{ id: 'game-2', status: 'lost' }],
+};
+
+export const PROFILE_GAMES: ProfileGamesPage = {
+  games: [
+    {
+      id: 'game-2',
+      mode: 'versus',
+      status: 'lost',
+      duration: 31_000,
+      stats: SPRINT_RESULT.summary.stats,
+      playedAt: minutesAgo(12),
+      opponents: [{ username: 'Guest-a8b3cd', registered: false }],
+      hasReplay: true,
+    },
+    {
+      id: 'game-1',
+      mode: 'sprint',
+      status: 'won',
+      duration: 41_087,
+      stats: SPRINT_RESULT.summary.stats,
+      playedAt: minutesAgo(40),
+      opponents: [],
+      hasReplay: true,
+    },
+    {
+      id: 'game-0',
+      mode: 'versus',
+      status: 'won',
+      duration: 95_400,
+      stats: SPRINT_RESULT.summary.stats,
+      playedAt: minutesAgo(60 * 24 * 2),
+      opponents: [{ username: 'Deleted player', registered: false }],
+      hasReplay: false,
+    },
+  ],
+  hasMore: true,
 };

@@ -42,6 +42,7 @@ export {
   playForward,
   playbackAt,
   rateGraph,
+  statsAt,
 } from './playback';
 export { GAME_RULES_VERSION, type Replay } from './replay';
 export {

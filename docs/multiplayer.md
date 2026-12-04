@@ -100,3 +100,9 @@ Measured cost: about 8 µs per step and 16 µs per shot. A 3-minute 1v1 is about
   undecided.
 - `garbageDelay`, the grace bounds and the attack table are first guesses for playtests.
 - Ranked matchmaking.
+- Big lobbies: `advanceMatch` moves every board forward on every input, so a match's work grows
+  with the square of its players (200 boards × 180,000 inputs ≈ 36 million advances). Fine for
+  1v1, too slow at 200, for the referee as much as for clients. The fix comes with free-for-all:
+  advance a board only when it gets an input or garbage, or when the match checks for knockouts.
+  `advance` is deterministic, so doing it later plays out the same. Replays already avoid it: they
+  play each board on its own (`docs/replays.md`).

@@ -1,5 +1,12 @@
 import { type GameEvent, type GameInput, type GameState, advance, createGame, step } from './game';
 import { type Replay, checkRulesVersion } from './replay';
+import {
+  type PlayStats,
+  type ShotCounts,
+  countShots,
+  emptyShotCounts,
+  shotsPerSecond,
+} from './summary';
 
 // Compact text for a board's inputs: per input the ms since the one before in base 36, then a
 // capital letter for its type; garbage adds its rows in base 36 and a dot.
@@ -83,6 +90,8 @@ export interface Playback {
   // When the board shot, and when garbage landed on it
   shots: number[];
   landings: number[];
+  // counts[n] is what the first n shots made
+  counts: ShotCounts[];
 }
 
 export interface PlaybackPosition {
@@ -94,12 +103,24 @@ export interface PlaybackPosition {
 export function createPlayback(replay: Replay): Playback {
   checkRulesVersion(replay);
   let state = createGame(replay.settings, replay.handling, replay.seed);
-  const playback: Playback = { replay, keyframes: [state], shots: [], landings: [] };
+  const playback: Playback = {
+    replay,
+    keyframes: [state],
+    shots: [],
+    landings: [],
+    counts: [emptyShotCounts()],
+  };
   const note = (events: GameEvent[], t: number): void => {
     for (const event of events) {
       if (event.type === 'shot') playback.shots.push(t);
       if (event.type === 'garbageLanded') playback.landings.push(event.at);
     }
+    // Only an input with a shot changes the counts.
+    if (playback.counts.length > playback.shots.length) return;
+    const last = playback.counts.at(-1) ?? emptyShotCounts();
+    const counts = { ...last, clears: { ...last.clears }, bounceClears: { ...last.bounceClears } };
+    countShots(counts, events);
+    playback.counts.push(counts);
   };
   replay.inputs.forEach((input, i) => {
     const played = step(state, input);
@@ -147,6 +168,13 @@ export function playForward(
     events.push(...advanced.events);
   }
   return { position: { state, next }, events };
+}
+
+// The stats the results would show, had the game ended with this board at t.
+export function statsAt(playback: Playback, state: GameState, t: number): PlayStats {
+  const counts = playback.counts[state.stats.shots] ?? playback.counts.at(-1) ?? emptyShotCounts();
+  const time = Math.min(t, state.endedAt ?? t);
+  return { ...state.stats, shotsPerSecond: shotsPerSecond(state.stats.shots, time), ...counts };
 }
 
 // How many items pass, for items sorted with the passing ones first.

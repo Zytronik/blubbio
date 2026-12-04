@@ -6,6 +6,7 @@ import {
   boardReplays,
 } from '@blubbio/game';
 import { describe, expect, it } from 'vitest';
+import { recordMatch, replayRecord } from './match';
 import {
   type ReplayFile,
   type ReplaySeat,
@@ -83,5 +84,12 @@ describe('replay files', () => {
       compress,
     );
     expect(await errorOf(edited)).toMatch(/damaged/);
+  });
+});
+
+describe('match records', () => {
+  it("give back the match from the players' own inputs", () => {
+    const start = { ...match, playerIds: ['a', 'b'], startsAt: 0 };
+    expect(replayRecord(start, recordMatch(match))).toEqual(match);
   });
 });

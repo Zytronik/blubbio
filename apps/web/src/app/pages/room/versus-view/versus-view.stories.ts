@@ -1,7 +1,7 @@
 import type { MatchEnd, MatchSnapshot } from '@blubbio/shared';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { MatchSession } from '../../../core/rooms/match-session';
-import { MATCH_SNAPSHOT } from '../../../../stories/sample-data';
+import { MATCH_RECORD, MATCH_SNAPSHOT } from '../../../../stories/sample-data';
 import { storyApp } from '../../../../stories/story-app';
 import { VersusView } from './versus-view';
 
@@ -37,7 +37,15 @@ export const Countdown: Story = {
 };
 // The host, or an admin in the room, can end the game.
 export const Host: Story = { args: { canEnd: true } };
-export const Won: Story = { args: { end: { winner: 0, reason: 'knockout' } } };
-export const Lost: Story = { args: { end: { winner: 1, reason: 'knockout' } } };
-export const OpponentLeft: Story = { args: { end: { winner: 0, reason: 'left' } } };
-export const EndedByHost: Story = { args: { end: { winner: null, reason: 'host' } } };
+export const Won: Story = {
+  args: { end: { winner: 0, reason: 'knockout', record: MATCH_RECORD } },
+};
+export const Lost: Story = {
+  args: { end: { winner: 1, reason: 'knockout', record: MATCH_RECORD } },
+};
+export const OpponentLeft: Story = {
+  args: { end: { winner: 0, reason: 'left', record: MATCH_RECORD } },
+};
+export const EndedByHost: Story = {
+  args: { end: { winner: null, reason: 'host', record: MATCH_RECORD } },
+};

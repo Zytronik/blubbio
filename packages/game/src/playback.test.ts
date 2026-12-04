@@ -24,7 +24,9 @@ import {
   playForward,
   playbackAt,
   rateGraph,
+  statsAt,
 } from './playback';
+import { summarizeReplay } from './summary';
 import { GAME_RULES_VERSION, type Replay } from './replay';
 import { randomInt } from './rng';
 import { DEFAULT_HANDLING, type GameSettings, SPRINT_SETTINGS, VERSUS_SETTINGS } from './settings';
@@ -130,6 +132,7 @@ describe('playback', () => {
     expect(last.state).toEqual(playbackAt(playback, replay.duration).state);
     expect(shots).toBe(playback.shots.length);
     expect(playback.shots.length).toBe(last.state.stats.shots);
+    expect(statsAt(playback, last.state, replay.duration)).toEqual(summarizeReplay(replay).stats);
   });
 
   it('plays each board of a match on its own, the same as the match', () => {
