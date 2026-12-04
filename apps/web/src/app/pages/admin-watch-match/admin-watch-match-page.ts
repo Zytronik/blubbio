@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  afterNextRender,
   inject,
   input,
   signal,
@@ -16,7 +15,8 @@ import { Screen } from '../../components/screen/screen';
 import { VersusView } from '../../components/versus-view/versus-view';
 import { ClockService } from '../../core/rooms/clock.service';
 import { MatchWatch } from '../../core/rooms/match-watch';
-import { ANSWER_TIMEOUT_MS, SocketService } from '../../core/rooms/socket.service';
+import { keepWatching } from '../../core/rooms/keep-watching';
+import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from '../../core/rooms/socket.service';
 
 type Watch =
   | { status: 'joining' }
@@ -76,22 +76,17 @@ export class AdminWatchMatchPage {
       this.current()?.stop();
       this.end.set(end);
     };
-    // A new connection isn't watching anything yet.
-    const onConnect = (): void => void this.join();
     socket.on('watched:match', onStart);
     socket.on('watched:input', onInput);
     socket.on('watched:tick', onTick);
     socket.on('watched:matchEnd', onEnd);
-    socket.on('connect', onConnect);
-    if (socket.connected) afterNextRender(onConnect);
     inject(DestroyRef).onDestroy(() => {
       socket.off('watched:match', onStart);
       socket.off('watched:input', onInput);
       socket.off('watched:tick', onTick);
       socket.off('watched:matchEnd', onEnd);
-      socket.off('connect', onConnect);
-      socket.emit('watch:stop');
     });
+    keepWatching(socket, () => void this.join());
   }
 
   protected leave(): Promise<boolean> {
@@ -118,7 +113,7 @@ export class AdminWatchMatchPage {
       // A game watched to its end stays on screen; its room has no game to join now.
       else if (this.end() === null) this.watch.set({ status: 'failed', error: result.error });
     } catch {
-      this.watch.set({ status: 'failed', error: "The server didn't answer. Are you online?" });
+      this.watch.set({ status: 'failed', error: NO_ANSWER });
     }
   }
 }

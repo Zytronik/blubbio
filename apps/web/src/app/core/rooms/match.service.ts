@@ -2,9 +2,10 @@ import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import type { MatchEnd, MatchSnapshot } from '@blubbio/shared';
 import { AuthStore } from '../auth/auth.store';
 import { ClockService } from './clock.service';
-import { ANSWER_TIMEOUT_MS, SocketService } from './socket.service';
+import type { MatchPlayback } from './match-playback';
 import { MatchSession } from './match-session';
 import { MatchWatch } from './match-watch';
+import { ANSWER_TIMEOUT_MS, SocketService } from './socket.service';
 import { RoomsStore } from './rooms.store';
 
 // The match played in the player's room, from its start until the player closes its results.
@@ -18,7 +19,7 @@ export class MatchService {
 
   // Changes with every input: the versus view reads it each frame. Those in the room who
   // don't play watch.
-  readonly session = signal<MatchSession | MatchWatch | null>(null);
+  readonly session = signal<MatchPlayback | null>(null);
   readonly end = signal<MatchEnd | null>(null);
   // By seat, kept when a player leaves the room
   readonly usernames = signal<string[]>([]);

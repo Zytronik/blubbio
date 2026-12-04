@@ -108,8 +108,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   input grace and every `MATCH_TICK_MS` plays what can no longer change, with a hash for clients to
   check. It records `versus` games for registered players.
 - Clients: `MatchClient` rolls back for late inputs and resyncs with `match:sync`. Web, in
-  `core/rooms/`: `ClockService` (the server's clock), `MatchService` and `MatchSession` (the
-  room's match); the screen is `VersusView`.
+  `core/rooms/`: `ClockService` (the server's clock), `MatchService` (the room's match), played
+  as a `MatchPlayback`: `MatchSession` for a player, `MatchWatch` for a watcher; the screen is
+  `VersusView`.
 - `INPUT_GRACE_MS.max` plus a player's lag must stay below `VERSUS_SETTINGS.garbageDelay`.
 
 ## Games and stats

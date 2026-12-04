@@ -8,6 +8,7 @@ import {
   input,
   signal,
   type OnInit,
+  type Signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -17,24 +18,27 @@ import {
   canStartGame,
   roomSettingsError,
   seatedPlayers,
+  type Room,
   type RoomSettings,
+  type SessionUser,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { MenuSound } from '../../core/audio/menu-sound';
-import { AuthStore } from '../../core/auth/auth.store';
-import { CheckboxField } from './checkbox-field/checkbox-field';
 import { FormButton } from '../../components/form-button/form-button';
 import { FieldControl, FormField } from '../../components/form-field/form-field';
-import { ruleWithMessage } from '../../core/forms/validators';
-import { Screen } from '../../components/screen/screen';
-import { ToastStore } from '../../core/toasts/toast.store';
 import { PlayerName } from '../../components/player-name/player-name';
-import { MatchService } from '../../core/rooms/match.service';
-import { RoomsStore } from '../../core/rooms/rooms.store';
-import { PlayerRow } from './player-row/player-row';
+import { Screen } from '../../components/screen/screen';
 import { SliderField } from '../../components/slider-field/slider-field';
 import { type MatchScore, VersusView } from '../../components/versus-view/versus-view';
+import { MenuSound } from '../../core/audio/menu-sound';
+import { AuthStore } from '../../core/auth/auth.store';
+import { ruleWithMessage } from '../../core/forms/validators';
+import { MatchService } from '../../core/rooms/match.service';
+import { RoomsStore } from '../../core/rooms/rooms.store';
+import { copyText } from '../../core/toasts/copy-text';
+import { ToastStore } from '../../core/toasts/toast.store';
+import { CheckboxField } from './checkbox-field/checkbox-field';
+import { PlayerRow } from './player-row/player-row';
 
 @Component({
   selector: 'app-room-page',
@@ -249,16 +253,8 @@ export class RoomPage implements OnInit {
 
   protected readonly me = computed(() => this.auth.user()?.id ?? '');
   // The host, or an admin in the room
-  protected readonly canManage = computed(() => {
-    const room = this.rooms.room();
-    const user = this.auth.user();
-    return room !== null && user !== null && canManageRoom(room, user);
-  });
-  protected readonly canStart = computed(() => {
-    const room = this.rooms.room();
-    const user = this.auth.user();
-    return room !== null && user !== null && canStartGame(room, user);
-  });
+  protected readonly canManage = this.allowed(canManageRoom);
+  protected readonly canStart = this.allowed(canStartGame);
   protected readonly seats = ROOM_LIMITS.seats;
   protected readonly seatsTaken = computed(() => {
     const room = this.rooms.room();
@@ -320,6 +316,14 @@ export class RoomPage implements OnInit {
     });
   }
 
+  private allowed(rule: (room: Room, user: SessionUser) => boolean): Signal<boolean> {
+    return computed(() => {
+      const room = this.rooms.room();
+      const user = this.auth.user();
+      return room !== null && user !== null && rule(room, user);
+    });
+  }
+
   async ngOnInit(): Promise<void> {
     if (await this.rooms.join(this.roomId())) this.joined.set(true);
     else await this.router.navigateByUrl('/multi/rooms');
@@ -350,12 +354,10 @@ export class RoomPage implements OnInit {
     void this.router.navigateByUrl('/multi/rooms');
   }
 
-  protected async copyInvite(roomId: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(`${location.origin}/rooms/${roomId}`);
-      this.toasts.success('Invite link copied.');
-    } catch {
-      this.toasts.error(`Couldn't copy the link. The code is ${roomId}.`);
-    }
+  protected copyInvite(roomId: string): Promise<void> {
+    return copyText(this.toasts, `${location.origin}/rooms/${roomId}`, {
+      copied: 'Invite link copied.',
+      failed: `Couldn't copy the link. The code is ${roomId}.`,
+    });
   }
 }

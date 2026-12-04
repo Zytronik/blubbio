@@ -37,6 +37,10 @@ export function isRegistered({ role }: Pick<SessionUser, 'role'>): boolean {
   return role !== 'guest';
 }
 
+export function isAdmin({ role }: Pick<SessionUser, 'role'>): boolean {
+  return role === 'admin';
+}
+
 export interface AuthSession {
   accessToken: string;
   user: SessionUser;

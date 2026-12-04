@@ -1,5 +1,5 @@
 import { DEFAULT_HANDLING, type HandlingSettings } from '@blubbio/game';
-import { isRecord } from './guards';
+import { isRecord, isWholeIn } from './guards';
 
 export type ControlAction =
   | 'aimLeft'
@@ -61,15 +61,6 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
 };
 
 const KEY_CODE = /^[A-Za-z0-9]{1,32}$/;
-
-function isWholeIn(value: unknown, limits: { min: number; max: number }): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= limits.min &&
-    value <= limits.max
-  );
-}
 
 function isKeyList(value: unknown): value is string[] {
   return (

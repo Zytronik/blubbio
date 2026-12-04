@@ -4,7 +4,7 @@ import type { Room, RoomResult, RoomSettings, RoomSummary } from '@blubbio/share
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
 import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
-import { ANSWER_TIMEOUT_MS, SocketService } from './socket.service';
+import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from './socket.service';
 
 interface RoomsState {
   listing: RoomSummary[] | null;
@@ -33,7 +33,7 @@ export const RoomsStore = signalStore(
           patchState(store, { room: result.room });
           return true;
         } catch {
-          toasts.error("The server didn't answer. Are you online?");
+          toasts.error(NO_ANSWER);
           return false;
         }
       };

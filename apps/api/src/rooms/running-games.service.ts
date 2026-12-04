@@ -6,6 +6,7 @@ import {
   type SessionUser,
   type SoloProgress,
   type SoloStart,
+  playerIdentity,
 } from '@blubbio/shared';
 
 // Solo games in progress, as the players' tabs report them, with their inputs so far for admins
@@ -27,15 +28,15 @@ export class RunningGamesService {
     return game ? { ...game, inputs: [...game.inputs] } : null;
   }
 
-  start({ id, username, role }: SessionUser, start: SoloStart): LiveSolo {
+  start(user: SessionUser, start: SoloStart): LiveSolo {
     const game: LiveSolo = {
-      player: { id, username, isGuest: role === 'guest' },
+      player: playerIdentity(user),
       ...start,
       startedAt: new Date().toISOString(),
       t: 0,
       inputs: [],
     };
-    this.games.set(id, game);
+    this.games.set(user.id, game);
     return { ...game, inputs: [] };
   }
 

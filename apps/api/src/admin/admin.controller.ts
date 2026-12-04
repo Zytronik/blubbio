@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { AdminOnly } from '../auth/admin-only.decorator';
+import { AdminOnly } from '../auth/access.decorators';
 import { RoomsService } from '../rooms/rooms.service';
 import { RunningGamesService } from '../rooms/running-games.service';
 import { AdminRoomResponse } from './dto/admin-room.response';

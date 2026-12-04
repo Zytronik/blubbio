@@ -10,7 +10,7 @@ import {
 } from '@blubbio/shared';
 import { ILike, Repository } from 'typeorm';
 import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity';
-import { issuePasswordResetToken, PASSWORD_RESET_TTL_MS } from '../auth/password-reset-tokens';
+import { issuePasswordResetToken } from '../auth/password-reset-tokens';
 import { TokenService } from '../auth/token.service';
 import { BlobStorage } from '../common/blob-storage';
 import { UserEntity } from '../users/user.entity';
@@ -90,10 +90,7 @@ export class AdminUsersService {
 
   async resetLink(id: string): Promise<PasswordResetLink> {
     await this.find(id);
-    return {
-      token: await issuePasswordResetToken(this.resetTokens, id),
-      expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS).toISOString(),
-    };
+    return issuePasswordResetToken(this.resetTokens, id);
   }
 
   private async change(

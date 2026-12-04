@@ -33,13 +33,13 @@ export class ApiError {
 
 // Answers by `METHOD path` (`GET profiles/Zytronik`), or with the query
 // (`GET sprint/leaderboard?scope=national`) where it matters.
-export type FakeApi = Record<string, unknown>;
+type FakeApi = Record<string, unknown>;
 
 type ClientEvent = keyof (RoomClientEvents & MatchClientEvents & WatchClientEvents);
 
-export type FakeSocket = Partial<Record<ClientEvent, unknown>>;
+type FakeSocket = Partial<Record<ClientEvent, unknown>>;
 
-export interface StoryApp {
+interface StoryApp {
   // Logged in as this before the story renders; `null` for no session.
   session?: Role | null;
   api?: FakeApi;

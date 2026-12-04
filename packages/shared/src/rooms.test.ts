@@ -70,8 +70,7 @@ describe('rooms', () => {
   });
 
   it('ends the series at the first to reach the rounds', () => {
-    const series = { playerIds: ['a', 'b'], wins: [2, 1], round: 4 };
-    expect(seriesWinner(series, 3)).toBeNull();
-    expect(seriesWinner({ ...series, wins: [3, 1] }, 3)).toBe(0);
+    expect(seriesWinner([2, 1], 3)).toBeNull();
+    expect(seriesWinner([3, 1], 3)).toBe(0);
   });
 });
