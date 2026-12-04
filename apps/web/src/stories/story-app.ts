@@ -7,7 +7,12 @@ import {
 } from '@angular/common/http';
 import { inject, provideAppInitializer } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { DEFAULT_SETTINGS, type Role, type RoomClientEvents } from '@blubbio/shared';
+import {
+  DEFAULT_SETTINGS,
+  type MatchClientEvents,
+  type Role,
+  type RoomClientEvents,
+} from '@blubbio/shared';
 import { applicationConfig } from '@storybook/angular-vite';
 import { NEVER, of, throwError } from 'rxjs';
 import { apiUrl } from '../app/core/api/api-url';
@@ -29,13 +34,15 @@ export class ApiError {
 // (`GET sprint/leaderboard?scope=national`) where it matters.
 export type FakeApi = Record<string, unknown>;
 
-export type FakeSocket = Partial<Record<keyof RoomClientEvents, unknown>>;
+type ClientEvent = keyof (RoomClientEvents & MatchClientEvents);
+
+export type FakeSocket = Partial<Record<ClientEvent, unknown>>;
 
 export interface StoryApp {
   // Logged in as this before the story renders; `null` for no session.
   session?: Role | null;
   api?: FakeApi;
-  // The acks of the room events; an event without one never answers.
+  // The acks of the room and match events; an event without one never answers.
   socket?: FakeSocket;
   // Runs in the app's injection context before it renders.
   init?: () => void;
@@ -57,7 +64,7 @@ function fakeApi(answers: FakeApi): HttpInterceptorFn {
 }
 
 function fakeSocket(acks: FakeSocket): SocketService {
-  const emitWithAck = (event: keyof RoomClientEvents): Promise<unknown> =>
+  const emitWithAck = (event: ClientEvent): Promise<unknown> =>
     event in acks ? Promise.resolve(acks[event]) : new Promise<never>(() => undefined);
   const socket = {
     on: (): void => undefined,

@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { SprintLeaderboard } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { formatGameTime } from '../format-time';
+import { formatGameTime } from '../../../core/game/format-time';
 import { PlayerName } from '../../../components/player-name/player-name';
 import { timeAgo } from './time-ago';
 import { Avatar } from '../../../components/avatar/avatar';

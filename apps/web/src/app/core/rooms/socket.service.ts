@@ -1,10 +1,18 @@
 import { Injectable, effect, inject, untracked } from '@angular/core';
-import type { RoomClientEvents, RoomServerEvents } from '@blubbio/shared';
+import type {
+  MatchClientEvents,
+  MatchServerEvents,
+  RoomClientEvents,
+  RoomServerEvents,
+} from '@blubbio/shared';
 import { io, type Socket } from 'socket.io-client';
 import { environment } from '../../../environments/environment';
 import { AuthStore } from '../auth/auth.store';
 
-type GameSocket = Socket<RoomServerEvents, RoomClientEvents>;
+type GameSocket = Socket<
+  RoomServerEvents & MatchServerEvents,
+  RoomClientEvents & MatchClientEvents
+>;
 
 @Injectable({ providedIn: 'root' })
 export class SocketService {

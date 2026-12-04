@@ -24,11 +24,11 @@ import { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
 import { AudioService } from '../../../core/audio/audio.service';
 import { SettingsStore } from '../../../core/settings/settings.store';
-import { formatGameTime } from '../format-time';
+import { formatGameTime } from '../../../core/game/format-time';
 import { GameSession } from './game-session';
-import { type ActionEvent, readKeyboard } from './keyboard';
-import { countdownSound, eventSounds } from './game-sounds';
-import { readPalette } from './palette';
+import { type ActionEvent, readKeyboard } from '../../../core/game/keyboard';
+import { countdownSound, eventSounds } from '../../../core/game/game-sounds';
+import { readPalette } from '../../../core/game/palette';
 
 export interface GameResult {
   replay: Replay<PlayerInput>;

@@ -4,7 +4,7 @@ import type { SprintResult } from '@blubbio/shared';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/api/error-message';
 import { FormButton } from '../../components/form-button/form-button';
-import { formatGameTime } from './format-time';
+import { formatGameTime } from '../../core/game/format-time';
 import { type GameResult, GameView } from './game-view/game-view';
 import { GamesApiService } from './games-api.service';
 import { saveGuestSprint } from './guest-sprints';

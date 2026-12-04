@@ -102,6 +102,23 @@ export function receiveAck(client: MatchClient, result: InputResult): MatchClien
   return withTimeline(moved, insertInput(timeline, retimed).timeline);
 }
 
+// Inputs sent on a lost connection may or may not have reached the server: the next snapshot says.
+export function dropUnacked(client: MatchClient): MatchClient {
+  return withTimeline(
+    { ...client, unacked: [] },
+    client.unacked.reduce(removeInput, client.timeline),
+  );
+}
+
+// The server's match, plus own inputs it hasn't answered yet: those were sent after asking for it.
+export function resyncClient(client: MatchClient, snapshot: MatchSnapshot): MatchClient {
+  const timeline = client.unacked.reduce(
+    (built, input) => insertInput(built, input).timeline,
+    createMatchClient(snapshot, client.seat).timeline,
+  );
+  return withTimeline(client, timeline);
+}
+
 // Returns whether this player's match differs from the server's: a desync, to fix with a snapshot.
 export function receiveTick(
   client: MatchClient,

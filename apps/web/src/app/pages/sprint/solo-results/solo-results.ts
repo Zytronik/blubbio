@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { css } from 'styled-system/css';
 import { FormButton } from '../../../components/form-button/form-button';
-import { formatGameTime } from '../format-time';
+import { formatGameTime } from '../../../core/game/format-time';
 import type { GameResult } from '../game-view/game-view';
 
 @Component({

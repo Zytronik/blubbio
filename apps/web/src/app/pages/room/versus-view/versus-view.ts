@@ -1,0 +1,387 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChildren,
+} from '@angular/core';
+import { type GameState, shotsPerSecond } from '@blubbio/game';
+import type { MatchEnd } from '@blubbio/shared';
+import { BoardRenderer } from '@blubbio/visuals';
+import { css } from 'styled-system/css';
+import { FormButton } from '../../../components/form-button/form-button';
+import { PlayerName } from '../../../components/player-name/player-name';
+import { AudioService } from '../../../core/audio/audio.service';
+import { MenuSound } from '../../../core/audio/menu-sound';
+import { formatGameTime } from '../../../core/game/format-time';
+import { countdownSound, eventSounds } from '../../../core/game/game-sounds';
+import { type ActionEvent, readKeyboard } from '../../../core/game/keyboard';
+import { readPalette } from '../../../core/game/palette';
+import { ClockService } from '../../../core/rooms/clock.service';
+import type { MatchSession } from '../../../core/rooms/match-session';
+import { SettingsStore } from '../../../core/settings/settings.store';
+
+const COUNTDOWN_STEP_MS = 1000;
+const GO_MS = 500;
+const PING_EVERY_MS = 2000;
+
+const STATS: { label: string; value: (board: GameState) => string | number }[] = [
+  {
+    label: 'Shots per second',
+    value: (board) => shotsPerSecond(board.stats.shots, board.endedAt ?? board.t).toFixed(2),
+  },
+  { label: 'Attack', value: (board) => board.stats.attack },
+  { label: 'Garbage received', value: (board) => board.stats.garbageReceived },
+  { label: 'Bubbles cleared', value: (board) => board.stats.cleared + board.stats.dropped },
+  { label: 'Best combo', value: (board) => board.stats.maxCombo },
+];
+
+function headline({ winner, reason }: MatchEnd, seat: number): string {
+  if (winner === seat) return 'You win!';
+  if (winner !== null) return 'You lose';
+  return reason === 'host' ? 'Game ended' : 'Draw';
+}
+
+function explanation({ winner, reason }: MatchEnd): string {
+  if (reason === 'host') return 'The host ended the game.';
+  if (reason === 'left') return 'Your opponent left.';
+  return winner === null ? 'Both topped out at the same moment.' : 'Knockout.';
+}
+
+function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((item, i) => item === b[i]);
+}
+
+// Your board first, then your opponent's
+function seatsOf(session: MatchSession): number[] {
+  const seats = session.start.playerIds.map((_, seat) => seat);
+  return [session.seat, ...seats.filter((seat) => seat !== session.seat)];
+}
+
+@Component({
+  selector: 'app-versus-view',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormButton, MenuSound, PlayerName],
+  template: `
+    <main [class]="styles.root">
+      <header [class]="styles.hud">
+        <span [class]="styles.time">{{ time() }}</span>
+        <!-- For tuning the input grace in playtests -->
+        <dl [class]="styles.readout" aria-label="Connection">
+          <dt>Ping</dt>
+          <dd [class]="styles.value">{{ ping() }}</dd>
+          <dt>Grace</dt>
+          <dd [class]="styles.value">{{ graces() }}</dd>
+          <dt>Moved</dt>
+          <dd [class]="styles.value">{{ moved() }}</dd>
+          <dt>Deepest rewind</dt>
+          <dd [class]="styles.value">{{ rewind() }} ms</dd>
+          <dt>Resyncs</dt>
+          <dd [class]="styles.value">{{ resyncs() }}</dd>
+        </dl>
+        <div [class]="styles.actions">
+          @if (canEnd() && result() === null) {
+            <button type="button" appButton tone="secondary" size="sm" (click)="ended.emit()">
+              End game
+            </button>
+          }
+          <button
+            type="button"
+            appButton
+            tone="ghost"
+            size="sm"
+            appMenuSound="back"
+            (click)="left.emit()"
+          >
+            Leave room
+          </button>
+        </div>
+      </header>
+
+      <div [class]="styles.boards">
+        @for (seat of seats(); track $index) {
+          <section [class]="styles.board" [attr.aria-label]="nameOf(seat) + '\\'s board'">
+            <h2 [class]="styles.name">
+              <app-player-name [username]="nameOf(seat)" />
+              @if ($first) {
+                <span [class]="styles.muted">(you)</span>
+              }
+            </h2>
+            <div #stage [class]="styles.stage">
+              @if (banners()[$index]; as text) {
+                <p [class]="styles.banner" role="status">{{ text }}</p>
+              }
+            </div>
+          </section>
+        }
+
+        @if (result(); as shown) {
+          <div [class]="styles.backdrop">
+            <section [class]="styles.results" aria-labelledby="match-result">
+              <h2 id="match-result" [class]="styles.headline">{{ shown.headline }}</h2>
+              <p>{{ shown.explanation }}</p>
+              <table [class]="styles.table">
+                <thead>
+                  <tr>
+                    <td></td>
+                    @for (seat of seats(); track $index) {
+                      <th scope="col" [class]="styles.cell">{{ nameOf(seat) }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of shown.rows; track row.label) {
+                    <tr>
+                      <th scope="row" [class]="styles.label">{{ row.label }}</th>
+                      @for (value of row.values; track $index) {
+                        <td [class]="styles.cell">{{ value }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <div>
+                <button type="button" appButton appMenuSound="back" (click)="closed.emit()">
+                  Back to the room
+                </button>
+              </div>
+            </section>
+          </div>
+        }
+      </div>
+    </main>
+  `,
+})
+export class VersusView {
+  // Changes with every input: read each frame, not as a signal.
+  readonly session = input.required<MatchSession>();
+  readonly end = input<MatchEnd | null>(null);
+  // By seat
+  readonly usernames = input<string[]>([]);
+  readonly canEnd = input(false);
+  readonly left = output();
+  readonly ended = output();
+  readonly closed = output();
+
+  private readonly clock = inject(ClockService);
+  private readonly audio = inject(AudioService);
+  private readonly settingsStore = inject(SettingsStore);
+  private readonly stages = viewChildren<ElementRef<HTMLElement>>('stage');
+
+  protected readonly seats = computed(() => seatsOf(this.session()));
+  protected readonly ping = computed(() => {
+    const ping = this.clock.ping();
+    return ping === null ? '–' : `${ping} ms`;
+  });
+  protected readonly time = signal(formatGameTime(0));
+  protected readonly graces = signal('');
+  protected readonly moved = signal(0);
+  protected readonly rewind = signal(0);
+  protected readonly resyncs = signal(0);
+  protected readonly banners = signal<readonly (string | null)[]>([], { equal: sameItems });
+
+  protected readonly result = computed(() => {
+    const end = this.end();
+    if (!end) return null;
+    const session = this.session();
+    const boards = this.seats().map((seat) => session.state.boards[seat]);
+    return {
+      headline: headline(end, session.seat),
+      explanation: explanation(end),
+      rows: STATS.map(({ label, value }) => ({
+        label,
+        values: boards.map((board) => (board ? value(board) : '')),
+      })),
+    };
+  });
+
+  protected readonly styles = {
+    root: css({
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0, 1fr)',
+      gridTemplateRows: 'auto 1fr',
+      gap: 'section',
+      h: 'screen',
+      px: 'section',
+      paddingBlockEnd: 'section',
+      // Clear of the player badge in the top corner
+      paddingBlockStart: '64',
+    }),
+    hud: css({
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 'section',
+    }),
+    time: css({
+      textStyle: 'heading.screen',
+      color: 'mode.rooms',
+      fontVariantNumeric: 'tabular-nums',
+    }),
+    readout: css({
+      display: 'grid',
+      gridAutoFlow: 'column',
+      gridTemplateRows: 'auto auto',
+      columnGap: 'stack',
+      textStyle: 'body.small',
+      layerStyle: 'muted',
+    }),
+    value: css({ fontVariantNumeric: 'tabular-nums' }),
+    actions: css({ display: 'flex', gap: 'field' }),
+    boards: css({
+      pos: 'relative',
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      gap: 'section',
+      minH: '0',
+    }),
+    board: css({ display: 'flex', flexDir: 'column', gap: 'field', minH: '0' }),
+    name: css({ display: 'flex', gap: 'field', textStyle: 'body.label' }),
+    muted: css({ layerStyle: 'muted' }),
+    stage: css({ pos: 'relative', flex: '1', minH: '0', overflow: 'hidden' }),
+    banner: css({
+      pos: 'absolute',
+      inset: '0',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      textStyle: 'heading.hero',
+      color: 'mode.rooms',
+      pointerEvents: 'none',
+    }),
+    backdrop: css({
+      pos: 'absolute',
+      inset: '0',
+      zIndex: 'raised',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      layerStyle: 'backdrop',
+    }),
+    results: css({
+      display: 'flex',
+      flexDir: 'column',
+      gap: 'stack',
+      p: 'section',
+      bg: 'bg.raised',
+      rounded: 'md',
+    }),
+    headline: css({ textStyle: 'heading.screen', color: 'mode.rooms' }),
+    table: css({ textStyle: 'body.default' }),
+    label: css({ textAlign: 'start', fontWeight: 'normal', layerStyle: 'muted', pe: 'stack' }),
+    cell: css({ textAlign: 'end', fontVariantNumeric: 'tabular-nums', px: 'field' }),
+  };
+
+  constructor() {
+    const { audio } = this;
+    audio.playMusic('game');
+    effect(() => {
+      const end = this.end();
+      if (!end) return;
+      audio.stopMusic();
+      if (end.winner === untracked(this.session).seat) audio.play('win');
+    });
+
+    let destroyed = false;
+    let stop: (() => void) | undefined;
+    inject(DestroyRef).onDestroy(() => {
+      destroyed = true;
+      stop?.();
+      audio.playMusic('menu');
+    });
+
+    afterNextRender(async () => {
+      const stages = this.stages().map((stage) => stage.nativeElement);
+      const renderers = await Promise.all(
+        stages.map((stage) => BoardRenderer.create(stage, readPalette(stage))),
+      );
+      if (destroyed) {
+        for (const renderer of renderers) renderer.destroy();
+        return;
+      }
+      stop = this.run(renderers);
+    });
+  }
+
+  protected nameOf(seat: number): string {
+    return this.usernames()[seat] ?? 'Player';
+  }
+
+  private run(renderers: BoardRenderer[]): () => void {
+    const onAction = (event: ActionEvent): void => {
+      if (event.action === 'back' && event.pressed) {
+        if (this.end()) this.closed.emit();
+        else this.left.emit();
+        return;
+      }
+      if (!this.clock.synced()) return;
+      const session = this.session();
+      session.act(event, session.gameTime(this.clock.serverTime(event.time)));
+    };
+    const stopKeyboard = readKeyboard(this.settingsStore.settings().controls, onAction);
+    void this.clock.measure();
+    const pinging = setInterval(() => void this.clock.measure(), PING_EVERY_MS);
+
+    let frame = 0;
+    let shown = this.session().state;
+    const draw = (now: number): void => {
+      const session = this.session();
+      if (this.clock.synced()) {
+        const t = session.gameTime(this.clock.serverTime(now));
+        const events = session.update(t);
+        const seats = this.seats();
+        const { boards } = session.state;
+        renderers.forEach((renderer, i) => {
+          const seat = seats[i] ?? -1;
+          const board = boards[seat];
+          if (board) renderer.render(board, board.endedAt ?? board.t, now, events[seat] ?? []);
+        });
+        const before = shown.boards[session.seat];
+        const after = boards[session.seat];
+        if (before && after) {
+          for (const sound of eventSounds(events[session.seat] ?? [], before, after)) {
+            this.audio.play(sound);
+          }
+        }
+        shown = session.state;
+        this.show(session, t, seats);
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      clearInterval(pinging);
+      stopKeyboard();
+      for (const renderer of renderers) renderer.destroy();
+    };
+  }
+
+  private show(session: MatchSession, t: number, seats: number[]): void {
+    const { state, numbers } = session;
+    this.time.set(formatGameTime(state.t));
+    this.graces.set(seats.map((seat) => numbers.graces[seat] ?? 0).join(' / ') + ' ms');
+    this.moved.set(numbers.moved);
+    this.rewind.set(numbers.deepestRewind);
+    this.resyncs.set(numbers.resyncs);
+    const banners = seats.map((seat) => {
+      if (state.boards[seat]?.status === 'lost') return 'KO';
+      if (seat !== session.seat) return null;
+      if (t < 0) return String(Math.ceil(-t / COUNTDOWN_STEP_MS));
+      return t < GO_MS ? 'Go!' : null;
+    });
+    const sound = banners[0] === this.banners()[0] ? null : countdownSound(banners[0] ?? null);
+    if (sound !== null) this.audio.play(sound);
+    this.banners.set(banners);
+  }
+}

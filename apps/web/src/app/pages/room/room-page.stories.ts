@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { ROOM } from '../../../stories/sample-data';
+import { MATCH_SNAPSHOT, ROOM } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { RoomPage } from './room-page';
 
@@ -36,7 +36,13 @@ export const Admin: Story = {
 };
 export const Playing: Story = {
   decorators: [
-    storyApp({ socket: { 'room:join': { ok: true, room: { ...ROOM, status: 'playing' } } } }),
+    storyApp({
+      socket: {
+        'room:join': { ok: true, room: { ...ROOM, status: 'playing' } },
+        'match:sync': { ok: true, snapshot: MATCH_SNAPSHOT },
+        'clock:sync': 0,
+      },
+    }),
   ],
 };
 export const Joining: Story = { decorators: [storyApp()] };
