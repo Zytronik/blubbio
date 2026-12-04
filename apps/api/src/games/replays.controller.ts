@@ -12,13 +12,15 @@ export class ReplaysController {
   constructor(private readonly replays: ReplaysService) {}
 
   @Get('profiles/:username/games')
-  @ApiBadRequestResponse({ description: 'Unknown mode, or `before` is not a time' })
+  @ApiBadRequestResponse({
+    description: 'Unknown mode, a season that is no id, or `before` is not a time',
+  })
   @ApiNotFoundResponse({ description: 'No registered player with that name' })
   profileGames(
     @Param('username') username: string,
     @Query() query: ProfileGamesQueryParams,
   ): Promise<ProfileGamesPageResponse> {
-    return this.replays.profileGames(username, query.mode, query.before);
+    return this.replays.profileGames(username, query);
   }
 
   @Get('games/:id/replay')

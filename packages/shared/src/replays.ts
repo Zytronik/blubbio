@@ -70,6 +70,8 @@ export type GameResult = (typeof GAME_RESULTS)[number];
 
 export interface ProfileGamesQuery {
   mode?: GameMode;
+  // A sprint season (`ModeSettings` id); only with the mode `sprint`
+  season?: number;
   // ISO time: only games played before it, for the next page
   before?: string;
 }

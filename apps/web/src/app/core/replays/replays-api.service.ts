@@ -19,10 +19,14 @@ export class ReplaysApiService {
 
   profileGames(
     username: string,
-    mode: GameMode | null,
+    { mode, season }: { mode: GameMode | null; season: number | null },
     before: string | null,
   ): Promise<ProfileGamesPage> {
-    const params = { ...(mode ? { mode } : {}), ...(before ? { before } : {}) };
+    const params = {
+      ...(mode ? { mode } : {}),
+      ...(season === null ? {} : { season }),
+      ...(before ? { before } : {}),
+    };
     return firstValueFrom(
       this.http.get<ProfileGamesPage>(apiUrl(`profiles/${encodeURIComponent(username)}/games`), {
         params,

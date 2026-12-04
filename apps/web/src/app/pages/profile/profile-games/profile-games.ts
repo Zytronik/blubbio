@@ -1,13 +1,24 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  resource,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GAME_MODES, type GameMode, type ProfileGame } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { FormButton } from '../../../components/form-button/form-button';
 import { PlayerName } from '../../../components/player-name/player-name';
+import { SeasonPicker } from '../../../components/season-picker/season-picker';
 import { type Tab, Tabs } from '../../../components/tabs/tabs';
 import { errorMessage } from '../../../core/api/error-message';
 import { formatGameTime } from '../../../core/game/format-time';
+import { GameSettingsApiService } from '../../../core/game/game-settings-api.service';
 import { GAME_MODE_NAMES } from '../../../core/game/mode-names';
 import { downloadReplay } from '../../../core/replays/replay-bytes';
 import { ReplayFileStore } from '../../../core/replays/replay-file.store';
@@ -23,6 +34,12 @@ function modeOf(tab: string): GameMode | null {
   return GAME_MODES.find((mode) => mode === tab) ?? null;
 }
 
+// Which games the list shows; `season` only for sprints
+interface Filter {
+  mode: GameMode | null;
+  season: number | null;
+}
+
 function resultOf(game: ProfileGame): string {
   if (game.mode === 'sprint')
     return game.status === 'won' ? formatGameTime(game.duration) : 'Topped out';
@@ -35,7 +52,7 @@ function resultOf(game: ProfileGame): string {
 @Component({
   selector: 'app-profile-games',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormButton, PlayerName, Tabs],
+  imports: [RouterLink, FormButton, PlayerName, Tabs, SeasonPicker],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.top">
@@ -45,7 +62,18 @@ function resultOf(game: ProfileGame): string {
         <input type="file" accept=".bbr" [class]="styles.file" (change)="openFile($event)" />
       </label>
     </div>
-    <app-tabs label="Game mode" [tabs]="tabs" [(selected)]="tab" />
+    <div [class]="styles.filters">
+      <app-tabs label="Game mode" [tabs]="tabs" [(selected)]="tab" />
+      @if (tab() === 'sprint') {
+        @if (seasons.value(); as all) {
+          <app-season-picker
+            [seasons]="all"
+            [selected]="shownSeason()"
+            (selectedChange)="season.set($event)"
+          />
+        }
+      }
+    </div>
     @if (games().length === 0) {
       @if (loading()) {
         <span [class]="styles.spinner" role="status" aria-label="Loading the games"></span>
@@ -115,10 +143,24 @@ export class ProfileGames {
   private readonly api = inject(ReplaysApiService);
   private readonly files = inject(ReplayFileStore);
   private readonly toasts = inject(ToastStore);
+  private readonly gameSettings = inject(GameSettingsApiService);
 
   protected readonly tabs = TABS;
   protected readonly modeName = GAME_MODE_NAMES;
   protected readonly tab = signal('all');
+  protected readonly seasons = resource({ loader: () => this.gameSettings.sprintSeasons() });
+  // null: the current season
+  protected readonly season = signal<number | null>(null);
+  protected readonly shownSeason = computed(
+    () => this.season() ?? this.seasons.value()?.[0]?.id ?? null,
+  );
+  // Sprints wait for the seasons; without them (they failed) every sprint shows.
+  private readonly filter = computed((): Filter | null => {
+    const mode = modeOf(this.tab());
+    if (mode !== 'sprint') return { mode, season: null };
+    if (this.seasons.isLoading()) return null;
+    return { mode, season: this.shownSeason() };
+  });
   protected readonly games = signal<ProfileGame[]>([]);
   protected readonly hasMore = signal(false);
   protected readonly loading = signal(false);
@@ -129,6 +171,13 @@ export class ProfileGames {
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
     top: css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }),
+    filters: css({
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 'stack',
+    }),
     heading: css({ textStyle: 'heading.sub' }),
     open: css({ cursor: 'pointer', _focusWithin: { layerStyle: 'focusRing' } }),
     file: css({ srOnly: true }),
@@ -146,9 +195,9 @@ export class ProfileGames {
   constructor() {
     effect(() => {
       const username = this.username();
-      const mode = modeOf(this.tab());
+      const filter = this.filter();
       this.games.set([]);
-      void this.load(username, mode, null);
+      if (filter) void this.load(username, filter, null);
     });
   }
 
@@ -160,7 +209,8 @@ export class ProfileGames {
   }
 
   protected more(): void {
-    void this.load(this.username(), modeOf(this.tab()), this.games().at(-1)?.playedAt ?? null);
+    const filter = this.filter();
+    if (filter) void this.load(this.username(), filter, this.games().at(-1)?.playedAt ?? null);
   }
 
   protected async download(gameId: string): Promise<void> {
@@ -182,17 +232,13 @@ export class ProfileGames {
     if (file) void this.files.open(file);
   }
 
-  private async load(
-    username: string,
-    mode: GameMode | null,
-    before: string | null,
-  ): Promise<void> {
+  private async load(username: string, filter: Filter, before: string | null): Promise<void> {
     this.loading.set(true);
     this.problem.set(null);
     try {
-      const page = await this.api.profileGames(username, mode, before);
+      const page = await this.api.profileGames(username, filter, before);
       // Only if the list still shows what was asked for
-      if (username !== this.username() || mode !== modeOf(this.tab())) return;
+      if (username !== this.username() || filter !== this.filter()) return;
       this.games.update((games) => [...games, ...page.games]);
       this.hasMore.set(page.hasMore);
     } catch (error: unknown) {

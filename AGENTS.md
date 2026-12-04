@@ -136,7 +136,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `sprint_bests`, one row per player and indexed by time, which the leaderboard reads.
 - Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global,
   per season: a sprint `mode_settings` row (`sprint_bests` and `games.settings_id`; `?season=`,
-  `GET /api/sprint/seasons`). A change to what sprint plays starts a new one.
+  `GET /api/sprint/seasons`). A change to what sprint plays starts a new one. Leaderboards and
+  profiles pick one with `<app-season-picker>`.
   Only registered players' games reach the database. A player's country (ISO code in the session)
   is looked up from the IP (`CountryLookup`, `do-connecting-ip`) at registration, on login when
   missing, and when a guest starts; `sprint_bests.country` copies it for an indexed national board.

@@ -1,12 +1,23 @@
 import { GAME_MODES, type GameMode, type ProfileGamesQuery } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsISO8601, IsOptional } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsIn, IsInt, IsISO8601, IsOptional, Min } from 'class-validator';
 
 export class ProfileGamesQueryParams implements ProfileGamesQuery {
   @ApiProperty({ enum: GAME_MODES, required: false })
   @IsOptional()
   @IsIn(GAME_MODES)
   mode?: GameMode;
+
+  @ApiProperty({
+    required: false,
+    description: 'A sprint season: only its sprints. Only with the mode sprint.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  season?: number;
 
   @ApiProperty({
     required: false,

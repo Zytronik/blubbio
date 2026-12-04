@@ -6,25 +6,19 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import type { SprintLeaderboard as Board, SprintSeason } from '@blubbio/shared';
+import type { SprintLeaderboard as Board } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { input as inputRecipe, spinner } from 'styled-system/recipes';
+import { spinner } from 'styled-system/recipes';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { toastLoadErrors } from '../../../core/api/toast-load-errors';
+import { SeasonPicker } from '../../../components/season-picker/season-picker';
+import { GameSettingsApiService } from '../../../core/game/game-settings-api.service';
 import { GamesApiService } from '../games-api.service';
 import { loadGuestSprints } from '../guest-sprints';
 import { type Tab, Tabs } from '../../../components/tabs/tabs';
 import { LeaderboardTable } from '../leaderboard-table/leaderboard-table';
 
 type Scope = 'me' | 'national' | 'global';
-
-const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
-
-// The newest is the current one.
-function seasonLabel({ since, until }: SprintSeason): string {
-  if (until === null) return `This season (since ${DATE.format(new Date(since))})`;
-  return DATE.formatRange(new Date(since), new Date(until));
-}
 
 const EMPTY: Readonly<Record<Scope, string>> = {
   me: 'No finished sprints yet.',
@@ -35,26 +29,17 @@ const EMPTY: Readonly<Record<Scope, string>> = {
 @Component({
   selector: 'app-sprint-leaderboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Tabs, LeaderboardTable],
+  imports: [Tabs, LeaderboardTable, SeasonPicker],
   template: `
     <section [class]="styles.root" aria-labelledby="sprint-leaderboard">
       <div [class]="styles.header">
         <h2 id="sprint-leaderboard" [class]="styles.heading">Leaderboard</h2>
         @if (seasons.value(); as all) {
-          @if (all.length > 1) {
-            <select
-              #picker
-              aria-label="Season"
-              [class]="styles.picker"
-              (change)="season.set(+picker.value)"
-            >
-              @for (option of all; track option.id) {
-                <option [value]="option.id" [selected]="option.id === shownSeason()">
-                  {{ label(option) }}
-                </option>
-              }
-            </select>
-          }
+          <app-season-picker
+            [seasons]="all"
+            [selected]="shownSeason()"
+            (selectedChange)="season.set($event)"
+          />
         }
       </div>
       <app-tabs label="Leaderboard" [tabs]="tabs()" [(selected)]="scope" />
@@ -80,6 +65,7 @@ const EMPTY: Readonly<Record<Scope, string>> = {
 export class SprintLeaderboard {
   private readonly api = inject(GamesApiService);
   private readonly auth = inject(AuthStore);
+  private readonly gameSettings = inject(GameSettingsApiService);
 
   protected readonly scope = signal<string>('global');
   protected readonly isGuest = this.auth.isGuest;
@@ -91,7 +77,7 @@ export class SprintLeaderboard {
   ]);
   protected readonly empty = computed(() => EMPTY[this.scope() as Scope] ?? EMPTY.global);
 
-  protected readonly seasons = resource({ loader: () => this.api.sprintSeasons() });
+  protected readonly seasons = resource({ loader: () => this.gameSettings.sprintSeasons() });
   // null: the current season
   protected readonly season = signal<number | null>(null);
   protected readonly shownSeason = computed(() => {
@@ -106,7 +92,6 @@ export class SprintLeaderboard {
     },
     loader: ({ params }) => this.load(params.scope, params.season),
   });
-  protected readonly label = seasonLabel;
   protected readonly loading = spinner();
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
@@ -118,7 +103,6 @@ export class SprintLeaderboard {
       gap: 'stack',
     }),
     heading: css({ textStyle: 'heading.sub' }),
-    picker: inputRecipe(),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
   };
 
