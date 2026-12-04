@@ -17,7 +17,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { SessionUser } from '@blubbio/shared';
-import { AdminOnly } from '../auth/admin-only.decorator';
+import { AdminOnly } from '../auth/access.decorators';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AdminUsersService } from './admin-users.service';
 import {

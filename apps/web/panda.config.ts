@@ -13,7 +13,8 @@ export default defineConfig({
   outdir: 'styled-system',
   // .js instead of .mjs, which esbuild and TypeScript both resolve without extra config.
   outExtension: 'js',
-  // Utilities, patterns and conditions only: every token is ours (`theme/`), none from Panda's preset.
+  // Utilities, patterns and conditions only: every token is ours (`theme/`), none from Panda's
+  // preset.
   presets: ['@pandacss/preset-base'],
   globalCss,
   conditions: {

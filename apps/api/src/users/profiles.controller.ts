@@ -1,6 +1,6 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiNotFoundResponse, ApiTags } from '@nestjs/swagger';
-import { SignedIn } from '../auth/signed-in.decorator';
+import { SignedIn } from '../auth/access.decorators';
 import { ProfileResponse } from './dto/profile.response';
 import { UsersService } from './users.service';
 

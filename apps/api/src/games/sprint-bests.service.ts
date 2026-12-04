@@ -10,20 +10,24 @@ import {
   type SprintResult,
 } from '@blubbio/shared';
 import { type FindOptionsWhere, Repository } from 'typeorm';
+import { UserEntity } from '../users/user.entity';
 import { GameEntity } from './game.entity';
 import { SprintBestEntity } from './sprint-best.entity';
 
 type Best = Pick<SprintBestEntity, 'timeMs' | 'achievedAt' | 'country'>;
 
-function toEntry(best: SprintBestEntity, rank: number): SprintLeaderboardEntry {
-  return {
-    rank,
-    username: best.user.username,
-    avatarUrl: best.user.avatarUrl,
-    time: best.timeMs,
-    shotsPerSecond: best.shotsPerSecond,
-    achievedAt: best.achievedAt.toISOString(),
-  };
+function toEntry(
+  rank: number,
+  { username, avatarUrl }: Pick<UserEntity, 'username' | 'avatarUrl'>,
+  time: number,
+  shotsPerSecond: number,
+  achievedAt: Date,
+): SprintLeaderboardEntry {
+  return { rank, username, avatarUrl, time, shotsPerSecond, achievedAt: achievedAt.toISOString() };
+}
+
+function bestEntry(best: SprintBestEntity, rank: number): SprintLeaderboardEntry {
+  return toEntry(rank, best.user, best.timeMs, best.shotsPerSecond, best.achievedAt);
 }
 
 @Injectable()
@@ -80,7 +84,7 @@ export class SprintBestsService {
       order: { timeMs: 'ASC', achievedAt: 'ASC' },
       take: SPRINT_LEADERBOARD_SIZE,
     });
-    const entries = bests.map((best, index) => toEntry(best, index + 1));
+    const entries = bests.map((best, index) => bestEntry(best, index + 1));
     if (!isRegistered(player) || bests.some((best) => best.userId === player.id)) {
       return { entries, you: null };
     }
@@ -88,7 +92,7 @@ export class SprintBestsService {
       where: { userId: player.id, ...where },
       relations: { user: true },
     });
-    return { entries, you: own ? toEntry(own, await this.rank(own, scope)) : null };
+    return { entries, you: own ? bestEntry(own, await this.rank(own, scope)) : null };
   }
 
   // The player's own won sprints, fastest first: their personal leaderboard.
@@ -106,14 +110,9 @@ export class SprintBestsService {
       order: { durationMs: 'ASC', playedAt: 'ASC' },
       take: SPRINT_LEADERBOARD_SIZE,
     });
-    const entries = games.map((game, index) => ({
-      rank: index + 1,
-      username: game.user.username,
-      avatarUrl: game.user.avatarUrl,
-      time: game.durationMs,
-      shotsPerSecond: game.stats.shotsPerSecond,
-      achievedAt: game.playedAt.toISOString(),
-    }));
+    const entries = games.map((game, index) =>
+      toEntry(index + 1, game.user, game.durationMs, game.stats.shotsPerSecond, game.playedAt),
+    );
     return { entries, you: null };
   }
 

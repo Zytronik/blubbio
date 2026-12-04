@@ -13,7 +13,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ADMIN_USERS_PAGE_SIZE, passwordResetPath, type AdminUser } from '@blubbio/shared';
 import { debounceTime, map } from 'rxjs';
 import { css } from 'styled-system/css';
-import { spinner } from 'styled-system/recipes';
+import { listItem, spinner } from 'styled-system/recipes';
 import { Dialog } from '../../components/dialog/dialog';
 import { FormButton } from '../../components/form-button/form-button';
 import { FieldControl, FormField } from '../../components/form-field/form-field';
@@ -22,6 +22,8 @@ import { Screen } from '../../components/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { errorMessage } from '../../core/api/error-message';
 import { AuthStore } from '../../core/auth/auth.store';
+import { ROLE_LABELS } from '../../core/auth/role-labels';
+import { copyText } from '../../core/toasts/copy-text';
 import { ToastStore } from '../../core/toasts/toast.store';
 
 const SEARCH_DELAY_MS = 300;
@@ -66,8 +68,8 @@ interface ResetLink {
               <div [class]="styles.text">
                 <app-player-name [username]="user.username" [class]="styles.name" />
                 <span [class]="styles.muted">
-                  {{ user.role === 'admin' ? 'Admin' : 'Registered' }} ·
-                  {{ user.email ?? 'no email' }} · {{ user.country ?? 'no country' }} · joined
+                  {{ roles[user.role] }} · {{ user.email ?? 'no email' }} ·
+                  {{ user.country ?? 'no country' }} · joined
                   {{ user.createdAt | date: 'mediumDate' }}
                 </span>
                 @if (user.bannedAt; as bannedAt) {
@@ -236,21 +238,12 @@ export class AdminUsersPage {
   protected readonly resetLink = signal<ResetLink | null>(null);
   protected readonly linkField = new FormControl('', { nonNullable: true });
 
+  protected readonly roles = ROLE_LABELS;
   protected readonly message = errorMessage;
   protected readonly loading = spinner();
   protected readonly styles = {
     list: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
-    user: css({
-      display: 'flex',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 'stack',
-      py: '12',
-      px: '16',
-      bg: 'bg.surface',
-      rounded: 'md',
-    }),
+    user: listItem({ layout: 'wrap' }),
     text: css({ display: 'flex', flexDir: 'column', minW: '0' }),
     name: css({ textStyle: 'body.label' }),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
@@ -301,13 +294,11 @@ export class AdminUsersPage {
     if (event.target instanceof HTMLInputElement) event.target.select();
   }
 
-  protected async copy(url: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(url);
-      this.toasts.success('Link copied.');
-    } catch {
-      this.toasts.error("Couldn't copy. Select the link and copy it yourself.");
-    }
+  protected copy(url: string): Promise<void> {
+    return copyText(this.toasts, url, {
+      copied: 'Link copied.',
+      failed: "Couldn't copy. Select the link and copy it yourself.",
+    });
   }
 
   private async act(user: AdminUser, change: () => Promise<unknown>, done: string): Promise<void> {

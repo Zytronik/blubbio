@@ -1,4 +1,3 @@
-import { SPRINT_SETTINGS } from '@blubbio/game';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { storyApp } from '../../../../stories/story-app';
 import { GameView } from './game-view';
@@ -8,10 +7,10 @@ const meta: Meta<GameView> = {
   component: GameView,
   decorators: [storyApp({ session: 'guest' })],
   parameters: { layout: 'fullscreen' },
-  args: { settings: SPRINT_SETTINGS },
+  args: { mode: 'sprint' },
   render: (args) => ({
     props: args,
-    template: `<app-game-view [settings]="settings" />`,
+    template: `<app-game-view [mode]="mode" />`,
   }),
 };
 export default meta;

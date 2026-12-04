@@ -1,18 +1,22 @@
 import type { HandlingSettings } from '@blubbio/game';
-import type { SoloMode } from './games';
-import type { SessionUser } from './auth';
-import { isRecord } from './guards';
+import { isAdmin, isRegistered, type SessionUser } from './auth';
+import { isRecord, isWholeIn } from './guards';
 
 export const ROOM_LIMITS = {
   name: { max: 30 },
-  // Two until free-for-all targeting is designed
-  players: { min: 2, max: 2 },
+  // Everyone in the room: those who play and those who watch
+  players: { min: 2, max: 8 },
+  // Who plays a match: two until free-for-all targeting is designed
+  seats: 2,
+  // Round wins that take the match
+  firstTo: { min: 1, max: 100 },
 } as const;
 
 export interface RoomSettings {
   name: string;
   maxPlayers: number;
   isPrivate: boolean;
+  firstTo: number;
 }
 
 export interface RoomPlayer {
@@ -22,9 +26,28 @@ export interface RoomPlayer {
   connected: boolean;
   // Aim speeds are part of the game, so everyone plays every board with its own.
   handling: HandlingSettings;
+  // Plays the next match; otherwise watches it
+  playing: boolean;
+  // Ready for the next match; only players get ready.
+  ready: boolean;
+}
+
+export type PlayerIdentity = Pick<RoomPlayer, 'id' | 'username' | 'isGuest'>;
+
+export function playerIdentity({ id, username, role }: SessionUser): PlayerIdentity {
+  return { id, username, isGuest: !isRegistered({ role }) };
 }
 
 type RoomStatus = 'waiting' | 'playing';
+
+// Rounds until someone has won `firstTo`, then back to the room
+export interface RoomSeries {
+  // By seat
+  playerIds: string[];
+  wins: number[];
+  // From 1
+  round: number;
+}
 
 export interface Room {
   id: string;
@@ -32,6 +55,8 @@ export interface Room {
   hostId: string;
   players: RoomPlayer[];
   status: RoomStatus;
+  // While playing, and after the last round until the next start, for its score
+  series: RoomSeries | null;
 }
 
 export interface RoomSummary {
@@ -68,9 +93,8 @@ export interface RoomClientEvents {
   'room:start': (ack: RoomAck) => void;
   'room:end': (ack: RoomAck) => void;
   'room:handling': (handling: HandlingSettings) => void;
-  // A solo game in this tab, for the admin's list of running games.
-  'game:start': (mode: SoloMode) => void;
-  'game:end': () => void;
+  'room:ready': (ready: boolean, ack: RoomAck) => void;
+  'room:play': (playing: boolean, ack: RoomAck) => void;
 }
 
 export interface RoomServerEvents {
@@ -84,39 +108,52 @@ export function defaultRoomSettings(hostName: string): RoomSettings {
     name: `${hostName}'s room`.slice(0, ROOM_LIMITS.name.max),
     maxPlayers: ROOM_LIMITS.players.max,
     isPrivate: false,
+    firstTo: ROOM_LIMITS.firstTo.min,
   };
 }
 
 export function roomSettingsError(value: unknown): string | null {
   if (!isRecord(value)) return 'Room settings are missing.';
-  const { name, maxPlayers, isPrivate } = value;
+  const { name, maxPlayers, isPrivate, firstTo } = value;
   if (typeof name !== 'string' || name.trim() === '' || name.trim().length > ROOM_LIMITS.name.max) {
     return `Room names are 1–${ROOM_LIMITS.name.max} characters.`;
   }
-  const { min, max } = ROOM_LIMITS.players;
-  const validSize =
-    typeof maxPlayers === 'number' &&
-    Number.isInteger(maxPlayers) &&
-    maxPlayers >= min &&
-    maxPlayers <= max;
-  if (!validSize) return `Rooms hold ${min} to ${max} players.`;
+  const { players, firstTo: rounds } = ROOM_LIMITS;
+  if (!isWholeIn(maxPlayers, players)) {
+    return `Rooms hold ${players.min} to ${players.max} players.`;
+  }
   if (typeof isPrivate !== 'boolean') return 'Choose whether the room is private.';
+  if (!isWholeIn(firstTo, rounds)) {
+    return `A match goes to ${rounds.min} to ${rounds.max} won rounds.`;
+  }
   return null;
+}
+
+export function seatedPlayers(room: Room): RoomPlayer[] {
+  return room.players.filter((player) => player.playing);
+}
+
+// The seat that has won the match, if any; `wins` by seat
+export function seriesWinner(wins: readonly number[], firstTo: number): number | null {
+  const winner = wins.findIndex((won) => won >= firstTo);
+  return winner === -1 ? null : winner;
 }
 
 type RoomActor = Pick<SessionUser, 'id' | 'role'>;
 
 // The host runs the room, and so does any admin in it.
-export function canManageRoom(room: Room, { id, role }: RoomActor): boolean {
-  return (
-    room.hostId === id || (role === 'admin' && room.players.some((player) => player.id === id))
-  );
+export function canManageRoom(room: Room, actor: RoomActor): boolean {
+  const { id } = actor;
+  return room.hostId === id || (isAdmin(actor) && room.players.some((player) => player.id === id));
 }
 
+// Every seat taken by a player who is ready
 export function canStartGame(room: Room, actor: RoomActor): boolean {
+  const seated = seatedPlayers(room);
   return (
     canManageRoom(room, actor) &&
     room.status === 'waiting' &&
-    room.players.length >= ROOM_LIMITS.players.min
+    seated.length === ROOM_LIMITS.seats &&
+    seated.every((player) => player.ready)
   );
 }

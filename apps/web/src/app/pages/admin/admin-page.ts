@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, resource } from '
 import { RouterLink } from '@angular/router';
 import { SOLO_MODES } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { link } from 'styled-system/recipes';
+import { link, listItem } from 'styled-system/recipes';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { Screen } from '../../components/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
@@ -67,16 +67,7 @@ export class AdminPage {
 
   protected readonly styles = {
     list: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
-    item: css({
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 'stack',
-      py: '12',
-      px: '16',
-      bg: 'bg.surface',
-      rounded: 'md',
-    }),
+    item: listItem(),
     text: css({ display: 'flex', flexDir: 'column', minW: '0' }),
     name: css({ textStyle: 'body.default', fontWeight: 'bold' }),
     meta: css({ textStyle: 'body.small', layerStyle: 'muted' }),

@@ -14,12 +14,19 @@ const meta: Meta<Args> = {
     guest: false,
     you: false,
     connected: true,
+    seat: 'playing',
     withActions: false,
   },
   render: (args) => ({
     props: args,
     template: `
-      <app-player-row [host]="host" [guest]="guest" [you]="you" [connected]="connected">
+      <app-player-row
+        [host]="host"
+        [guest]="guest"
+        [you]="you"
+        [connected]="connected"
+        [seat]="seat"
+      >
         <span name>{{ username }}</span>
         @if (withActions) {
           <button type="button" appButton tone="ghost" size="sm">Make host</button>
@@ -38,3 +45,5 @@ export const HostAndYou: Story = { args: { host: true, you: true } };
 export const Guest: Story = { args: { username: 'Guest-x7k2pq', guest: true } };
 export const Reconnecting: Story = { args: { connected: false } };
 export const WithHostActions: Story = { args: { withActions: true } };
+export const Ready: Story = { args: { seat: 'ready' } };
+export const Watching: Story = { args: { seat: 'watching' } };

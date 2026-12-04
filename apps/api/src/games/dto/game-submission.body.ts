@@ -1,4 +1,4 @@
-import type { PlayerInput } from '@blubbio/game';
+import { MAX_SEED, type PlayerInput } from '@blubbio/game';
 import { SOLO_MODES, type GameSubmission, type SoloMode } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsInt, Max, Min } from 'class-validator';
@@ -15,7 +15,7 @@ export class GameSubmissionBody implements GameSubmission {
 
   @IsInt()
   @Min(0)
-  @Max(2 ** 32 - 1)
+  @Max(MAX_SEED)
   seed: number;
 
   @IsHandlingSettings()

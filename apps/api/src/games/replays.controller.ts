@@ -1,6 +1,6 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiTags } from '@nestjs/swagger';
-import { SignedIn } from '../auth/signed-in.decorator';
+import { SignedIn } from '../auth/access.decorators';
 import { ProfileGamesQueryParams } from './dto/profile-games.query';
 import { GameReplayResponse, ProfileGamesPageResponse } from './dto/replay.response';
 import { ReplaysService } from './replays.service';

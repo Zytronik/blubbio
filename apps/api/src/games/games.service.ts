@@ -2,31 +2,28 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   GAME_RULES_VERSION,
-  type GameSettings,
+  type GameOutcome,
   type GameSummary,
   type MatchReplay,
   type Replay,
-  SPRINT_SETTINGS,
   boardReplays,
   encodeInputs,
   summarizeMatch,
   summarizeReplay,
 } from '@blubbio/game';
-import type {
-  GameMode,
-  GameRecord,
-  GameSubmission,
-  RoomPlayer,
-  SessionUser,
-  SoloMode,
+import {
+  SOLO_SETTINGS,
+  type GameMode,
+  type GameRecord,
+  type GameSubmission,
+  type RoomPlayer,
+  type SessionUser,
 } from '@blubbio/shared';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { GameEntity } from './game.entity';
 import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
 import { SprintBestsService } from './sprint-bests.service';
-
-const MODE_SETTINGS: Readonly<Record<SoloMode, GameSettings>> = { sprint: SPRINT_SETTINGS };
 
 @Injectable()
 export class GamesService {
@@ -37,19 +34,11 @@ export class GamesService {
   ) {}
 
   async submit(player: SessionUser, submission: GameSubmission): Promise<GameRecord> {
-    const replay = this.sprintReplay(submission);
+    const replay = this.soloReplay(submission);
     const summary = this.summarize(replay);
     // A solo game that wasn't finished is only offered as a download.
     if (summary.status !== 'won') throw new BadRequestException('Only finished games are saved.');
-    const game = this.games.create({
-      id: randomUUID(),
-      userId: player.id,
-      mode: submission.mode,
-      status: summary.status,
-      durationMs: summary.duration,
-      stats: summary.stats,
-      seat: 0,
-    });
+    const game = this.newGame(player.id, submission.mode, summary.status, summary, 0);
     await this.save(
       submission.mode,
       [{ userId: player.id, username: player.username }],
@@ -80,21 +69,31 @@ export class GamesService {
     const games = players.flatMap((player, seat) => {
       const summary = summaries[seat];
       if (player.isGuest || !summary) return [];
-      return this.games.create({
-        id: randomUUID(),
-        userId: player.id,
-        mode: 'versus',
-        status: seat === winner ? 'won' : 'lost',
-        durationMs: summary.duration,
-        stats: summary.stats,
-        seat,
-      });
+      return this.newGame(player.id, 'versus', seat === winner ? 'won' : 'lost', summary, seat);
     });
     const seats = players.map((player) => ({
       userId: player.isGuest ? null : player.id,
       username: player.username,
     }));
     await this.save('versus', seats, boardReplays(replay), games);
+  }
+
+  private newGame(
+    userId: string,
+    mode: GameMode,
+    status: GameOutcome,
+    { duration, stats }: GameSummary,
+    seat: number,
+  ): GameEntity {
+    return this.games.create({
+      id: randomUUID(),
+      userId,
+      mode,
+      status,
+      durationMs: duration,
+      stats,
+      seat,
+    });
   }
 
   // In one transaction, so the replay never exists without the games pointing at it.
@@ -126,13 +125,13 @@ export class GamesService {
     });
   }
 
-  private sprintReplay(submission: GameSubmission): Replay {
+  private soloReplay(submission: GameSubmission): Replay {
     if (submission.rulesVersion !== GAME_RULES_VERSION) {
       throw new ConflictException('This game was played under older rules. Reload the page.');
     }
     return {
       rulesVersion: submission.rulesVersion,
-      settings: MODE_SETTINGS[submission.mode],
+      settings: SOLO_SETTINGS[submission.mode],
       handling: submission.handling,
       seed: submission.seed,
       inputs: submission.inputs,

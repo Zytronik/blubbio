@@ -1,7 +1,8 @@
 import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { storyApp } from '../../../stories/story-app';
-import { type ActiveGame, ActiveGameService } from '../../core/game/active-game.service';
+import type { GameMode } from '@blubbio/shared';
+import { ActiveGameService } from '../../core/game/active-game.service';
 import { LeaveGameDialog } from './leave-game-dialog';
 
 const meta: Meta<LeaveGameDialog> = {
@@ -13,7 +14,7 @@ export default meta;
 
 type Story = StoryObj<LeaveGameDialog>;
 
-function asking(game: ActiveGame): Story {
+function asking(game: GameMode): Story {
   return {
     decorators: [
       storyApp({

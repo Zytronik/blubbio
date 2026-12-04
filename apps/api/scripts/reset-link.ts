@@ -17,7 +17,7 @@ async function main(): Promise<void> {
       : await users.findOneBy({ usernameKey: usernameKey(who) });
     if (!user) throw new Error(`No player "${who}".`);
 
-    const token = await issuePasswordResetToken(
+    const { token } = await issuePasswordResetToken(
       dataSource.getRepository(PasswordResetTokenEntity),
       user.id,
     );

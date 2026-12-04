@@ -46,6 +46,7 @@ export {
   statsAt,
 } from './playback';
 export { GAME_RULES_VERSION, type Replay } from './replay';
+export { MAX_SEED } from './rng';
 export {
   type AttackRule,
   type AttackTable,

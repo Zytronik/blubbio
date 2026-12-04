@@ -4,15 +4,21 @@ import type {
   MatchServerEvents,
   RoomClientEvents,
   RoomServerEvents,
+  WatchClientEvents,
+  WatchServerEvents,
 } from '@blubbio/shared';
 import { io, type Socket } from 'socket.io-client';
 import { environment } from '../../../environments/environment';
 import { AuthStore } from '../auth/auth.store';
 
-type GameSocket = Socket<
-  RoomServerEvents & MatchServerEvents,
-  RoomClientEvents & MatchClientEvents
+export type GameSocket = Socket<
+  RoomServerEvents & MatchServerEvents & WatchServerEvents,
+  RoomClientEvents & MatchClientEvents & WatchClientEvents
 >;
+
+// How long to wait for the server's answer to an event, and what to say when it doesn't come
+export const ANSWER_TIMEOUT_MS = 8000;
+export const NO_ANSWER = "The server didn't answer. Are you online?";
 
 @Injectable({ providedIn: 'root' })
 export class SocketService {

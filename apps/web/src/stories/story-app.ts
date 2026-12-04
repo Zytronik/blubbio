@@ -12,6 +12,7 @@ import {
   type MatchClientEvents,
   type Role,
   type RoomClientEvents,
+  type WatchClientEvents,
 } from '@blubbio/shared';
 import { applicationConfig } from '@storybook/angular-vite';
 import { NEVER, of, throwError } from 'rxjs';
@@ -32,13 +33,13 @@ export class ApiError {
 
 // Answers by `METHOD path` (`GET profiles/Zytronik`), or with the query
 // (`GET sprint/leaderboard?scope=national`) where it matters.
-export type FakeApi = Record<string, unknown>;
+type FakeApi = Record<string, unknown>;
 
-type ClientEvent = keyof (RoomClientEvents & MatchClientEvents);
+type ClientEvent = keyof (RoomClientEvents & MatchClientEvents & WatchClientEvents);
 
-export type FakeSocket = Partial<Record<ClientEvent, unknown>>;
+type FakeSocket = Partial<Record<ClientEvent, unknown>>;
 
-export interface StoryApp {
+interface StoryApp {
   // Logged in as this before the story renders; `null` for no session.
   session?: Role | null;
   api?: FakeApi;
@@ -67,7 +68,9 @@ function fakeSocket(acks: FakeSocket): SocketService {
   const emitWithAck = (event: ClientEvent): Promise<unknown> =>
     event in acks ? Promise.resolve(acks[event]) : new Promise<never>(() => undefined);
   const socket = {
+    connected: true,
     on: (): void => undefined,
+    off: (): void => undefined,
     emit: (): void => undefined,
     connect: (): void => undefined,
     disconnect: (): void => undefined,

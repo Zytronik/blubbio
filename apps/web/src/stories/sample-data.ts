@@ -15,6 +15,7 @@ import type {
   AdminRoom,
   AdminUserPage,
   AuthSession,
+  LiveSolo,
   PublicProfile,
   Role,
   Room,
@@ -125,7 +126,7 @@ export const ROOMS: RoomSummary[] = [
 
 export const ROOM: Room = {
   id: 'K4T9QZ',
-  settings: { name: "Zytronik's room", maxPlayers: 2, isPrivate: false },
+  settings: { name: "Zytronik's room", maxPlayers: 8, isPrivate: false, firstTo: 3 },
   hostId: SESSIONS.user.user.id,
   players: [
     {
@@ -134,6 +135,8 @@ export const ROOM: Room = {
       isGuest: false,
       connected: true,
       handling: DEFAULT_HANDLING,
+      playing: true,
+      ready: true,
     },
     {
       id: 'guest-2',
@@ -141,9 +144,21 @@ export const ROOM: Room = {
       isGuest: true,
       connected: false,
       handling: DEFAULT_HANDLING,
+      playing: true,
+      ready: false,
+    },
+    {
+      id: 'user-5',
+      username: 'popcorn',
+      isGuest: false,
+      connected: true,
+      handling: DEFAULT_HANDLING,
+      playing: false,
+      ready: false,
     },
   ],
   status: 'waiting',
+  series: null,
 };
 
 // Seat 0 is the story's user. The server's clock answers 0, so the match has run for half a minute.
@@ -222,7 +237,7 @@ export const ADMIN_ROOMS: AdminRoom[] = [
   { ...ROOM, createdAt: minutesAgo(12), gameStartedAt: null, kicked: 0 },
   {
     id: 'X8V2LM',
-    settings: { name: 'Secret finals', maxPlayers: 2, isPrivate: true },
+    settings: { name: 'Secret finals', maxPlayers: 4, isPrivate: true, firstTo: 3 },
     hostId: 'user-3',
     players: [
       {
@@ -231,6 +246,8 @@ export const ADMIN_ROOMS: AdminRoom[] = [
         isGuest: false,
         connected: true,
         handling: DEFAULT_HANDLING,
+        playing: true,
+        ready: false,
       },
       {
         id: 'user-4',
@@ -238,9 +255,12 @@ export const ADMIN_ROOMS: AdminRoom[] = [
         isGuest: false,
         connected: true,
         handling: DEFAULT_HANDLING,
+        playing: true,
+        ready: false,
       },
     ],
     status: 'playing',
+    series: { playerIds: ['user-3', 'user-4'], wins: [1, 2], round: 4 },
     createdAt: minutesAgo(25),
     gameStartedAt: minutesAgo(3),
     kicked: 1,
@@ -374,4 +394,21 @@ export const PROFILE_GAMES: ProfileGamesPage = {
     },
   ],
   hasMore: true,
+};
+
+// A sprint a few shots in
+export const LIVE_SOLO: LiveSolo = {
+  player: { id: 'user-2', username: 'simitomorrow', isGuest: false },
+  mode: 'sprint',
+  startedAt: minutesAgo(0.4),
+  seed: 1,
+  handling: DEFAULT_HANDLING,
+  t: 4200,
+  inputs: [
+    { t: 900, type: 'shoot' },
+    { t: 1600, type: 'press', control: 'left' },
+    { t: 1900, type: 'release', control: 'left' },
+    { t: 2300, type: 'shoot' },
+    { t: 3400, type: 'shoot' },
+  ],
 };

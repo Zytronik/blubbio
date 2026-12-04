@@ -7,7 +7,7 @@ import {
 } from '@nestjs/swagger';
 import type { SessionUser } from '@blubbio/shared';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { UsersOnly } from '../auth/users-only.decorator';
+import { UsersOnly } from '../auth/access.decorators';
 import { GameSubmissionBody } from './dto/game-submission.body';
 import { GameRecordResponse } from './dto/game-record.response';
 import { GamesService } from './games.service';
