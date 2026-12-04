@@ -123,6 +123,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   with a preview card on hover (`GET /api/profiles/:username`); guests' are plain text.
 - Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`;
   menu links and buttons get `appMenuSound` (`back` for the way back).
+- The back key (the `back` control, Escape by default) leaves a game and, on every `<app-screen>`,
+  goes where its Back link goes (`backKey` where the way back is elsewhere). Dialogs and key
+  binding take the key first.
 
 ## Git & releases
 

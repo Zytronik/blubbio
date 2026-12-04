@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
@@ -16,7 +16,7 @@ export interface PageLink {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MenuSound, Screen],
   template: `
-    <app-screen [title]="title()" [mode]="mode()">
+    <app-screen [title]="title()" [mode]="mode()" [backKey]="backPath()">
       <p [class]="styles.note">Not built yet.</p>
       <ng-content />
       @if (links().length > 0) {
@@ -38,6 +38,10 @@ export class PagePlaceholder {
   readonly title = input.required<string>();
   readonly mode = input<PageMode>('menu');
   readonly links = input<PageLink[]>([]);
+
+  protected readonly backPath = computed(
+    () => this.links().find((item) => item.back)?.path ?? null,
+  );
 
   protected readonly styles = {
     note: css({ textStyle: 'body.default', layerStyle: 'muted' }),
