@@ -1,3 +1,4 @@
+import type { GameSettings } from '@blubbio/game';
 import { Injectable } from '@nestjs/common';
 import {
   MAX_GAME_INPUTS,
@@ -28,10 +29,11 @@ export class RunningGamesService {
     return game ? { ...game, inputs: [...game.inputs] } : null;
   }
 
-  start(user: SessionUser, start: SoloStart): LiveSolo {
+  start(user: SessionUser, start: SoloStart, settings: GameSettings): LiveSolo {
     const game: LiveSolo = {
       player: playerIdentity(user),
       ...start,
+      settings,
       startedAt: new Date().toISOString(),
       t: 0,
       inputs: [],

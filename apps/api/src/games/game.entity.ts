@@ -9,12 +9,14 @@ import {
   ManyToOne,
   PrimaryColumn,
 } from 'typeorm';
+import { ModeSettingsEntity } from '../game-settings/mode-settings.entity';
 import { UserEntity } from '../users/user.entity';
 import { ReplayEntity } from './replay.entity';
 
 @Entity('games')
 @Index('IDX_games_user_mode', ['userId', 'mode', 'playedAt'])
 @Index('IDX_games_replay', ['replayId'])
+@Index('IDX_games_user_settings', ['userId', 'settingsId', 'durationMs'])
 export class GameEntity {
   @PrimaryColumn({ type: 'uuid', primaryKeyConstraintName: 'PK_games' })
   id: string;
@@ -45,6 +47,14 @@ export class GameEntity {
   @ManyToOne(() => ReplayEntity, { onDelete: 'SET NULL' })
   @JoinColumn({ name: 'replay_id', foreignKeyConstraintName: 'FK_games_replay' })
   replay: ReplayEntity | null;
+
+  // The settings a solo game was played with: its season. Null for versus.
+  @Column({ name: 'settings_id', type: 'integer', nullable: true })
+  settingsId: number | null;
+
+  @ManyToOne(() => ModeSettingsEntity, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'settings_id', foreignKeyConstraintName: 'FK_games_settings' })
+  settings: ModeSettingsEntity | null;
 
   // The player's seat in the replay
   @Column({ type: 'smallint', nullable: true })

@@ -3,6 +3,8 @@ import {
   MAX_GAME_INPUTS,
   audioError,
   controlsError,
+  gameConfigError,
+  gameSettingsError,
   handlingError,
   isValidEmail,
   isValidGuestName,
@@ -65,3 +67,19 @@ export const IsPlayerInputs = sharedRule('isPlayerInputs', (value) =>
     ? `Inputs are up to ${MAX_GAME_INPUTS} of the player's own actions, in order of time.`
     : null,
 );
+
+export const IsGameSettings = sharedRule('isGameSettings', (value) => gameSettingsError(value));
+
+// The whole object, since a mode's overrides only make sense on top of the general settings
+export function IsGameConfig(options?: ValidationOptions): PropertyDecorator {
+  return ValidateBy(
+    {
+      name: 'isGameConfig',
+      validator: {
+        validate: (_, args) => gameConfigError(args?.object) === null,
+        defaultMessage: (args) => gameConfigError(args?.object) ?? '',
+      },
+    },
+    options,
+  );
+}

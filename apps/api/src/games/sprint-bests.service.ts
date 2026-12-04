@@ -14,7 +14,7 @@ import { UserEntity } from '../users/user.entity';
 import { GameEntity } from './game.entity';
 import { SprintBestEntity } from './sprint-best.entity';
 
-type Best = Pick<SprintBestEntity, 'timeMs' | 'achievedAt' | 'country'>;
+type Best = Pick<SprintBestEntity, 'settingsId' | 'timeMs' | 'achievedAt' | 'country'>;
 
 function toEntry(
   rank: number,
@@ -39,26 +39,40 @@ export class SprintBestsService {
     private readonly games: Repository<GameEntity>,
   ) {}
 
-  async record(game: GameEntity, country: string | null): Promise<SprintResult> {
-    const previous = await this.sprintBests.findOneBy({ userId: game.userId });
+  // In the season of the settings the game was played with
+  async record(
+    game: GameEntity,
+    settingsId: number,
+    country: string | null,
+  ): Promise<SprintResult> {
+    const previous = await this.sprintBests.findOneBy({ userId: game.userId, settingsId });
     // One statement, so two sprints finishing at once can't replace a faster time.
     await this.sprintBests.query(
       `INSERT INTO "sprint_bests"
-         ("user_id", "game_id", "time_ms", "shots_per_second", "achieved_at", "country")
-       VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT ("user_id") DO UPDATE SET
+         ("user_id", "settings_id", "game_id", "time_ms", "shots_per_second", "achieved_at",
+          "country")
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT ("user_id", "settings_id") DO UPDATE SET
          "game_id" = EXCLUDED."game_id",
          "time_ms" = EXCLUDED."time_ms",
          "shots_per_second" = EXCLUDED."shots_per_second",
          "achieved_at" = EXCLUDED."achieved_at",
          "country" = EXCLUDED."country"
        WHERE "sprint_bests"."time_ms" > EXCLUDED."time_ms"`,
-      [game.userId, game.id, game.durationMs, game.stats.shotsPerSecond, game.playedAt, country],
+      [
+        game.userId,
+        settingsId,
+        game.id,
+        game.durationMs,
+        game.stats.shotsPerSecond,
+        game.playedAt,
+        country,
+      ],
     );
     const best: Best =
       previous && previous.timeMs <= game.durationMs
         ? previous
-        : { timeMs: game.durationMs, achievedAt: game.playedAt, country };
+        : { settingsId, timeMs: game.durationMs, achievedAt: game.playedAt, country };
     return {
       time: game.durationMs,
       previousBest: previous?.timeMs ?? null,
@@ -67,10 +81,14 @@ export class SprintBestsService {
   }
 
   // Global: everyone's best. National: only the player's country; empty when it's unknown.
-  async leaderboard(player: SessionUser, scope: LeaderboardScope): Promise<SprintLeaderboard> {
+  async leaderboard(
+    player: SessionUser,
+    scope: LeaderboardScope,
+    settingsId: number,
+  ): Promise<SprintLeaderboard> {
     if (scope === 'national' && player.country === null) return { entries: [], you: null };
     const where: FindOptionsWhere<SprintBestEntity> =
-      scope === 'national' ? { country: player.country ?? '' } : {};
+      scope === 'national' ? { settingsId, country: player.country ?? '' } : { settingsId };
     const bests = await this.sprintBests.find({
       where,
       relations: { user: true },
@@ -95,10 +113,10 @@ export class SprintBestsService {
     return { entries, you: own ? bestEntry(own, await this.rank(own, scope)) : null };
   }
 
-  // The player's own won sprints, fastest first: their personal leaderboard.
-  async own(player: SessionUser): Promise<SprintLeaderboard> {
+  // The player's own won sprints of the season, fastest first: their personal leaderboard.
+  async own(player: SessionUser, settingsId: number): Promise<SprintLeaderboard> {
     const games = await this.games.find({
-      where: { userId: player.id, mode: 'sprint', status: 'won' },
+      where: { userId: player.id, mode: 'sprint', status: 'won', settingsId },
       relations: { user: true },
       select: {
         id: true,
@@ -120,7 +138,8 @@ export class SprintBestsService {
   private async rank(best: Best, scope: LeaderboardScope): Promise<number> {
     const query = this.sprintBests
       .createQueryBuilder('best')
-      .where('(best.timeMs < :time OR (best.timeMs = :time AND best.achievedAt < :at))', {
+      .where('best.settingsId = :settingsId', { settingsId: best.settingsId })
+      .andWhere('(best.timeMs < :time OR (best.timeMs = :time AND best.achievedAt < :at))', {
         time: best.timeMs,
         at: best.achievedAt,
       });

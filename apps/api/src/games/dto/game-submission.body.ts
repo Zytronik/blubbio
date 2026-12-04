@@ -11,6 +11,10 @@ export class GameSubmissionBody implements GameSubmission {
   mode: SoloMode;
 
   @IsInt()
+  @Min(1)
+  settingsId: number;
+
+  @IsInt()
   rulesVersion: number;
 
   @IsInt()

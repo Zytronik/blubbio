@@ -12,11 +12,11 @@ import {
   summarizeReplay,
 } from '@blubbio/game';
 import {
-  SOLO_SETTINGS,
   type GameMode,
   type GameRecord,
   type GameResult,
   type GameSubmission,
+  type ModeSettings,
   type PlayedRound,
   type RoomPlayer,
   type SessionUser,
@@ -26,6 +26,7 @@ import {
 } from '@blubbio/shared';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
+import { GameSettingsService } from '../game-settings/game-settings.service';
 import { GameEntity } from './game.entity';
 import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
 import { SprintBestsService } from './sprint-bests.service';
@@ -42,14 +43,17 @@ export class GamesService {
     @InjectRepository(GameEntity)
     private readonly games: Repository<GameEntity>,
     private readonly sprintBests: SprintBestsService,
+    private readonly gameSettings: GameSettingsService,
   ) {}
 
   async submit(player: SessionUser, submission: GameSubmission): Promise<GameRecord> {
-    const replay = this.soloReplay(submission);
+    const played = await this.gameSettings.find(submission.settingsId, submission.mode);
+    if (!played) throw new BadRequestException('These game settings are unknown. Reload the page.');
+    const replay = this.soloReplay(submission, played);
     const summary = this.summarize(replay);
     // A solo game that wasn't finished is only offered as a download.
     if (summary.status !== 'won') throw new BadRequestException('Only finished games are saved.');
-    const game = this.newGame(player.id, submission.mode, summary.status, summary, 0);
+    const game = this.newGame(player.id, submission.mode, summary.status, summary, 0, played.id);
     await this.save(
       submission.mode,
       [{ userId: player.id, username: player.username }],
@@ -57,7 +61,9 @@ export class GamesService {
       [game],
     );
     const sprint =
-      game.mode === 'sprint' ? await this.sprintBests.record(game, player.country) : null;
+      game.mode === 'sprint'
+        ? await this.sprintBests.record(game, played.id, player.country)
+        : null;
     return {
       id: game.id,
       mode: game.mode,
@@ -87,7 +93,7 @@ export class GamesService {
       const status: GameResult = winner === null ? 'ended' : seat === winner ? 'won' : 'lost';
       const stats = played.flatMap((round) => round.summaries[seat]?.stats ?? []);
       const summary = { duration, stats: combineStats(stats, duration) };
-      return this.newGame(player.id, 'versus', status, summary, seat);
+      return this.newGame(player.id, 'versus', status, summary, seat, null);
     });
     const seats = players.map((player) => ({
       userId: player.isGuest ? null : player.id,
@@ -102,6 +108,7 @@ export class GamesService {
     status: GameResult,
     { duration, stats }: Pick<GameSummary, 'duration' | 'stats'>,
     seat: number,
+    settingsId: number | null,
   ): GameEntity {
     return this.games.create({
       id: randomUUID(),
@@ -111,6 +118,7 @@ export class GamesService {
       durationMs: duration,
       stats,
       seat,
+      settingsId,
     });
   }
 
@@ -151,13 +159,13 @@ export class GamesService {
     });
   }
 
-  private soloReplay(submission: GameSubmission): Replay {
+  private soloReplay(submission: GameSubmission, { settings }: ModeSettings): Replay {
     if (submission.rulesVersion !== GAME_RULES_VERSION) {
       throw new ConflictException('This game was played under older rules. Reload the page.');
     }
     return {
       rulesVersion: submission.rulesVersion,
-      settings: SOLO_SETTINGS[submission.mode],
+      settings,
       handling: submission.handling,
       seed: submission.seed,
       inputs: submission.inputs,
