@@ -7,6 +7,7 @@ import {
   type ControlAction,
 } from '@blubbio/shared';
 import type { HandlingSettings } from '@blubbio/game';
+import { Router } from '@angular/router';
 import { css } from 'styled-system/css';
 import { AudioService } from '../../core/audio/audio.service';
 import { AuthStore } from '../../core/auth/auth.store';
@@ -16,6 +17,8 @@ import { Screen } from '../../components/screen/screen';
 import { ProfileSettings } from './profile-settings/profile-settings';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { type Tab, Tabs } from '../../components/tabs/tabs';
+import { FormButton } from '../../components/form-button/form-button';
+import { ToastStore } from '../../core/toasts/toast.store';
 
 const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>> = {
   aimLeft: { label: 'Aim left', hint: 'Turns the cannon left while held.' },
@@ -32,7 +35,7 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, Tabs, KeyBindingField, SliderField, ProfileSettings],
+  imports: [Screen, Tabs, KeyBindingField, SliderField, ProfileSettings, FormButton],
   template: `
     <app-screen title="Configuration" mode="config" back="/">
       <app-tabs label="Settings" [tabs]="tabs()" [(selected)]="tab" />
@@ -102,6 +105,12 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
           }
         }
       </section>
+
+      <div>
+        <button type="button" appButton tone="secondary" (click)="logout()">
+          {{ auth.isGuest() ? 'Leave' : 'Log out' }}
+        </button>
+      </div>
     </app-screen>
   `,
 })
@@ -109,7 +118,9 @@ export class SettingsPage {
   protected readonly store = inject(SettingsStore);
   protected readonly audio = inject(AudioService);
 
-  private readonly auth = inject(AuthStore);
+  protected readonly auth = inject(AuthStore);
+  private readonly router = inject(Router);
+  private readonly toasts = inject(ToastStore);
 
   protected readonly tabs = computed((): Tab[] => [
     { id: 'controls', label: 'Controls' },
@@ -129,6 +140,13 @@ export class SettingsPage {
 
   protected setHandling(key: keyof HandlingSettings, value: number): void {
     this.store.update({ handling: { ...this.store.settings().handling, [key]: value } });
+  }
+
+  protected async logout(): Promise<void> {
+    const wasGuest = this.auth.isGuest();
+    await this.auth.logout();
+    this.toasts.success(wasGuest ? 'See you next time!' : 'Logged out.');
+    await this.router.navigateByUrl('/welcome');
   }
 
   protected setVolume(key: keyof AudioSettings, value: number): void {
