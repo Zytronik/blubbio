@@ -50,6 +50,25 @@ const READINGS: Readonly<Record<GraphReading, { label: string; unit: string }>> 
   shots: { label: 'Shots per second', unit: 'shots/s' },
 };
 
+// The last reading the player picked, for every replay after
+const READING_KEY = 'blubbio.replayGraph';
+
+function readReading(): GraphReading {
+  try {
+    return localStorage.getItem(READING_KEY) === 'shots' ? 'shots' : 'cleared';
+  } catch {
+    return 'cleared';
+  }
+}
+
+function writeReading(reading: GraphReading): void {
+  try {
+    localStorage.setItem(READING_KEY, reading);
+  } catch {
+    // Storage off: the next replay starts with bubbles cleared again.
+  }
+}
+
 // The seek bar: bubbles cleared or shots per second over the game, averaged over ±window, with
 // the garbage landings and the knockout marked. Click or drag to seek; hovering reads the rate at
 // that moment.
@@ -157,7 +176,7 @@ const READINGS: Readonly<Record<GraphReading, { label: string; unit: string }>> 
         type="button"
         [class]="styles.toggle"
         [title]="'Switch to ' + readings[other()].label.toLowerCase()"
-        (click)="reading.set(other())"
+        (click)="flip()"
       >
         <span [class]="styles.squares" aria-hidden="true">
           <span [class]="behind[other()]"></span>
@@ -208,7 +227,7 @@ export class RateGraph {
   readonly shots = input.required<number[]>();
   // Bubbles each shot cleared, dropped ones included
   readonly cleared = input<number[]>([]);
-  readonly reading = model<GraphReading>('cleared');
+  readonly reading = model<GraphReading>(readReading());
   readonly landings = input<number[]>([]);
   readonly koAt = input<number | null>(null);
   readonly duration = input.required<number>();
@@ -419,6 +438,11 @@ export class RateGraph {
   protected drag(event: PointerEvent): void {
     this.hoverShare.set(this.shareOf(event));
     if (event.buttons === 1) this.seekTo(event);
+  }
+
+  protected flip(): void {
+    this.reading.set(this.other());
+    writeReading(this.reading());
   }
 
   protected setWindow(event: Event): void {
