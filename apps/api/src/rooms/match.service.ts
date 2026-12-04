@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
   GAME_RULES_VERSION,
+  MAX_SEED,
   type PlayerInput,
   type SeatedInput,
   VERSUS_SETTINGS,
@@ -47,7 +48,7 @@ export class MatchService {
     const start: MatchStart = {
       rulesVersion: GAME_RULES_VERSION,
       settings: VERSUS_SETTINGS,
-      seed: randomInt(2 ** 32),
+      seed: randomInt(MAX_SEED + 1),
       playerIds: players.map((player) => player.id),
       handlings: players.map((player) => player.handling),
       startsAt: this.serverTime() + MATCH_LEAD_MS,

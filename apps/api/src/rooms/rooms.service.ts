@@ -113,17 +113,15 @@ export class RoomsService {
   }
 
   setConnected(playerId: string, connected: boolean): Room | null {
-    const room = this.roomFor(playerId);
-    const player = room?.players.find((member) => member.id === playerId);
-    if (player) player.connected = connected;
-    return room;
+    const membership = this.member(playerId);
+    if (membership) membership.player.connected = connected;
+    return membership?.room ?? null;
   }
 
   setHandling(playerId: string, handling: HandlingSettings): Room | null {
-    const room = this.roomFor(playerId);
-    const player = room?.players.find((member) => member.id === playerId);
-    if (player) player.handling = handling;
-    return room;
+    const membership = this.member(playerId);
+    if (membership) membership.player.handling = handling;
+    return membership?.room ?? null;
   }
 
   updateSettings(actor: SessionUser, settings: RoomSettings): RoomResult {
@@ -157,8 +155,7 @@ export class RoomsService {
   }
 
   setReady(playerId: string, ready: boolean): RoomResult {
-    const room = this.roomFor(playerId);
-    const player = room?.players.find((member) => member.id === playerId);
+    const { room, player } = this.member(playerId) ?? {};
     if (!room || !player) return fail("You're not in a room.");
     if (room.status !== 'waiting') return fail('The match is already on.');
     if (!player.playing) return fail('Take a seat to play first.');
@@ -167,8 +164,7 @@ export class RoomsService {
   }
 
   setPlaying(playerId: string, playing: boolean): RoomResult {
-    const room = this.roomFor(playerId);
-    const player = room?.players.find((member) => member.id === playerId);
+    const { room, player } = this.member(playerId) ?? {};
     if (!room || !player) return fail("You're not in a room.");
     if (room.status !== 'waiting') return fail('Switch between matches.');
     if (playing && !player.playing && seatedPlayers(room).length >= ROOM_LIMITS.seats) {
@@ -237,6 +233,12 @@ export class RoomsService {
     room.status = 'waiting';
     this.gameStartedAt.delete(room.id);
     for (const player of room.players) player.ready = false;
+  }
+
+  private member(playerId: string): { room: Room; player: RoomPlayer } | null {
+    const room = this.roomFor(playerId);
+    const player = room?.players.find((member) => member.id === playerId);
+    return room && player ? { room, player } : null;
   }
 
   private managedRoom(actor: SessionUser): Room | null {

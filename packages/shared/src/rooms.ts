@@ -1,6 +1,6 @@
 import type { HandlingSettings } from '@blubbio/game';
-import type { SessionUser } from './auth';
-import { isRecord } from './guards';
+import { isAdmin, isRegistered, type SessionUser } from './auth';
+import { isRecord, isWholeIn } from './guards';
 
 export const ROOM_LIMITS = {
   name: { max: 30 },
@@ -30,6 +30,12 @@ export interface RoomPlayer {
   playing: boolean;
   // Ready for the next match; only players get ready.
   ready: boolean;
+}
+
+export type PlayerIdentity = Pick<RoomPlayer, 'id' | 'username' | 'isGuest'>;
+
+export function playerIdentity({ id, username, role }: SessionUser): PlayerIdentity {
+  return { id, username, isGuest: !isRegistered({ role }) };
 }
 
 type RoomStatus = 'waiting' | 'playing';
@@ -112,21 +118,14 @@ export function roomSettingsError(value: unknown): string | null {
   if (typeof name !== 'string' || name.trim() === '' || name.trim().length > ROOM_LIMITS.name.max) {
     return `Room names are 1–${ROOM_LIMITS.name.max} characters.`;
   }
-  const { min, max } = ROOM_LIMITS.players;
-  const validSize =
-    typeof maxPlayers === 'number' &&
-    Number.isInteger(maxPlayers) &&
-    maxPlayers >= min &&
-    maxPlayers <= max;
-  if (!validSize) return `Rooms hold ${min} to ${max} players.`;
+  const { players, firstTo: rounds } = ROOM_LIMITS;
+  if (!isWholeIn(maxPlayers, players)) {
+    return `Rooms hold ${players.min} to ${players.max} players.`;
+  }
   if (typeof isPrivate !== 'boolean') return 'Choose whether the room is private.';
-  const rounds = ROOM_LIMITS.firstTo;
-  const validFirstTo =
-    typeof firstTo === 'number' &&
-    Number.isInteger(firstTo) &&
-    firstTo >= rounds.min &&
-    firstTo <= rounds.max;
-  if (!validFirstTo) return `A match goes to ${rounds.min} to ${rounds.max} won rounds.`;
+  if (!isWholeIn(firstTo, rounds)) {
+    return `A match goes to ${rounds.min} to ${rounds.max} won rounds.`;
+  }
   return null;
 }
 
@@ -143,10 +142,9 @@ export function seriesWinner(series: RoomSeries, firstTo: number): number | null
 type RoomActor = Pick<SessionUser, 'id' | 'role'>;
 
 // The host runs the room, and so does any admin in it.
-export function canManageRoom(room: Room, { id, role }: RoomActor): boolean {
-  return (
-    room.hostId === id || (role === 'admin' && room.players.some((player) => player.id === id))
-  );
+export function canManageRoom(room: Room, actor: RoomActor): boolean {
+  const { id } = actor;
+  return room.hostId === id || (isAdmin(actor) && room.players.some((player) => player.id === id));
 }
 
 // Every seat taken by a player who is ready

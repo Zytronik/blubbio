@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ROLES, isCountryCode, isOneOf, isRecord, type SessionUser } from '@blubbio/shared';
+import {
+  ROLES,
+  isCountryCode,
+  isOneOf,
+  isRecord,
+  isRegistered,
+  type SessionUser,
+} from '@blubbio/shared';
 import { LessThan, Repository } from 'typeorm';
 import { createStoredToken, isLiveToken, parseSecretToken } from '../common/secret-token';
 import { RefreshTokenEntity } from './refresh-token.entity';
@@ -22,8 +29,9 @@ export class TokenService {
     return this.jwt.sign(
       { sub: user.id, username: user.username, role: user.role, country: user.country },
       {
-        expiresIn:
-          user.role === 'guest' ? GUEST_ACCESS_TOKEN_TTL_SECONDS : USER_ACCESS_TOKEN_TTL_SECONDS,
+        expiresIn: isRegistered(user)
+          ? USER_ACCESS_TOKEN_TTL_SECONDS
+          : GUEST_ACCESS_TOKEN_TTL_SECONDS,
       },
     );
   }

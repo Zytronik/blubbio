@@ -33,6 +33,7 @@ export {
   stepMatch,
 } from './match';
 export { GAME_RULES_VERSION, type Replay } from './replay';
+export { MAX_SEED } from './rng';
 export {
   DEFAULT_HANDLING,
   type GameSettings,

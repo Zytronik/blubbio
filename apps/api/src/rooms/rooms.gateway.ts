@@ -16,6 +16,7 @@ import {
   isRecord,
   parseSoloProgress,
   parseSoloStart,
+  playerIdentity,
   roomSettingsError,
   type InputResult,
   type MatchClientEvents,
@@ -51,6 +52,8 @@ type RoomSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, Sock
 
 const LISTING = 'listing';
 const RECONNECT_GRACE_MS = 15_000;
+// Between rounds, for the score
+const ROUND_PAUSE_MS = 4000;
 
 function playerChannel(playerId: string): string {
   return `player:${playerId}`;
@@ -70,14 +73,9 @@ function matchWatchers(roomId: string): string {
   return `${WATCH_PREFIX}match:${roomId}`;
 }
 
-// Between rounds, for the score
-const ROUND_PAUSE_MS = 4000;
-
-function toPlayer({ id, username, role }: SessionUser, handling: HandlingSettings): RoomPlayer {
+function toPlayer(user: SessionUser, handling: HandlingSettings): RoomPlayer {
   return {
-    id,
-    username,
-    isGuest: role === 'guest',
+    ...playerIdentity(user),
     connected: true,
     handling,
     playing: false,
@@ -174,12 +172,12 @@ export class RoomsGateway
 
   @SubscribeMessage('room:join')
   join(@ConnectedSocket() socket: RoomSocket, @MessageBody() request: unknown): RoomResult {
-    const roomId = isRecord(request) ? request['roomId'] : undefined;
-    if (!isRecord(request) || typeof roomId !== 'string')
-      return { ok: false, error: 'No room given.' };
-    const error = handlingError(request['handling']);
+    if (!isRecord(request)) return { ok: false, error: 'No room given.' };
+    const { roomId, handling } = request;
+    if (typeof roomId !== 'string') return { ok: false, error: 'No room given.' };
+    const error = handlingError(handling);
     if (error !== null) return { ok: false, error };
-    const player = toPlayer(socket.data.user, request['handling'] as HandlingSettings);
+    const player = toPlayer(socket.data.user, handling as HandlingSettings);
     const current = this.rooms.roomFor(player.id);
     if (current?.id === roomId.toUpperCase()) {
       return { ok: true, room: this.rooms.setHandling(player.id, player.handling) ?? current };

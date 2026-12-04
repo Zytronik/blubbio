@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   GAME_RULES_VERSION,
+  type GameOutcome,
   type GameSummary,
   type MatchReplay,
   summarizeMatch,
@@ -9,6 +10,7 @@ import {
 } from '@blubbio/game';
 import {
   SOLO_SETTINGS,
+  type GameMode,
   type GameRecord,
   type GameSubmission,
   type RoomPlayer,
@@ -31,14 +33,7 @@ export class GamesService {
     const summary = this.replay(submission);
     if (summary.status === 'playing') throw new BadRequestException("This game didn't end.");
     const game = await this.games.save(
-      this.games.create({
-        id: randomUUID(),
-        userId: player.id,
-        mode: submission.mode,
-        status: summary.status,
-        durationMs: summary.duration,
-        stats: summary.stats,
-      }),
+      this.newGame(player.id, submission.mode, summary.status, summary),
     );
     const sprint =
       game.mode === 'sprint' && game.status === 'won'
@@ -65,16 +60,25 @@ export class GamesService {
     const games = players.flatMap((player, seat) => {
       const summary = summaries[seat];
       if (player.isGuest || !summary) return [];
-      return this.games.create({
-        id: randomUUID(),
-        userId: player.id,
-        mode: 'versus',
-        status: seat === winner ? 'won' : 'lost',
-        durationMs: summary.duration,
-        stats: summary.stats,
-      });
+      return this.newGame(player.id, 'versus', seat === winner ? 'won' : 'lost', summary);
     });
     if (games.length > 0) await this.games.save(games);
+  }
+
+  private newGame(
+    userId: string,
+    mode: GameMode,
+    status: GameOutcome,
+    { duration, stats }: GameSummary,
+  ): GameEntity {
+    return this.games.create({
+      id: randomUUID(),
+      userId,
+      mode,
+      status,
+      durationMs: duration,
+      stats,
+    });
   }
 
   private replay(submission: GameSubmission): GameSummary {

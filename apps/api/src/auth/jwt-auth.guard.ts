@@ -5,7 +5,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { isRegistered, type SessionUser } from '@blubbio/shared';
+import { isAdmin, isRegistered, type SessionUser } from '@blubbio/shared';
 import type { AuthenticatedRequest } from './auth-user';
 import { TokenService } from './token.service';
 
@@ -40,6 +40,6 @@ export class UserAuthGuard extends JwtAuthGuard {
 @Injectable()
 export class AdminAuthGuard extends JwtAuthGuard {
   protected override refusal(user: SessionUser): string | null {
-    return user.role === 'admin' ? null : 'Only for admins.';
+    return isAdmin(user) ? null : 'Only for admins.';
   }
 }

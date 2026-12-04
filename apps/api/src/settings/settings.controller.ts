@@ -2,7 +2,7 @@ import { Body, Controller, Get, Put } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiTags } from '@nestjs/swagger';
 import type { SessionUser } from '@blubbio/shared';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { UsersOnly } from '../auth/users-only.decorator';
+import { UsersOnly } from '../auth/access.decorators';
 import { SettingsBody } from './dto/settings.body';
 import { SettingsResponse } from './dto/settings.response';
 import { SettingsService } from './settings.service';

@@ -18,7 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { PROFILE_IMAGE_MAX_BYTES, type SessionUser } from '@blubbio/shared';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { UsersOnly } from '../auth/users-only.decorator';
+import { UsersOnly } from '../auth/access.decorators';
 import { AccountResponse } from './dto/account.response';
 import { UsernameAvailabilityResponse } from './dto/username-availability.response';
 import { UsernameQuery } from './dto/username.query';

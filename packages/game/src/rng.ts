@@ -1,3 +1,6 @@
+// Seeds are unsigned 32-bit integers.
+export const MAX_SEED = 0xffff_ffff;
+
 export interface Rng {
   state: number;
 }
