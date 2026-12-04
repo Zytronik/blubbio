@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/Zytronik/blubbio/compare/v1.10.0...v1.11.0) (2026-12-04)
+
+
+### Features
+
+* **web:** watch, download and share replays of every game ([#167](https://github.com/Zytronik/blubbio/issues/167)) ([9853bdb](https://github.com/Zytronik/blubbio/commit/9853bdb80458ad33f53f41ad16c7d254ed00d42b))
+
 ## [1.10.0](https://github.com/Zytronik/blubbio/compare/v1.9.0...v1.10.0) (2026-12-04)
 
 
