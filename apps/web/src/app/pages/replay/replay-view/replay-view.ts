@@ -171,6 +171,7 @@ function bannerOf(board: GameState): string | null {
         @if (player(); as shown) {
           <app-rate-graph
             [shots]="shown.watched.shots"
+            [cleared]="shown.watched.cleared"
             [landings]="shown.watched.landings"
             [koAt]="shown.knockedOutAt"
             [duration]="shown.duration"

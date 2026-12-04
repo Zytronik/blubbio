@@ -3,12 +3,16 @@ import { RateGraph } from './rate-graph';
 
 // Bursts of fast shots between slower stretches
 const SHOTS = Array.from({ length: 120 }, (_, i) => i * 400 + (i % 10 < 4 ? 0 : 150 * (i % 10)));
+// Most shots clear nothing; every few clear 3 to 9
+const CLEARED = SHOTS.map((_, i) => (i % 3 === 0 ? 3 + (i % 7) : 0));
 
 const meta: Meta<RateGraph> = {
   title: 'Pages/Replay/Rate graph',
   component: RateGraph,
   args: {
     shots: SHOTS,
+    cleared: CLEARED,
+    reading: 'cleared',
     landings: [],
     koAt: null,
     duration: 50_000,
@@ -18,14 +22,16 @@ const meta: Meta<RateGraph> = {
   },
   render: (args) => ({
     props: args,
-    template: `<app-rate-graph [shots]="shots" [landings]="landings" [koAt]="koAt" [duration]="duration" [t]="t" [window]="window" [marks]="marks" />`,
+    template: `<app-rate-graph [shots]="shots" [cleared]="cleared" [reading]="reading" [landings]="landings" [koAt]="koAt" [duration]="duration" [t]="t" [window]="window" [marks]="marks" />`,
   }),
 };
 export default meta;
 
 type Story = StoryObj<RateGraph>;
 
+// Bubbles cleared per second, the default
 export const Sprint: Story = {};
+export const Shots: Story = { args: { reading: 'shots' } };
 export const NarrowWindow: Story = { args: { window: 500 } };
 export const WideWindow: Story = { args: { window: 5000 } };
 export const GarbageAndKnockout: Story = {

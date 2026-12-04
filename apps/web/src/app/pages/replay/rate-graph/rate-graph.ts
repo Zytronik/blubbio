@@ -43,8 +43,16 @@ function smoothCurve(ys: number[], step: number): string {
     .join(' ');
 }
 
-// The seek bar: shots per second over the game, averaged over ±window, with the garbage landings
-// and the knockout marked. Click or drag to seek; hovering reads the rate at that moment.
+export type GraphReading = 'cleared' | 'shots';
+
+const READINGS: Readonly<Record<GraphReading, { label: string; unit: string }>> = {
+  cleared: { label: 'Bubbles cleared per second', unit: 'bubbles/s' },
+  shots: { label: 'Shots per second', unit: 'shots/s' },
+};
+
+// The seek bar: bubbles cleared or shots per second over the game, averaged over ±window, with
+// the garbage landings and the knockout marked. Click or drag to seek; hovering reads the rate at
+// that moment.
 @Component({
   selector: 'app-rate-graph',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,7 +74,7 @@ function smoothCurve(ys: number[], step: number): string {
         (pointermove)="drag($event)"
         (pointerleave)="hoverShare.set(null)"
       >
-        <path [class]="styles.area" [attr.d]="area()" />
+        <path [class]="areas[reading()]" [attr.d]="area()" />
         <line
           [class]="styles.average"
           x1="0"
@@ -140,17 +148,23 @@ function smoothCurve(ys: number[], step: number): string {
           [style.translate]="-at.share * 100 + '% 0'"
           aria-hidden="true"
         >
-          {{ at.time }} · {{ at.rate }} shots/s
+          {{ at.time }} · {{ at.rate }} {{ readings[reading()].unit }}
         </p>
       }
     </div>
     <div [class]="styles.legend">
-      <span [class]="styles.item">
-        <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
-          <rect [class]="styles.area" x="0" y="4" width="16" height="12" />
-        </svg>
-        Shots per second
-      </span>
+      <button
+        type="button"
+        [class]="styles.toggle"
+        [title]="'Switch to ' + readings[other()].label.toLowerCase()"
+        (click)="reading.set(other())"
+      >
+        <span [class]="styles.squares" aria-hidden="true">
+          <span [class]="behind[other()]"></span>
+          <span [class]="front[reading()]"></span>
+        </span>
+        {{ readings[reading()].label }}
+      </button>
       <span [class]="styles.item">
         <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
           <line [class]="styles.average" x1="0" x2="16" y1="8" y2="8" />
@@ -175,7 +189,7 @@ function smoothCurve(ys: number[], step: number): string {
       }
       <label
         [class]="styles.window"
-        title="Each point counts the shots this far before and after it. Wider is smoother."
+        title="Each point counts what happened this far before and after it. Wider is smoother."
       >
         Smoothing ±{{ (window() / 1000).toFixed(1) }} s
         <input
@@ -192,6 +206,9 @@ function smoothCurve(ys: number[], step: number): string {
 })
 export class RateGraph {
   readonly shots = input.required<number[]>();
+  // Bubbles each shot cleared, dropped ones included
+  readonly cleared = input<number[]>([]);
+  readonly reading = model<GraphReading>('cleared');
   readonly landings = input<number[]>([]);
   readonly koAt = input<number | null>(null);
   readonly duration = input.required<number>();
@@ -207,19 +224,28 @@ export class RateGraph {
   protected readonly windowStep = WINDOW_STEP_MS;
   protected readonly windowSteps = WINDOW_STEPS;
   protected readonly digits = DIGITS;
+  protected readonly readings = READINGS;
   protected readonly markXs = DIGITS.map((digit) => (digit * WIDTH) / 10);
   // Under the pointer, from 0 to 1
   protected readonly hoverShare = signal<number | null>(null);
 
+  protected readonly other = computed(() => (this.reading() === 'cleared' ? 'shots' : 'cleared'));
+  // What each shot counts for: undefined counts each as one
+  private readonly amounts = computed(() =>
+    this.reading() === 'cleared' ? this.cleared() : undefined,
+  );
   private readonly samples = computed(() =>
     rateGraph(this.shots(), this.duration(), {
       window: this.window(),
       sampleMs: Math.max(1, this.duration() / SAMPLES),
+      amounts: this.amounts(),
     }),
   );
   protected readonly average = computed(() => {
     const duration = this.duration();
-    return duration > 0 ? (this.shots().length * 1000) / duration : 0;
+    const amounts = this.amounts();
+    const total = amounts ? amounts.reduce((sum, n) => sum + n, 0) : this.shots().length;
+    return duration > 0 ? (total * 1000) / duration : 0;
   });
   // The top of the graph: the fastest moment, with room above the average
   private readonly top = computed(() => Math.max(1, ...this.samples(), this.average() * 1.5));
@@ -247,12 +273,58 @@ export class RateGraph {
       share,
       x: share * WIDTH,
       time: formatGameTime(at),
-      rate: rateAt(this.shots(), duration, at, this.window()).toFixed(2),
+      rate: rateAt(this.shots(), duration, at, this.window(), this.amounts()).toFixed(2),
     };
   });
   protected readonly timeText = computed(
     () => `${formatGameTime(this.t())} of ${formatGameTime(this.duration())}`,
   );
+
+  protected readonly areas = {
+    cleared: css({ fill: 'graph.cleared', opacity: 'muted' }),
+    shots: css({ fill: 'graph.shots', opacity: 'muted' }),
+  };
+  // The reading shown in front; the other peeks out behind it, to say the label flips.
+  protected readonly front = {
+    cleared: css({
+      pos: 'absolute',
+      insetBlockEnd: '0',
+      start: '0',
+      w: 'spinner',
+      h: 'spinner',
+      rounded: 'sm',
+      bg: 'graph.cleared',
+    }),
+    shots: css({
+      pos: 'absolute',
+      insetBlockEnd: '0',
+      start: '0',
+      w: 'spinner',
+      h: 'spinner',
+      rounded: 'sm',
+      bg: 'graph.shots',
+    }),
+  };
+  protected readonly behind = {
+    cleared: css({
+      pos: 'absolute',
+      insetBlockStart: '0',
+      end: '0',
+      w: 'spinner',
+      h: 'spinner',
+      rounded: 'sm',
+      bg: 'graph.cleared',
+    }),
+    shots: css({
+      pos: 'absolute',
+      insetBlockStart: '0',
+      end: '0',
+      w: 'spinner',
+      h: 'spinner',
+      rounded: 'sm',
+      bg: 'graph.shots',
+    }),
+  };
 
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
@@ -267,7 +339,6 @@ export class RateGraph {
       touchAction: 'none',
       _focusVisible: { layerStyle: 'focusRing' },
     }),
-    area: css({ fill: 'accent.default', opacity: 'muted' }),
     average: css({ stroke: 'fg.muted', strokeWidth: 'thin', strokeDasharray: '4 4' }),
     landing: css({ stroke: 'status.error', strokeWidth: 'thick' }),
     ko: css({ stroke: 'status.error', strokeWidth: 'thick', strokeDasharray: '2 2' }),
@@ -312,6 +383,20 @@ export class RateGraph {
       layerStyle: 'muted',
     }),
     item: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
+    toggle: css({
+      display: 'flex',
+      alignItems: 'center',
+      gap: 'field',
+      p: '0',
+      bg: 'bg.clear',
+      border: 'none',
+      color: 'fg.default',
+      textStyle: 'body.small',
+      cursor: 'pointer',
+      _hover: { opacity: 'muted' },
+      _focusVisible: { layerStyle: 'focusRing' },
+    }),
+    squares: css({ pos: 'relative', w: 'icon', h: 'icon', flexShrink: '0' }),
     swatch: css({ w: 'spinner', h: 'spinner', flexShrink: '0' }),
     window: css({
       flex: '1',

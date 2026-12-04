@@ -28,6 +28,11 @@ export const semanticTokens = defineSemanticTokens({
     accent: {
       default: { value: '{colors.teal.500}' },
     },
+    // The replay graph's two readings
+    graph: {
+      shots: { value: '{colors.teal.500}' },
+      cleared: { value: '{colors.yellow.400}' },
+    },
     bubble: {
       red: { value: '{colors.tint.red}' },
       orange: { value: '{colors.tint.orange}' },

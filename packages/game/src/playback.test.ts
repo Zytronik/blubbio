@@ -133,6 +133,8 @@ describe('playback', () => {
     expect(shots).toBe(playback.shots.length);
     expect(playback.shots.length).toBe(last.state.stats.shots);
     expect(statsAt(playback, last.state, replay.duration)).toEqual(summarizeReplay(replay).stats);
+    const { cleared, dropped } = last.state.stats;
+    expect(playback.cleared.reduce((sum, bubbles) => sum + bubbles, 0)).toBe(cleared + dropped);
   });
 
   it('plays each board of a match on its own, the same as the match', () => {
@@ -181,6 +183,13 @@ describe('rate graph', () => {
     // A shot on the edge of the window weighs nothing; at the game's ends only half the window counts.
     const samples = rateGraph([0, 500, 1000], 1000, { window: 500, sampleMs: 500 });
     expect(samples.map((rate) => rate.toFixed(3))).toEqual(['3.750', '1.875', '3.750']);
+  });
+
+  it('counts each time its amount', () => {
+    const times = [1000, 2000, 3000];
+    const once = rateGraph(times, 4000, { window: 1500, sampleMs: 500 });
+    const thrice = rateGraph(times, 4000, { window: 1500, sampleMs: 500, amounts: [3, 3, 3] });
+    thrice.forEach((rate, i) => expect(rate).toBeCloseTo((once[i] ?? 0) * 3, 9));
   });
 
   it('reads a steady rate as that rate', () => {

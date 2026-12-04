@@ -90,6 +90,8 @@ export interface Playback {
   // When the board shot, and when garbage landed on it
   shots: number[];
   landings: number[];
+  // cleared[n] is how many bubbles shot n cleared, dropped ones included
+  cleared: number[];
   // counts[n] is what the first n shots made
   counts: ShotCounts[];
 }
@@ -108,12 +110,20 @@ export function createPlayback(replay: Replay): Playback {
     keyframes: [state],
     shots: [],
     landings: [],
+    cleared: [],
     counts: [emptyShotCounts()],
   };
   const note = (events: GameEvent[], t: number): void => {
     for (const event of events) {
-      if (event.type === 'shot') playback.shots.push(t);
+      if (event.type === 'shot') {
+        playback.shots.push(t);
+        playback.cleared.push(0);
+      }
       if (event.type === 'garbageLanded') playback.landings.push(event.at);
+      if (event.type === 'cleared' || event.type === 'dropped') {
+        const last = playback.cleared.length - 1;
+        playback.cleared[last] = (playback.cleared[last] ?? 0) + event.bubbles.length;
+      }
     }
     // Only an input with a shot changes the counts.
     if (playback.counts.length > playback.shots.length) return;
@@ -198,8 +208,15 @@ function biweightArea(u: number): number {
 // Per second at t: the times within ±window of it, each weighted by (1 − d²)² for d its distance
 // in windows, over the weight a steady one per ms would get there, clipped to the game. The weights
 // fall off smoothly, so the curve has no steps where a shot enters or leaves the window. Averaging
-// per-shot rates (1 / gap) instead would always come out higher.
-export function rateAt(times: number[], duration: number, t: number, window: number): number {
+// per-shot rates (1 / gap) instead would always come out higher. With amounts, each time counts
+// its amount (bubbles cleared per second) instead of one.
+export function rateAt(
+  times: number[],
+  duration: number,
+  t: number,
+  window: number,
+  amounts?: number[],
+): number {
   const from = Math.max(0, t - window);
   const to = Math.min(duration, t + window);
   const area = window * (biweightArea((to - t) / window) - biweightArea((from - t) / window));
@@ -209,7 +226,7 @@ export function rateAt(times: number[], duration: number, t: number, window: num
     const at = times[i];
     if (at === undefined || at > to) break;
     const d = (at - t) / window;
-    weight += (1 - d * d) * (1 - d * d);
+    weight += (1 - d * d) * (1 - d * d) * (amounts?.[i] ?? 1);
   }
   return (weight * 1000) / area;
 }
@@ -217,9 +234,11 @@ export function rateAt(times: number[], duration: number, t: number, window: num
 export function rateGraph(
   times: number[],
   duration: number,
-  { window, sampleMs }: { window: number; sampleMs: number },
+  { window, sampleMs, amounts }: { window: number; sampleMs: number; amounts?: number[] },
 ): number[] {
   const samples: number[] = [];
-  for (let t = 0; t <= duration; t += sampleMs) samples.push(rateAt(times, duration, t, window));
+  for (let t = 0; t <= duration; t += sampleMs) {
+    samples.push(rateAt(times, duration, t, window, amounts));
+  }
   return samples;
 }
