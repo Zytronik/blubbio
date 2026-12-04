@@ -16,6 +16,7 @@ import {
   canManageRoom,
   canStartGame,
   roomSettingsError,
+  seatedPlayers,
   type RoomSettings,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
@@ -32,7 +33,8 @@ import { PlayerName } from '../../components/player-name/player-name';
 import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { PlayerRow } from './player-row/player-row';
-import { VersusView } from '../../components/versus-view/versus-view';
+import { SliderField } from '../../components/slider-field/slider-field';
+import { type MatchScore, VersusView } from '../../components/versus-view/versus-view';
 
 @Component({
   selector: 'app-room-page',
@@ -46,6 +48,7 @@ import { VersusView } from '../../components/versus-view/versus-view';
     CheckboxField,
     PlayerRow,
     PlayerName,
+    SliderField,
     VersusView,
     MenuSound,
   ],
@@ -57,6 +60,7 @@ import { VersusView } from '../../components/versus-view/versus-view';
           [end]="matches.end()"
           [usernames]="matches.usernames()"
           [canEnd]="canManage()"
+          [score]="score()"
           (left)="leave()"
           (ended)="rooms.end()"
           (closed)="matches.close()"
@@ -77,10 +81,18 @@ import { VersusView } from '../../components/versus-view/versus-view';
             </button>
           </div>
 
+          @if (lastMatch(); as last) {
+            <p [class]="styles.last" role="status">Last match: {{ last }}</p>
+          }
+
           <section [class]="styles.section" aria-labelledby="room-players">
             <h2 id="room-players" [class]="styles.heading">
               Players {{ room.players.length }}/{{ room.settings.maxPlayers }}
             </h2>
+            <p [class]="styles.muted">
+              {{ seats }} play a match, everyone else watches. The host starts once both players are
+              ready.
+            </p>
             <ul [class]="styles.players">
               @for (player of room.players; track player.id) {
                 <li>
@@ -89,8 +101,42 @@ import { VersusView } from '../../components/versus-view/versus-view';
                     [guest]="player.isGuest"
                     [you]="player.id === me()"
                     [connected]="player.connected"
+                    [seat]="player.playing ? (player.ready ? 'ready' : 'playing') : 'watching'"
                   >
                     <app-player-name name [username]="player.username" />
+                    @if (player.id === me()) {
+                      @if (player.playing) {
+                        <button
+                          type="button"
+                          appButton
+                          [tone]="player.ready ? 'secondary' : 'primary'"
+                          size="sm"
+                          (click)="rooms.ready(!player.ready)"
+                        >
+                          {{ player.ready ? 'Not ready' : 'Ready' }}
+                        </button>
+                        <button
+                          type="button"
+                          appButton
+                          tone="ghost"
+                          size="sm"
+                          (click)="rooms.play(false)"
+                        >
+                          Watch instead
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          appButton
+                          tone="secondary"
+                          size="sm"
+                          [disabled]="seatsTaken() >= seats"
+                          (click)="rooms.play(true)"
+                        >
+                          Play
+                        </button>
+                      }
+                    }
                     @if (canManage() && player.id !== me()) {
                       @if (player.id !== room.hostId) {
                         <button
@@ -135,6 +181,26 @@ import { VersusView } from '../../components/versus-view/versus-view';
                 />
               </app-form-field>
             </form>
+            <app-slider-field
+              label="First to"
+              hint="Round wins that take the match."
+              [min]="limits.firstTo.min"
+              [max]="limits.firstTo.max"
+              [defaultValue]="limits.firstTo.min"
+              [disabled]="!canManage()"
+              [value]="room.settings.firstTo"
+              (committed)="update({ firstTo: $event })"
+            />
+            <app-slider-field
+              label="Room size"
+              hint="Everyone in the room, players and those who watch."
+              [min]="limits.players.min"
+              [max]="limits.players.max"
+              [defaultValue]="limits.players.max"
+              [disabled]="!canManage()"
+              [value]="room.settings.maxPlayers"
+              (committed)="update({ maxPlayers: $event })"
+            />
             <app-checkbox-field
               label="Private room"
               hint="Not listed: players join with the invite link or the code."
@@ -156,7 +222,7 @@ import { VersusView } from '../../components/versus-view/versus-view';
                 Start game
               </button>
               @if (!canStart()) {
-                <span [class]="styles.muted">Waiting for a second player.</span>
+                <span [class]="styles.muted">Waiting for {{ seats }} ready players.</span>
               }
             } @else {
               <span [class]="styles.muted">Waiting for the host to start.</span>
@@ -193,6 +259,26 @@ export class RoomPage implements OnInit {
     const user = this.auth.user();
     return room !== null && user !== null && canStartGame(room, user);
   });
+  protected readonly seats = ROOM_LIMITS.seats;
+  protected readonly seatsTaken = computed(() => {
+    const room = this.rooms.room();
+    return room ? seatedPlayers(room).length : 0;
+  });
+  // The match's rounds so far; over once the room is back to waiting
+  protected readonly score = computed((): MatchScore | null => {
+    const room = this.rooms.room();
+    if (!room?.series || room.settings.firstTo === 1) return null;
+    const { wins } = room.series;
+    return { wins, firstTo: room.settings.firstTo, over: room.status === 'waiting' };
+  });
+  protected readonly lastMatch = computed(() => {
+    const room = this.rooms.room();
+    if (room?.status !== 'waiting' || !room.series) return null;
+    const { playerIds, wins } = room.series;
+    const nameOf = (id: string): string =>
+      room.players.find((player) => player.id === id)?.username ?? 'a player who left';
+    return playerIds.map((id, seat) => `${nameOf(id)} ${wins[seat] ?? 0}`).join(' – ');
+  });
   protected readonly starting = signal(false);
   private readonly joined = signal(false);
 
@@ -208,6 +294,7 @@ export class RoomPage implements OnInit {
   protected readonly styles = {
     invite: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'stack' }),
     code: css({ textStyle: 'body.label', color: 'fg.default' }),
+    last: css({ textStyle: 'body.label' }),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
     section: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
     heading: css({ textStyle: 'heading.sub' }),

@@ -17,8 +17,34 @@ export default meta;
 
 type Story = StoryObj<RoomPage>;
 
+// You're ready, the other player isn't yet, and a third one watches.
 export const Host: Story = {
   decorators: [storyApp({ socket: { 'room:join': { ok: true, room: ROOM } } })],
+};
+export const AllReady: Story = {
+  decorators: [
+    storyApp({
+      socket: {
+        'room:join': {
+          ok: true,
+          room: { ...ROOM, players: ROOM.players.map((player) => ({ ...player, ready: true })) },
+        },
+      },
+    }),
+  ],
+};
+// After a match of several rounds, with its score
+export const AfterAMatch: Story = {
+  decorators: [
+    storyApp({
+      socket: {
+        'room:join': {
+          ok: true,
+          room: { ...ROOM, series: { playerIds: ['user-1', 'guest-2'], wins: [3, 1], round: 4 } },
+        },
+      },
+    }),
+  ],
 };
 export const Player: Story = {
   decorators: [

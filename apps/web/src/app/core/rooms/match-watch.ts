@@ -61,6 +61,11 @@ export class MatchWatch {
     return desynced;
   }
 
+  resync(snapshot: MatchSnapshot): void {
+    const head = this.client.head.t;
+    this.client = advanceClient(createMatchClient(snapshot, NO_SEAT), head).client;
+  }
+
   stop(): void {
     this.stopped = true;
   }

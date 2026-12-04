@@ -70,8 +70,19 @@ function matchWatchers(roomId: string): string {
   return `${WATCH_PREFIX}match:${roomId}`;
 }
 
+// Between rounds, for the score
+const ROUND_PAUSE_MS = 4000;
+
 function toPlayer({ id, username, role }: SessionUser, handling: HandlingSettings): RoomPlayer {
-  return { id, username, isGuest: role === 'guest', connected: true, handling };
+  return {
+    id,
+    username,
+    isGuest: role === 'guest',
+    connected: true,
+    handling,
+    playing: false,
+    ready: false,
+  };
 }
 
 @WebSocketGateway()
@@ -86,6 +97,7 @@ export class RoomsGateway
 
   private readonly leaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly tickTimers = new Map<string, ReturnType<typeof setInterval>>();
+  private readonly roundTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
     private readonly rooms: RoomsService,
@@ -183,6 +195,18 @@ export class RoomsGateway
     this.leaveRoom(socket.data.user.id);
   }
 
+  @SubscribeMessage('room:ready')
+  ready(@ConnectedSocket() socket: RoomSocket, @MessageBody() ready: unknown): RoomResult {
+    if (typeof ready !== 'boolean') return { ok: false, error: 'Ready or not?' };
+    return this.changed(this.rooms.setReady(socket.data.user.id, ready));
+  }
+
+  @SubscribeMessage('room:play')
+  play(@ConnectedSocket() socket: RoomSocket, @MessageBody() playing: unknown): RoomResult {
+    if (typeof playing !== 'boolean') return { ok: false, error: 'Play or watch?' };
+    return this.changed(this.rooms.setPlaying(socket.data.user.id, playing));
+  }
+
   @SubscribeMessage('room:handling')
   setHandling(@ConnectedSocket() socket: RoomSocket, @MessageBody() handling: unknown): void {
     if (handlingError(handling) !== null) return;
@@ -220,17 +244,8 @@ export class RoomsGateway
   @SubscribeMessage('room:start')
   start(@ConnectedSocket() socket: RoomSocket): RoomResult {
     const result = this.rooms.start(socket.data.user);
-    if (result.ok) {
-      const { id } = result.room;
-      // Before the room says it's playing, so players have the match when they show it.
-      const start = this.matches.start(result.room);
-      this.server.to(roomChannel(id)).emit('match:start', start);
-      this.server.to(matchWatchers(id)).emit('watched:match', start, this.matches.usernames(id));
-      this.tickTimers.set(
-        id,
-        setInterval(() => this.tick(id), MATCH_TICK_MS),
-      );
-    }
+    // Before the room says it's playing, so players have the match when they show it.
+    if (result.ok) this.startRound(result.room.id);
     return this.changed(result);
   }
 
@@ -238,6 +253,7 @@ export class RoomsGateway
   end(@ConnectedSocket() socket: RoomSocket): RoomResult {
     const result = this.rooms.end(socket.data.user);
     if (result.ok) {
+      this.cancelNextRound(result.room.id);
       const end = this.matches.abort(result.room.id);
       if (end) this.stopMatch(result.room.id, end);
     }
@@ -350,10 +366,49 @@ export class RoomsGateway
     await Promise.all(channels.map((channel) => socket.leave(channel)));
   }
 
+  private startRound(roomId: string): void {
+    const players = this.rooms.seriesPlayers(roomId);
+    if (!players) return;
+    const start = this.matches.start(roomId, players);
+    this.server.to(roomChannel(roomId)).emit('match:start', start);
+    this.server
+      .to(matchWatchers(roomId))
+      .emit('watched:match', start, this.matches.usernames(roomId));
+    this.tickTimers.set(
+      roomId,
+      setInterval(() => this.tick(roomId), MATCH_TICK_MS),
+    );
+  }
+
+  // A knockout counts for the series, which goes on after a pause for the score. A player
+  // leaving ends it.
   private matchOver(roomId: string, end: MatchEnd): void {
     this.stopMatch(roomId, end);
+    const goesOn = end.reason === 'knockout' && this.rooms.recordRound(roomId, end.winner);
+    if (goesOn) {
+      this.roundTimers.set(
+        roomId,
+        setTimeout(() => {
+          this.roundTimers.delete(roomId);
+          this.startRound(roomId);
+        }, ROUND_PAUSE_MS),
+      );
+      const room = this.rooms.get(roomId);
+      if (room) this.broadcast(room);
+      return;
+    }
+    this.finishSeries(roomId);
+  }
+
+  private finishSeries(roomId: string): void {
+    this.cancelNextRound(roomId);
     const room = this.rooms.finish(roomId);
     if (room) this.broadcast(room);
+  }
+
+  private cancelNextRound(roomId: string): void {
+    clearTimeout(this.roundTimers.get(roomId));
+    this.roundTimers.delete(roomId);
   }
 
   private async isOnline(playerId: string): Promise<boolean> {
@@ -369,6 +424,8 @@ export class RoomsGateway
     const room = this.rooms.roomFor(playerId);
     const end = room && this.matches.leave(room.id, playerId);
     if (room && end) this.matchOver(room.id, end);
+    // Between rounds there's no match to forfeit, but the series can't go on without them.
+    else if (room && this.rooms.isInSeries(room.id, playerId)) this.finishSeries(room.id);
     const left = this.rooms.leave(playerId);
     if (!left) return;
     this.left(playerId, left.roomId);
