@@ -52,6 +52,9 @@ gzipped; 200 players for 3 minutes about 350 kB.
 - The stops for ← / → are the watched board's shots and garbage landings.
 - The stats at any moment come from the board's state plus the shot counts the playback noted
   after each shot (`statsAt`), the same numbers the results screen shows.
-- The seek bar's graph (`rateGraph`): at each sample, the shots within ±window, clipped to the
-  game, divided by that window's length. Averaged over the game it equals shots ÷ duration.
-  Averaging per-shot rates (1 ÷ time between shots) instead always reads higher.
+- The seek bar's graph (`rateGraph`, `rateAt`): at each sample, the shots within ±window, each
+  weighted by (1 − d²)² for d its distance in windows, over the weight a steady rate would get in
+  that window clipped to the game. The weights fall off smoothly, so the curve has no steps, and a
+  steady rate reads as itself; averaged over the game it comes out at shots ÷ duration. Averaging
+  per-shot rates (1 ÷ time between shots) instead always reads higher. It's drawn as a monotone
+  cubic, which never overshoots a peak or dips below zero.

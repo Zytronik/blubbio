@@ -56,9 +56,20 @@ export const routes: Routes = [
         title: 'Room · blubb.io',
       },
       { path: 'u/:username', component: ProfilePage, title: 'Profile · blubb.io' },
-      // Loaded when watched, so the replay screen isn't part of the first download
-      { path: 'replays/file', loadComponent: replayPage, title: 'Replay · blubb.io' },
-      { path: 'replays/:gameId', loadComponent: replayPage, title: 'Replay · blubb.io' },
+      // Loaded when watched, so the replay screen isn't part of the first download. It needs the
+      // whole screen, the badge's corner too.
+      {
+        path: 'replays/file',
+        loadComponent: replayPage,
+        title: 'Replay · blubb.io',
+        data: { hideBadge: true },
+      },
+      {
+        path: 'replays/:gameId',
+        loadComponent: replayPage,
+        title: 'Replay · blubb.io',
+        data: { hideBadge: true },
+      },
       { path: 'settings', component: SettingsPage, title: 'Configuration · blubb.io' },
     ],
   },

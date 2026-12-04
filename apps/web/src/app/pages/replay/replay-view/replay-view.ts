@@ -105,7 +105,7 @@ function bannerOf(board: GameState): string | null {
       </header>
 
       <aside [class]="styles.series" aria-label="About this replay">
-        @if (replay().series.length > 0) {
+        @if (replay().series.length > 1) {
           <section [class]="styles.panel">
             <h2 [class]="styles.heading">Games</h2>
             <ol [class]="styles.games">
@@ -158,6 +158,14 @@ function bannerOf(board: GameState): string | null {
       </aside>
 
       <footer [class]="styles.controls">
+        <app-replay-controls
+          [playing]="playing()"
+          [disabled]="player() === null"
+          [time]="time()"
+          [speed]="speed()"
+          (speedChange)="setSpeed($event)"
+          (command)="act(commands[$event])"
+        />
         @if (player(); as shown) {
           <app-rate-graph
             [shots]="shown.watched.shots"
@@ -169,14 +177,6 @@ function bannerOf(board: GameState): string | null {
             (seek)="act((player, now) => player.seek($event, now))"
           />
         }
-        <app-replay-controls
-          [playing]="playing()"
-          [disabled]="player() === null"
-          [time]="time()"
-          [speed]="speed()"
-          (speedChange)="setSpeed($event)"
-          (command)="act(commands[$event])"
-        />
       </footer>
     </main>
   `,
@@ -248,16 +248,14 @@ export class ReplayView {
       },
       gridTemplateAreas: {
         base: '"header" "boards" "controls" "stats" "series"',
-        // The player badge has the top of the right column.
-        lg: '"header header ." "series boards stats" "controls controls controls"',
+        lg: '"header header header" "series boards stats" "controls controls controls"',
       },
       gap: 'stack',
       minH: 'screen',
       h: { lg: 'screen' },
       px: 'section',
       paddingBlockEnd: 'stack',
-      // Below the player badge on narrow screens, beside it on wide ones
-      paddingBlockStart: { base: '64', lg: '16' },
+      paddingBlockStart: 'stack',
     }),
     header: css({
       gridArea: 'header',
@@ -282,6 +280,7 @@ export class ReplayView {
       gridArea: 'stats',
       display: 'flex',
       flexDir: 'column',
+      justifyContent: 'center',
       gap: 'section',
       minH: '0',
       overflowY: 'auto',

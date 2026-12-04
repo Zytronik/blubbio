@@ -13,12 +13,35 @@ import { formatGameTime } from '../../../core/game/format-time';
 
 const WIDTH = 1000;
 const HEIGHT = 100;
-const SAMPLES = 400;
+const SAMPLES = 200;
 export const DEFAULT_WINDOW_MS = 1500;
 const WINDOW_STEP_MS = 500;
 const WINDOW_STEPS = 10;
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+// Cubic curves through evenly spaced values, with the slopes of a monotone cubic (PCHIP): smooth,
+// but never above a peak or below zero between two samples.
+function smoothCurve(ys: number[], step: number): string {
+  const slopes = ys.slice(1).map((y, i) => (y - (ys[i] ?? y)) / step);
+  const tangents = ys.map((_, i) => {
+    const before = slopes[i - 1];
+    const after = slopes[i];
+    if (before === undefined || after === undefined) return before ?? after ?? 0;
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+  });
+  const third = step / 3;
+  return ys
+    .slice(1)
+    .map((y, i) => {
+      const x = (i + 1) * step;
+      const from = ys[i] ?? y;
+      const c1 = `${x - step + third},${from + (tangents[i] ?? 0) * third}`;
+      const c2 = `${x - third},${y - (tangents[i + 1] ?? 0) * third}`;
+      return `C${c1} ${c2} ${x},${y}`;
+    })
+    .join(' ');
+}
 
 // The seek bar: shots per second over the game, averaged over ±window, with the garbage landings
 // and the knockout marked. Click or drag to seek; hovering reads the rate at that moment.
@@ -27,50 +50,6 @@ const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'styles.root' },
   template: `
-    <div [class]="styles.legend">
-      <span [class]="styles.item">
-        <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
-          <rect [class]="styles.area" x="0" y="4" width="16" height="12" />
-        </svg>
-        Shots per second
-      </span>
-      <span [class]="styles.item">
-        <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
-          <line [class]="styles.average" x1="0" x2="16" y1="8" y2="8" />
-        </svg>
-        Average {{ average().toFixed(2) }}
-      </span>
-      @if (landings().length > 0) {
-        <span [class]="styles.item">
-          <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
-            <line [class]="styles.landing" x1="8" x2="8" y1="6" y2="16" />
-          </svg>
-          Garbage landed
-        </span>
-      }
-      @if (koAt() !== null) {
-        <span [class]="styles.item">
-          <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
-            <line [class]="styles.ko" x1="8" x2="8" y1="0" y2="16" />
-          </svg>
-          Knocked out
-        </span>
-      }
-      <label
-        [class]="styles.window"
-        title="Each point counts the shots this far before and after it. Wider is smoother."
-      >
-        Smoothing ±{{ (window() / 1000).toFixed(1) }} s
-        <input
-          type="range"
-          [class]="styles.slider"
-          min="1"
-          [max]="windowSteps"
-          [value]="window() / windowStep"
-          (input)="setWindow($event)"
-        />
-      </label>
-    </div>
     <div [class]="styles.track">
       <svg
         [class]="styles.graph"
@@ -165,6 +144,50 @@ const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
         }
       </ol>
     }
+    <div [class]="styles.legend">
+      <span [class]="styles.item">
+        <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
+          <rect [class]="styles.area" x="0" y="4" width="16" height="12" />
+        </svg>
+        Shots per second
+      </span>
+      <span [class]="styles.item">
+        <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
+          <line [class]="styles.average" x1="0" x2="16" y1="8" y2="8" />
+        </svg>
+        Average {{ average().toFixed(2) }}
+      </span>
+      @if (landings().length > 0) {
+        <span [class]="styles.item">
+          <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
+            <line [class]="styles.landing" x1="8" x2="8" y1="6" y2="16" />
+          </svg>
+          Garbage landed
+        </span>
+      }
+      @if (koAt() !== null) {
+        <span [class]="styles.item">
+          <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
+            <line [class]="styles.ko" x1="8" x2="8" y1="0" y2="16" />
+          </svg>
+          Knocked out
+        </span>
+      }
+      <label
+        [class]="styles.window"
+        title="Each point counts the shots this far before and after it. Wider is smoother."
+      >
+        Smoothing ±{{ (window() / 1000).toFixed(1) }} s
+        <input
+          type="range"
+          [class]="styles.slider"
+          min="1"
+          [max]="windowSteps"
+          [value]="window() / windowStep"
+          (input)="setWindow($event)"
+        />
+      </label>
+    </div>
   `,
 })
 export class RateGraph {
@@ -205,8 +228,8 @@ export class RateGraph {
     const samples = this.samples();
     const top = this.top();
     const step = WIDTH / Math.max(1, samples.length - 1);
-    const points = samples.map((rate, i) => `L${i * step},${HEIGHT - (rate / top) * HEIGHT}`);
-    return `M0,${HEIGHT} ${points.join(' ')} L${WIDTH},${HEIGHT} Z`;
+    const ys = samples.map((rate) => HEIGHT - (rate / top) * HEIGHT);
+    return `M0,${HEIGHT} L0,${ys[0] ?? HEIGHT} ${smoothCurve(ys, step)} L${WIDTH},${HEIGHT} Z`;
   });
   protected readonly averageY = computed(() => HEIGHT - (this.average() / this.top()) * HEIGHT);
   protected readonly landingXs = computed(() => this.landings().map((at) => this.xOf(at)));

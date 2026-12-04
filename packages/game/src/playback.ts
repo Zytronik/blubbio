@@ -189,14 +189,29 @@ function partition(length: number, passes: (i: number) => boolean): number {
   return low;
 }
 
-// Per second at t: the times within ±window of it, over the length of that window clipped to the
-// game. Averaging per-shot rates (1 / gap) instead would always come out higher.
+// The integral of the biweight kernel (1 − u²)² from 0 to u
+function biweightArea(u: number): number {
+  const u3 = u * u * u;
+  return u - (2 * u3) / 3 + (u3 * u * u) / 5;
+}
+
+// Per second at t: the times within ±window of it, each weighted by (1 − d²)² for d its distance
+// in windows, over the weight a steady one per ms would get there, clipped to the game. The weights
+// fall off smoothly, so the curve has no steps where a shot enters or leaves the window. Averaging
+// per-shot rates (1 / gap) instead would always come out higher.
 export function rateAt(times: number[], duration: number, t: number, window: number): number {
   const from = Math.max(0, t - window);
   const to = Math.min(duration, t + window);
-  const upTo = partition(times.length, (i) => (times[i] ?? Infinity) <= to);
-  const count = upTo - partition(times.length, (i) => (times[i] ?? Infinity) < from);
-  return to > from ? (count * 1000) / (to - from) : 0;
+  const area = window * (biweightArea((to - t) / window) - biweightArea((from - t) / window));
+  if (!(area > 0)) return 0;
+  let weight = 0;
+  for (let i = partition(times.length, (j) => (times[j] ?? Infinity) < from); ; i++) {
+    const at = times[i];
+    if (at === undefined || at > to) break;
+    const d = (at - t) / window;
+    weight += (1 - d * d) * (1 - d * d);
+  }
+  return (weight * 1000) / area;
 }
 
 export function rateGraph(
