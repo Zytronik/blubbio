@@ -35,6 +35,8 @@ import { ShareMenu } from '../share-menu/share-menu';
 // The watched board and the next ones; bigger lobbies get a grid of small boards with free-for-all.
 const MAX_BOARDS = 4;
 const JUMP_MS = 5000;
+// How long the number keys' marks stay on the graph after a press
+const MARKS_MS = 3000;
 // Faster than this, the sounds would pile up.
 const MAX_SOUND_SPEED = 2;
 
@@ -198,6 +200,7 @@ export class ReplayView {
   protected readonly playing = signal(false);
   protected readonly speed = signal(1);
   protected readonly marks = signal(false);
+  private marksTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly stats = signal<StatRow[]>([]);
   protected readonly banners = signal<readonly (string | null)[]>([], { equal: sameItems });
 
@@ -338,6 +341,7 @@ export class ReplayView {
     let stop: (() => void) | undefined;
     inject(DestroyRef).onDestroy(() => {
       destroyed = true;
+      clearTimeout(this.marksTimer);
       stop?.();
     });
 
@@ -367,6 +371,12 @@ export class ReplayView {
         this.problem.set("This replay can't be played: its file is damaged.");
       }
     });
+  }
+
+  private showMarks(): void {
+    clearTimeout(this.marksTimer);
+    this.marks.set(true);
+    this.marksTimer = setTimeout(() => this.marks.set(false), MARKS_MS);
   }
 
   protected nameOf(seat: number): string {
@@ -418,7 +428,7 @@ export class ReplayView {
     }
     const digit = /^Digit(\d)$/.exec(event.code)?.[1];
     if (digit !== undefined) {
-      this.marks.set(true);
+      this.showMarks();
       return (player, now) => player.seek((player.duration * Number(digit)) / 10, now);
     }
     if (event.code === 'Home') return (player, now) => player.seek(0, now);

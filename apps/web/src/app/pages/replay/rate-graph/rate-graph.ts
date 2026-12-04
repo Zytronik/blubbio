@@ -126,6 +126,13 @@ function smoothCurve(ys: number[], step: number): string {
           vector-effect="non-scaling-stroke"
         />
       </svg>
+      @if (marks()) {
+        <ol aria-label="Number keys jump here">
+          @for (digit of digits; track digit) {
+            <li [class]="styles.markLabel" [style.left.%]="digit * 10">{{ digit }}</li>
+          }
+        </ol>
+      }
       @if (hover(); as at) {
         <p
           [class]="styles.tip"
@@ -137,13 +144,6 @@ function smoothCurve(ys: number[], step: number): string {
         </p>
       }
     </div>
-    @if (marks()) {
-      <ol [class]="styles.marks" aria-label="Number keys jump here">
-        @for (digit of digits; track digit) {
-          <li [class]="styles.markLabel">{{ digit }}</li>
-        }
-      </ol>
-    }
     <div [class]="styles.legend">
       <span [class]="styles.item">
         <svg viewBox="0 0 16 16" aria-hidden="true" [class]="styles.swatch">
@@ -196,7 +196,7 @@ export class RateGraph {
   readonly koAt = input<number | null>(null);
   readonly duration = input.required<number>();
   readonly t = input.required<number>();
-  // Where the number keys jump, once the player has used one
+  // Where the number keys jump, shown for a moment after one is pressed
   readonly marks = input(false);
   readonly window = model(DEFAULT_WINDOW_MS);
   readonly seek = output<number>();
@@ -286,13 +286,22 @@ export class RateGraph {
       whiteSpace: 'nowrap',
       pointerEvents: 'none',
     }),
-    marks: css({
-      display: 'grid',
-      gridTemplateColumns: 'repeat(10, minmax(0, 1fr))',
+    // Centred on its dashed line, at the top of the graph
+    markLabel: css({
+      pos: 'absolute',
+      insetBlockStart: '4',
+      translate: '-50% 0',
+      minW: 'spinner',
+      py: '2',
+      px: '4',
+      bg: 'bg.raised',
+      rounded: 'sm',
       textStyle: 'body.small',
-      layerStyle: 'muted',
+      fontWeight: 'bold',
+      textAlign: 'center',
+      pointerEvents: 'none',
+      animation: 'fadeIn',
     }),
-    markLabel: css({ fontWeight: 'bold' }),
     legend: css({
       display: 'flex',
       flexWrap: 'wrap',
