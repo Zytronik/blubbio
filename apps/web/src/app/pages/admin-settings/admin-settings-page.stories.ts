@@ -50,7 +50,7 @@ export const OutOfRange: Story = {
     await userEvent.clear(columns);
     await userEvent.type(columns, '99');
     await expect(await canvas.findAllByRole('alert')).not.toHaveLength(0);
-    await expect(canvas.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: 'Save sprint' })).toBeDisabled();
   },
 };
 
