@@ -1,7 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { GAME_MODES, type GameMode, type RunningGame } from '@blubbio/shared';
+import {
+  GAME_MODES,
+  type GameMode,
+  type RunningGame,
+  type RunningGamePlayer,
+} from '@blubbio/shared';
 
-class RunningGamePlayerResponse implements RunningGame['player'] {
+class RunningGamePlayerResponse implements RunningGamePlayer {
   id: string;
   username: string;
   isGuest: boolean;

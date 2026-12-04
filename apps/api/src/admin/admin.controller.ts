@@ -11,17 +11,17 @@ import { RunningGameResponse } from './dto/running-game.response';
 @AdminOnly()
 export class AdminController {
   constructor(
-    private readonly rooms: RoomsService,
+    private readonly roomsService: RoomsService,
     private readonly runningGames: RunningGamesService,
   ) {}
 
   @Get('rooms')
-  allRooms(): AdminRoomResponse[] {
-    return this.rooms.adminRooms();
+  rooms(): AdminRoomResponse[] {
+    return this.roomsService.adminRooms();
   }
 
   @Get('games')
-  runningGames(): RunningGameResponse[] {
+  games(): RunningGameResponse[] {
     return this.runningGames.all();
   }
 }

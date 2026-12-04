@@ -1,8 +1,10 @@
 import type { GameMode } from './games';
 import type { Room, RoomPlayer } from './rooms';
 
+export type RunningGamePlayer = Omit<RoomPlayer, 'connected'>;
+
 export interface RunningGame {
-  player: Omit<RoomPlayer, 'connected'>;
+  player: RunningGamePlayer;
   mode: GameMode;
   // ISO time
   startedAt: string;
