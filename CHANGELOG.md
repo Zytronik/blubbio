@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.0](https://github.com/Zytronik/blubbio/compare/v1.7.0...v1.8.0) (2026-12-04)
+
+
+### Features
+
+* profile pictures on the leaderboard and default pictures for everyone ([#151](https://github.com/Zytronik/blubbio/issues/151)) ([8c33f4b](https://github.com/Zytronik/blubbio/commit/8c33f4bf9defe7e91dbd61c482a66c7fd02b54dd))
+* the back key goes back a page in the menus ([#152](https://github.com/Zytronik/blubbio/issues/152)) ([4913a83](https://github.com/Zytronik/blubbio/commit/4913a83230b892e5b0032af17e782917996ab992))
+
 ## [1.7.0](https://github.com/Zytronik/blubbio/compare/v1.6.0...v1.7.0) (2026-12-04)
 
 
