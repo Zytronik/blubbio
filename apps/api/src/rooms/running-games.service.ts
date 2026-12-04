@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { GameMode, RunningGame, SessionUser } from '@blubbio/shared';
+import type { RunningGame, SessionUser, SoloMode } from '@blubbio/shared';
 
 // Solo games in progress, as the players' tabs report them; in memory like the rooms.
 @Injectable()
@@ -10,7 +10,7 @@ export class RunningGamesService {
     return [...this.games.values()];
   }
 
-  start({ id, username, role }: SessionUser, mode: GameMode): void {
+  start({ id, username, role }: SessionUser, mode: SoloMode): void {
     this.games.set(id, {
       player: { id, username, isGuest: role === 'guest' },
       mode,

@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { AdminRoom, RoomPlayer, RoomSettings } from '@blubbio/shared';
+import { HandlingSettingsResponse } from '../../settings/dto/settings.response';
 
 class RoomSettingsResponse implements RoomSettings {
   name: string;
@@ -12,6 +13,7 @@ class RoomPlayerResponse implements RoomPlayer {
   username: string;
   isGuest: boolean;
   connected: boolean;
+  handling: HandlingSettingsResponse;
 }
 
 export class AdminRoomResponse implements AdminRoom {
@@ -22,9 +24,6 @@ export class AdminRoomResponse implements AdminRoom {
 
   @ApiProperty({ enum: ['waiting', 'playing'] })
   status: AdminRoom['status'];
-
-  @ApiProperty({ type: Number, nullable: true })
-  seed: number | null;
 
   createdAt: string;
 

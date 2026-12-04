@@ -49,7 +49,7 @@ import { MenuSound } from '../../core/audio/menu-sound';
                 {{ room.players.length }}/{{ room.settings.maxPlayers }} players · open for
                 {{ since(room.createdAt) }}
                 @if (room.gameStartedAt; as started) {
-                  · playing for {{ since(started) }} (seed {{ room.seed }})
+                  · playing for {{ since(started) }}
                 } @else {
                   · waiting
                 }

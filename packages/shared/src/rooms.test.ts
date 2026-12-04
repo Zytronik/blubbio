@@ -1,3 +1,4 @@
+import { DEFAULT_HANDLING } from '@blubbio/game';
 import { describe, expect, it } from 'vitest';
 import { type Room, canStartGame, defaultRoomSettings, roomSettingsError } from './rooms';
 
@@ -9,6 +10,7 @@ const player = (id: string): Room['players'][number] => ({
   username: id,
   isGuest: false,
   connected: true,
+  handling: DEFAULT_HANDLING,
 });
 
 describe('rooms', () => {
@@ -32,7 +34,6 @@ describe('rooms', () => {
       hostId: 'a',
       players: [player('a')],
       status: 'waiting',
-      seed: null,
     };
     expect(canStartGame(room, a)).toBe(false);
     const full = { ...room, players: [player('a'), player('b')] };
@@ -48,7 +49,6 @@ describe('rooms', () => {
       hostId: 'a',
       players: [player('a'), player('b')],
       status: 'waiting',
-      seed: null,
     };
     expect(canStartGame(room, { ...b, role: 'admin' })).toBe(true);
     expect(canStartGame(room, { id: 'c', role: 'admin' })).toBe(false);

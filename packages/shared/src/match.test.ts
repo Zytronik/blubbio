@@ -89,7 +89,7 @@ interface OnlineMatch {
 function playOnline(seed: number, lag: number[], spikes: boolean): OnlineMatch {
   const random = seeded(seed + 1);
   const start = matchStart(seed);
-  let referee = createReferee(start, lag);
+  let referee = createReferee(start);
   const clients: MatchClient[] = [0, 1].map((seat) =>
     createMatchClient({ start, inputs: [] }, seat),
   );
@@ -123,8 +123,10 @@ function playOnline(seed: number, lag: number[], spikes: boolean): OnlineMatch {
   const receive = (seat: number, input: PlayerInput, now: number): void => {
     const accepted = acceptInput(referee, seat, input, now);
     if (accepted) referee = accepted.referee;
-    const t = accepted?.input.input.t ?? null;
-    send(`to ${seat}`, seat, now, () => update(seat, (client) => receiveAck(client, t)));
+    const result = accepted
+      ? { ok: true as const, t: accepted.input.input.t }
+      : { ok: false as const };
+    send(`to ${seat}`, seat, now, () => update(seat, (client) => receiveAck(client, result)));
     if (!accepted) return;
     const other = 1 - seat;
     send(`to ${other}`, other, now, () =>
@@ -192,29 +194,35 @@ describe('input grace', () => {
 describe('the referee', () => {
   const start = matchStart(1);
 
-  it("moves inputs older than the grace forward and keeps a player's inputs in order", () => {
-    const referee = createReferee(start, [20, 20]);
-    const old = acceptInput(referee, 0, { t: 1000, type: 'shoot' }, 5000);
-    expect(old?.input.input.t).toBe(5000 - INPUT_GRACE_MS.min);
-    const after = old && acceptInput(old.referee, 0, { t: 4800, type: 'hold' }, 5010);
-    expect(after?.input.input.t).toBe(5000 - INPUT_GRACE_MS.min);
+  it('moves inputs older than the grace forward, the widest until the first input', () => {
+    const old = acceptInput(createReferee(start), 0, { t: 1000, type: 'shoot' }, 5000);
+    expect(old?.input.input.t).toBe(5000 - INPUT_GRACE_MS.max);
+  });
+
+  it("narrows a player's grace to their lag and keeps their inputs in order", () => {
+    const first = acceptInput(createReferee(start), 0, { t: 4980, type: 'shoot' }, 5000);
+    expect(first?.input.input.t).toBe(4980);
+    const old = first && acceptInput(first.referee, 0, { t: 3000, type: 'hold' }, 6000);
+    expect(old?.input.input.t).toBe(6000 - INPUT_GRACE_MS.min);
+    const earlier = old && acceptInput(old.referee, 0, { t: 5800, type: 'hold' }, 6010);
+    expect(earlier?.input.input.t).toBe(6000 - INPUT_GRACE_MS.min);
   });
 
   it('takes inputs from the future only as far as clocks can disagree', () => {
-    const referee = createReferee(start, [20, 20]);
+    const referee = createReferee(start);
     expect(acceptInput(referee, 1, { t: 9000, type: 'hold' }, 5000)?.input.input.t).toBe(5100);
   });
 
-  it('never takes an input before what it already played', () => {
-    const { referee } = settleReferee(createReferee(start, [20, 20]), 5000);
-    expect(referee.horizon).toBe(5000 - INPUT_GRACE_MS.min);
-    // A lagging player's grace grows, but the horizon stays.
-    const lagging = acceptInput(referee, 0, { t: 4000, type: 'hold' }, 5000);
-    expect(lagging?.input.input.t).toBe(referee.horizon);
+  it('plays only inputs older than the widest grace', () => {
+    const accepted = acceptInput(createReferee(start), 0, { t: 4000, type: 'hold' }, 4500);
+    const { referee, tick } = settleReferee(accepted?.referee ?? createReferee(start), 5000);
+    expect(tick.t).toBe(5000 - INPUT_GRACE_MS.max);
+    expect(referee.settled).toHaveLength(1);
+    expect(tick.graces).toEqual([INPUT_GRACE_MS.max, INPUT_GRACE_MS.max]);
   });
 
   it('refuses unknown seats', () => {
-    expect(acceptInput(createReferee(start, [20, 20]), 2, { t: 0, type: 'hold' }, 0)).toBeNull();
+    expect(acceptInput(createReferee(start), 2, { t: 0, type: 'hold' }, 0)).toBeNull();
   });
 });
 

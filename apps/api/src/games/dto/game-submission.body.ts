@@ -1,14 +1,14 @@
 import type { PlayerInput } from '@blubbio/game';
-import { GAME_MODES, type GameMode, type GameSubmission } from '@blubbio/shared';
+import { SOLO_MODES, type GameSubmission, type SoloMode } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsInt, Max, Min } from 'class-validator';
 import { IsPlayerInputs, IsHandlingSettings } from '../../common/validators';
 import { HandlingSettingsResponse } from '../../settings/dto/settings.response';
 
 export class GameSubmissionBody implements GameSubmission {
-  @ApiProperty({ enum: GAME_MODES })
-  @IsIn(GAME_MODES)
-  mode: GameMode;
+  @ApiProperty({ enum: SOLO_MODES })
+  @IsIn(SOLO_MODES)
+  mode: SoloMode;
 
   @IsInt()
   rulesVersion: number;

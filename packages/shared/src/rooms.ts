@@ -1,10 +1,12 @@
-import type { GameMode } from './games';
+import type { HandlingSettings } from '@blubbio/game';
+import type { SoloMode } from './games';
 import type { SessionUser } from './auth';
 import { isRecord } from './guards';
 
 export const ROOM_LIMITS = {
   name: { max: 30 },
-  players: { min: 2, max: 8 },
+  // Two until free-for-all targeting is designed
+  players: { min: 2, max: 2 },
 } as const;
 
 export interface RoomSettings {
@@ -18,6 +20,8 @@ export interface RoomPlayer {
   username: string;
   isGuest: boolean;
   connected: boolean;
+  // Aim speeds are part of the game, so everyone plays every board with its own.
+  handling: HandlingSettings;
 }
 
 type RoomStatus = 'waiting' | 'playing';
@@ -28,7 +32,6 @@ export interface Room {
   hostId: string;
   players: RoomPlayer[];
   status: RoomStatus;
-  seed: number | null;
 }
 
 export interface RoomSummary {
@@ -40,22 +43,33 @@ export interface RoomSummary {
   status: RoomStatus;
 }
 
+export interface RoomCreateRequest {
+  settings: RoomSettings;
+  handling: HandlingSettings;
+}
+
+export interface RoomJoinRequest {
+  roomId: string;
+  handling: HandlingSettings;
+}
+
 export type RoomResult = { ok: true; room: Room } | { ok: false; error: string };
 type RoomAck = (result: RoomResult) => void;
 
 export interface RoomClientEvents {
   'rooms:watch': (ack: (rooms: RoomSummary[]) => void) => void;
   'rooms:unwatch': () => void;
-  'room:create': (settings: RoomSettings, ack: RoomAck) => void;
-  'room:join': (roomId: string, ack: RoomAck) => void;
+  'room:create': (request: RoomCreateRequest, ack: RoomAck) => void;
+  'room:join': (request: RoomJoinRequest, ack: RoomAck) => void;
   'room:leave': () => void;
   'room:settings': (settings: RoomSettings, ack: RoomAck) => void;
   'room:kick': (playerId: string, ack: RoomAck) => void;
   'room:host': (playerId: string, ack: RoomAck) => void;
   'room:start': (ack: RoomAck) => void;
   'room:end': (ack: RoomAck) => void;
+  'room:handling': (handling: HandlingSettings) => void;
   // A solo game in this tab, for the admin's list of running games.
-  'game:start': (mode: GameMode) => void;
+  'game:start': (mode: SoloMode) => void;
   'game:end': () => void;
 }
 
