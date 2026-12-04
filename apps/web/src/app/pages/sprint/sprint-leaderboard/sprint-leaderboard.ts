@@ -123,6 +123,7 @@ export class SprintLeaderboard {
       rank: index + 1,
       username,
       avatarUrl: null,
+      replayGameId: null,
     }));
     return Promise.resolve({ entries, you: null });
   }

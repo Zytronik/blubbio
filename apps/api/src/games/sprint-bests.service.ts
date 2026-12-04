@@ -22,12 +22,21 @@ function toEntry(
   time: number,
   shotsPerSecond: number,
   achievedAt: Date,
+  { id, replayId }: Pick<GameEntity, 'id' | 'replayId'>,
 ): SprintLeaderboardEntry {
-  return { rank, username, avatarUrl, time, shotsPerSecond, achievedAt: achievedAt.toISOString() };
+  return {
+    rank,
+    username,
+    avatarUrl,
+    time,
+    shotsPerSecond,
+    achievedAt: achievedAt.toISOString(),
+    replayGameId: replayId === null ? null : id,
+  };
 }
 
 function bestEntry(best: SprintBestEntity, rank: number): SprintLeaderboardEntry {
-  return toEntry(rank, best.user, best.timeMs, best.shotsPerSecond, best.achievedAt);
+  return toEntry(rank, best.user, best.timeMs, best.shotsPerSecond, best.achievedAt, best.game);
 }
 
 @Injectable()
@@ -91,7 +100,7 @@ export class SprintBestsService {
       scope === 'national' ? { settingsId, country: player.country ?? '' } : { settingsId };
     const bests = await this.sprintBests.find({
       where,
-      relations: { user: true },
+      relations: { user: true, game: true },
       // Every primary column: with a join and a limit, TypeORM pages by them.
       select: {
         userId: true,
@@ -100,6 +109,7 @@ export class SprintBestsService {
         shotsPerSecond: true,
         achievedAt: true,
         user: { id: true, username: true, avatarUrl: true },
+        game: { id: true, replayId: true },
       },
       order: { timeMs: 'ASC', achievedAt: 'ASC' },
       take: SPRINT_LEADERBOARD_SIZE,
@@ -110,7 +120,7 @@ export class SprintBestsService {
     }
     const own = await this.sprintBests.findOne({
       where: { userId: player.id, ...where },
-      relations: { user: true },
+      relations: { user: true, game: true },
     });
     return { entries, you: own ? bestEntry(own, await this.rank(own, scope)) : null };
   }
@@ -122,6 +132,7 @@ export class SprintBestsService {
       relations: { user: true },
       select: {
         id: true,
+        replayId: true,
         durationMs: true,
         stats: true,
         playedAt: true,
@@ -131,7 +142,14 @@ export class SprintBestsService {
       take: SPRINT_LEADERBOARD_SIZE,
     });
     const entries = games.map((game, index) =>
-      toEntry(index + 1, game.user, game.durationMs, game.stats.shotsPerSecond, game.playedAt),
+      toEntry(
+        index + 1,
+        game.user,
+        game.durationMs,
+        game.stats.shotsPerSecond,
+        game.playedAt,
+        game,
+      ),
     );
     return { entries, you: null };
   }
