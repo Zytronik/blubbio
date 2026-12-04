@@ -13,7 +13,7 @@ import {
   type Replay,
   summarizeReplay,
 } from '@blubbio/game';
-import { SOLO_SETTINGS, type SoloMode } from '@blubbio/shared';
+import type { ModeSettings, SoloMode } from '@blubbio/shared';
 import {
   type GameDriver,
   type GameFrame,
@@ -30,6 +30,8 @@ import { GameSession } from './game-session';
 export interface GameResult {
   replay: Replay<PlayerInput>;
   summary: GameSummary;
+  // The `ModeSettings` it was played with
+  settingsId: number;
 }
 
 const END_PAUSE_MS = 1500;
@@ -44,6 +46,7 @@ const REPORT_MS = 250;
 })
 export class GameView {
   readonly mode = input.required<SoloMode>();
+  readonly settings = input.required<ModeSettings>();
   readonly finished = output<GameResult>();
   readonly left = output();
 
@@ -107,7 +110,11 @@ export class GameView {
       this.activeGame.stop();
       const replay = session.replay();
       const summary = summarizeReplay(replay);
-      this.endTimer = setTimeout(() => this.finished.emit({ replay, summary }), END_PAUSE_MS);
+      const settingsId = this.settings().id;
+      this.endTimer = setTimeout(
+        () => this.finished.emit({ replay, summary, settingsId }),
+        END_PAUSE_MS,
+      );
     }
     const banner = soloBanner(state.status, session.countdownLeft(now), t);
     return { state, t, events, banner };
@@ -116,7 +123,8 @@ export class GameView {
   // On the first frame, so the countdown starts once the board shows.
   private begin(now: number): GameSession {
     const { handling } = this.settingsStore.settings();
-    const session = new GameSession(SOLO_SETTINGS[this.mode()], handling, SOLO_COUNTDOWN_MS, now);
+    const { settings } = this.settings();
+    const session = new GameSession(settings, handling, SOLO_COUNTDOWN_MS, now);
     this.session = session;
     this.announce(session);
     return session;
@@ -130,7 +138,8 @@ export class GameView {
   private announce(session: GameSession): void {
     this.activeGame.start(this.mode());
     const { seed, handling } = session.replay();
-    this.socket.emit('solo:start', { mode: this.mode(), seed, handling });
+    const settingsId = this.settings().id;
+    this.socket.emit('solo:start', { mode: this.mode(), settingsId, seed, handling });
     this.sentInputs = 0;
     this.sentTime = -1;
   }

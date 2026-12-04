@@ -169,6 +169,10 @@ export function resolveSettings(
   } as GameSettings;
 }
 
+export function withSetting(settings: GameSettings, key: SettingKey, value: unknown): GameSettings {
+  return resolveSettings(settings, { [key]: value });
+}
+
 export function resolveMode(config: GameConfig, mode: GameMode): GameSettings {
   return resolveSettings(config.general, config.modes[mode]);
 }

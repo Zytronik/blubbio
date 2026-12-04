@@ -19,7 +19,7 @@ import { NEVER, of, throwError } from 'rxjs';
 import { apiUrl } from '../app/core/api/api-url';
 import { AuthStore } from '../app/core/auth/auth.store';
 import { SocketService } from '../app/core/rooms/socket.service';
-import { SESSIONS } from './sample-data';
+import { SESSIONS, SPRINT_MODE_SETTINGS, SPRINT_SEASONS } from './sample-data';
 
 // An answer that never comes: the loading state.
 export const PENDING = Symbol('pending');
@@ -92,6 +92,8 @@ export function storyApp({
     'POST auth/logout': {},
     'GET users/me/settings': DEFAULT_SETTINGS,
     'PUT users/me/settings': DEFAULT_SETTINGS,
+    'GET game-settings/sprint': SPRINT_MODE_SETTINGS,
+    'GET sprint/seasons': SPRINT_SEASONS,
     ...api,
   };
   return applicationConfig({

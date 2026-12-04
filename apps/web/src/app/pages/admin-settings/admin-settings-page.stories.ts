@@ -1,0 +1,69 @@
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect, userEvent, within } from 'storybook/test';
+import { ADMIN_GAME_CONFIG } from '../../../stories/sample-data';
+import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
+import { AdminSettingsPage } from './admin-settings-page';
+
+const meta: Meta<AdminSettingsPage> = {
+  title: 'Pages/Admin settings',
+  component: AdminSettingsPage,
+  parameters: { layout: 'fullscreen' },
+};
+export default meta;
+
+type Story = StoryObj<AdminSettingsPage>;
+
+const loaded = [
+  storyApp({ session: 'admin', api: { 'GET admin/game-settings': ADMIN_GAME_CONFIG } }),
+];
+
+export const General: Story = { decorators: loaded };
+
+// Versus has its own dropped bubbles, refills and no target; the rest follows the general ones.
+export const ModeOverrides: Story = {
+  decorators: loaded,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Versus' }));
+    await expect(await canvas.findAllByText(/Same as general/)).not.toHaveLength(0);
+  },
+};
+
+// A sprint change starts a new leaderboard, and saving says so first.
+export const Changed: Story = {
+  decorators: loaded,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const columns = await canvas.findByRole('spinbutton', { name: 'Columns' });
+    await userEvent.clear(columns);
+    await userEvent.type(columns, '10');
+    await expect(
+      await canvas.findByText('Saving starts a new sprint leaderboard.'),
+    ).toBeInTheDocument();
+  },
+};
+
+export const OutOfRange: Story = {
+  decorators: loaded,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const columns = await canvas.findByRole('spinbutton', { name: 'Columns' });
+    await userEvent.clear(columns);
+    await userEvent.type(columns, '99');
+    await expect(await canvas.findAllByRole('alert')).not.toHaveLength(0);
+    await expect(canvas.getByRole('button', { name: 'Save' })).toBeDisabled();
+  },
+};
+
+export const Loading: Story = {
+  decorators: [storyApp({ session: 'admin', api: { 'GET admin/game-settings': PENDING } })],
+};
+
+export const Failed: Story = {
+  decorators: [
+    storyApp({
+      session: 'admin',
+      api: { 'GET admin/game-settings': new ApiError(500, 'Something went wrong.') },
+    }),
+  ],
+};

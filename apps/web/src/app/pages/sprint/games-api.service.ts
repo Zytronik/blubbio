@@ -5,6 +5,7 @@ import type {
   GameSubmission,
   LeaderboardScope,
   SprintLeaderboard,
+  SprintSeason,
 } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../../core/api/api-url';
@@ -17,13 +18,21 @@ export class GamesApiService {
     return firstValueFrom(this.http.post<GameRecord>(apiUrl('games'), submission));
   }
 
-  sprintLeaderboard(scope: LeaderboardScope): Promise<SprintLeaderboard> {
+  sprintSeasons(): Promise<SprintSeason[]> {
+    return firstValueFrom(this.http.get<SprintSeason[]>(apiUrl('sprint/seasons')));
+  }
+
+  sprintLeaderboard(scope: LeaderboardScope, season: number): Promise<SprintLeaderboard> {
     return firstValueFrom(
-      this.http.get<SprintLeaderboard>(apiUrl('sprint/leaderboard'), { params: { scope } }),
+      this.http.get<SprintLeaderboard>(apiUrl('sprint/leaderboard'), {
+        params: { scope, season },
+      }),
     );
   }
 
-  mySprints(): Promise<SprintLeaderboard> {
-    return firstValueFrom(this.http.get<SprintLeaderboard>(apiUrl('sprint/mine')));
+  mySprints(season: number): Promise<SprintLeaderboard> {
+    return firstValueFrom(
+      this.http.get<SprintLeaderboard>(apiUrl('sprint/mine'), { params: { season } }),
+    );
   }
 }

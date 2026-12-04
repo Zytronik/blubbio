@@ -46,6 +46,12 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   functions engines may round differently. `step` never changes the state it gets.
 - Tunables (attack table, messiness, delays) live in `GameSettings` as data, never in code:
   every replay carries its settings, so changing them never breaks one.
+- Admins edit them at `/admin/settings` (`packages/shared/src/game-settings.ts`): `GameConfig` is
+  general settings plus each mode's overrides, checked by `gameConfigError` within
+  `SETTING_FIELDS`' limits. Saved in `game_configs`; what a mode plays is a `mode_settings` row,
+  new only when it changes (`GameSettingsService`, in memory). Games start from
+  `GET /api/game-settings/:mode` and name it (`settingsId`); a room's match keeps its first round's.
+  `SPRINT_SETTINGS` / `VERSUS_SETTINGS` are only the starting values (`DEFAULT_GAME_CONFIG`).
 - Raise `GAME_RULES_VERSION` when the same inputs could play out differently; the engine's
   snapshot test fails then. Run `npm run game:freeze` first, so replays of the old rules stay
   watchable (`docs/replays.md`). Engine tests use Vitest.
@@ -65,20 +71,22 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 ## Admin
 
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
-  (`/admin/sprint`) and `/admin/rooms` (every room, private ones too, with its players). The pages
+  (`/admin/sprint`), `/admin/rooms` (every room, private ones too, with its players) and
+  `/admin/settings` (the game settings). The pages
   reload every few seconds (`liveResource`, `core/admin/live.ts`).
 - `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
   games) and a password reset link to send. Admins can't demote, ban or delete themselves.
-- API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`), `games` (`RunningGame`) and
-  `users` (`AdminUser`, `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
+- API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`), `games` (`RunningGame`),
+  `game-settings` (`AdminGameConfig`, `PUT` a `GameConfig`) and `users` (`AdminUser`,
+  `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
   blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
   session with its next refresh (≤ 15 min).
 - Admins watch running solo games (`/admin/sprint/:playerId`) and room matches
   (`/admin/rooms/:roomId`) live. Protocol in `packages/shared/src/watch.ts`; who may watch is
-  `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, seed, handling; again
-  on restart), `solo:progress` every 250 ms (new inputs and the game time they're complete up to)
-  and `solo:end`; `RunningGamesService` keeps it in memory. `SoloWatcher` plays it again about
-  600 ms behind on the shared `<app-game-stage>`. A match's watchers get its inputs, ticks and end
+  `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, settings id, seed,
+  handling; again on restart), `solo:progress` every 250 ms (new inputs and the game time they're
+  complete up to) and `solo:end`; `RunningGamesService` keeps it in memory. `SoloWatcher` plays
+  it again about 600 ms behind on the shared `<app-game-stage>`. A match's watchers get its inputs, ticks and end
   as `watched:*` events; `MatchWatch` shows it in `<app-versus-view>` a grace plus a tick behind,
   so nothing rewinds. A new solo mode streams its games the same way and gets its admin page.
 
@@ -126,7 +134,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   reset or a run left midway is gone. Each new mode decides this anew (survival ends by dying).
 - All modes: `games` (one row per finished game, stats as jsonb). Per mode: its own table, e.g.
   `sprint_bests`, one row per player and indexed by time, which the leaderboard reads.
-- Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global.
+- Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global,
+  per season: a sprint `mode_settings` row (`sprint_bests` and `games.settings_id`; `?season=`,
+  `GET /api/sprint/seasons`). A change to what sprint plays starts a new one.
   Only registered players' games reach the database. A player's country (ISO code in the session)
   is looked up from the IP (`CountryLookup`, `do-connecting-ip`) at registration, on login when
   missing, and when a guest starts; `sprint_bests.country` copies it for an indexed national board.

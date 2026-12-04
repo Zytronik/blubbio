@@ -4,6 +4,7 @@ import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards'
 import { leaveGameGuard } from './core/game/leave-game.guard';
 import { AdminPage } from './pages/admin/admin-page';
 import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
+import { AdminSettingsPage } from './pages/admin-settings/admin-settings-page';
 import { AdminSprintsPage } from './pages/admin-sprints/admin-sprints-page';
 import { AdminUsersPage } from './pages/admin-users/admin-users-page';
 import { AdminWatchMatchPage } from './pages/admin-watch-match/admin-watch-match-page';
@@ -93,6 +94,7 @@ export const routes: Routes = [
         title: 'Watching a game · blubb.io',
       },
       { path: 'users', component: AdminUsersPage, title: 'Users · blubb.io' },
+      { path: 'settings', component: AdminSettingsPage, title: 'Game settings · blubb.io' },
     ],
   },
   { path: '**', redirectTo: '' },

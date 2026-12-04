@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { SPRINT_MODE_SETTINGS } from '../../../../stories/sample-data';
 import { storyApp } from '../../../../stories/story-app';
 import { GameView } from './game-view';
 
@@ -7,10 +8,10 @@ const meta: Meta<GameView> = {
   component: GameView,
   decorators: [storyApp({ session: 'guest' })],
   parameters: { layout: 'fullscreen' },
-  args: { mode: 'sprint' },
+  args: { mode: 'sprint', settings: SPRINT_MODE_SETTINGS },
   render: (args) => ({
     props: args,
-    template: `<app-game-view [mode]="mode" />`,
+    template: `<app-game-view [mode]="mode" [settings]="settings" />`,
   }),
 };
 export default meta;
