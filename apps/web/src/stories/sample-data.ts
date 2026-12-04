@@ -51,11 +51,16 @@ export const ACCOUNT: Account = {
   bannerUrl: PROFILE.bannerUrl,
 };
 
-function sprint(rank: number, username: string, time: number): SprintLeaderboardEntry {
+function sprint(
+  rank: number,
+  username: string,
+  time: number,
+  avatarUrl: string | null = null,
+): SprintLeaderboardEntry {
   return {
     rank,
     username,
-    avatarUrl: null,
+    avatarUrl,
     time,
     shotsPerSecond: Math.round(200_000 / time) / 100,
     achievedAt: '2026-12-02T18:00:00Z',
@@ -65,7 +70,7 @@ function sprint(rank: number, username: string, time: number): SprintLeaderboard
 export const LEADERBOARD: SprintLeaderboard = {
   entries: [
     sprint(1, 'simitomorrow', 38_412),
-    sprint(2, 'Zytronik', 41_087),
+    sprint(2, 'Zytronik', 41_087, PROFILE.avatarUrl),
     sprint(3, 'bubblequeen', 45_930),
     sprint(4, 'popcorn', 52_301),
   ],

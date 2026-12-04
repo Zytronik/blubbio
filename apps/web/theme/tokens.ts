@@ -63,6 +63,7 @@ export const tokens = defineTokens({
     keySlot: { value: '112px' },
     slider: { value: '200px' },
     avatar: { value: '96px' },
+    avatarSm: { value: '32px' },
   },
   aspectRatios: {
     banner: { value: '1920 / 170' },

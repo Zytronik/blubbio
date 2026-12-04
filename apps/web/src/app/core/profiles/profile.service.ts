@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { usernameKey, type PublicProfile } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../api/api-url';
@@ -8,6 +8,8 @@ import { apiUrl } from '../api/api-url';
 export class ProfileService {
   private readonly http = inject(HttpClient);
   private readonly cache = new Map<string, Promise<PublicProfile | null>>();
+  // Goes up when a profile changed, for views that show it to load it again.
+  readonly version = signal(0);
 
   get(username: string): Promise<PublicProfile | null> {
     const key = usernameKey(username);
@@ -23,6 +25,7 @@ export class ProfileService {
 
   forget(username: string): void {
     this.cache.delete(usernameKey(username));
+    this.version.update((version) => version + 1);
   }
 
   private async fetch(username: string): Promise<PublicProfile | null> {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
   CONTROL_ACTIONS,
   DEFAULT_SETTINGS,
@@ -38,7 +38,7 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
   imports: [Screen, Tabs, KeyBindingField, SliderField, ProfileSettings, FormButton],
   template: `
     <app-screen title="Configuration" mode="config" back="/">
-      <app-tabs label="Settings" [tabs]="tabs()" [(selected)]="tab" />
+      <app-tabs label="Settings" [tabs]="tabs" [(selected)]="tab" />
 
       @let settings = store.settings();
       <section role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
@@ -101,16 +101,22 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
             />
           }
           @case ('profile') {
-            <app-profile-settings />
+            @if (auth.isGuest()) {
+              <p [class]="styles.note">
+                Guests have no profile. Register to keep your settings and times and to get a
+                profile picture.
+              </p>
+            } @else {
+              <app-profile-settings />
+            }
+            <div>
+              <button type="button" appButton tone="secondary" (click)="logout()">
+                {{ auth.isGuest() ? 'Leave' : 'Log out' }}
+              </button>
+            </div>
           }
         }
       </section>
-
-      <div>
-        <button type="button" appButton tone="secondary" (click)="logout()">
-          {{ auth.isGuest() ? 'Leave' : 'Log out' }}
-        </button>
-      </div>
     </app-screen>
   `,
 })
@@ -122,12 +128,12 @@ export class SettingsPage {
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastStore);
 
-  protected readonly tabs = computed((): Tab[] => [
+  protected readonly tabs: Tab[] = [
     { id: 'controls', label: 'Controls' },
     { id: 'handling', label: 'Handling' },
     { id: 'audio', label: 'Audio' },
-    ...(this.auth.isGuest() ? [] : [{ id: 'profile', label: 'Profile' }]),
-  ]);
+    { id: 'profile', label: 'Profile' },
+  ];
   protected readonly tab = signal('controls');
   protected readonly actions = CONTROL_ACTIONS;
   protected readonly controls = CONTROLS;

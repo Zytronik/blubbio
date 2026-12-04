@@ -1,15 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
 import { css } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
+import { isRegistered, type Role } from '@blubbio/shared';
+import { ProfileService } from '../../core/profiles/profile.service';
+import { Avatar } from '../avatar/avatar';
 import { PlayerName } from '../player-name/player-name';
-import type { Role } from '@blubbio/shared';
 
 const ROLE_LABELS: Record<Role, string> = { guest: 'Guest', user: 'Registered', admin: 'Admin' };
 
 @Component({
   selector: 'app-user-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName],
+  imports: [PlayerName, Avatar],
   template: `
     @if (auth.user(); as user) {
       <div [class]="styles.root">
@@ -17,13 +19,30 @@ const ROLE_LABELS: Record<Role, string> = { guest: 'Guest', user: 'Registered', 
           <app-player-name [username]="user.username" align="end" [class]="styles.name" />
           <span [class]="styles.role">{{ roleLabel() }}</span>
         </div>
+        <app-avatar [url]="avatarUrl()" />
       </div>
     }
   `,
 })
 export class UserBadge {
   protected readonly auth = inject(AuthStore);
+  private readonly profiles = inject(ProfileService);
 
+  // Guests have no picture of their own.
+  private readonly profile = resource({
+    params: () => {
+      const user = this.auth.user();
+      return user && isRegistered(user)
+        ? { username: user.username, version: this.profiles.version() }
+        : undefined;
+    },
+    loader: ({ params }) => this.profiles.get(params.username),
+  });
+
+  // The badge does without the picture when the profile can't load.
+  protected readonly avatarUrl = computed(() =>
+    this.profile.hasValue() ? (this.profile.value()?.avatarUrl ?? null) : null,
+  );
   protected readonly roleLabel = computed(() => ROLE_LABELS[this.auth.user()?.role ?? 'guest']);
   protected readonly styles = {
     root: css({

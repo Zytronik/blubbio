@@ -5,11 +5,12 @@ import { css } from 'styled-system/css';
 import { formatGameTime } from '../format-time';
 import { PlayerName } from '../../../components/player-name/player-name';
 import { timeAgo } from './time-ago';
+import { Avatar } from '../../../components/avatar/avatar';
 
 @Component({
   selector: 'app-leaderboard-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName, DatePipe],
+  imports: [PlayerName, DatePipe, Avatar],
   template: `
     @if (board().entries.length === 0) {
       <p [class]="styles.muted">{{ empty() }}</p>
@@ -28,7 +29,12 @@ import { timeAgo } from './time-ago';
           @for (entry of rows(); track $index) {
             <tr [class]="entry === board().you ? styles.you : undefined">
               <td [class]="styles.cell">{{ entry.rank }}</td>
-              <td [class]="styles.cell"><app-player-name [username]="entry.username" /></td>
+              <td [class]="styles.cell">
+                <span [class]="styles.player">
+                  <app-avatar [url]="entry.avatarUrl" />
+                  <app-player-name [username]="entry.username" />
+                </span>
+              </td>
               <td [class]="styles.number">{{ time(entry.time) }}</td>
               <td [class]="styles.number">{{ entry.shotsPerSecond.toFixed(2) }}</td>
               <td [class]="styles.when" [title]="entry.achievedAt | date: 'medium'">
@@ -57,6 +63,7 @@ export class LeaderboardTable {
     head: css({ py: '8', textAlign: 'start', textStyle: 'body.small', layerStyle: 'muted' }),
     numberHead: css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
     cell: css({ py: '8', textStyle: 'body.default' }),
+    player: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
     when: css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
     number: css({
       py: '8',

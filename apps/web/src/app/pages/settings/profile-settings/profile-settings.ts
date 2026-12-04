@@ -19,6 +19,7 @@ import { errorMessage } from '../../../core/api/error-message';
 import { ImageField } from '../image-field/image-field';
 import { ToastStore } from '../../../core/toasts/toast.store';
 import { ProfileService } from '../../../core/profiles/profile.service';
+import { DEFAULT_AVATAR, DEFAULT_BANNER } from '../../../core/profiles/default-images';
 
 @Component({
   selector: 'app-profile-settings',
@@ -33,6 +34,7 @@ import { ProfileService } from '../../../core/profiles/profile.service';
         shape="round"
         [accept]="accept"
         [url]="current.avatarUrl"
+        [placeholder]="defaultAvatar"
         [pending]="pending() === 'avatar'"
         (picked)="upload('avatar', $event)"
         (removed)="remove('avatar')"
@@ -43,6 +45,7 @@ import { ProfileService } from '../../../core/profiles/profile.service';
         shape="wide"
         [accept]="accept"
         [url]="current.bannerUrl"
+        [placeholder]="defaultBanner"
         [pending]="pending() === 'banner'"
         (picked)="upload('banner', $event)"
         (removed)="remove('banner')"
@@ -61,6 +64,8 @@ export class ProfileSettings {
   protected readonly pending = signal<ProfileImageKind | null>(null);
   protected readonly accept = PROFILE_IMAGE_TYPES.join(',');
   protected readonly loading = spinner();
+  protected readonly defaultAvatar = DEFAULT_AVATAR;
+  protected readonly defaultBanner = DEFAULT_BANNER;
 
   constructor() {
     effect(() => {

@@ -119,6 +119,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Player settings (controls, handling, audio): rules in `packages/shared/src/settings.ts`, state in
   `SettingsStore`; saved to `/api/users/me/settings` for users, `localStorage` for guests.
   Profile picture and banner (users only): `/api/users/me/avatar|banner`, files in Vercel Blob.
+  Without their own, everyone gets the defaults (`core/profiles/default-images.ts`, files in
+  `public/images`); pictures always through `<app-avatar>`.
 - Show players' names with `<app-player-name>`: registered players' link to `/u/:username`
   with a preview card on hover (`GET /api/profiles/:username`); guests' are plain text.
 - Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`;
