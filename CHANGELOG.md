@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/Zytronik/blubbio/compare/v1.11.0...v1.12.0) (2026-12-04)
+
+
+### Features
+
+* **web:** a match is one replay with all its rounds ([#170](https://github.com/Zytronik/blubbio/issues/170)) ([08785fe](https://github.com/Zytronik/blubbio/commit/08785fe1c3db4c2058b575169803458a0e6666e7))
+
 ## [1.11.0](https://github.com/Zytronik/blubbio/compare/v1.10.0...v1.11.0) (2026-12-04)
 
 
