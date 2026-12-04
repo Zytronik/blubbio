@@ -40,7 +40,7 @@ export class PagePlaceholder {
   readonly links = input<PageLink[]>([]);
 
   protected readonly backPath = computed(
-    () => this.links().find((link) => link.back)?.path ?? null,
+    () => this.links().find((item) => item.back)?.path ?? null,
   );
 
   protected readonly styles = {
