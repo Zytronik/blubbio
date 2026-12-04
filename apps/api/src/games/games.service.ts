@@ -2,26 +2,24 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   GAME_RULES_VERSION,
-  type GameSettings,
+  type GameOutcome,
   type GameSummary,
   type MatchReplay,
-  SPRINT_SETTINGS,
   summarizeMatch,
   summarizeReplay,
 } from '@blubbio/game';
-import type {
-  GameRecord,
-  GameSubmission,
-  RoomPlayer,
-  SessionUser,
-  SoloMode,
+import {
+  SOLO_SETTINGS,
+  type GameMode,
+  type GameRecord,
+  type GameSubmission,
+  type RoomPlayer,
+  type SessionUser,
 } from '@blubbio/shared';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { GameEntity } from './game.entity';
 import { SprintBestsService } from './sprint-bests.service';
-
-const MODE_SETTINGS: Readonly<Record<SoloMode, GameSettings>> = { sprint: SPRINT_SETTINGS };
 
 @Injectable()
 export class GamesService {
@@ -35,14 +33,7 @@ export class GamesService {
     const summary = this.replay(submission);
     if (summary.status === 'playing') throw new BadRequestException("This game didn't end.");
     const game = await this.games.save(
-      this.games.create({
-        id: randomUUID(),
-        userId: player.id,
-        mode: submission.mode,
-        status: summary.status,
-        durationMs: summary.duration,
-        stats: summary.stats,
-      }),
+      this.newGame(player.id, submission.mode, summary.status, summary),
     );
     const sprint =
       game.mode === 'sprint' && game.status === 'won'
@@ -69,16 +60,25 @@ export class GamesService {
     const games = players.flatMap((player, seat) => {
       const summary = summaries[seat];
       if (player.isGuest || !summary) return [];
-      return this.games.create({
-        id: randomUUID(),
-        userId: player.id,
-        mode: 'versus',
-        status: seat === winner ? 'won' : 'lost',
-        durationMs: summary.duration,
-        stats: summary.stats,
-      });
+      return this.newGame(player.id, 'versus', seat === winner ? 'won' : 'lost', summary);
     });
     if (games.length > 0) await this.games.save(games);
+  }
+
+  private newGame(
+    userId: string,
+    mode: GameMode,
+    status: GameOutcome,
+    { duration, stats }: GameSummary,
+  ): GameEntity {
+    return this.games.create({
+      id: randomUUID(),
+      userId,
+      mode,
+      status,
+      durationMs: duration,
+      stats,
+    });
   }
 
   private replay(submission: GameSubmission): GameSummary {
@@ -88,7 +88,7 @@ export class GamesService {
     try {
       return summarizeReplay({
         rulesVersion: submission.rulesVersion,
-        settings: MODE_SETTINGS[submission.mode],
+        settings: SOLO_SETTINGS[submission.mode],
         handling: submission.handling,
         seed: submission.seed,
         inputs: submission.inputs,

@@ -1,6 +1,7 @@
-import { computed, inject } from '@angular/core';
+import { computed, inject, type Signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
+  isAdmin,
   isRegistered,
   type AuthSession,
   type GuestRequest,
@@ -33,22 +34,26 @@ const initialState: AuthState = {
 export const AuthStore = signalStore(
   { providedIn: 'root' },
   withState<AuthState>(initialState),
-  withComputed(({ status, user }) => ({
-    isAuthenticated: computed(() => status() === 'authenticated'),
-    isGuest: computed(() => user()?.role === 'guest'),
-    hasAccount: computed(() => {
-      const current = user();
-      return current !== null && isRegistered(current);
-    }),
-    isAdmin: computed(() => user()?.role === 'admin'),
-  })),
+  withComputed(({ status, user }) => {
+    const userIs = (check: (current: SessionUser) => boolean): Signal<boolean> =>
+      computed(() => {
+        const current = user();
+        return current !== null && check(current);
+      });
+    return {
+      isAuthenticated: computed(() => status() === 'authenticated'),
+      isGuest: userIs((current) => !isRegistered(current)),
+      hasAccount: userIs(isRegistered),
+      isAdmin: userIs(isAdmin),
+    };
+  }),
   withMethods(
     (store, api = inject(AuthApiService), toasts = inject(ToastStore), router = inject(Router)) => {
       let refreshing: Promise<string | null> | null = null;
 
       const applySession = (session: AuthSession): void => {
-        if (session.user.role === 'guest') saveGuestSession(session);
-        else clearGuestSession();
+        if (isRegistered(session.user)) clearGuestSession();
+        else saveGuestSession(session);
         patchState(store, {
           user: session.user,
           accessToken: session.accessToken,
@@ -71,7 +76,7 @@ export const AuthStore = signalStore(
       };
 
       const refresh = (): Promise<string | null> => {
-        if (store.user()?.role === 'guest') {
+        if (store.isGuest()) {
           expire();
           return Promise.resolve(null);
         }

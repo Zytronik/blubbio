@@ -5,6 +5,8 @@ import { AdminPage } from './pages/admin/admin-page';
 import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
 import { AdminSprintsPage } from './pages/admin-sprints/admin-sprints-page';
 import { AdminUsersPage } from './pages/admin-users/admin-users-page';
+import { AdminWatchMatchPage } from './pages/admin-watch-match/admin-watch-match-page';
+import { AdminWatchSoloPage } from './pages/admin-watch-solo/admin-watch-solo-page';
 import { MultiMenuPage } from './pages/multi-menu/multi-menu-page';
 import { PatchNotesPage } from './pages/patch-notes/patch-notes-page';
 import { ProfilePage } from './pages/profile/profile-page';
@@ -60,7 +62,17 @@ export const routes: Routes = [
     children: [
       { path: '', component: AdminPage, title: 'Admin · blubb.io' },
       { path: 'sprint', component: AdminSprintsPage, title: 'Running sprints · blubb.io' },
+      {
+        path: 'sprint/:playerId',
+        component: AdminWatchSoloPage,
+        title: 'Watching a sprint · blubb.io',
+      },
       { path: 'rooms', component: AdminRoomsPage, title: 'All rooms · blubb.io' },
+      {
+        path: 'rooms/:roomId',
+        component: AdminWatchMatchPage,
+        title: 'Watching a game · blubb.io',
+      },
       { path: 'users', component: AdminUsersPage, title: 'Users · blubb.io' },
     ],
   },

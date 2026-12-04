@@ -1,8 +1,7 @@
 import { Injectable, signal } from '@angular/core';
+import type { GameMode } from '@blubbio/shared';
 
-export type ActiveGame = 'sprint' | 'versus';
-
-const LOSSES: Readonly<Record<ActiveGame, string>> = {
+const LOSSES: Readonly<Record<GameMode, string>> = {
   sprint: 'This run will be lost.',
   versus: "You'll forfeit the match.",
 };
@@ -10,7 +9,7 @@ const LOSSES: Readonly<Record<ActiveGame, string>> = {
 // The game the player is in, so leaving it asks first. Watching a replay is not playing.
 @Injectable({ providedIn: 'root' })
 export class ActiveGameService {
-  private readonly game = signal<ActiveGame | null>(null);
+  private readonly game = signal<GameMode | null>(null);
   private answer: ((leave: boolean) => void) | null = null;
   private pending: Promise<boolean> | null = null;
   // What leaving would cost, while the player is being asked
@@ -19,7 +18,7 @@ export class ActiveGameService {
   // The browser shows its own dialog when the tab is closed or reloaded; its text can't be set.
   private readonly onUnload = (event: BeforeUnloadEvent): void => event.preventDefault();
 
-  start(game: ActiveGame): void {
+  start(game: GameMode): void {
     if (this.game() === null) window.addEventListener('beforeunload', this.onUnload);
     this.game.set(game);
   }
