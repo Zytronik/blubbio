@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.7.0](https://github.com/Zytronik/blubbio/compare/v1.6.0...v1.7.0) (2026-12-04)
+
+
+### Features
+
+* admin role with pages for running sprints and all rooms ([#147](https://github.com/Zytronik/blubbio/issues/147)) ([2e117bf](https://github.com/Zytronik/blubbio/commit/2e117bf6fd49bd26a27cc71f691fb7a4d8074bc7))
+* in-game sounds, leaderboard dates and log out in the settings ([#150](https://github.com/Zytronik/blubbio/issues/150)) ([aacc094](https://github.com/Zytronik/blubbio/commit/aacc0949fba59c0f12f3de63636c6bb32a82c947))
+
 ## [1.6.0](https://github.com/Zytronik/blubbio/compare/v1.5.0...v1.6.0) (2026-12-03)
 
 
