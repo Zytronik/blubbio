@@ -90,11 +90,15 @@ describe('replay files', () => {
     expect(decoded).toEqual({ file: { ...file, rounds: [{ ...round, winner: null }] } });
   });
 
-  it('names the file after the mode, the player and the time', () => {
-    expect(replayFileName(file, 0)).toBe('blubbio-versus-vs_test_a-2026-12-04-0941.bbr');
-    expect(replayFileName(withFirstPlayer({ username: 'Deleted player' }), 0)).toBe(
-      'blubbio-versus-Deleted_player-2026-12-04-0941.bbr',
+  it('names the file after the mode, the players and the time', () => {
+    expect(replayFileName(file)).toBe('blubbio-versus-vs_test_a-vs-Guest-12-2026-12-04-0941.bbr');
+    expect(replayFileName(withFirstPlayer({ username: 'Deleted player' }))).toBe(
+      'blubbio-versus-Deleted_player-vs-Guest-12-2026-12-04-0941.bbr',
     );
+    const solo = { ...file, players: file.players.slice(0, 1) };
+    expect(replayFileName(solo)).toBe('blubbio-versus-vs_test_a-2026-12-04-0941.bbr');
+    const lobby = { ...file, players: [...file.players, ...file.players, ...file.players] };
+    expect(replayFileName(lobby)).toBe('blubbio-versus-vs_test_a-and-5-others-2026-12-04-0941.bbr');
   });
 
   it('refuses other files, newer formats and damaged bodies', async () => {

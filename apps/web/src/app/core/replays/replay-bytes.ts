@@ -45,14 +45,14 @@ export async function readReplayFile(file: Blob): Promise<ReplayFileResult> {
   return decodeReplayFile(new Uint8Array(await file.arrayBuffer()), gunzip);
 }
 
-export async function downloadReplay(file: ReplayFile, seat: number): Promise<void> {
+export async function downloadReplay(file: ReplayFile): Promise<void> {
   const bytes = await encodeReplayFile(file, gzip);
   const url = URL.createObjectURL(
     new Blob([bytes as BlobPart], { type: 'application/octet-stream' }),
   );
   const link = document.createElement('a');
   link.href = url;
-  link.download = replayFileName(file, seat);
+  link.download = replayFileName(file);
   link.click();
   // Some browsers start the download after this task: revoking at once would cancel it.
   setTimeout(() => URL.revokeObjectURL(url));

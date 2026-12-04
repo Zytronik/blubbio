@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { SPRINT_REPLAY, VERSUS_MATCH_REPLAY, VERSUS_REPLAY } from '../../../../stories/sample-data';
 import { storyApp } from '../../../../stories/story-app';
 import { ReplayView } from './replay-view';
@@ -28,7 +29,25 @@ export const Versus: Story = { args: { replay: VERSUS_REPLAY, startAt: 15_000 } 
 export const Match: Story = { args: { replay: VERSUS_MATCH_REPLAY } };
 // From a shared link to round 3
 export const LaterRound: Story = { args: { replay: VERSUS_MATCH_REPLAY, startRound: 2 } };
+// Opened from the opponent's profile, or a link with ?seat=1: the boards stay in seat order.
 export const OpponentsSide: Story = { args: { replay: { ...VERSUS_REPLAY, seat: 1 } } };
+export const MatchFromTheOtherSide: Story = {
+  args: { replay: { ...VERSUS_MATCH_REPLAY, seat: 1 } },
+};
+// A click on a board watches that player: the round results follow.
+export const SwitchingSides: Story = {
+  args: { replay: VERSUS_MATCH_REPLAY },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: /^Round 2/ })).toHaveTextContent('Lost');
+    await userEvent.click(canvas.getByRole('button', { name: 'Watch Guest-a8b3cd' }));
+    await expect(canvas.getByRole('button', { name: /^Round 2/ })).toHaveTextContent('Won');
+    await expect(canvas.getByRole('button', { name: 'Watch Guest-a8b3cd' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  },
+};
 // From a file: no link to share
 export const FromFile: Story = {
   args: { replay: { ...VERSUS_MATCH_REPLAY, gameId: null } },

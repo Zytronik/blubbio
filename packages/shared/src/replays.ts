@@ -151,8 +151,14 @@ export function matchDuration(file: Pick<ReplayFile, 'rounds'>): number {
   return file.rounds.reduce((total, round) => total + round.duration, 0);
 }
 
-export function replayFileName(file: ReplayFile, seat: number): string {
-  const player = (file.players[seat]?.username ?? 'replay').replace(/[^\w-]/g, '_');
+// The same for every player of the match: whose side is watched is chosen when it's opened.
+export function replayFileName(file: ReplayFile): string {
+  const names = file.players.map(({ username }) => username.replace(/[^\w-]/g, '_'));
+  const [first = 'replay', second] = names;
+  const player =
+    names.length > 2
+      ? `${first}-and-${names.length - 1}-others`
+      : [first, second].filter((name) => name !== undefined).join('-vs-');
   const time = file.playedAt.slice(0, 16).replace('T', '-').replace(':', '');
   return `blubbio-${file.mode}-${player}-${time}${REPLAY_FILE_EXTENSION}`;
 }
