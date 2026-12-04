@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/Zytronik/blubbio/compare/v1.13.0...v1.13.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **web:** one replay file per match, watched from any player's side ([#175](https://github.com/Zytronik/blubbio/issues/175)) ([06e5dd5](https://github.com/Zytronik/blubbio/commit/06e5dd58146cd8cd61d4587539eff86374f6c43b))
+
 ## [1.13.0](https://github.com/Zytronik/blubbio/compare/v1.12.0...v1.13.0) (2026-12-04)
 
 
