@@ -49,14 +49,29 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 ## Accounts
 
-- Roles `user` and `guest`, no spectators: every screen but `/welcome`, `/reset-password` and
-  `/patch-notes` needs a session.
+- Roles `guest`, `user` and `admin` (`users.role`; an admin is a user with the admin pages), no
+  spectators: every screen but `/welcome`, `/reset-password` and `/patch-notes` needs a session.
+  "Has an account" is `isRegistered()`, never `role === 'user'`.
 - Users: 15-min access JWT in memory, rotating refresh token in the httpOnly cookie
   `blubbio_refresh`. Guests: 12-h JWT, nothing stored, kept in `sessionStorage`.
 - Usernames unique regardless of case, not starting with `Guest-`. Email optional, unverified.
 - No mail server: `npm run user:reset-link -w api -- <name or email>` makes a reset link.
-- Guards: `@SignedIn()` (any session) and `@UsersOnly()` (users only), each with its Swagger
-  responses; `@CurrentUser()`.
+- Guards: `@SignedIn()` (any session), `@UsersOnly()` (users and admins) and `@AdminOnly()`, each
+  with its Swagger responses; `@CurrentUser()`. Web: `sessionGuard`, `adminGuard`.
+
+## Admin
+
+- `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
+  (`/admin/sprint`) and `/admin/rooms` (every room, private ones too, with its players). The pages
+  reload every few seconds (`liveResource`, `core/admin/live.ts`).
+- `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
+  games) and a password reset link to send. Admins can't demote, ban or delete themselves.
+- API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`), `games` (`RunningGame`) and
+  `users` (`AdminUser`, `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
+  blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
+  session with its next refresh (≤ 15 min).
+- Solo games report `game:start` / `game:end` over the socket (`RunningGamesService`, in
+  memory); a new mode reports its games the same way and gets its admin page.
 
 ## Rooms
 
@@ -65,7 +80,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   the ack with a `RoomResult`. Sockets log in with the access token (`auth.token`).
 - One room per player; a player's tabs act as one; a dropped connection keeps its seat for 15 s.
   The host edits settings, kicks (no way back into that room), hands over the room, starts and
-  ends games; when the host leaves, the next player is host.
+  ends games; when the host leaves, the next player is host. Admins in a room may do all of that
+  too (`canManageRoom`).
 - Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
 
 ## Games and stats

@@ -5,7 +5,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { SessionUser } from '@blubbio/shared';
+import { isRegistered, type SessionUser } from '@blubbio/shared';
 import type { AuthenticatedRequest } from './auth-user';
 import { TokenService } from './token.service';
 
@@ -19,19 +19,27 @@ export class JwtAuthGuard implements CanActivate {
     const token = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : null;
     const user = token === null ? null : this.tokens.verifyAccessToken(token);
     if (!user) throw new UnauthorizedException();
-    if (!this.allows(user)) throw new ForbiddenException('Only for registered players.');
+    const refusal = this.refusal(user);
+    if (refusal !== null) throw new ForbiddenException(refusal);
     request.authUser = user;
     return true;
   }
 
-  protected allows(_user: SessionUser): boolean {
-    return true;
+  protected refusal(_user: SessionUser): string | null {
+    return null;
   }
 }
 
 @Injectable()
 export class UserAuthGuard extends JwtAuthGuard {
-  protected override allows(user: SessionUser): boolean {
-    return user.role === 'user';
+  protected override refusal(user: SessionUser): string | null {
+    return isRegistered(user) ? null : 'Only for registered players.';
+  }
+}
+
+@Injectable()
+export class AdminAuthGuard extends JwtAuthGuard {
+  protected override refusal(user: SessionUser): string | null {
+    return user.role === 'admin' ? null : 'Only for admins.';
   }
 }

@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { css } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
 import { FormButton } from '../form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
 import { ToastStore } from '../../core/toasts/toast.store';
+import type { Role } from '@blubbio/shared';
+
+const ROLE_LABELS: Record<Role, string> = { guest: 'Guest', user: 'Registered', admin: 'Admin' };
 
 @Component({
   selector: 'app-user-badge',
@@ -15,7 +18,7 @@ import { ToastStore } from '../../core/toasts/toast.store';
       <div [class]="styles.root">
         <div [class]="styles.who">
           <app-player-name [username]="user.username" align="end" [class]="styles.name" />
-          <span [class]="styles.role">{{ auth.isGuest() ? 'Guest' : 'Registered' }}</span>
+          <span [class]="styles.role">{{ roleLabel() }}</span>
         </div>
         <button type="button" appButton tone="ghost" size="sm" (click)="logout()">
           {{ auth.isGuest() ? 'Leave' : 'Log out' }}
@@ -29,6 +32,7 @@ export class UserBadge {
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastStore);
 
+  protected readonly roleLabel = computed(() => ROLE_LABELS[this.auth.user()?.role ?? 'guest']);
   protected readonly styles = {
     root: css({
       pos: 'fixed',

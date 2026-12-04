@@ -1,0 +1,325 @@
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  resource,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ADMIN_USERS_PAGE_SIZE, passwordResetPath, type AdminUser } from '@blubbio/shared';
+import { debounceTime, map } from 'rxjs';
+import { css } from 'styled-system/css';
+import { spinner } from 'styled-system/recipes';
+import { Dialog } from '../../components/dialog/dialog';
+import { FormButton } from '../../components/form-button/form-button';
+import { FieldControl, FormField } from '../../components/form-field/form-field';
+import { PlayerName } from '../../components/player-name/player-name';
+import { Screen } from '../../components/screen/screen';
+import { AdminApiService } from '../../core/admin/admin-api.service';
+import { errorMessage } from '../../core/api/error-message';
+import { AuthStore } from '../../core/auth/auth.store';
+import { ToastStore } from '../../core/toasts/toast.store';
+
+const SEARCH_DELAY_MS = 300;
+
+type Confirmation = { action: 'ban' | 'delete'; user: AdminUser };
+
+interface ResetLink {
+  username: string;
+  url: string;
+  expiresAt: string;
+}
+
+@Component({
+  selector: 'app-admin-users-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    DatePipe,
+    Screen,
+    FormField,
+    FieldControl,
+    FormButton,
+    PlayerName,
+    Dialog,
+  ],
+  template: `
+    <app-screen title="Users" back="/admin">
+      <app-form-field label="Search" hint="Part of a username or email">
+        <input appFieldControl [formControl]="search" type="search" autocomplete="off" />
+      </app-form-field>
+
+      @if (users.status() === 'loading') {
+        <span [class]="loading" role="status" aria-label="Loading the users"></span>
+      } @else if (users.error(); as error) {
+        <p [class]="styles.muted">Couldn't load the users. {{ message(error) }}</p>
+      } @else {
+        @let list = users.value();
+        <ul [class]="styles.list" aria-label="Users">
+          @for (user of list?.users; track user.id) {
+            @let self = user.id === ownId();
+            <li [class]="styles.user">
+              <div [class]="styles.text">
+                <app-player-name [username]="user.username" [class]="styles.name" />
+                <span [class]="styles.muted">
+                  {{ user.role === 'admin' ? 'Admin' : 'Registered' }} ·
+                  {{ user.email ?? 'no email' }} · {{ user.country ?? 'no country' }} · joined
+                  {{ user.createdAt | date: 'mediumDate' }}
+                </span>
+                @if (user.bannedAt; as bannedAt) {
+                  <span [class]="styles.banned">Banned since {{ bannedAt | date: 'medium' }}</span>
+                }
+              </div>
+              <div [class]="styles.actions">
+                <button
+                  type="button"
+                  appButton
+                  tone="secondary"
+                  size="sm"
+                  [disabled]="self || busy() === user.id"
+                  (click)="toggleAdmin(user)"
+                >
+                  {{ user.role === 'admin' ? 'Remove admin' : 'Make admin' }}
+                </button>
+                @if (user.bannedAt) {
+                  <button
+                    type="button"
+                    appButton
+                    tone="secondary"
+                    size="sm"
+                    [disabled]="busy() === user.id"
+                    (click)="unban(user)"
+                  >
+                    Unban
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    appButton
+                    tone="secondary"
+                    size="sm"
+                    [disabled]="self || busy() === user.id"
+                    (click)="confirming.set({ action: 'ban', user })"
+                  >
+                    Ban
+                  </button>
+                }
+                <button
+                  type="button"
+                  appButton
+                  tone="secondary"
+                  size="sm"
+                  [disabled]="busy() === user.id"
+                  (click)="makeResetLink(user)"
+                >
+                  Reset link
+                </button>
+                <button
+                  type="button"
+                  appButton
+                  tone="ghost"
+                  size="sm"
+                  [disabled]="self || busy() === user.id"
+                  (click)="confirming.set({ action: 'delete', user })"
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          } @empty {
+            <li [class]="styles.muted">No users found.</li>
+          }
+        </ul>
+        @if (list && list.total > pageSize) {
+          <div [class]="styles.pages">
+            <button
+              type="button"
+              appButton
+              tone="secondary"
+              size="sm"
+              [disabled]="page() === 1"
+              (click)="page.set(page() - 1)"
+            >
+              Previous
+            </button>
+            <span [class]="styles.muted">{{ range() }} of {{ list.total }}</span>
+            <button
+              type="button"
+              appButton
+              tone="secondary"
+              size="sm"
+              [disabled]="page() * pageSize >= list.total"
+              (click)="page.set(page() + 1)"
+            >
+              Next
+            </button>
+          </div>
+        }
+      }
+    </app-screen>
+
+    @let confirm = confirming();
+    <app-dialog
+      [open]="confirm !== null"
+      [title]="confirm?.action === 'delete' ? 'Delete account?' : 'Ban player?'"
+      (closed)="confirming.set(null)"
+    >
+      @if (confirm) {
+        <p [class]="styles.text">
+          @if (confirm.action === 'delete') {
+            {{ confirm.user.username }}'s account, games and leaderboard times are deleted for good.
+            This can't be undone.
+          } @else {
+            {{ confirm.user.username }} can't log in anymore. A session that is open now ends within
+            15 minutes.
+          }
+        </p>
+        <div [class]="styles.dialogActions">
+          <button type="button" appButton tone="secondary" (click)="confirming.set(null)">
+            Cancel
+          </button>
+          <button type="button" appButton [pending]="busy() !== null" (click)="confirmAction()">
+            {{ confirm.action === 'delete' ? 'Delete' : 'Ban' }}
+          </button>
+        </div>
+      }
+    </app-dialog>
+
+    @let link = resetLink();
+    <app-dialog [open]="link !== null" title="Reset link" (closed)="resetLink.set(null)">
+      @if (link) {
+        <p [class]="styles.text">
+          Send this link to {{ link.username }}. It sets a new password and works until
+          {{ link.expiresAt | date: 'medium' }}.
+        </p>
+        <app-form-field label="Link">
+          <input appFieldControl [formControl]="linkField" readonly (focus)="selectAll($event)" />
+        </app-form-field>
+        <div [class]="styles.dialogActions">
+          <button type="button" appButton (click)="copy(link.url)">Copy</button>
+        </div>
+      }
+    </app-dialog>
+  `,
+})
+export class AdminUsersPage {
+  private readonly api = inject(AdminApiService);
+  private readonly toasts = inject(ToastStore);
+  private readonly auth = inject(AuthStore);
+
+  protected readonly pageSize = ADMIN_USERS_PAGE_SIZE;
+  protected readonly search = new FormControl('', { nonNullable: true });
+  private readonly searchTerm = toSignal(
+    this.search.valueChanges.pipe(
+      debounceTime(SEARCH_DELAY_MS),
+      map((value) => value.trim()),
+    ),
+    { initialValue: '' },
+  );
+  protected readonly page = linkedSignal({ source: this.searchTerm, computation: () => 1 });
+  protected readonly users = resource({
+    params: () => ({ search: this.searchTerm(), page: this.page() }),
+    loader: ({ params }) => this.api.users(params),
+  });
+  protected readonly range = computed(() => {
+    const first = (this.page() - 1) * ADMIN_USERS_PAGE_SIZE;
+    return `${first + 1}–${first + (this.users.value()?.users.length ?? 0)}`;
+  });
+  protected readonly ownId = computed(() => this.auth.user()?.id ?? null);
+
+  protected readonly busy = signal<string | null>(null);
+  protected readonly confirming = signal<Confirmation | null>(null);
+  protected readonly resetLink = signal<ResetLink | null>(null);
+  protected readonly linkField = new FormControl('', { nonNullable: true });
+
+  protected readonly message = errorMessage;
+  protected readonly loading = spinner();
+  protected readonly styles = {
+    list: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
+    user: css({
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 'stack',
+      py: '12',
+      px: '16',
+      bg: 'bg.surface',
+      rounded: 'md',
+    }),
+    text: css({ display: 'flex', flexDir: 'column', minW: '0' }),
+    name: css({ textStyle: 'body.label' }),
+    muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
+    banned: css({ textStyle: 'body.small', color: 'status.error' }),
+    actions: css({ display: 'flex', flexWrap: 'wrap', gap: 'field' }),
+    pages: css({ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'stack' }),
+    dialogActions: css({ display: 'flex', justifyContent: 'flex-end', gap: 'field' }),
+  };
+
+  protected toggleAdmin(user: AdminUser): Promise<void> {
+    const role = user.role === 'admin' ? 'user' : 'admin';
+    const done =
+      role === 'admin'
+        ? `${user.username} is an admin now.`
+        : `${user.username} is no admin anymore.`;
+    return this.act(user, () => this.api.setRole(user.id, role), done);
+  }
+
+  protected unban(user: AdminUser): Promise<void> {
+    return this.act(user, () => this.api.unban(user.id), `${user.username} can play again.`);
+  }
+
+  protected async confirmAction(): Promise<void> {
+    const confirm = this.confirming();
+    if (!confirm) return;
+    const { action, user } = confirm;
+    await (action === 'delete'
+      ? this.act(user, () => this.api.remove(user.id), `${user.username}'s account is deleted.`)
+      : this.act(user, () => this.api.ban(user.id), `${user.username} is banned.`));
+    this.confirming.set(null);
+  }
+
+  protected async makeResetLink(user: AdminUser): Promise<void> {
+    this.busy.set(user.id);
+    try {
+      const { token, expiresAt } = await this.api.resetLink(user.id);
+      const url = `${location.origin}${passwordResetPath(token)}`;
+      this.linkField.setValue(url);
+      this.resetLink.set({ username: user.username, url, expiresAt });
+    } catch (error: unknown) {
+      this.toasts.error(`No reset link. ${errorMessage(error)}`);
+    } finally {
+      this.busy.set(null);
+    }
+  }
+
+  protected selectAll(event: FocusEvent): void {
+    if (event.target instanceof HTMLInputElement) event.target.select();
+  }
+
+  protected async copy(url: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(url);
+      this.toasts.success('Link copied.');
+    } catch {
+      this.toasts.error("Couldn't copy. Select the link and copy it yourself.");
+    }
+  }
+
+  private async act(user: AdminUser, change: () => Promise<unknown>, done: string): Promise<void> {
+    this.busy.set(user.id);
+    try {
+      await change();
+      this.toasts.success(done);
+      this.users.reload();
+    } catch (error: unknown) {
+      this.toasts.error(errorMessage(error));
+    } finally {
+      this.busy.set(null);
+    }
+  }
+}

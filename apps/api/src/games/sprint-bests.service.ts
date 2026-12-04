@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
+  isRegistered,
   SPRINT_LEADERBOARD_SIZE,
   type LeaderboardScope,
   type SessionUser,
@@ -80,7 +81,7 @@ export class SprintBestsService {
       take: SPRINT_LEADERBOARD_SIZE,
     });
     const entries = bests.map((best, index) => toEntry(best, index + 1));
-    if (player.role !== 'user' || bests.some((best) => best.userId === player.id)) {
+    if (!isRegistered(player) || bests.some((best) => best.userId === player.id)) {
       return { entries, you: null };
     }
     const own = await this.sprintBests.findOne({

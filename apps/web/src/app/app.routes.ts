@@ -1,5 +1,9 @@
 import type { Routes } from '@angular/router';
-import { sessionGuard, welcomeGuard } from './core/auth/auth.guards';
+import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
+import { AdminPage } from './pages/admin/admin-page';
+import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
+import { AdminSprintsPage } from './pages/admin-sprints/admin-sprints-page';
+import { AdminUsersPage } from './pages/admin-users/admin-users-page';
 import { MultiMenuPage } from './pages/multi-menu/multi-menu-page';
 import { PatchNotesPage } from './pages/patch-notes/patch-notes-page';
 import { ProfilePage } from './pages/profile/profile-page';
@@ -37,6 +41,16 @@ export const routes: Routes = [
       { path: 'rooms/:roomId', component: RoomPage, title: 'Room · blubb.io' },
       { path: 'u/:username', component: ProfilePage, title: 'Profile · blubb.io' },
       { path: 'settings', component: SettingsPage, title: 'Configuration · blubb.io' },
+    ],
+  },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    children: [
+      { path: '', component: AdminPage, title: 'Admin · blubb.io' },
+      { path: 'sprint', component: AdminSprintsPage, title: 'Running sprints · blubb.io' },
+      { path: 'rooms', component: AdminRoomsPage, title: 'All rooms · blubb.io' },
+      { path: 'users', component: AdminUsersPage, title: 'Users · blubb.io' },
     ],
   },
   { path: '**', redirectTo: '' },

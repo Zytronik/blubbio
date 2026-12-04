@@ -1,4 +1,4 @@
-import { normalizeEmail, usernameKey } from '@blubbio/shared';
+import { normalizeEmail, passwordResetPath, usernameKey } from '@blubbio/shared';
 import { issuePasswordResetToken, PASSWORD_RESET_TTL_MS } from '../src/auth/password-reset-tokens';
 import { PasswordResetTokenEntity } from '../src/auth/password-reset-token.entity';
 import dataSource from '../src/database/data-source';
@@ -26,7 +26,7 @@ async function main(): Promise<void> {
     console.log(
       `Reset link for "${user.username}" (${user.email ?? 'no email'}), valid ${hours} h:`,
     );
-    console.log(`${webUrl}/reset-password?token=${encodeURIComponent(token)}`);
+    console.log(`${webUrl}${passwordResetPath(token)}`);
   } finally {
     await dataSource.destroy();
   }

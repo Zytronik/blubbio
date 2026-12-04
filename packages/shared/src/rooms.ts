@@ -1,3 +1,5 @@
+import type { GameMode } from './games';
+import type { SessionUser } from './auth';
 import { isRecord } from './guards';
 
 export const ROOM_LIMITS = {
@@ -52,6 +54,9 @@ export interface RoomClientEvents {
   'room:host': (playerId: string, ack: RoomAck) => void;
   'room:start': (ack: RoomAck) => void;
   'room:end': (ack: RoomAck) => void;
+  // A solo game in this tab, for the admin's list of running games.
+  'game:start': (mode: GameMode) => void;
+  'game:end': () => void;
 }
 
 export interface RoomServerEvents {
@@ -85,13 +90,18 @@ export function roomSettingsError(value: unknown): string | null {
   return null;
 }
 
-export function isRoomHost(room: Room, playerId: string): boolean {
-  return room.hostId === playerId;
+type RoomActor = Pick<SessionUser, 'id' | 'role'>;
+
+// The host runs the room, and so does any admin in it.
+export function canManageRoom(room: Room, { id, role }: RoomActor): boolean {
+  return (
+    room.hostId === id || (role === 'admin' && room.players.some((player) => player.id === id))
+  );
 }
 
-export function canStartGame(room: Room, playerId: string): boolean {
+export function canStartGame(room: Room, actor: RoomActor): boolean {
   return (
-    isRoomHost(room, playerId) &&
+    canManageRoom(room, actor) &&
     room.status === 'waiting' &&
     room.players.length >= ROOM_LIMITS.players.min
   );

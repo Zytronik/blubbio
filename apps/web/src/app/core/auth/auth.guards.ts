@@ -15,6 +15,12 @@ export const sessionGuard: CanActivateFn = async (_route, state) => {
   );
 };
 
+export const adminGuard: CanActivateFn = async () => {
+  const auth = inject(AuthStore);
+  const router = inject(Router);
+  return ((await auth.ensureSession()) && auth.isAdmin()) || router.createUrlTree(['/']);
+};
+
 export const welcomeGuard: CanActivateFn = async () => {
   const auth = inject(AuthStore);
   const router = inject(Router);

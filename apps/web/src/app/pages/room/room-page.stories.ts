@@ -25,6 +25,15 @@ export const Player: Story = {
     storyApp({ socket: { 'room:join': { ok: true, room: { ...ROOM, hostId: 'user-2' } } } }),
   ],
 };
+// Not the host, but an admin: runs the room all the same.
+export const Admin: Story = {
+  decorators: [
+    storyApp({
+      session: 'admin',
+      socket: { 'room:join': { ok: true, room: { ...ROOM, hostId: 'user-2' } } },
+    }),
+  ],
+};
 export const Playing: Story = {
   decorators: [
     storyApp({ socket: { 'room:join': { ok: true, room: { ...ROOM, status: 'playing' } } } }),

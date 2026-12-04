@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import {
   ROOM_LIMITS,
+  canManageRoom,
   canStartGame,
-  isRoomHost,
+  type AdminRoom,
   type Room,
   type RoomPlayer,
   type RoomResult,
   type RoomSettings,
   type RoomSummary,
+  type SessionUser,
 } from '@blubbio/shared';
 import { randomInt } from 'node:crypto';
 
@@ -27,6 +29,8 @@ export class RoomsService {
   private readonly rooms = new Map<string, Room>();
   private readonly roomOf = new Map<string, string>();
   private readonly kicked = new Map<string, Set<string>>();
+  private readonly createdAt = new Map<string, Date>();
+  private readonly gameStartedAt = new Map<string, Date>();
 
   roomFor(playerId: string): Room | null {
     const roomId = this.roomOf.get(playerId);
@@ -46,6 +50,16 @@ export class RoomsService {
       }));
   }
 
+  // Every room, private ones too.
+  adminRooms(): AdminRoom[] {
+    return [...this.rooms.values()].map((room) => ({
+      ...room,
+      createdAt: (this.createdAt.get(room.id) ?? new Date()).toISOString(),
+      gameStartedAt: this.gameStartedAt.get(room.id)?.toISOString() ?? null,
+      kicked: this.kicked.get(room.id)?.size ?? 0,
+    }));
+  }
+
   create(player: RoomPlayer, settings: RoomSettings): Room {
     const room: Room = {
       id: this.newRoomId(),
@@ -57,6 +71,7 @@ export class RoomsService {
     };
     this.rooms.set(room.id, room);
     this.kicked.set(room.id, new Set());
+    this.createdAt.set(room.id, new Date());
     this.roomOf.set(player.id, room.id);
     return room;
   }
@@ -81,6 +96,8 @@ export class RoomsService {
     if (!first) {
       this.rooms.delete(room.id);
       this.kicked.delete(room.id);
+      this.createdAt.delete(room.id);
+      this.gameStartedAt.delete(room.id);
       return { roomId: room.id, room: null };
     }
     if (room.hostId === playerId) room.hostId = first.id;
@@ -94,8 +111,8 @@ export class RoomsService {
     return room;
   }
 
-  updateSettings(hostId: string, settings: RoomSettings): RoomResult {
-    const room = this.hostedRoom(hostId);
+  updateSettings(actor: SessionUser, settings: RoomSettings): RoomResult {
+    const room = this.managedRoom(actor);
     if (!room) return fail('Only the host can change the settings.');
     if (room.status !== 'waiting') return fail('Settings can only change between games.');
     if (settings.maxPlayers < room.players.length) {
@@ -105,45 +122,47 @@ export class RoomsService {
     return succeed(room);
   }
 
-  kick(hostId: string, playerId: string): RoomResult {
-    const room = this.hostedRoom(hostId);
+  kick(actor: SessionUser, playerId: string): RoomResult {
+    const room = this.managedRoom(actor);
     if (!room) return fail('Only the host can kick players.');
-    if (playerId === hostId) return fail("You can't kick yourself; leave the room instead.");
+    if (playerId === actor.id) return fail("You can't kick yourself; leave the room instead.");
     if (!room.players.some((player) => player.id === playerId)) return fail('That player left.');
     this.kicked.get(room.id)?.add(playerId);
     this.leave(playerId);
     return succeed(room);
   }
 
-  makeHost(hostId: string, playerId: string): RoomResult {
-    const room = this.hostedRoom(hostId);
+  makeHost(actor: SessionUser, playerId: string): RoomResult {
+    const room = this.managedRoom(actor);
     if (!room) return fail('Only the host can hand over the room.');
     if (!room.players.some((player) => player.id === playerId)) return fail('That player left.');
     room.hostId = playerId;
     return succeed(room);
   }
 
-  start(hostId: string): RoomResult {
-    const room = this.roomFor(hostId);
-    if (!room || !canStartGame(room, hostId)) {
+  start(actor: SessionUser): RoomResult {
+    const room = this.roomFor(actor.id);
+    if (!room || !canStartGame(room, actor)) {
       return fail(`The host starts the game once there are ${ROOM_LIMITS.players.min} players.`);
     }
     room.status = 'playing';
     room.seed = randomInt(2 ** 32);
+    this.gameStartedAt.set(room.id, new Date());
     return succeed(room);
   }
 
-  end(hostId: string): RoomResult {
-    const room = this.hostedRoom(hostId);
+  end(actor: SessionUser): RoomResult {
+    const room = this.managedRoom(actor);
     if (!room) return fail('Only the host can end the game.');
     room.status = 'waiting';
     room.seed = null;
+    this.gameStartedAt.delete(room.id);
     return succeed(room);
   }
 
-  private hostedRoom(playerId: string): Room | null {
-    const room = this.roomFor(playerId);
-    return room && isRoomHost(room, playerId) ? room : null;
+  private managedRoom(actor: SessionUser): Room | null {
+    const room = this.roomFor(actor.id);
+    return room && canManageRoom(room, actor) ? room : null;
   }
 
   private newRoomId(): string {

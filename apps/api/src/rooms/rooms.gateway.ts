@@ -9,6 +9,8 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import {
+  GAME_MODES,
+  isOneOf,
   roomSettingsError,
   type Room,
   type RoomClientEvents,
@@ -22,6 +24,7 @@ import {
 import type { Server, Socket } from 'socket.io';
 import { TokenService } from '../auth/token.service';
 import { RoomsService } from './rooms.service';
+import { RunningGamesService } from './running-games.service';
 
 interface SocketData {
   user: SessionUser;
@@ -58,6 +61,7 @@ export class RoomsGateway
 
   constructor(
     private readonly rooms: RoomsService,
+    private readonly runningGames: RunningGamesService,
     private readonly tokens: TokenService,
   ) {}
 
@@ -89,6 +93,7 @@ export class RoomsGateway
   async handleDisconnect(socket: RoomSocket): Promise<void> {
     const { id } = socket.data.user;
     if (await this.isOnline(id)) return;
+    this.runningGames.end(id);
     const room = this.rooms.setConnected(id, false);
     if (!room) return;
     this.broadcast(room);
@@ -149,13 +154,13 @@ export class RoomsGateway
   ): RoomResult {
     const error = roomSettingsError(settings);
     if (error !== null) return { ok: false, error };
-    return this.changed(this.rooms.updateSettings(socket.data.user.id, settings as RoomSettings));
+    return this.changed(this.rooms.updateSettings(socket.data.user, settings as RoomSettings));
   }
 
   @SubscribeMessage('room:kick')
   kick(@ConnectedSocket() socket: RoomSocket, @MessageBody() playerId: unknown): RoomResult {
     if (typeof playerId !== 'string') return { ok: false, error: 'No player given.' };
-    const result = this.rooms.kick(socket.data.user.id, playerId);
+    const result = this.rooms.kick(socket.data.user, playerId);
     if (result.ok) {
       this.server.to(playerChannel(playerId)).emit('room:kicked', result.room.settings.name);
       this.left(playerId, result.room.id);
@@ -166,17 +171,27 @@ export class RoomsGateway
   @SubscribeMessage('room:host')
   makeHost(@ConnectedSocket() socket: RoomSocket, @MessageBody() playerId: unknown): RoomResult {
     if (typeof playerId !== 'string') return { ok: false, error: 'No player given.' };
-    return this.changed(this.rooms.makeHost(socket.data.user.id, playerId));
+    return this.changed(this.rooms.makeHost(socket.data.user, playerId));
   }
 
   @SubscribeMessage('room:start')
   start(@ConnectedSocket() socket: RoomSocket): RoomResult {
-    return this.changed(this.rooms.start(socket.data.user.id));
+    return this.changed(this.rooms.start(socket.data.user));
   }
 
   @SubscribeMessage('room:end')
   end(@ConnectedSocket() socket: RoomSocket): RoomResult {
-    return this.changed(this.rooms.end(socket.data.user.id));
+    return this.changed(this.rooms.end(socket.data.user));
+  }
+
+  @SubscribeMessage('game:start')
+  startGame(@ConnectedSocket() socket: RoomSocket, @MessageBody() mode: unknown): void {
+    if (isOneOf(GAME_MODES, mode)) this.runningGames.start(socket.data.user, mode);
+  }
+
+  @SubscribeMessage('game:end')
+  endGame(@ConnectedSocket() socket: RoomSocket): void {
+    this.runningGames.end(socket.data.user.id);
   }
 
   private async isOnline(playerId: string): Promise<boolean> {

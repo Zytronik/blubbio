@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   GUEST_PREFIX,
@@ -22,6 +27,8 @@ import { SprintBestEntity } from '../games/sprint-best.entity';
 import { UserEntity } from '../users/user.entity';
 import { PasswordResetTokenEntity } from './password-reset-token.entity';
 import { TokenService } from './token.service';
+
+const BANNED = 'This account is banned.';
 
 const BCRYPT_ROUNDS = 10;
 const DUMMY_PASSWORD_HASH = hashSync('not-a-real-password', BCRYPT_ROUNDS);
@@ -76,6 +83,7 @@ export class AuthService {
     const user = await this.users.findOneBy({ usernameKey: usernameKey(username) });
     const valid = await compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || !valid) throw new UnauthorizedException('Wrong username or password.');
+    if (user.bannedAt !== null) throw new ForbiddenException(BANNED);
     if (user.country === null) {
       user.country = await lookUpCountry();
       if (user.country !== null) await this.setCountry(user.id, user.country);
@@ -101,6 +109,7 @@ export class AuthService {
     const rotated = await this.tokens.rotateRefreshToken(refreshToken);
     const user = rotated && (await this.users.findOneBy({ id: rotated.userId }));
     if (!rotated || !user) throw new UnauthorizedException('Your session has expired.');
+    if (user.bannedAt !== null) throw new UnauthorizedException(BANNED);
     return { session: this.session(user), refreshToken: rotated.token };
   }
 
@@ -147,7 +156,7 @@ export class AuthService {
     const sessionUser: SessionUser = {
       id: user.id,
       username: user.username,
-      role: 'user',
+      role: user.role,
       country: user.country,
     };
     return { accessToken: this.tokens.signAccessToken(sessionUser), user: sessionUser };

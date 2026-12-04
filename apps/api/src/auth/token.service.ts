@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { isCountryCode, isOneOf, isRecord, type Role, type SessionUser } from '@blubbio/shared';
+import { ROLES, isCountryCode, isOneOf, isRecord, type SessionUser } from '@blubbio/shared';
 import { LessThan, Repository } from 'typeorm';
 import { createStoredToken, isLiveToken, parseSecretToken } from '../common/secret-token';
 import { RefreshTokenEntity } from './refresh-token.entity';
@@ -9,8 +9,6 @@ import { RefreshTokenEntity } from './refresh-token.entity';
 const USER_ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 const GUEST_ACCESS_TOKEN_TTL_SECONDS = 12 * 60 * 60;
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
-const ROLES: readonly Role[] = ['user', 'guest'];
 
 @Injectable()
 export class TokenService {
