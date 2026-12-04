@@ -64,9 +64,18 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
   (`/admin/sprint`) and `/admin/rooms` (every room, private ones too, with its players). The pages
   reload every few seconds (`liveResource`, `core/admin/live.ts`).
-- API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`) and `games` (`RunningGame`). Solo
-  games report `game:start` / `game:end` over the socket (`RunningGamesService`, in memory); a new
-  mode reports its games the same way and gets its admin page.
+- API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`) and `games` (`RunningGame`).
+
+## Spectating
+
+- A solo game streams itself over the socket (`GameView`): `game:start` (mode, seed, handling;
+  again on restart), `game:progress` every 250 ms (new inputs and the game time they're complete
+  up to), `game:end`. `RunningGamesService` keeps them in memory with all inputs so far.
+- `/spectate/:playerId` (`spectateGuard`): `game:spectate` returns the game so far, then
+  `spectate:*` events follow. `Spectator` plays it again with the engine, about 600 ms behind;
+  the player's own view and the spectator's share `<app-game-stage>` with a `GameDriver` each.
+- Who may watch is `canSpectate()` (`packages/shared`), admins only for now: opening it to
+  everyone changes that one function. A new mode streams the same way.
 
 ## Rooms
 
