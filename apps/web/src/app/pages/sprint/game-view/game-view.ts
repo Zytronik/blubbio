@@ -23,6 +23,7 @@ import {
 import { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
 import { AudioService } from '../../../core/audio/audio.service';
+import { ActiveGameService } from '../../../core/game/active-game.service';
 import { SettingsStore } from '../../../core/settings/settings.store';
 import { formatGameTime } from '../../../core/game/format-time';
 import { GameSession } from './game-session';
@@ -111,15 +112,18 @@ export class GameView {
   };
 
   private readonly audio = inject(AudioService);
+  private readonly activeGame = inject(ActiveGameService);
 
   constructor() {
-    const { audio } = this;
+    const { audio, activeGame } = this;
     audio.playMusic('game');
+    activeGame.start('sprint');
     let destroyed = false;
     let stop: (() => void) | undefined;
     inject(DestroyRef).onDestroy(() => {
       destroyed = true;
       stop?.();
+      activeGame.stop();
       audio.playMusic('menu');
     });
 
@@ -148,9 +152,10 @@ export class GameView {
         clearTimeout(endTimer);
         reported = false;
         session.restart(performance.now());
+        this.activeGame.start('sprint');
         this.audio.playMusic('game');
       } else if (event.action === 'back') {
-        this.left.emit();
+        void this.leave();
       } else {
         pending.push(...session.act(event));
       }
@@ -172,6 +177,7 @@ export class GameView {
 
       if (state.status !== 'playing' && !reported) {
         reported = true;
+        this.activeGame.stop();
         const replay = session.replay();
         const summary = summarizeReplay(replay);
         endTimer = setTimeout(() => this.finished.emit({ replay, summary }), END_PAUSE_MS);
@@ -186,6 +192,10 @@ export class GameView {
       stopKeyboard();
       renderer.destroy();
     };
+  }
+
+  private async leave(): Promise<void> {
+    if (await this.activeGame.confirmLeave()) this.left.emit();
   }
 
   private showStats(session: GameSession, now: number, t: number): void {

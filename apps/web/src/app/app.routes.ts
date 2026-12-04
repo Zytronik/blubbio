@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
+import { leaveGameGuard } from './core/game/leave-game.guard';
 import { AdminPage } from './pages/admin/admin-page';
 import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
 import { AdminSprintsPage } from './pages/admin-sprints/admin-sprints-page';
@@ -33,12 +34,22 @@ export const routes: Routes = [
     children: [
       { path: '', component: StartMenuPage, title: 'blubb.io' },
       { path: 'solo', component: SoloMenuPage, title: 'Singleplayer · blubb.io' },
-      { path: 'solo/sprint', component: SprintPage, title: 'Sprint · blubb.io' },
+      {
+        path: 'solo/sprint',
+        component: SprintPage,
+        canDeactivate: [leaveGameGuard],
+        title: 'Sprint · blubb.io',
+      },
       { path: 'solo/score', component: ScorePage, title: 'Highscore · blubb.io' },
       { path: 'multi', component: MultiMenuPage, title: 'Multiplayer · blubb.io' },
       { path: 'multi/ranked', component: RankedPage, title: 'Ranked · blubb.io' },
       { path: 'multi/rooms', component: RoomListingPage, title: 'Rooms · blubb.io' },
-      { path: 'rooms/:roomId', component: RoomPage, title: 'Room · blubb.io' },
+      {
+        path: 'rooms/:roomId',
+        component: RoomPage,
+        canDeactivate: [leaveGameGuard],
+        title: 'Room · blubb.io',
+      },
       { path: 'u/:username', component: ProfilePage, title: 'Profile · blubb.io' },
       { path: 'settings', component: SettingsPage, title: 'Configuration · blubb.io' },
     ],

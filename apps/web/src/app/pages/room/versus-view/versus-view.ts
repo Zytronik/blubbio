@@ -21,6 +21,7 @@ import { FormButton } from '../../../components/form-button/form-button';
 import { PlayerName } from '../../../components/player-name/player-name';
 import { AudioService } from '../../../core/audio/audio.service';
 import { MenuSound } from '../../../core/audio/menu-sound';
+import { ActiveGameService } from '../../../core/game/active-game.service';
 import { formatGameTime } from '../../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../../core/game/game-sounds';
 import { type ActionEvent, readKeyboard } from '../../../core/game/keyboard';
@@ -99,7 +100,7 @@ function seatsOf(session: MatchSession): number[] {
             tone="ghost"
             size="sm"
             appMenuSound="back"
-            (click)="left.emit()"
+            (click)="leave()"
           >
             Leave room
           </button>
@@ -173,6 +174,7 @@ export class VersusView {
 
   private readonly clock = inject(ClockService);
   private readonly audio = inject(AudioService);
+  private readonly activeGame = inject(ActiveGameService);
   private readonly settingsStore = inject(SettingsStore);
   private readonly stages = viewChildren<ElementRef<HTMLElement>>('stage');
 
@@ -282,11 +284,15 @@ export class VersusView {
   };
 
   constructor() {
-    const { audio } = this;
+    const { audio, activeGame } = this;
     audio.playMusic('game');
     effect(() => {
       const end = this.end();
-      if (!end) return;
+      if (!end) {
+        activeGame.start('versus');
+        return;
+      }
+      activeGame.stop();
       audio.stopMusic();
       if (end.winner === untracked(this.session).seat) audio.play('win');
     });
@@ -296,6 +302,7 @@ export class VersusView {
     inject(DestroyRef).onDestroy(() => {
       destroyed = true;
       stop?.();
+      activeGame.stop();
       audio.playMusic('menu');
     });
 
@@ -312,6 +319,10 @@ export class VersusView {
     });
   }
 
+  protected async leave(): Promise<void> {
+    if (await this.activeGame.confirmLeave()) this.left.emit();
+  }
+
   protected nameOf(seat: number): string {
     return this.usernames()[seat] ?? 'Player';
   }
@@ -320,7 +331,7 @@ export class VersusView {
     const onAction = (event: ActionEvent): void => {
       if (event.action === 'back' && event.pressed) {
         if (this.end()) this.closed.emit();
-        else this.left.emit();
+        else void this.leave();
         return;
       }
       if (!this.clock.synced()) return;
