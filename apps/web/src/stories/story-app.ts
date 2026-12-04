@@ -60,7 +60,9 @@ function fakeSocket(acks: FakeSocket): SocketService {
   const emitWithAck = (event: keyof RoomClientEvents): Promise<unknown> =>
     event in acks ? Promise.resolve(acks[event]) : new Promise<never>(() => undefined);
   const socket = {
+    connected: true,
     on: (): void => undefined,
+    off: (): void => undefined,
     emit: (): void => undefined,
     connect: (): void => undefined,
     disconnect: (): void => undefined,

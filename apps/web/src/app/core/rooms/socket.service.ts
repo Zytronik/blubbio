@@ -6,6 +6,8 @@ import { AuthStore } from '../auth/auth.store';
 
 type GameSocket = Socket<RoomServerEvents, RoomClientEvents>;
 
+export const ANSWER_TIMEOUT_MS = 8000;
+
 @Injectable({ providedIn: 'root' })
 export class SocketService {
   private readonly auth = inject(AuthStore);

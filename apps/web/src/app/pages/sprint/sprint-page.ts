@@ -1,17 +1,15 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
-import { SPRINT_SETTINGS } from '@blubbio/game';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import type { SprintResult } from '@blubbio/shared';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/api/error-message';
 import { FormButton } from '../../components/form-button/form-button';
-import { formatGameTime } from './format-time';
+import { formatGameTime } from '../../core/games/format-time';
 import { type GameResult, GameView } from './game-view/game-view';
 import { GamesApiService } from './games-api.service';
 import { saveGuestSprint } from './guest-sprints';
 import { SoloResults } from './solo-results/solo-results';
 import { Screen } from '../../components/screen/screen';
 import { ToastStore } from '../../core/toasts/toast.store';
-import { SocketService } from '../../core/rooms/socket.service';
 import { SprintLeaderboard } from './sprint-leaderboard/sprint-leaderboard';
 
 type Phase = { name: 'lobby' } | { name: 'playing' } | { name: 'results'; result: GameResult };
@@ -41,7 +39,7 @@ function bestNote({ time, previousBest, rank }: SprintResult): string {
       }
       @case ('playing') {
         <app-game-view
-          [settings]="settings"
+          mode="sprint"
           (finished)="finish($event)"
           (left)="phase.set({ name: 'lobby' })"
         />
@@ -66,17 +64,6 @@ export class SprintPage {
 
   protected readonly phase = signal<Phase>({ name: 'lobby' });
   protected readonly note = signal<string | null>(null);
-  protected readonly settings = SPRINT_SETTINGS;
-
-  constructor() {
-    // For the admin's list of running games.
-    const { socket } = inject(SocketService);
-    effect((onCleanup) => {
-      if (this.phase().name !== 'playing') return;
-      socket.emit('game:start', 'sprint');
-      onCleanup(() => socket.emit('game:end'));
-    });
-  }
 
   protected play(): void {
     this.phase.set({ name: 'playing' });

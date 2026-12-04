@@ -1,0 +1,139 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { type GameEvent, type GameState, bubblesLeft, shotsPerSecond } from '@blubbio/game';
+import { BoardRenderer } from '@blubbio/visuals';
+import { css } from 'styled-system/css';
+import { AudioService } from '../../core/audio/audio.service';
+import { formatGameTime } from '../../core/games/format-time';
+import { readPalette } from './palette';
+
+export interface GameFrame {
+  state: GameState;
+  // Game time to draw, in ms
+  t: number;
+  events: GameEvent[];
+  banner: string | null;
+}
+
+// Where the frames come from: the player's own game, or a game watched live.
+export interface GameDriver {
+  frame(now: number): GameFrame;
+}
+
+@Component({
+  selector: 'app-game-stage',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <main [class]="styles.root">
+      <aside [class]="styles.hud" aria-label="Stats">
+        <ng-content />
+        <span [class]="styles.time">{{ time() }}</span>
+        <dl [class]="styles.stats">
+          @if (remaining() !== null) {
+            <dt [class]="styles.label">Left</dt>
+            <dd [class]="styles.value">{{ remaining() }}</dd>
+          }
+          <dt [class]="styles.label">Per second</dt>
+          <dd [class]="styles.value">{{ perSecond() }}</dd>
+        </dl>
+      </aside>
+      <div #stage [class]="styles.stage">
+        @if (banner(); as text) {
+          <p [class]="styles.banner" role="status">{{ text }}</p>
+        }
+      </div>
+    </main>
+  `,
+})
+export class GameStage {
+  readonly driver = input.required<GameDriver>();
+
+  private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
+
+  protected readonly time = signal(formatGameTime(0));
+  protected readonly remaining = signal<number | null>(null);
+  protected readonly perSecond = signal('0.00');
+  protected readonly banner = signal<string | null>(null);
+
+  protected readonly styles = {
+    root: css({
+      display: 'grid',
+      gridTemplateColumns: 'auto 1fr',
+      gap: 'section',
+      h: 'screen',
+      px: 'section',
+      paddingBlockEnd: 'section',
+      // Clear of the player badge in the top corner
+      paddingBlockStart: '64',
+    }),
+    hud: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
+    time: css({
+      textStyle: 'heading.screen',
+      color: 'mode.sprint',
+      fontVariantNumeric: 'tabular-nums',
+    }),
+    stats: css({ display: 'grid', gridTemplateColumns: 'auto auto', gap: 'field' }),
+    label: css({ textStyle: 'body.small', layerStyle: 'muted' }),
+    value: css({ textStyle: 'body.label', fontVariantNumeric: 'tabular-nums' }),
+    stage: css({ pos: 'relative', minH: '0', overflow: 'hidden' }),
+    banner: css({
+      pos: 'absolute',
+      inset: '0',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      textStyle: 'heading.hero',
+      color: 'mode.sprint',
+      pointerEvents: 'none',
+    }),
+  };
+
+  constructor() {
+    const audio = inject(AudioService);
+    audio.playMusic('game');
+    let destroyed = false;
+    let stop: (() => void) | undefined;
+    inject(DestroyRef).onDestroy(() => {
+      destroyed = true;
+      stop?.();
+      audio.playMusic('menu');
+    });
+
+    afterNextRender(async () => {
+      const stage = this.stage().nativeElement;
+      const renderer = await BoardRenderer.create(stage, readPalette(stage));
+      if (destroyed) {
+        renderer.destroy();
+        return;
+      }
+      stop = this.run(renderer);
+    });
+  }
+
+  private run(renderer: BoardRenderer): () => void {
+    let frame = 0;
+    const draw = (now: number): void => {
+      const { state, t, events, banner } = this.driver().frame(now);
+      renderer.render(state, t, now, events);
+      this.time.set(formatGameTime(t));
+      this.remaining.set(bubblesLeft(state));
+      this.perSecond.set(shotsPerSecond(state.stats.shots, t).toFixed(2));
+      this.banner.set(banner);
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      renderer.destroy();
+    };
+  }
+}

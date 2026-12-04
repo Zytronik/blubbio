@@ -2,6 +2,7 @@ import { DEFAULT_HANDLING, GAME_RULES_VERSION, SPRINT_SETTINGS } from '@blubbio/
 import type {
   Account,
   AdminRoom,
+  LiveGame,
   AuthSession,
   PublicProfile,
   Role,
@@ -178,3 +179,20 @@ export const ADMIN_ROOMS: AdminRoom[] = [
     kicked: 1,
   },
 ];
+
+// A sprint a few shots in
+export const LIVE_GAME: LiveGame = {
+  player: { id: 'user-2', username: 'simitomorrow', isGuest: false },
+  mode: 'sprint',
+  startedAt: minutesAgo(0.4),
+  seed: 1,
+  handling: DEFAULT_HANDLING,
+  t: 4200,
+  inputs: [
+    { t: 900, type: 'shoot' },
+    { t: 1600, type: 'press', control: 'left' },
+    { t: 1900, type: 'release', control: 'left' },
+    { t: 2300, type: 'shoot' },
+    { t: 3400, type: 'shoot' },
+  ],
+};

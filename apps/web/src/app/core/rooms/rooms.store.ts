@@ -2,10 +2,8 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { Room, RoomResult, RoomSettings, RoomSummary } from '@blubbio/shared';
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
-import { SocketService } from './socket.service';
+import { ANSWER_TIMEOUT_MS, SocketService } from './socket.service';
 import { ToastStore } from '../toasts/toast.store';
-
-const ANSWER_TIMEOUT_MS = 8000;
 
 interface RoomsState {
   listing: RoomSummary[] | null;

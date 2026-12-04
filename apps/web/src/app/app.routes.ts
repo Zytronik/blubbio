@@ -1,5 +1,5 @@
 import type { Routes } from '@angular/router';
-import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
+import { adminGuard, sessionGuard, spectateGuard, welcomeGuard } from './core/auth/auth.guards';
 import { AdminPage } from './pages/admin/admin-page';
 import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
 import { AdminSprintsPage } from './pages/admin-sprints/admin-sprints-page';
@@ -12,6 +12,7 @@ import { RoomPage } from './pages/room/room-page';
 import { ScorePage } from './pages/score/score-page';
 import { SettingsPage } from './pages/settings/settings-page';
 import { SoloMenuPage } from './pages/solo-menu/solo-menu-page';
+import { SpectatePage } from './pages/spectate/spectate-page';
 import { SprintPage } from './pages/sprint/sprint-page';
 import { StartMenuPage } from './pages/start-menu/start-menu-page';
 import { ResetPasswordPage } from './pages/reset-password/reset-password-page';
@@ -41,6 +42,12 @@ export const routes: Routes = [
       { path: 'u/:username', component: ProfilePage, title: 'Profile · blubb.io' },
       { path: 'settings', component: SettingsPage, title: 'Configuration · blubb.io' },
     ],
+  },
+  {
+    path: 'spectate/:playerId',
+    component: SpectatePage,
+    canActivate: [spectateGuard],
+    title: 'Spectate · blubb.io',
   },
   {
     path: 'admin',
