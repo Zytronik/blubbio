@@ -9,3 +9,6 @@ export * from './profile';
 export * from './rooms';
 export * from './settings';
 export * from './version';
+export * from './match';
+export * from './match-client';
+export * from './match-referee';
