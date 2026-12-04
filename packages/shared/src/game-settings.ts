@@ -155,13 +155,16 @@ export function settingValue(settings: GameSettings, key: SettingKey): unknown {
     : settings[key as Exclude<SettingKey, keyof GameRules>];
 }
 
+function isRule([key]: [string, unknown]): boolean {
+  return RULE_KEYS.includes(key as SettingKey);
+}
+
 // The general settings with the mode's overrides in place
 export function resolveSettings(
   general: GameSettings,
   overrides: GameSettingsOverrides,
 ): GameSettings {
   const set = Object.entries(overrides).filter(([, value]) => value !== undefined);
-  const isRule = ([key]: [string, unknown]): boolean => RULE_KEYS.includes(key as SettingKey);
   return {
     ...general,
     ...Object.fromEntries(set.filter((entry) => !isRule(entry))),
@@ -245,9 +248,15 @@ export function settingError(field: SettingField, value: unknown): string | null
   }
 }
 
-function fieldsError(value: Record<string, unknown>, all: boolean): string | null {
+function unknownKeyError(value: Record<string, unknown>): string | null {
   const unknown = Object.keys(value).find((key) => !(key in FIELDS));
-  if (unknown !== undefined) return `There is no setting "${unknown}".`;
+  return unknown === undefined ? null : `There is no setting "${unknown}".`;
+}
+
+// Every field when `all`, otherwise only those set
+function fieldsError(value: Record<string, unknown>, all: boolean): string | null {
+  const unknown = unknownKeyError(value);
+  if (unknown !== null) return unknown;
   for (const field of SETTING_FIELDS) {
     if (!all && value[field.key] === undefined) continue;
     const error = settingError(field, value[field.key]);
@@ -276,8 +285,12 @@ export function gameSettingsError(value: unknown, mode: GameMode | null = null):
   if (!isRecord(value) || !isRecord(value['rules'])) return 'The settings are missing.';
   const { rules, ...rest } = value;
   const flat = { ...rules, ...rest };
-  if (Object.keys(flat).length !== SETTING_FIELDS.length) return 'Some settings are missing.';
-  return fieldsError(flat, true) ?? playableError(value as unknown as GameSettings, mode);
+  return (
+    unknownKeyError(flat) ??
+    (Object.keys(flat).length === SETTING_FIELDS.length ? null : 'Some settings are missing.') ??
+    fieldsError(flat, true) ??
+    playableError(value as unknown as GameSettings, mode)
+  );
 }
 
 const MODE_LABELS: Readonly<Record<GameMode, string>> = { sprint: 'Sprint', versus: 'Versus' };

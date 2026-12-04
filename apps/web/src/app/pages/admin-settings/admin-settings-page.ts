@@ -162,7 +162,7 @@ export class AdminSettingsPage {
   protected readonly errorText = errorMessage;
   protected readonly loading = spinner();
   protected readonly styles = {
-    groups: css({ display: 'flex', flexDir: 'column', gap: 'group' }),
+    groups: css({ display: 'flex', flexDir: 'column', gap: 'section' }),
     group: css({ display: 'flex', flexDir: 'column' }),
     heading: css({ textStyle: 'heading.sub' }),
     footer: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
