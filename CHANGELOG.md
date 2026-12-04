@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.10.0](https://github.com/Zytronik/blubbio/compare/v1.9.0...v1.10.0) (2026-12-04)
+
+
+### Features
+
+* admins watch running sprints and room games live ([#161](https://github.com/Zytronik/blubbio/issues/161)) ([7a21638](https://github.com/Zytronik/blubbio/commit/7a216387761a08c7a623ad06762a3d9162871bb2))
+* **web:** ask before leaving a running game ([#163](https://github.com/Zytronik/blubbio/issues/163)) ([853bc0b](https://github.com/Zytronik/blubbio/commit/853bc0b504202635397eeb251c3bf289174ec5ae))
+
+
+### Bug Fixes
+
+* **visuals:** release pixi's shared resources only with the last board ([#165](https://github.com/Zytronik/blubbio/issues/165)) ([339dc33](https://github.com/Zytronik/blubbio/commit/339dc3396159edc5c56dfa5aa6cb4282da9d4cef))
+* **web:** run the game and its countdown before pixi has loaded ([#166](https://github.com/Zytronik/blubbio/issues/166)) ([b7496b7](https://github.com/Zytronik/blubbio/commit/b7496b75561c70b11228e2ac221360840764671f))
+
+
+### Refactoring
+
+* clean-up run after admin, watching and rooms ([#168](https://github.com/Zytronik/blubbio/issues/168)) ([95a2b43](https://github.com/Zytronik/blubbio/commit/95a2b432ae2deee4a55e0a6597b5ade778261e40))
+
 ## [1.9.0](https://github.com/Zytronik/blubbio/compare/v1.8.0...v1.9.0) (2026-12-04)
 
 
