@@ -414,10 +414,11 @@ export class VersusView {
 
   constructor() {
     const { audio, activeGame } = this;
-    audio.playMusic('game');
+    // The view stays for every round of a match: each round starts the music again.
     effect(() => {
       const end = this.end();
       if (!end) {
+        audio.playMusic('game');
         // Watching isn't playing: nothing to lose by leaving.
         if (!this.watching()) activeGame.start('versus');
         return;
