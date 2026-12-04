@@ -1,0 +1,180 @@
+import { type GameEvent, type GameInput, type GameState, advance, createGame, step } from './game';
+import { type Replay, checkRulesVersion } from './replay';
+
+// Compact text for a board's inputs: per input the ms since the one before in base 36, then a
+// capital letter for its type; garbage adds its rows in base 36 and a dot.
+const CODES = {
+  'press left': 'A',
+  'release left': 'B',
+  'press right': 'C',
+  'release right': 'D',
+  'press toggle': 'E',
+  'release toggle': 'F',
+  center: 'G',
+  mirror: 'H',
+  shoot: 'I',
+  hold: 'J',
+  garbage: 'K',
+} as const;
+
+type CodeKey = keyof typeof CODES;
+
+const INPUTS_BY_CODE = new Map<string, CodeKey>(
+  (Object.entries(CODES) as [CodeKey, string][]).map(([key, code]) => [code, key]),
+);
+const TOKEN = /([0-9a-z]+)([A-K])(?:([0-9a-z]+)\.)?/y;
+
+function codeKey(input: GameInput): CodeKey {
+  return input.type === 'press' || input.type === 'release'
+    ? `${input.type} ${input.control}`
+    : input.type;
+}
+
+export function encodeInputs(inputs: GameInput[]): string {
+  let last = 0;
+  return inputs
+    .map((input) => {
+      const delta = (input.t - last).toString(36);
+      last = input.t;
+      const rows = input.type === 'garbage' ? `${input.rows.toString(36)}.` : '';
+      return `${delta}${CODES[codeKey(input)]}${rows}`;
+    })
+    .join('');
+}
+
+function inputOf(key: CodeKey, t: number, rows: number | null): GameInput | null {
+  if (key === 'garbage') return rows !== null && rows > 0 ? { t, type: 'garbage', rows } : null;
+  if (rows !== null) return null;
+  const [type, control] = key.split(' ');
+  if (type === 'press' || type === 'release') {
+    if (control === 'left' || control === 'right' || control === 'toggle') {
+      return { t, type, control };
+    }
+    return null;
+  }
+  return type === 'center' || type === 'mirror' || type === 'shoot' || type === 'hold'
+    ? { t, type }
+    : null;
+}
+
+// Null when the text isn't a list of at most `max` inputs in order of time.
+export function decodeInputs(text: string, max: number): GameInput[] | null {
+  const inputs: GameInput[] = [];
+  let t = 0;
+  TOKEN.lastIndex = 0;
+  while (TOKEN.lastIndex < text.length) {
+    const match = TOKEN.exec(text);
+    const key = match ? INPUTS_BY_CODE.get(match[2] ?? '') : undefined;
+    if (!match || key === undefined || inputs.length >= max) return null;
+    t += parseInt(match[1] ?? '', 36);
+    const input = inputOf(key, t, match[3] === undefined ? null : parseInt(match[3], 36));
+    if (input === null || !Number.isSafeInteger(t)) return null;
+    inputs.push(input);
+  }
+  return inputs;
+}
+
+const KEYFRAME_EVERY = 50;
+
+export interface Playback {
+  replay: Replay;
+  // keyframes[k] is the state after the first k × KEYFRAME_EVERY inputs
+  keyframes: GameState[];
+  // When the board shot, and when garbage landed on it
+  shots: number[];
+  landings: number[];
+}
+
+export interface PlaybackPosition {
+  state: GameState;
+  // The first input not played yet
+  next: number;
+}
+
+export function createPlayback(replay: Replay): Playback {
+  checkRulesVersion(replay);
+  let state = createGame(replay.settings, replay.handling, replay.seed);
+  const playback: Playback = { replay, keyframes: [state], shots: [], landings: [] };
+  const note = (events: GameEvent[], t: number): void => {
+    for (const event of events) {
+      if (event.type === 'shot') playback.shots.push(t);
+      if (event.type === 'garbageLanded') playback.landings.push(event.at);
+    }
+  };
+  replay.inputs.forEach((input, i) => {
+    const played = step(state, input);
+    state = played.state;
+    note(played.events, input.t);
+    if ((i + 1) % KEYFRAME_EVERY === 0) playback.keyframes.push(state);
+  });
+  if (replay.duration > state.t) note(advance(state, replay.duration).events, replay.duration);
+  return playback;
+}
+
+// The board at t, played from the nearest keyframe.
+export function playbackAt(playback: Playback, t: number): PlaybackPosition {
+  const { inputs, duration } = playback.replay;
+  const at = Math.round(Math.min(Math.max(t, 0), duration));
+  const next = partition(inputs.length, (i) => (inputs[i]?.t ?? Infinity) <= at);
+  const keyframe = Math.floor(next / KEYFRAME_EVERY);
+  let state = playback.keyframes[keyframe] ?? playback.keyframes[0];
+  if (!state) throw new RangeError('A playback always has its first state');
+  for (let i = keyframe * KEYFRAME_EVERY; i < next; i++) {
+    const input = inputs[i];
+    if (input) state = step(state, input).state;
+  }
+  return { state: advance(state, Math.max(at, state.t)).state, next };
+}
+
+// From a position to a later t, with what happened on the way, for sounds and animations.
+export function playForward(
+  playback: Playback,
+  from: PlaybackPosition,
+  t: number,
+): { position: PlaybackPosition; events: GameEvent[] } {
+  const { inputs, duration } = playback.replay;
+  const at = Math.round(Math.min(t, duration));
+  let { state, next } = from;
+  const events: GameEvent[] = [];
+  for (let input = inputs[next]; input && input.t <= at; input = inputs[++next]) {
+    const played = step(state, input);
+    state = played.state;
+    events.push(...played.events);
+  }
+  if (at > state.t) {
+    const advanced = advance(state, at);
+    state = advanced.state;
+    events.push(...advanced.events);
+  }
+  return { position: { state, next }, events };
+}
+
+// How many items pass, for items sorted with the passing ones first.
+function partition(length: number, passes: (i: number) => boolean): number {
+  let low = 0;
+  let high = length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (passes(middle)) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+// Per second at each sample: the times within ±window of it, over the length of that window
+// clipped to the game. Averaging per-shot rates (1 / gap) instead would always come out higher.
+export function rateGraph(
+  times: number[],
+  duration: number,
+  { window, sampleMs }: { window: number; sampleMs: number },
+): number[] {
+  const samples: number[] = [];
+  for (let t = 0; t <= duration; t += sampleMs) {
+    const from = Math.max(0, t - window);
+    const to = Math.min(duration, t + window);
+    const upTo = partition(times.length, (i) => (times[i] ?? Infinity) <= to);
+    const count = upTo - partition(times.length, (i) => (times[i] ?? Infinity) < from);
+    samples.push(to > from ? (count * 1000) / (to - from) : 0);
+  }
+  return samples;
+}

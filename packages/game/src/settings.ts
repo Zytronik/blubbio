@@ -1,6 +1,15 @@
 export type Messiness = 'copyClean' | 'clean' | 'regular' | 'bad' | 'worst' | 'v1';
 
-export const MESSINESS: Readonly<Record<Messiness, { colors: number; pairs: number }>> = {
+// How many colors a garbage row draws from, and how many pairs it leaves. `copyClean` and `v1`
+// also pick colors their own way.
+export interface MessinessLevel {
+  colors: number;
+  pairs: number;
+}
+
+export type MessinessTable = Readonly<Record<Messiness, MessinessLevel>>;
+
+export const DEFAULT_MESSINESS: MessinessTable = {
   copyClean: { colors: 4, pairs: 3 },
   clean: { colors: 4, pairs: 3 },
   regular: { colors: 5, pairs: 1 },
@@ -10,6 +19,28 @@ export const MESSINESS: Readonly<Record<Messiness, { colors: number; pairs: numb
 };
 
 export type Floating = 'stay' | 'drop' | 'count';
+
+// Rows sent for a clear: by how many bubbles it went past `clearSize` (the last entry for anything
+// bigger), each worth `flat + perCombo × combo + perHalfCombo × ⌊combo / 2⌋`.
+export interface AttackRule {
+  flat: number;
+  perCombo: number;
+  perHalfCombo: number;
+}
+
+export interface AttackTable {
+  byExtraBubbles: AttackRule[];
+  perfectClear: number;
+}
+
+export const DEFAULT_ATTACK: AttackTable = {
+  byExtraBubbles: [
+    { flat: 0, perCombo: 0, perHalfCombo: 1 },
+    { flat: 2, perCombo: 1, perHalfCombo: 1 },
+    { flat: 2, perCombo: 1, perHalfCombo: 0 },
+  ],
+  perfectClear: 7,
+};
 
 export interface GameRules {
   columns: number;
@@ -44,6 +75,8 @@ export interface GameSettings {
   refillRows: number;
   refillMessiness: Messiness;
   garbageMessiness: Messiness;
+  messiness: MessinessTable;
+  attack: AttackTable;
   garbageDelay: number;
   maxGarbageAtOnce: number;
   clearTarget: number | null;
@@ -58,6 +91,8 @@ export const SPRINT_SETTINGS: GameSettings = {
   refillRows: 2,
   refillMessiness: 'v1',
   garbageMessiness: 'v1',
+  messiness: DEFAULT_MESSINESS,
+  attack: DEFAULT_ATTACK,
   garbageDelay: 1000,
   maxGarbageAtOnce: 3,
   clearTarget: 100,
