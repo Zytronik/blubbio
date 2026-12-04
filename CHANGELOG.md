@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.13.0](https://github.com/Zytronik/blubbio/compare/v1.12.0...v1.13.0) (2026-12-04)
+
+
+### Features
+
+* admins edit the sprint and versus settings, with a new sprint leaderboard per change ([#172](https://github.com/Zytronik/blubbio/issues/172)) ([24f1059](https://github.com/Zytronik/blubbio/commit/24f105979cf7f81f81a25a72b0aea8647762c589))
+
+
+### Bug Fixes
+
+* **web:** music plays again in every round of a room's match ([#173](https://github.com/Zytronik/blubbio/issues/173)) ([3411a23](https://github.com/Zytronik/blubbio/commit/3411a23f5cef4790e5a2913225c269561a7f450a))
+
 ## [1.12.0](https://github.com/Zytronik/blubbio/compare/v1.11.0...v1.12.0) (2026-12-04)
 
 
