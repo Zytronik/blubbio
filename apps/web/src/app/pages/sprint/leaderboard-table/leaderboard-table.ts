@@ -1,13 +1,15 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { SprintLeaderboard } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { formatGameTime } from '../format-time';
 import { PlayerName } from '../../../components/player-name/player-name';
+import { timeAgo } from './time-ago';
 
 @Component({
   selector: 'app-leaderboard-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName],
+  imports: [PlayerName, DatePipe],
   template: `
     @if (board().entries.length === 0) {
       <p [class]="styles.muted">{{ empty() }}</p>
@@ -19,6 +21,7 @@ import { PlayerName } from '../../../components/player-name/player-name';
             <th scope="col" [class]="styles.head">Player</th>
             <th scope="col" [class]="styles.numberHead">Time</th>
             <th scope="col" [class]="styles.numberHead">Shots/s</th>
+            <th scope="col" [class]="styles.numberHead">When</th>
           </tr>
         </thead>
         <tbody>
@@ -28,6 +31,9 @@ import { PlayerName } from '../../../components/player-name/player-name';
               <td [class]="styles.cell"><app-player-name [username]="entry.username" /></td>
               <td [class]="styles.number">{{ time(entry.time) }}</td>
               <td [class]="styles.number">{{ entry.shotsPerSecond.toFixed(2) }}</td>
+              <td [class]="styles.when" [title]="entry.achievedAt | date: 'medium'">
+                {{ ago(entry.achievedAt) }}
+              </td>
             </tr>
           }
         </tbody>
@@ -51,6 +57,7 @@ export class LeaderboardTable {
     head: css({ py: '8', textAlign: 'start', textStyle: 'body.small', layerStyle: 'muted' }),
     numberHead: css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
     cell: css({ py: '8', textStyle: 'body.default' }),
+    when: css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
     number: css({
       py: '8',
       textAlign: 'end',
@@ -63,4 +70,8 @@ export class LeaderboardTable {
       borderColor: 'border.subtle',
     }),
   };
+
+  protected ago(iso: string): string {
+    return timeAgo(iso, Date.now());
+  }
 }
