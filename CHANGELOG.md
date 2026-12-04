@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.0](https://github.com/Zytronik/blubbio/compare/v1.8.0...v1.9.0) (2026-12-04)
+
+
+### Features
+
+* **api:** 1v1 versus matches in rooms, refereed by the server ([#156](https://github.com/Zytronik/blubbio/issues/156)) ([3f9f1b6](https://github.com/Zytronik/blubbio/commit/3f9f1b6f46f477c5f50d84519ac3d7b5f5d55bbf))
+* **game:** match engine for 1v1 with rollback for late inputs ([#154](https://github.com/Zytronik/blubbio/issues/154)) ([16851df](https://github.com/Zytronik/blubbio/commit/16851df27b20a55552831f18008bd6d2b81bfa98))
+* **shared:** match protocol with input grace, a server referee and client rollback ([#155](https://github.com/Zytronik/blubbio/issues/155)) ([58b99d8](https://github.com/Zytronik/blubbio/commit/58b99d836ea708fca3cc7a82595554d0899ed8a5))
+* **web:** play 1v1 versus matches in rooms ([#157](https://github.com/Zytronik/blubbio/issues/157)) ([2060f09](https://github.com/Zytronik/blubbio/commit/2060f092aadb496d05d6785d43e621e234993990))
+
 ## [1.8.0](https://github.com/Zytronik/blubbio/compare/v1.7.0...v1.8.0) (2026-12-04)
 
 
