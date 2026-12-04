@@ -85,6 +85,10 @@ export const RoomsStore = signalStore(
           settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:start')),
         end: (): Promise<boolean> =>
           settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:end')),
+        ready: (ready: boolean): Promise<boolean> =>
+          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:ready', ready)),
+        play: (playing: boolean): Promise<boolean> =>
+          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:play', playing)),
       };
     },
   ),

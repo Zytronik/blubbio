@@ -4,6 +4,8 @@ import {
   ROOM_LIMITS,
   canManageRoom,
   canStartGame,
+  seatedPlayers,
+  seriesWinner,
   type AdminRoom,
   type Room,
   type RoomPlayer,
@@ -32,6 +34,10 @@ export class RoomsService {
   private readonly kicked = new Map<string, Set<string>>();
   private readonly createdAt = new Map<string, Date>();
   private readonly gameStartedAt = new Map<string, Date>();
+
+  get(roomId: string): Room | null {
+    return this.rooms.get(roomId) ?? null;
+  }
 
   roomFor(playerId: string): Room | null {
     const roomId = this.roomOf.get(playerId);
@@ -66,8 +72,9 @@ export class RoomsService {
       id: this.newRoomId(),
       settings: { ...settings, name: settings.name.trim() },
       hostId: player.id,
-      players: [player],
+      players: [{ ...player, playing: true }],
       status: 'waiting',
+      series: null,
     };
     this.rooms.set(room.id, room);
     this.kicked.set(room.id, new Set());
@@ -80,9 +87,10 @@ export class RoomsService {
     const room = this.rooms.get(roomId.toUpperCase());
     if (!room) return fail("This room doesn't exist anymore.");
     if (this.kicked.get(room.id)?.has(player.id)) return fail('You were kicked from this room.');
-    if (room.status === 'playing') return fail('This room is playing. Join when the game is over.');
     if (room.players.length >= room.settings.maxPlayers) return fail('This room is full.');
-    room.players.push(player);
+    // A free seat is taken; otherwise, or while a match is on, the new player watches.
+    const seatFree = seatedPlayers(room).length < ROOM_LIMITS.seats;
+    room.players.push({ ...player, playing: room.status === 'waiting' && seatFree });
     this.roomOf.set(player.id, room.id);
     return succeed(room);
   }
@@ -148,24 +156,77 @@ export class RoomsService {
     return succeed(room);
   }
 
+  setReady(playerId: string, ready: boolean): RoomResult {
+    const room = this.roomFor(playerId);
+    const player = room?.players.find((member) => member.id === playerId);
+    if (!room || !player) return fail("You're not in a room.");
+    if (room.status !== 'waiting') return fail('The match is already on.');
+    if (!player.playing) return fail('Take a seat to play first.');
+    player.ready = ready;
+    return succeed(room);
+  }
+
+  setPlaying(playerId: string, playing: boolean): RoomResult {
+    const room = this.roomFor(playerId);
+    const player = room?.players.find((member) => member.id === playerId);
+    if (!room || !player) return fail("You're not in a room.");
+    if (room.status !== 'waiting') return fail('Switch between matches.');
+    if (playing && !player.playing && seatedPlayers(room).length >= ROOM_LIMITS.seats) {
+      return fail(`Only ${ROOM_LIMITS.seats} play a match; the others watch.`);
+    }
+    player.playing = playing;
+    player.ready = false;
+    return succeed(room);
+  }
+
   start(actor: SessionUser): RoomResult {
     const room = this.roomFor(actor.id);
     if (!room || !canStartGame(room, actor)) {
-      return fail(`The host starts the game once there are ${ROOM_LIMITS.players.min} players.`);
+      return fail(`The host starts the match once ${ROOM_LIMITS.seats} players are ready.`);
     }
+    const playerIds = seatedPlayers(room).map((player) => player.id);
     room.status = 'playing';
+    room.series = { playerIds, wins: playerIds.map(() => 0), round: 1 };
     this.gameStartedAt.set(room.id, new Date());
     return succeed(room);
   }
 
+  // The players of the series' next round, by seat; null when one of them is gone.
+  seriesPlayers(roomId: string): RoomPlayer[] | null {
+    const room = this.rooms.get(roomId);
+    const ids = room?.status === 'playing' ? room.series?.playerIds : undefined;
+    if (!room || !ids) return null;
+    const players = ids.map((id) => room.players.find((player) => player.id === id));
+    return players.every((player) => player !== undefined) ? players : null;
+  }
+
+  // Counts a round; returns whether the series goes on.
+  recordRound(roomId: string, winner: number | null): boolean {
+    const room = this.rooms.get(roomId);
+    const series = room?.series;
+    if (!room || !series || room.status !== 'playing') return false;
+    if (winner !== null) series.wins[winner] = (series.wins[winner] ?? 0) + 1;
+    if (seriesWinner(series, room.settings.firstTo) !== null) return false;
+    series.round++;
+    this.gameStartedAt.set(room.id, new Date());
+    return true;
+  }
+
+  isInSeries(roomId: string, playerId: string): boolean {
+    const room = this.rooms.get(roomId);
+    return room?.status === 'playing' && (room.series?.playerIds.includes(playerId) ?? false);
+  }
+
+  // Ended by the host: the series has no result.
   end(actor: SessionUser): RoomResult {
     const room = this.managedRoom(actor);
     if (!room) return fail('Only the host can end the game.');
     this.stopGame(room);
+    room.series = null;
     return succeed(room);
   }
 
-  // The match is over: back to the lobby.
+  // The series is over: back to the lobby, its score kept for the room to show.
   finish(roomId: string): Room | null {
     const room = this.rooms.get(roomId);
     if (room) this.stopGame(room);
@@ -175,6 +236,7 @@ export class RoomsService {
   private stopGame(room: Room): void {
     room.status = 'waiting';
     this.gameStartedAt.delete(room.id);
+    for (const player of room.players) player.ready = false;
   }
 
   private managedRoom(actor: SessionUser): Room | null {

@@ -4,10 +4,11 @@ import { MatchSession } from '../../core/rooms/match-session';
 import { MatchWatch } from '../../core/rooms/match-watch';
 import { MATCH_SNAPSHOT } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
-import { VersusView } from './versus-view';
+import { type MatchScore, VersusView } from './versus-view';
 
 interface Args {
   end: MatchEnd | null;
+  score: MatchScore | null;
   canEnd: boolean;
   snapshot: MatchSnapshot;
   // An admin watching instead of playing
@@ -18,16 +19,16 @@ const meta: Meta<Args> = {
   title: 'Components/Versus view',
   decorators: [storyApp({ session: 'user', socket: { 'clock:sync': 0 } })],
   parameters: { layout: 'fullscreen' },
-  args: { end: null, canEnd: false, snapshot: MATCH_SNAPSHOT, watching: false },
-  render: ({ end, canEnd, snapshot, watching }) => {
+  args: { end: null, score: null, canEnd: false, snapshot: MATCH_SNAPSHOT, watching: false },
+  render: ({ end, score, canEnd, snapshot, watching }) => {
     const session = watching
       ? new MatchWatch(snapshot)
       : new MatchSession(snapshot, 0, () => undefined);
     if (end) session.stop();
     return {
       moduleMetadata: { imports: [VersusView] },
-      props: { session, end, canEnd, usernames: ['Zytronik', 'Guest-a8b3cd'] },
-      template: `<app-versus-view [session]="session" [end]="end" [canEnd]="canEnd" [usernames]="usernames" />`,
+      props: { session, end, score, canEnd, usernames: ['Zytronik', 'Guest-a8b3cd'] },
+      template: `<app-versus-view [session]="session" [end]="end" [score]="score" [canEnd]="canEnd" [usernames]="usernames" />`,
     };
   },
 };
@@ -49,4 +50,17 @@ export const EndedByHost: Story = { args: { end: { winner: null, reason: 'host' 
 export const Watching: Story = { args: { watching: true } };
 export const WatchedToTheEnd: Story = {
   args: { watching: true, end: { winner: 1, reason: 'knockout' } },
+};
+// Round won, the match goes on: no way back to the room until it's over.
+export const BetweenRounds: Story = {
+  args: {
+    end: { winner: 0, reason: 'knockout' },
+    score: { wins: [2, 1], firstTo: 3, over: false },
+  },
+};
+export const MatchWon: Story = {
+  args: {
+    end: { winner: 0, reason: 'knockout' },
+    score: { wins: [3, 1], firstTo: 3, over: true },
+  },
 };

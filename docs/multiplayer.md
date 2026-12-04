@@ -94,6 +94,13 @@ Measured cost: about 8 µs per step and 16 µs per shot. A 3-minute 1v1 is about
   them and, on reconnect, takes the match from `match:sync`.
 - A reloaded page or a new tab joins the running match the same way.
 
+## Rounds
+
+A room plays its match in rounds, first to `firstTo` wins. Every round is its own match (new seed,
+new `match:start`); between them the server waits `ROUND_PAUSE_MS` while the players see the
+score. Only knockouts count; a draw plays the round again. A player who leaves forfeits the
+series, also between rounds. Everyone else in the room watches each round like an admin does.
+
 ## Watching
 
 Admins can watch a running match from the admin pages. The watcher joins the room's watch

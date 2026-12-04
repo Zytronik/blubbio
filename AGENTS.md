@@ -88,8 +88,15 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   The host edits settings, kicks between games (no way back into that room), hands over the
   room, starts and ends games; when the host leaves, the next player is host. Admins in a room
   may do all of that too (`canManageRoom`).
-- Two players per room until free-for-all targeting is designed. Players bring their aim handling
+- A room holds up to 8 (`ROOM_LIMITS.players`); `ROOM_LIMITS.seats` (2, until free-for-all
+  targeting is designed) of them play, the rest watch the match live (`MatchWatch`). Players take
+  or leave a seat (`room:play`) and get ready (`room:ready`) between matches; the host starts
+  once every seat is ready (`canStartGame`). Players bring their aim handling
   (`RoomPlayer.handling`): it's part of the game, so every board plays with its owner's.
+- A match is rounds until one player has won `settings.firstTo` (1–100, as in v1's ranked). The
+  room keeps `series` (players by seat, wins, round); the gateway starts the next round after
+  `ROUND_PAUSE_MS` with the score on screen, and a player leaving ends the series. Each round is
+  recorded as a `versus` game.
 - Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
 
 ## Matches

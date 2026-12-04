@@ -59,6 +59,13 @@ function explanation({ winner, reason }: MatchEnd, seat: number | null): string 
   return winner === null ? 'Both topped out at the same moment.' : 'Knockout.';
 }
 
+export interface MatchScore {
+  wins: number[];
+  firstTo: number;
+  // The last round: no next one follows.
+  over: boolean;
+}
+
 function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
@@ -147,6 +154,9 @@ function seatsOf(session: MatchSession | MatchWatch): number[] {
             <section [class]="styles.results" aria-labelledby="match-result">
               <h2 id="match-result" [class]="styles.headline">{{ shown.headline }}</h2>
               <p>{{ shown.explanation }}</p>
+              @if (scoreLine(); as line) {
+                <p [class]="styles.score">{{ line }}</p>
+              }
               <table [class]="styles.table">
                 <thead>
                   <tr>
@@ -167,11 +177,15 @@ function seatsOf(session: MatchSession | MatchWatch): number[] {
                   }
                 </tbody>
               </table>
-              <div>
-                <button type="button" appButton appMenuSound="back" (click)="closed.emit()">
-                  {{ watching() ? 'Back' : 'Back to the room' }}
-                </button>
-              </div>
+              @if (score()?.over === false) {
+                <p [class]="styles.muted" role="status">The next round starts in a moment.</p>
+              } @else {
+                <div>
+                  <button type="button" appButton appMenuSound="back" (click)="closed.emit()">
+                    {{ watching() ? 'Back' : 'Back to the room' }}
+                  </button>
+                </div>
+              }
             </section>
           </div>
         }
@@ -186,6 +200,8 @@ export class VersusView {
   // By seat
   readonly usernames = input<string[]>([]);
   readonly canEnd = input(false);
+  // Round wins by seat, when the match is one round of several
+  readonly score = input<MatchScore | null>(null);
   readonly left = output();
   readonly ended = output();
   readonly closed = output();
@@ -208,6 +224,14 @@ export class VersusView {
   protected readonly resyncs = signal(0);
   protected readonly banners = signal<readonly (string | null)[]>([], { equal: sameItems });
 
+  protected readonly scoreLine = computed(() => {
+    const score = this.score();
+    if (!score) return null;
+    const wins = this.seats().map((seat) => score.wins[seat] ?? 0);
+    const line = `${wins.join(' – ')} · first to ${score.firstTo}`;
+    const leader = score.wins.findIndex((won) => won >= score.firstTo);
+    return score.over && leader !== -1 ? `${line} · ${this.nameOf(leader)} wins the match` : line;
+  });
   protected readonly result = computed(() => {
     const end = this.end();
     if (!end) return null;
@@ -296,6 +320,7 @@ export class VersusView {
       rounded: 'md',
     }),
     headline: css({ textStyle: 'heading.screen', color: 'mode.rooms' }),
+    score: css({ textStyle: 'body.label' }),
     table: css({ textStyle: 'body.default' }),
     label: css({ textAlign: 'start', fontWeight: 'normal', layerStyle: 'muted', pe: 'stack' }),
     cell: css({ textAlign: 'end', fontVariantNumeric: 'tabular-nums', px: 'field' }),
