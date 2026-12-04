@@ -1,11 +1,13 @@
 import {
   type GameEvent,
+  type GameInput,
   type GameState,
   type PlayerInput,
   advance,
   createGame,
   step,
 } from './game';
+import { type Replay, checkRulesVersion } from './replay';
 import type { GameSettings, HandlingSettings } from './settings';
 
 export interface SeatedInput {
@@ -81,28 +83,63 @@ export function advanceMatch(match: MatchState, t: number): MatchStep {
   };
 }
 
-export function stepMatch(match: MatchState, { seat, input }: SeatedInput): MatchStep {
+export function stepMatch(match: MatchState, input: SeatedInput): MatchStep {
+  const { state, events } = playMatchInput(match, input);
+  return { state, events };
+}
+
+// Also says which inputs reached each board: the player's own and the garbage sent to it.
+function playMatchInput(
+  match: MatchState,
+  { seat, input }: SeatedInput,
+): MatchStep & { applied: GameInput[][] } {
   const advanced = advanceMatch(match, input.t);
+  const applied: GameInput[][] = match.boards.map(() => []);
   const shooter = advanced.state.boards[seat];
   if (shooter === undefined) throw new RangeError(`There is no seat ${seat}`);
-  if (matchResult(advanced.state) !== null) return advanced;
+  if (matchResult(advanced.state) !== null) return { ...advanced, applied };
 
   const boards = [...advanced.state.boards];
   const { events } = advanced;
   const played = step(shooter, input);
   boards[seat] = played.state;
   events[seat]?.push(...played.events);
+  applied[seat]?.push(input);
   for (const event of played.events) {
     if (event.type !== 'attack') continue;
     // Free-for-all targeting is undecided; with two players this is the opponent.
     boards.forEach((target, i) => {
       if (i === seat || target.status !== 'playing') return;
-      const hit = step(target, { t: input.t, type: 'garbage', rows: event.rows });
+      const garbage: GameInput = { t: input.t, type: 'garbage', rows: event.rows };
+      const hit = step(target, garbage);
       boards[i] = hit.state;
       events[i]?.push(...hit.events);
+      applied[i]?.push(garbage);
     });
   }
-  return { state: { t: input.t, boards }, events };
+  return { state: { t: input.t, boards }, events, applied };
+}
+
+// Each board on its own, as a normal replay: what reached it, in order, until the match ended.
+export function boardReplays(replay: MatchReplay): Replay[] {
+  checkRulesVersion(replay);
+  let match = createMatch(replay.settings, replay.handlings, replay.seed);
+  const applied: GameInput[][] = replay.handlings.map(() => []);
+  for (const input of replay.inputs) {
+    const played = playMatchInput(match, input);
+    match = played.state;
+    played.applied.forEach((inputs, seat) => applied[seat]?.push(...inputs));
+  }
+  const duration = matchResult(match)?.endedAt ?? replay.duration;
+  const { rulesVersion, settings, seed } = replay;
+  return replay.handlings.map((handling, seat) => ({
+    rulesVersion,
+    settings,
+    handling,
+    seed,
+    inputs: applied[seat] ?? [],
+    duration,
+  }));
 }
 
 export function createTimeline(match: MatchState): MatchTimeline {

@@ -13,6 +13,7 @@ import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity';
 import { issuePasswordResetToken } from '../auth/password-reset-tokens';
 import { TokenService } from '../auth/token.service';
 import { BlobStorage } from '../common/blob-storage';
+import { ReplaysService } from '../games/replays.service';
 import { UserEntity } from '../users/user.entity';
 
 function toAdminUser(user: UserEntity): AdminUser {
@@ -43,6 +44,7 @@ export class AdminUsersService {
     private readonly resetTokens: Repository<PasswordResetTokenEntity>,
     private readonly tokens: TokenService,
     private readonly blobs: BlobStorage,
+    private readonly replays: ReplaysService,
   ) {}
 
   async list({ search, page }: AdminUsersQuery): Promise<AdminUserPage> {
@@ -81,8 +83,10 @@ export class AdminUsersService {
   async remove(adminId: string, id: string): Promise<void> {
     if (id === adminId) throw new BadRequestException("You can't delete your own account here.");
     const user = await this.find(id);
+    await this.replays.forgetPlayer(id);
     // Their games, bests and tokens go with them (ON DELETE CASCADE).
     await this.users.delete(id);
+    await this.replays.removeUnused();
     for (const url of [user.avatarUrl, user.bannerUrl]) {
       if (url !== null) await this.blobs.remove(url);
     }

@@ -16,6 +16,7 @@ import {
   type RoomPlayer,
   acceptInput,
   createReferee,
+  recordMatch,
   refereeReplay,
   refereeResult,
   refereeSnapshot,
@@ -104,20 +105,24 @@ export class MatchService {
     );
   }
 
-  // Ended by the host: no result, nothing recorded.
+  // Ended by the host: no result, nothing kept but what the players were sent.
   abort(roomId: string): MatchEnd | null {
-    return this.matches.delete(roomId) ? { winner: null, reason: 'host' } : null;
+    const match = this.matches.get(roomId);
+    if (!match) return null;
+    this.matches.delete(roomId);
+    return { winner: null, reason: 'host', record: recordMatch(refereeReplay(match.referee)) };
   }
 
   private gameTime(match: Match): number {
     return Math.floor(this.serverTime() - match.referee.start.startsAt);
   }
 
-  private finish(roomId: string, match: Match, end: MatchEnd): MatchEnd {
+  private finish(roomId: string, match: Match, result: Omit<MatchEnd, 'record'>): MatchEnd {
     this.matches.delete(roomId);
+    const replay = refereeReplay(match.referee);
     this.games
-      .recordVersus(match.players, refereeReplay(match.referee), end.winner)
+      .recordVersus(match.players, replay, result.winner)
       .catch((error: unknown) => this.logger.error('Recording a versus match failed', error));
-    return end;
+    return { ...result, record: recordMatch(replay) };
   }
 }

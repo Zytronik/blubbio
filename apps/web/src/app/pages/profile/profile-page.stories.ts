@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { PROFILE } from '../../../stories/sample-data';
+import { PROFILE, PROFILE_GAMES } from '../../../stories/sample-data';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { ProfilePage } from './profile-page';
 
@@ -18,7 +18,11 @@ export default meta;
 type Story = StoryObj<ProfilePage>;
 
 export const Found: Story = {
-  decorators: [storyApp({ api: { 'GET profiles/Zytronik': PROFILE } })],
+  decorators: [
+    storyApp({
+      api: { 'GET profiles/Zytronik': PROFILE, 'GET profiles/Zytronik/games': PROFILE_GAMES },
+    }),
+  ],
 };
 export const NotFound: Story = {
   args: { username: 'nobody' },

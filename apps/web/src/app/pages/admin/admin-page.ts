@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SOLO_MODES, type SoloMode } from '@blubbio/shared';
+import { SOLO_MODES } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { link, listItem } from 'styled-system/recipes';
+import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { Screen } from '../../components/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { liveResource } from '../../core/admin/live';
 import { MenuSound } from '../../core/audio/menu-sound';
-
-const MODE_LABELS: Record<SoloMode, string> = { sprint: 'Sprint' };
 
 @Component({
   selector: 'app-admin-page',
@@ -43,7 +42,7 @@ export class AdminPage {
     const playing = rooms?.filter((room) => room.status === 'playing').length ?? 0;
     return [
       ...SOLO_MODES.map((mode) => ({
-        label: MODE_LABELS[mode],
+        label: GAME_MODE_NAMES[mode],
         path: `/admin/${mode}`,
         summary:
           games === undefined

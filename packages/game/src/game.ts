@@ -21,7 +21,7 @@ import {
   rowBelowFromGarbage,
 } from './garbage';
 import { type Rng, seedStreams, takeRandom } from './rng';
-import type { GameSettings, HandlingSettings, Messiness } from './settings';
+import type { AttackTable, GameSettings, HandlingSettings, Messiness } from './settings';
 import { type ShotPath, traceShot } from './shot';
 
 export const GAME_OUTCOMES = ['won', 'lost'] as const;
@@ -219,13 +219,13 @@ function removeBubbles(board: Board, cells: CellRef[]): RemovedBubble[] {
   });
 }
 
-function attackFor(cleared: number, clearSize: number, combo: number, perfect: boolean): number {
-  const extra = cleared - clearSize;
-  let rows = 0;
-  if (extra === 0) rows = Math.floor(combo / 2);
-  else if (extra === 1) rows = Math.floor(combo / 2) + combo + 2;
-  else if (extra > 1) rows = combo + 2;
-  return perfect ? rows + 7 : rows;
+function attackFor(table: AttackTable, extra: number, combo: number, perfect: boolean): number {
+  const { byExtraBubbles: rules, perfectClear } = table;
+  const rule = rules[Math.min(extra, rules.length - 1)];
+  const rows = rule
+    ? rule.flat + rule.perCombo * combo + rule.perHalfCombo * Math.floor(combo / 2)
+    : 0;
+  return perfect ? rows + perfectClear : rows;
 }
 
 function end(state: GameState, status: GameOutcome, at: number, events: GameEvent[]): void {
@@ -262,7 +262,8 @@ function shoot(state: GameState, events: GameEvent[]): void {
 
   if (cleared.length > 0) {
     const perfect = isBoardEmpty(board);
-    const attack = attackFor(cleared.length, rules.clearSize, state.combo, perfect);
+    const extra = cleared.length - rules.clearSize;
+    const attack = attackFor(settings.attack, extra, state.combo, perfect);
     state.combo++;
     stats.maxCombo = Math.max(stats.maxCombo, state.combo);
     if (path.bounces > 0) stats.wallBounceClears++;
@@ -341,7 +342,13 @@ function queueGarbage(
       ? rowBelowFromGarbage(last, state.settings.rules.columns)
       : rowBelowFromBoard(state.board, 0);
     state.incoming.push({
-      ...generateGarbageRow(below, messiness, state.settings.rules.colors, state.rng.garbage),
+      ...generateGarbageRow(
+        below,
+        messiness,
+        state.settings.messiness[messiness],
+        state.settings.rules.colors,
+        state.rng.garbage,
+      ),
       landsAt: nextLanding(state),
     });
   }

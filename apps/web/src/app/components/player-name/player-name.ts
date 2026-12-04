@@ -41,9 +41,11 @@ const HOVER_DELAY_MS = 300;
 export class PlayerName {
   readonly username = input.required<string>();
   readonly align = input<'start' | 'end'>('start');
+  // Guests' and deleted players' names: no profile to link to
+  readonly plain = input(false);
 
   private readonly profiles = inject(ProfileService);
-  protected readonly guest = computed(() => isGuestName(this.username()));
+  protected readonly guest = computed(() => this.plain() || isGuestName(this.username()));
   protected readonly preview = signal<PublicProfile | null>(null);
   private timer: ReturnType<typeof setTimeout> | undefined;
 

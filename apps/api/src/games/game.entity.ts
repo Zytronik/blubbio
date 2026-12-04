@@ -10,9 +10,11 @@ import {
   PrimaryColumn,
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
+import { ReplayEntity } from './replay.entity';
 
 @Entity('games')
 @Index('IDX_games_user_mode', ['userId', 'mode', 'playedAt'])
+@Index('IDX_games_replay', ['replayId'])
 export class GameEntity {
   @PrimaryColumn({ type: 'uuid', primaryKeyConstraintName: 'PK_games' })
   id: string;
@@ -35,6 +37,18 @@ export class GameEntity {
 
   @Column({ type: 'jsonb' })
   stats: PlayStats;
+
+  // Null for games played before replays were kept
+  @Column({ name: 'replay_id', type: 'uuid', nullable: true })
+  replayId: string | null;
+
+  @ManyToOne(() => ReplayEntity, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'replay_id', foreignKeyConstraintName: 'FK_games_replay' })
+  replay: ReplayEntity | null;
+
+  // The player's seat in the replay
+  @Column({ type: 'smallint', nullable: true })
+  seat: number | null;
 
   @CreateDateColumn({ name: 'played_at', type: 'timestamptz' })
   playedAt: Date;

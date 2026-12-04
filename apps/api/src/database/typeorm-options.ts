@@ -4,6 +4,7 @@ import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity';
 import { RefreshTokenEntity } from '../auth/refresh-token.entity';
 import { GameEntity } from '../games/game.entity';
 import { SprintBestEntity } from '../games/sprint-best.entity';
+import { ReplayEntity } from '../games/replay.entity';
 import { UserEntity } from '../users/user.entity';
 
 const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
@@ -12,6 +13,7 @@ const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
   PasswordResetTokenEntity,
   GameEntity,
   SprintBestEntity,
+  ReplayEntity,
 ];
 
 export function typeOrmOptions(url: string): DataSourceOptions {

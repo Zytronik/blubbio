@@ -17,7 +17,8 @@ import {
   DEFAULT_HANDLING,
   type GameRules,
   type GameSettings,
-  MESSINESS,
+  DEFAULT_ATTACK,
+  DEFAULT_MESSINESS,
   type Messiness,
 } from './settings';
 import { type Bubbles, withBubbles } from './testing';
@@ -41,6 +42,8 @@ const SETTINGS: GameSettings = {
   refillRows: 6,
   refillMessiness: 'worst',
   garbageMessiness: 'regular',
+  messiness: DEFAULT_MESSINESS,
+  attack: DEFAULT_ATTACK,
   garbageDelay: 4000,
   maxGarbageAtOnce: 3,
   clearTarget: 100,
@@ -320,7 +323,7 @@ describe('bubbles', () => {
 });
 
 describe('garbage', () => {
-  const levels = (Object.keys(MESSINESS) as Messiness[]).filter((level) => level !== 'v1');
+  const levels = (Object.keys(DEFAULT_MESSINESS) as Messiness[]).filter((level) => level !== 'v1');
 
   it.each(levels)('never makes three of a color when %s', (messiness) => {
     for (let seed = 0; seed < 40; seed++) {

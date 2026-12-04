@@ -1,3 +1,4 @@
+import type { Type } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
 import { leaveGameGuard } from './core/game/leave-game.guard';
@@ -20,6 +21,10 @@ import { SprintPage } from './pages/sprint/sprint-page';
 import { StartMenuPage } from './pages/start-menu/start-menu-page';
 import { ResetPasswordPage } from './pages/reset-password/reset-password-page';
 import { WelcomePage } from './pages/welcome/welcome-page';
+
+function replayPage(): Promise<Type<unknown>> {
+  return import('./pages/replay/replay-page').then((module) => module.ReplayPage);
+}
 
 export const routes: Routes = [
   {
@@ -53,6 +58,20 @@ export const routes: Routes = [
         title: 'Room · blubb.io',
       },
       { path: 'u/:username', component: ProfilePage, title: 'Profile · blubb.io' },
+      // Loaded when watched, so the replay screen isn't part of the first download. It needs the
+      // whole screen, the badge's corner too.
+      {
+        path: 'replays/file',
+        loadComponent: replayPage,
+        title: 'Replay · blubb.io',
+        data: { hideBadge: true },
+      },
+      {
+        path: 'replays/:gameId',
+        loadComponent: replayPage,
+        title: 'Replay · blubb.io',
+        data: { hideBadge: true },
+      },
       { path: 'settings', component: SettingsPage, title: 'Configuration · blubb.io' },
     ],
   },

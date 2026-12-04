@@ -15,6 +15,7 @@
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
     "storybook": "npm run storybook -w web",
+    "game:freeze": "node scripts/freeze-replay-engine.mjs",
     "clean": "turbo run clean",
     "format": "prettier --write \"**/*.{ts,html,css,json,md}\""
   },

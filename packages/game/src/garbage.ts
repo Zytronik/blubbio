@@ -6,7 +6,7 @@ import {
   isSmallRow,
   verticalNeighborColumns,
 } from './board';
-import { type GameSettings, MESSINESS, type Messiness } from './settings';
+import type { GameSettings, Messiness, MessinessLevel } from './settings';
 import { type Rng, randomInt, takeRandom } from './rng';
 
 export interface GarbageRow {
@@ -53,12 +53,13 @@ export function rowBelowFromGarbage(garbage: GarbageRow, columns: number): RowBe
 export function generateGarbageRow(
   below: RowBelow,
   messiness: Messiness,
+  level: MessinessLevel,
   colorCount: number,
   rng: Rng,
 ): GarbageRow {
   const small = !below.small;
   const length = small ? below.cells.length - 1 : below.cells.length + 1;
-  const { colors, pairs } = MESSINESS[messiness];
+  const { colors, pairs } = level;
   const allColors = Array.from({ length: colorCount }, (_, color) => color);
   if (messiness === 'v1') return v1GarbageRow(length, allColors.slice(0, colors), rng);
 
@@ -162,6 +163,7 @@ export function prefillBoard(board: Board, settings: GameSettings, rng: Rng): vo
     board.rows[row] = generateGarbageRow(
       below,
       settings.prefillMessiness,
+      settings.messiness[settings.prefillMessiness],
       settings.rules.colors,
       rng,
     ).cells;

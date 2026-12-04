@@ -21,6 +21,7 @@ export {
   type MatchTimeline,
   type SeatedInput,
   advanceMatch,
+  boardReplays,
   createMatch,
   createTimeline,
   hashMatch,
@@ -32,11 +33,27 @@ export {
   settleTimeline,
   stepMatch,
 } from './match';
+export {
+  type Playback,
+  type PlaybackPosition,
+  createPlayback,
+  decodeInputs,
+  encodeInputs,
+  playForward,
+  playbackAt,
+  rateAt,
+  rateGraph,
+  statsAt,
+} from './playback';
 export { GAME_RULES_VERSION, type Replay } from './replay';
 export { MAX_SEED } from './rng';
 export {
+  type AttackRule,
+  type AttackTable,
   DEFAULT_HANDLING,
   type GameSettings,
+  type MessinessLevel,
+  type MessinessTable,
   type HandlingSettings,
   SPRINT_SETTINGS,
   VERSUS_SETTINGS,

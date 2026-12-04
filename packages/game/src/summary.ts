@@ -29,7 +29,10 @@ export interface GameSummary {
   stats: PlayStats;
 }
 
-type ShotCounts = Pick<PlayStats, 'wallBounces' | 'largestClear' | 'clears' | 'bounceClears'>;
+export type ShotCounts = Pick<
+  PlayStats,
+  'wallBounces' | 'largestClear' | 'clears' | 'bounceClears'
+>;
 
 function twoDecimals(value: number): number {
   return Math.round(value * 100) / 100;
@@ -43,7 +46,7 @@ function emptyCounts(): ClearCounts {
   return { three: 0, four: 0, fiveOrMore: 0 };
 }
 
-function emptyShotCounts(): ShotCounts {
+export function emptyShotCounts(): ShotCounts {
   return { wallBounces: 0, largestClear: 0, clears: emptyCounts(), bounceClears: emptyCounts() };
 }
 
@@ -54,7 +57,7 @@ function countClear(counts: ClearCounts, size: number): void {
 }
 
 // The events of one input: a clear follows the shot that made it.
-function countShots(counts: ShotCounts, events: GameEvent[]): void {
+export function countShots(counts: ShotCounts, events: GameEvent[]): void {
   let bounces = 0;
   for (const event of events) {
     if (event.type === 'shot') {

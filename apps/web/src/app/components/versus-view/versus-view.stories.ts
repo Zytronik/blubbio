@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, within } from 'storybook/test';
 import { MatchSession } from '../../core/rooms/match-session';
 import { MatchWatch } from '../../core/rooms/match-watch';
-import { MATCH_SNAPSHOT } from '../../../stories/sample-data';
+import { MATCH_RECORD, MATCH_SNAPSHOT } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { type MatchScore, VersusView } from './versus-view';
 
@@ -44,24 +44,32 @@ export const Countdown: Story = {
 };
 // The host, or an admin in the room, can end the game.
 export const Host: Story = { args: { canEnd: true } };
-export const Won: Story = { args: { end: { winner: 0, reason: 'knockout' } } };
-export const Lost: Story = { args: { end: { winner: 1, reason: 'knockout' } } };
-export const OpponentLeft: Story = { args: { end: { winner: 0, reason: 'left' } } };
-export const EndedByHost: Story = { args: { end: { winner: null, reason: 'host' } } };
+export const Won: Story = {
+  args: { end: { winner: 0, reason: 'knockout', record: MATCH_RECORD } },
+};
+export const Lost: Story = {
+  args: { end: { winner: 1, reason: 'knockout', record: MATCH_RECORD } },
+};
+export const OpponentLeft: Story = {
+  args: { end: { winner: 0, reason: 'left', record: MATCH_RECORD } },
+};
+export const EndedByHost: Story = {
+  args: { end: { winner: null, reason: 'host', record: MATCH_RECORD } },
+};
 export const Watching: Story = { args: { watching: true } };
 export const WatchedToTheEnd: Story = {
-  args: { watching: true, end: { winner: 1, reason: 'knockout' } },
+  args: { watching: true, end: { winner: 1, reason: 'knockout', record: MATCH_RECORD } },
 };
 // Round won, the match goes on: no way back to the room until it's over.
 export const BetweenRounds: Story = {
   args: {
-    end: { winner: 0, reason: 'knockout' },
+    end: { winner: 0, reason: 'knockout', record: MATCH_RECORD },
     score: { wins: [2, 1], firstTo: 3, over: false },
   },
 };
 export const MatchWon: Story = {
   args: {
-    end: { winner: 0, reason: 'knockout' },
+    end: { winner: 0, reason: 'knockout', record: MATCH_RECORD },
     score: { wins: [3, 1], firstTo: 3, over: true },
   },
 };

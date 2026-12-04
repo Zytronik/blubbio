@@ -5,6 +5,9 @@ import {
   type GameOutcome,
   type GameSummary,
   type MatchReplay,
+  type Replay,
+  boardReplays,
+  encodeInputs,
   summarizeMatch,
   summarizeReplay,
 } from '@blubbio/game';
@@ -19,6 +22,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { GameEntity } from './game.entity';
+import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
 import { SprintBestsService } from './sprint-bests.service';
 
 @Injectable()
@@ -30,15 +34,19 @@ export class GamesService {
   ) {}
 
   async submit(player: SessionUser, submission: GameSubmission): Promise<GameRecord> {
-    const summary = this.replay(submission);
-    if (summary.status === 'playing') throw new BadRequestException("This game didn't end.");
-    const game = await this.games.save(
-      this.newGame(player.id, submission.mode, summary.status, summary),
+    const replay = this.soloReplay(submission);
+    const summary = this.summarize(replay);
+    // A solo game that wasn't finished is only offered as a download.
+    if (summary.status !== 'won') throw new BadRequestException('Only finished games are saved.');
+    const game = this.newGame(player.id, submission.mode, summary.status, summary, 0);
+    await this.save(
+      submission.mode,
+      [{ userId: player.id, username: player.username }],
+      [{ ...replay, duration: summary.duration }],
+      [game],
     );
     const sprint =
-      game.mode === 'sprint' && game.status === 'won'
-        ? await this.sprintBests.record(game, player.country)
-        : null;
+      game.mode === 'sprint' ? await this.sprintBests.record(game, player.country) : null;
     return {
       id: game.id,
       mode: game.mode,
@@ -50,7 +58,8 @@ export class GamesService {
     };
   }
 
-  // One game per registered player, counted from the server's own match. A draw is lost by both.
+  // One game per registered player, counted from the server's own match, and one replay they
+  // share. A draw is lost by both.
   async recordVersus(
     players: RoomPlayer[],
     replay: MatchReplay,
@@ -60,9 +69,13 @@ export class GamesService {
     const games = players.flatMap((player, seat) => {
       const summary = summaries[seat];
       if (player.isGuest || !summary) return [];
-      return this.newGame(player.id, 'versus', seat === winner ? 'won' : 'lost', summary);
+      return this.newGame(player.id, 'versus', seat === winner ? 'won' : 'lost', summary, seat);
     });
-    if (games.length > 0) await this.games.save(games);
+    const seats = players.map((player) => ({
+      userId: player.isGuest ? null : player.id,
+      username: player.username,
+    }));
+    await this.save('versus', seats, boardReplays(replay), games);
   }
 
   private newGame(
@@ -70,6 +83,7 @@ export class GamesService {
     mode: GameMode,
     status: GameOutcome,
     { duration, stats }: GameSummary,
+    seat: number,
   ): GameEntity {
     return this.games.create({
       id: randomUUID(),
@@ -78,22 +92,56 @@ export class GamesService {
       status,
       durationMs: duration,
       stats,
+      seat,
     });
   }
 
-  private replay(submission: GameSubmission): GameSummary {
+  // In one transaction, so the replay never exists without the games pointing at it.
+  private async save(
+    mode: GameMode,
+    players: ReplaySeatPlayer[],
+    boards: Replay[],
+    games: GameEntity[],
+  ): Promise<void> {
+    if (games.length === 0) return;
+    const [first] = boards;
+    if (!first) throw new RangeError('A replay has at least one board');
+    await this.games.manager.transaction(async (manager) => {
+      const replay = await manager.save(
+        manager.create(ReplayEntity, {
+          id: randomUUID(),
+          mode,
+          rulesVersion: first.rulesVersion,
+          seed: first.seed,
+          settings: first.settings,
+          durationMs: first.duration,
+          players,
+          handlings: boards.map((board) => board.handling),
+          inputs: boards.map((board) => encodeInputs(board.inputs)),
+        }),
+      );
+      for (const game of games) game.replayId = replay.id;
+      await manager.save(games);
+    });
+  }
+
+  private soloReplay(submission: GameSubmission): Replay {
     if (submission.rulesVersion !== GAME_RULES_VERSION) {
       throw new ConflictException('This game was played under older rules. Reload the page.');
     }
+    return {
+      rulesVersion: submission.rulesVersion,
+      settings: SOLO_SETTINGS[submission.mode],
+      handling: submission.handling,
+      seed: submission.seed,
+      inputs: submission.inputs,
+      duration: submission.inputs.at(-1)?.t ?? 0,
+    };
+  }
+
+  private summarize(replay: Replay): GameSummary {
     try {
-      return summarizeReplay({
-        rulesVersion: submission.rulesVersion,
-        settings: SOLO_SETTINGS[submission.mode],
-        handling: submission.handling,
-        seed: submission.seed,
-        inputs: submission.inputs,
-        duration: submission.inputs.at(-1)?.t ?? 0,
-      });
+      return summarizeReplay(replay);
     } catch {
       throw new BadRequestException("These inputs can't be played.");
     }

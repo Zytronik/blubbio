@@ -44,8 +44,11 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   browser and on the server. Time only comes in as an argument, in whole ms of game time.
 - Deterministic on every JS engine: no `Math.random`, clocks, `Math.sin` / `Math.cos` or other
   functions engines may round differently. `step` never changes the state it gets.
+- Tunables (attack table, messiness, delays) live in `GameSettings` as data, never in code:
+  every replay carries its settings, so changing them never breaks one.
 - Raise `GAME_RULES_VERSION` when the same inputs could play out differently; the engine's
-  snapshot test fails then. Engine tests use Vitest.
+  snapshot test fails then. Run `npm run game:freeze` first, so replays of the old rules stay
+  watchable (`docs/replays.md`). Engine tests use Vitest.
 
 ## Accounts
 
@@ -118,12 +121,25 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - `GameSession` records a game's inputs; `summarizeReplay` (`packages/game`) counts the stats every
   mode shares from the replay. The browser shows them; `POST /api/games` (users only) plays the
   game again with the mode's own settings and stores its own count, never the browser's.
+- Only finished solo games are saved: a topped-out sprint is only offered as a download, and a
+  reset or a run left midway is gone. Each new mode decides this anew (survival ends by dying).
 - All modes: `games` (one row per finished game, stats as jsonb). Per mode: its own table, e.g.
   `sprint_bests`, one row per player and indexed by time, which the leaderboard reads.
 - Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global.
   Only registered players' games reach the database. A player's country (ISO code in the session)
   is looked up from the IP (`CountryLookup`, `do-connecting-ip`) at registration, on login when
   missing, and when a guest starts; `sprint_bests.country` copies it for an indexed national board.
+
+## Replays
+
+- Format, storage and freezing: `docs/replays.md`. One `replays` row per game, shared by every
+  player's `games` row (`replay_id`, `seat`); it keeps each board's inputs with the garbage sent
+  to it, so a viewer plays only the boards it shows. Every replay is kept; every session can watch.
+- `.bbr` files (`packages/shared/src/replays.ts`) are what players download and drop in. A file is
+  only ever watched, never submitted.
+- Web: `/replays/:gameId` and `/replays/file` (`ReplayFileStore`), played by `ReplayPlayer`
+  (`core/replays/`) with the engine of the replay's rules version (`loadReplayEngine`). Results
+  and replays show the same stat rows (`statRows`, `core/game/stat-rows.ts`).
 
 ## API
 

@@ -19,7 +19,7 @@ export class GamesController {
   constructor(private readonly games: GamesService) {}
 
   @Post()
-  @ApiBadRequestResponse({ description: "Invalid inputs, or a game that didn't end" })
+  @ApiBadRequestResponse({ description: 'Invalid inputs, or a game that was not finished' })
   @ApiConflictResponse({ description: 'Played under other rules: the page needs a reload' })
   @ApiPayloadTooLargeResponse({ description: 'Over 1 MB' })
   submit(

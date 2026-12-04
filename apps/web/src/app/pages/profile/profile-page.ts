@@ -5,11 +5,12 @@ import { errorMessage } from '../../core/api/error-message';
 import { Screen } from '../../components/screen/screen';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { ProfileCard } from '../../components/profile-card/profile-card';
+import { ProfileGames } from './profile-games/profile-games';
 
 @Component({
   selector: 'app-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, ProfileCard],
+  imports: [Screen, ProfileCard, ProfileGames],
   template: `
     <app-screen title="Profile" back="/">
       @if (profile.isLoading()) {
@@ -18,6 +19,7 @@ import { ProfileCard } from '../../components/profile-card/profile-card';
         <p [class]="message">{{ errorText(error) }}</p>
       } @else if (profile.value(); as found) {
         <app-profile-card [profile]="found" />
+        <app-profile-games [username]="found.username" />
       } @else {
         <p [class]="message">There's no player called {{ username() }}.</p>
       }

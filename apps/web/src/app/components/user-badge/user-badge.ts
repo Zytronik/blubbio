@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { type ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { isRegistered } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
@@ -7,12 +10,17 @@ import { ProfileService } from '../../core/profiles/profile.service';
 import { Avatar } from '../avatar/avatar';
 import { PlayerName } from '../player-name/player-name';
 
+function hidesBadge(route: ActivatedRouteSnapshot | null): boolean {
+  return route !== null && (route.data['hideBadge'] === true || hidesBadge(route.firstChild));
+}
+
 @Component({
   selector: 'app-user-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PlayerName, Avatar],
   template: `
-    @if (auth.user(); as user) {
+    @let user = auth.user();
+    @if (user && !hidden()) {
       <div [class]="styles.root">
         <div [class]="styles.who">
           <app-player-name [username]="user.username" align="end" [class]="styles.name" />
@@ -26,6 +34,15 @@ import { PlayerName } from '../player-name/player-name';
 export class UserBadge {
   protected readonly auth = inject(AuthStore);
   private readonly profiles = inject(ProfileService);
+  private readonly router = inject(Router);
+
+  protected readonly hidden = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => hidesBadge(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: false },
+  );
 
   // Guests have no picture of their own.
   private readonly profile = resource({

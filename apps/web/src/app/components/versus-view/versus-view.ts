@@ -13,8 +13,14 @@ import {
   untracked,
   viewChildren,
 } from '@angular/core';
-import { type GameState, shotsPerSecond } from '@blubbio/game';
-import { seriesWinner, type MatchEnd } from '@blubbio/shared';
+import { boardReplays, summarizeMatch } from '@blubbio/game';
+import {
+  type MatchEnd,
+  isGuestName,
+  replayFile,
+  replayRecord,
+  seriesWinner,
+} from '@blubbio/shared';
 import { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
 import { FormButton } from '../form-button/form-button';
@@ -26,6 +32,8 @@ import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
 import { readPalette } from '../../core/game/palette';
+import { statRows } from '../../core/game/stat-rows';
+import { downloadReplay } from '../../core/replays/replay-bytes';
 import { ClockService } from '../../core/rooms/clock.service';
 import type { MatchPlayback } from '../../core/rooms/match-playback';
 import { MatchSession } from '../../core/rooms/match-session';
@@ -34,17 +42,6 @@ import { SettingsStore } from '../../core/settings/settings.store';
 const COUNTDOWN_STEP_MS = 1000;
 const GO_MS = 500;
 const PING_EVERY_MS = 2000;
-
-const STATS: { label: string; value: (board: GameState) => string | number }[] = [
-  {
-    label: 'Shots per second',
-    value: (board) => shotsPerSecond(board.stats.shots, board.endedAt ?? board.t).toFixed(2),
-  },
-  { label: 'Attack', value: (board) => board.stats.attack },
-  { label: 'Garbage received', value: (board) => board.stats.garbageReceived },
-  { label: 'Bubbles cleared', value: (board) => board.stats.cleared + board.stats.dropped },
-  { label: 'Best combo', value: (board) => board.stats.maxCombo },
-];
 
 // Watching, the winner is named instead of "you".
 function headline({ winner, reason }: MatchEnd, seat: number | null, names: string[]): string {
@@ -180,13 +177,17 @@ function seatsOf(session: MatchPlayback): number[] {
               </table>
               @if (score()?.over === false) {
                 <p [class]="styles.muted" role="status">The next round starts in a moment.</p>
-              } @else {
-                <div>
+              }
+              <div [class]="styles.actions">
+                @if (score()?.over !== false) {
                   <button type="button" appButton appMenuSound="back" (click)="closed.emit()">
                     {{ watching() ? 'Back' : 'Back to the room' }}
                   </button>
-                </div>
-              }
+                }
+                <button type="button" appButton tone="ghost" (click)="download()">
+                  Download replay
+                </button>
+              </div>
             </section>
           </div>
         }
@@ -238,14 +239,21 @@ export class VersusView {
     const end = this.end();
     if (!end) return null;
     const session = this.session();
-    const boards = this.seats().map((seat) => session.state.boards[seat]);
+    const replay = replayRecord(session.start, end.record);
+    const summaries = summarizeMatch(replay);
+    const columns = this.seats().map((seat) => {
+      const summary = summaries[seat];
+      return summary ? statRows(summary.stats, { versus: true }) : [];
+    });
     return {
       headline: headline(end, session.seat, this.usernames()),
       explanation: explanation(end, session.seat),
-      rows: STATS.map(({ label, value }) => ({
+      rows: (columns[0] ?? []).map(({ label }, i) => ({
         label,
-        values: boards.map((board) => (board ? value(board) : '')),
+        values: columns.map((column) => column[i]?.value ?? ''),
       })),
+      replay,
+      playedAt: new Date().toISOString(),
     };
   });
 
@@ -368,6 +376,17 @@ export class VersusView {
 
   protected async leave(): Promise<void> {
     if (await this.activeGame.confirmLeave()) this.left.emit();
+  }
+
+  protected download(): void {
+    const shown = this.result();
+    if (!shown) return;
+    const players = this.session().start.playerIds.map((_, seat) => {
+      const username = this.nameOf(seat);
+      return { username, registered: !isGuestName(username) };
+    });
+    const file = replayFile('versus', shown.playedAt, players, boardReplays(shown.replay));
+    void downloadReplay(file, this.session().seat ?? 0);
   }
 
   protected nameOf(seat: number): string {

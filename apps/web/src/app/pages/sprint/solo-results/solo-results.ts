@@ -1,7 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { isRegistered, replayFile } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { FormButton } from '../../../components/form-button/form-button';
+import { AuthStore } from '../../../core/auth/auth.store';
 import { formatGameTime } from '../../../core/game/format-time';
+import { statRows } from '../../../core/game/stat-rows';
+import { downloadReplay } from '../../../core/replays/replay-bytes';
 import type { GameResult } from '../game-view/game-view';
 
 @Component({
@@ -23,6 +27,9 @@ import type { GameResult } from '../game-view/game-view';
       <div [class]="styles.actions">
         <button type="button" appButton (click)="again.emit()">Again</button>
         <button type="button" appButton tone="secondary" (click)="closed.emit()">Done</button>
+        <button type="button" appButton [tone]="won() ? 'ghost' : 'secondary'" (click)="download()">
+          Download replay
+        </button>
       </div>
     </main>
   `,
@@ -33,32 +40,18 @@ export class SoloResults {
   readonly again = output();
   readonly closed = output();
 
-  protected readonly headline = computed(() => {
-    const { status, duration } = this.result().summary;
-    return status === 'won' ? formatGameTime(duration) : 'Topped out';
-  });
+  private readonly auth = inject(AuthStore);
 
-  protected readonly stats = computed(() => {
-    const { stats } = this.result().summary;
-    const { clears, bounceClears } = stats;
-    return [
-      { label: 'Shots per second', value: stats.shotsPerSecond.toFixed(2) },
-      { label: 'Bubbles cleared', value: stats.cleared + stats.dropped },
-      { label: 'Shots', value: stats.shots },
-      { label: 'Largest clear', value: stats.largestClear },
-      {
-        label: 'Clears of 3 / 4 / 5+',
-        value: `${clears.three} / ${clears.four} / ${clears.fiveOrMore}`,
-      },
-      {
-        label: 'Wall bounce clears of 3 / 4 / 5+',
-        value: `${bounceClears.three} / ${bounceClears.four} / ${bounceClears.fiveOrMore}`,
-      },
-      { label: 'Wall bounces', value: stats.wallBounces },
-      { label: 'Best combo', value: stats.maxCombo },
-      { label: 'Perfect clears', value: stats.perfectClears },
-    ];
-  });
+  protected readonly won = computed(() => this.result().summary.status === 'won');
+  protected readonly headline = computed(() =>
+    this.won() ? formatGameTime(this.result().summary.duration) : 'Topped out',
+  );
+
+  protected readonly stats = computed(() =>
+    statRows(this.result().summary.stats, { versus: false }),
+  );
+  // When the results showed: the game ended just before
+  private readonly playedAt = new Date().toISOString();
 
   protected readonly styles = {
     main: css({ display: 'flex', flexDir: 'column', gap: 'section', minH: 'screen', p: 'section' }),
@@ -73,4 +66,15 @@ export class SoloResults {
     value: css({ textStyle: 'body.label', fontVariantNumeric: 'tabular-nums' }),
     actions: css({ display: 'flex', gap: 'stack' }),
   };
+
+  protected download(): void {
+    const { replay, summary } = this.result();
+    const user = this.auth.user();
+    const player = {
+      username: user?.username ?? 'Player',
+      registered: user !== null && isRegistered(user),
+    };
+    const board = { ...replay, duration: summary.duration };
+    void downloadReplay(replayFile('sprint', this.playedAt, [player], [board]), 0);
+  }
 }
