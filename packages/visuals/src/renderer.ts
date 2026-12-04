@@ -9,6 +9,10 @@ import { GAP, SIDE, TEXT_PX, TOP, layoutOf } from './layout';
 import type { Palette } from './palette';
 import { drawHold, drawQueue } from './side';
 
+// Pixi's batch pool is shared by every renderer on the page. Releasing it while another board
+// still draws hands that board destroyed batches (null textures), so only the last board does.
+let liveRenderers = 0;
+
 export class BoardRenderer {
   private effects: Effect[] = [];
 
@@ -22,6 +26,7 @@ export class BoardRenderer {
   static async create(host: HTMLElement, palette: Palette): Promise<BoardRenderer> {
     // Loaded with the first game, so Pixi isn't part of the app's first download.
     const { Application, Container, Graphics, Text } = await import('pixi.js');
+    liveRenderers += 1;
     const app = new Application();
     await app.init({
       resizeTo: host,
@@ -65,9 +70,11 @@ export class BoardRenderer {
     this.app.render();
   }
 
-  // Every board on a screen is destroyed with it. Pixi's shared batching resources go too: kept
-  // past their renderer, they crash the next one (Pixi above 8.13).
   destroy(): void {
-    this.app.destroy({ removeView: true, releaseGlobalResources: true }, { children: true });
+    liveRenderers -= 1;
+    this.app.destroy(
+      { removeView: true, releaseGlobalResources: liveRenderers === 0 },
+      { children: true },
+    );
   }
 }
