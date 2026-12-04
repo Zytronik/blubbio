@@ -1,3 +1,4 @@
+import type { GameMode } from './games';
 import { isRecord } from './guards';
 
 export const ROOM_LIMITS = {
@@ -52,6 +53,9 @@ export interface RoomClientEvents {
   'room:host': (playerId: string, ack: RoomAck) => void;
   'room:start': (ack: RoomAck) => void;
   'room:end': (ack: RoomAck) => void;
+  // A solo game in this tab, for the admin's list of running games.
+  'game:start': (mode: GameMode) => void;
+  'game:end': () => void;
 }
 
 export interface RoomServerEvents {

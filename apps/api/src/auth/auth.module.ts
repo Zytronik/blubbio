@@ -7,7 +7,7 @@ import { SprintBestEntity } from '../games/sprint-best.entity';
 import { UserEntity } from '../users/user.entity';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { JwtAuthGuard, UserAuthGuard } from './jwt-auth.guard';
+import { AdminAuthGuard, JwtAuthGuard, UserAuthGuard } from './jwt-auth.guard';
 import { PasswordResetTokenEntity } from './password-reset-token.entity';
 import { RefreshTokenEntity } from './refresh-token.entity';
 import { TokenService } from './token.service';
@@ -29,7 +29,14 @@ import { TokenService } from './token.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, TokenService, JwtAuthGuard, UserAuthGuard, CountryLookup],
-  exports: [TokenService, JwtAuthGuard, UserAuthGuard],
+  providers: [
+    AuthService,
+    TokenService,
+    JwtAuthGuard,
+    UserAuthGuard,
+    AdminAuthGuard,
+    CountryLookup,
+  ],
+  exports: [TokenService, JwtAuthGuard, UserAuthGuard, AdminAuthGuard],
 })
 export class AuthModule {}

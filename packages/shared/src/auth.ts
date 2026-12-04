@@ -17,7 +17,10 @@ export const ACCOUNT_FIELD_ERRORS = {
   email: 'That is not a valid email address.',
 } as const;
 
-export type Role = 'user' | 'guest';
+export const ROLES = ['guest', 'user', 'admin'] as const;
+export type Role = (typeof ROLES)[number];
+// The roles a stored account can have; guests have none.
+export type AccountRole = Exclude<Role, 'guest'>;
 
 export interface SessionUser {
   id: string;
@@ -26,6 +29,11 @@ export interface SessionUser {
   // ISO 3166-1 alpha-2 (`CH`), from the IP at registration or when the guest started; for the
   // national leaderboard. `null` when it couldn't be told.
   country: string | null;
+}
+
+// Users and admins: everyone with an account.
+export function isRegistered({ role }: Pick<SessionUser, 'role'>): boolean {
+  return role !== 'guest';
 }
 
 export interface AuthSession {

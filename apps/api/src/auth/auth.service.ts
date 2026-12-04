@@ -147,7 +147,7 @@ export class AuthService {
     const sessionUser: SessionUser = {
       id: user.id,
       username: user.username,
-      role: 'user',
+      role: user.role,
       country: user.country,
     };
     return { accessToken: this.tokens.signAccessToken(sessionUser), user: sessionUser };

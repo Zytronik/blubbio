@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { typeOrmOptions } from './database/typeorm-options';
 import { GamesModule } from './games/games.module';
@@ -22,6 +23,7 @@ import { UsersModule } from './users/users.module';
         extra: { max: 10 },
       }),
     }),
+    AdminModule,
     AuthModule,
     GamesModule,
     HealthModule,

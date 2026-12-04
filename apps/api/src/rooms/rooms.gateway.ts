@@ -9,6 +9,8 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import {
+  GAME_MODES,
+  isOneOf,
   roomSettingsError,
   type Room,
   type RoomClientEvents,
@@ -22,6 +24,7 @@ import {
 import type { Server, Socket } from 'socket.io';
 import { TokenService } from '../auth/token.service';
 import { RoomsService } from './rooms.service';
+import { RunningGamesService } from './running-games.service';
 
 interface SocketData {
   user: SessionUser;
@@ -58,6 +61,7 @@ export class RoomsGateway
 
   constructor(
     private readonly rooms: RoomsService,
+    private readonly runningGames: RunningGamesService,
     private readonly tokens: TokenService,
   ) {}
 
@@ -89,6 +93,7 @@ export class RoomsGateway
   async handleDisconnect(socket: RoomSocket): Promise<void> {
     const { id } = socket.data.user;
     if (await this.isOnline(id)) return;
+    this.runningGames.end(id);
     const room = this.rooms.setConnected(id, false);
     if (!room) return;
     this.broadcast(room);
@@ -177,6 +182,16 @@ export class RoomsGateway
   @SubscribeMessage('room:end')
   end(@ConnectedSocket() socket: RoomSocket): RoomResult {
     return this.changed(this.rooms.end(socket.data.user.id));
+  }
+
+  @SubscribeMessage('game:start')
+  startGame(@ConnectedSocket() socket: RoomSocket, @MessageBody() mode: unknown): void {
+    if (isOneOf(GAME_MODES, mode)) this.runningGames.start(socket.data.user, mode);
+  }
+
+  @SubscribeMessage('game:end')
+  endGame(@ConnectedSocket() socket: RoomSocket): void {
+    this.runningGames.end(socket.data.user.id);
   }
 
   private async isOnline(playerId: string): Promise<boolean> {

@@ -1,4 +1,9 @@
-import { EMAIL_MAX_LENGTH, USERNAME_MAX_LENGTH, type PlayerSettings } from '@blubbio/shared';
+import {
+  EMAIL_MAX_LENGTH,
+  USERNAME_MAX_LENGTH,
+  type AccountRole,
+  type PlayerSettings,
+} from '@blubbio/shared';
 import { Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity('users')
@@ -19,6 +24,9 @@ export class UserEntity {
 
   @Column({ name: 'password_hash', type: 'varchar' })
   passwordHash: string;
+
+  @Column({ type: 'varchar', length: 5, default: 'user' })
+  role: AccountRole;
 
   // ISO 3166-1 alpha-2, from the IP at registration
   @Column({ type: 'varchar', length: 2, nullable: true })

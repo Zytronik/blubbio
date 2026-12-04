@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   ROOM_LIMITS,
   canStartGame,
+  type AdminRoom,
   isRoomHost,
   type Room,
   type RoomPlayer,
@@ -27,6 +28,8 @@ export class RoomsService {
   private readonly rooms = new Map<string, Room>();
   private readonly roomOf = new Map<string, string>();
   private readonly kicked = new Map<string, Set<string>>();
+  private readonly createdAt = new Map<string, Date>();
+  private readonly gameStartedAt = new Map<string, Date>();
 
   roomFor(playerId: string): Room | null {
     const roomId = this.roomOf.get(playerId);
@@ -46,6 +49,16 @@ export class RoomsService {
       }));
   }
 
+  // Every room, private ones too.
+  adminRooms(): AdminRoom[] {
+    return [...this.rooms.values()].map((room) => ({
+      ...room,
+      createdAt: (this.createdAt.get(room.id) ?? new Date()).toISOString(),
+      gameStartedAt: this.gameStartedAt.get(room.id)?.toISOString() ?? null,
+      kicked: this.kicked.get(room.id)?.size ?? 0,
+    }));
+  }
+
   create(player: RoomPlayer, settings: RoomSettings): Room {
     const room: Room = {
       id: this.newRoomId(),
@@ -57,6 +70,7 @@ export class RoomsService {
     };
     this.rooms.set(room.id, room);
     this.kicked.set(room.id, new Set());
+    this.createdAt.set(room.id, new Date());
     this.roomOf.set(player.id, room.id);
     return room;
   }
@@ -81,6 +95,8 @@ export class RoomsService {
     if (!first) {
       this.rooms.delete(room.id);
       this.kicked.delete(room.id);
+      this.createdAt.delete(room.id);
+      this.gameStartedAt.delete(room.id);
       return { roomId: room.id, room: null };
     }
     if (room.hostId === playerId) room.hostId = first.id;
@@ -130,6 +146,7 @@ export class RoomsService {
     }
     room.status = 'playing';
     room.seed = randomInt(2 ** 32);
+    this.gameStartedAt.set(room.id, new Date());
     return succeed(room);
   }
 
@@ -138,6 +155,7 @@ export class RoomsService {
     if (!room) return fail('Only the host can end the game.');
     room.status = 'waiting';
     room.seed = null;
+    this.gameStartedAt.delete(room.id);
     return succeed(room);
   }
 
