@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GAME_MODES, type GameMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
@@ -16,7 +16,7 @@ const MODE_LABELS: Record<GameMode, string> = { sprint: 'Sprint' };
   imports: [Screen, RouterLink, MenuSound],
   template: `
     <app-screen title="Admin" back="/">
-      <ul [class]="styles.list" aria-label="Game modes">
+      <ul [class]="styles.list" aria-label="Admin sections">
         @for (mode of modes(); track mode.path) {
           <li [class]="styles.item">
             <div [class]="styles.text">
@@ -34,6 +34,7 @@ export class AdminPage {
   private readonly api = inject(AdminApiService);
   private readonly games = liveResource(() => this.api.runningGames());
   private readonly rooms = liveResource(() => this.api.rooms());
+  private readonly users = resource({ loader: () => this.api.users({ search: '', page: 1 }) });
 
   protected readonly modes = computed(() => {
     const games = this.games.value();
@@ -56,6 +57,11 @@ export class AdminPage {
           rooms === undefined
             ? '…'
             : `${rooms.length} rooms · ${players} players · ${playing} playing`,
+      },
+      {
+        label: 'Users',
+        path: '/admin/users',
+        summary: this.users.hasValue() ? `${this.users.value().total} accounts` : '…',
       },
     ];
   });

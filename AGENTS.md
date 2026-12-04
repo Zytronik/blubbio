@@ -64,9 +64,14 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
   (`/admin/sprint`) and `/admin/rooms` (every room, private ones too, with its players). The pages
   reload every few seconds (`liveResource`, `core/admin/live.ts`).
-- API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`) and `games` (`RunningGame`). Solo
-  games report `game:start` / `game:end` over the socket (`RunningGamesService`, in memory); a new
-  mode reports its games the same way and gets its admin page.
+- `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
+  games) and a password reset link to send. Admins can't demote, ban or delete themselves.
+- API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`), `games` (`RunningGame`) and
+  `users` (`AdminUser`, `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
+  blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
+  session with its next refresh (≤ 15 min).
+- Solo games report `game:start` / `game:end` over the socket (`RunningGamesService`, in
+  memory); a new mode reports its games the same way and gets its admin page.
 
 ## Rooms
 

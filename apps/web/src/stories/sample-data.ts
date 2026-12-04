@@ -2,6 +2,7 @@ import { DEFAULT_HANDLING, GAME_RULES_VERSION, SPRINT_SETTINGS } from '@blubbio/
 import type {
   Account,
   AdminRoom,
+  AdminUserPage,
   AuthSession,
   PublicProfile,
   Role,
@@ -178,3 +179,36 @@ export const ADMIN_ROOMS: AdminRoom[] = [
     kicked: 1,
   },
 ];
+
+export const ADMIN_USERS: AdminUserPage = {
+  total: 3,
+  users: [
+    {
+      id: 'user-1',
+      username: 'Zytronik',
+      email: null,
+      role: 'admin',
+      country: 'CH',
+      createdAt: '2026-12-01T10:00:00Z',
+      bannedAt: null,
+    },
+    {
+      id: 'user-2',
+      username: 'simitomorrow',
+      email: 'simi@example.com',
+      role: 'user',
+      country: 'CH',
+      createdAt: '2026-12-02T08:30:00Z',
+      bannedAt: null,
+    },
+    {
+      id: 'user-5',
+      username: 'griefer',
+      email: null,
+      role: 'user',
+      country: 'DE',
+      createdAt: '2026-12-03T21:12:00Z',
+      bannedAt: '2026-12-04T09:00:00Z',
+    },
+  ],
+};
