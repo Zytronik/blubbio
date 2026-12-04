@@ -68,7 +68,7 @@ export class AdminWatchMatchPage {
     // The room's next game, watched on from here
     const onStart = (start: MatchStart, usernames: string[]): void =>
       this.show({ start, inputs: [] }, usernames);
-    const onInput = (input: SeatedInput): void => this.current()?.receiveInput(input);
+    const onInput = (seated: SeatedInput): void => this.current()?.receiveInput(seated);
     const onTick = (tick: MatchTick): void => {
       if (this.current()?.receiveTick(tick)) void this.join();
     };
