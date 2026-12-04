@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/cor
 import { RouterOutlet } from '@angular/router';
 import { AudioService } from './core/audio/audio.service';
 import { AuthStore } from './core/auth/auth.store';
+import { LeaveGameDialog } from './components/leave-game-dialog/leave-game-dialog';
 import { Toaster } from './components/toaster/toaster';
 import { UserBadge } from './components/user-badge/user-badge';
 import { WhatsNew } from './components/whats-new/whats-new';
@@ -10,11 +11,12 @@ import { SettingsStore } from './core/settings/settings.store';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, Toaster, UserBadge, WhatsNew],
+  imports: [RouterOutlet, LeaveGameDialog, Toaster, UserBadge, WhatsNew],
   template: `
     <app-user-badge />
     <router-outlet />
     <app-whats-new />
+    <app-leave-game-dialog />
     <app-toaster />
   `,
 })

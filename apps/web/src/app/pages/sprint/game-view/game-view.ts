@@ -20,6 +20,7 @@ import {
   GameStage,
 } from '../../../components/game-stage/game-stage';
 import { AudioService } from '../../../core/audio/audio.service';
+import { ActiveGameService } from '../../../core/game/active-game.service';
 import { type ActionEvent, readKeyboard } from '../../../core/game/keyboard';
 import { SOLO_COUNTDOWN_MS, soloBanner } from '../../../core/game/solo-banner';
 import { SocketService } from '../../../core/rooms/socket.service';
@@ -49,6 +50,7 @@ export class GameView {
   private readonly settingsStore = inject(SettingsStore);
   private readonly audio = inject(AudioService);
   private readonly socket = inject(SocketService).socket;
+  private readonly activeGame = inject(ActiveGameService);
 
   private session: GameSession | null = null;
   private pending: GameEvent[] = [];
@@ -66,6 +68,7 @@ export class GameView {
     );
     const reporting = setInterval(() => this.report(), REPORT_MS);
     inject(DestroyRef).onDestroy(() => {
+      this.activeGame.stop();
       stopKeyboard();
       clearInterval(reporting);
       clearTimeout(this.endTimer);
@@ -79,7 +82,7 @@ export class GameView {
   private onAction(event: ActionEvent): void {
     const { session } = this;
     if (event.pressed && event.action === 'back') {
-      this.left.emit();
+      void this.leave();
     } else if (!session) {
       return;
     } else if (event.pressed && event.action === 'restart') {
@@ -101,6 +104,7 @@ export class GameView {
     const t = state.endedAt ?? Math.max(state.t, session.gameTime(now));
     if (state.status !== 'playing' && !this.reported) {
       this.reported = true;
+      this.activeGame.stop();
       const replay = session.replay();
       const summary = summarizeReplay(replay);
       this.endTimer = setTimeout(() => this.finished.emit({ replay, summary }), END_PAUSE_MS);
@@ -118,7 +122,13 @@ export class GameView {
     return session;
   }
 
+  private async leave(): Promise<void> {
+    if (await this.activeGame.confirmLeave()) this.left.emit();
+  }
+
+  // From the countdown until the result shows, leaving asks first.
   private announce(session: GameSession): void {
+    this.activeGame.start(this.mode());
     const { seed, handling } = session.replay();
     this.socket.emit('solo:start', { mode: this.mode(), seed, handling });
     this.sentInputs = 0;
