@@ -23,5 +23,8 @@ export const WithNote: Story = {
   args: { note: "New personal best, 0:02.310 faster! You're #2." },
 };
 export const ToppedOut: Story = {
-  args: { result: { ...SPRINT_RESULT, summary: { ...SPRINT_RESULT.summary, status: 'lost' } } },
+  args: {
+    result: { ...SPRINT_RESULT, summary: { ...SPRINT_RESULT.summary, status: 'lost' } },
+    note: "This run isn't saved. Download the replay to keep it.",
+  },
 };

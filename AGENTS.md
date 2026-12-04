@@ -108,6 +108,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - `GameSession` records a game's inputs; `summarizeReplay` (`packages/game`) counts the stats every
   mode shares from the replay. The browser shows them; `POST /api/games` (users only) plays the
   game again with the mode's own settings and stores its own count, never the browser's.
+- Only finished solo games are saved: a topped-out sprint is only offered as a download, and a
+  reset or a run left midway is gone. Each new mode decides this anew (survival ends by dying).
 - All modes: `games` (one row per finished game, stats as jsonb). Per mode: its own table, e.g.
   `sprint_bests`, one row per player and indexed by time, which the leaderboard reads.
 - Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global.

@@ -39,7 +39,8 @@ export class GamesService {
   async submit(player: SessionUser, submission: GameSubmission): Promise<GameRecord> {
     const replay = this.sprintReplay(submission);
     const summary = this.summarize(replay);
-    if (summary.status === 'playing') throw new BadRequestException("This game didn't end.");
+    // A solo game that wasn't finished is only offered as a download.
+    if (summary.status !== 'won') throw new BadRequestException('Only finished games are saved.');
     const game = this.games.create({
       id: randomUUID(),
       userId: player.id,
@@ -56,9 +57,7 @@ export class GamesService {
       [game],
     );
     const sprint =
-      game.mode === 'sprint' && game.status === 'won'
-        ? await this.sprintBests.record(game, player.country)
-        : null;
+      game.mode === 'sprint' ? await this.sprintBests.record(game, player.country) : null;
     return {
       id: game.id,
       mode: game.mode,

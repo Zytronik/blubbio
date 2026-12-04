@@ -27,7 +27,9 @@ import type { GameResult } from '../game-view/game-view';
       <div [class]="styles.actions">
         <button type="button" appButton (click)="again.emit()">Again</button>
         <button type="button" appButton tone="secondary" (click)="closed.emit()">Done</button>
-        <button type="button" appButton tone="ghost" (click)="download()">Download replay</button>
+        <button type="button" appButton [tone]="won() ? 'ghost' : 'secondary'" (click)="download()">
+          Download replay
+        </button>
       </div>
     </main>
   `,
@@ -40,10 +42,10 @@ export class SoloResults {
 
   private readonly auth = inject(AuthStore);
 
-  protected readonly headline = computed(() => {
-    const { status, duration } = this.result().summary;
-    return status === 'won' ? formatGameTime(duration) : 'Topped out';
-  });
+  protected readonly won = computed(() => this.result().summary.status === 'won');
+  protected readonly headline = computed(() =>
+    this.won() ? formatGameTime(this.result().summary.duration) : 'Topped out',
+  );
 
   protected readonly stats = computed(() =>
     statRows(this.result().summary.stats, { versus: false }),

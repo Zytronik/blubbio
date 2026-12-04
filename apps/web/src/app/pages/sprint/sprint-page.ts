@@ -14,6 +14,8 @@ import { ToastStore } from '../../core/toasts/toast.store';
 import { SocketService } from '../../core/rooms/socket.service';
 import { SprintLeaderboard } from './sprint-leaderboard/sprint-leaderboard';
 
+const NOT_SAVED = "This run isn't saved. Download the replay to keep it.";
+
 type Phase = { name: 'lobby' } | { name: 'playing' } | { name: 'results'; result: GameResult };
 
 function bestNote({ time, previousBest, rank }: SprintResult): string {
@@ -100,10 +102,13 @@ export class SprintPage {
 
   protected async finish(result: GameResult): Promise<void> {
     this.phase.set({ name: 'results', result });
+    if (result.summary.status !== 'won') {
+      this.note.set(NOT_SAVED);
+      return;
+    }
     this.note.set(null);
-    const won = result.summary.status === 'won';
     if (this.auth.isGuest()) {
-      if (won) this.note.set(this.saveGuestSprint(result));
+      this.note.set(this.saveGuestSprint(result));
       return;
     }
     const { rulesVersion, seed, handling, inputs } = result.replay;

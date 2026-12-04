@@ -15,6 +15,8 @@ game's inputs plus everything the engine reads, played again by the same determi
   `packages/game/src/match.ts`). With those, any board plays on its own with `step`, without the
   rest of the match. A 200-player replay can then play only the boards on screen.
 - Guests' games aren't stored, but a guest's board is part of a registered opponent's replay.
+- Solo games are stored only when finished. A topped-out sprint's results screen offers its
+  replay as a download instead; a reset or a run left midway keeps nothing.
 - Deleting an account renames its seat in shared replays to "Deleted player" and deletes the
   replays no game points to anymore.
 
