@@ -8,7 +8,9 @@ import {
 } from '@angular/core';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
+import { isRegistered, usernameKey } from '@blubbio/shared';
 import { Screen } from '../../components/screen/screen';
+import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/api/error-message';
 import { ReplayFileStore } from '../../core/replays/replay-file.store';
 import { type LoadedReplay, ReplaysApiService } from '../../core/replays/replays-api.service';
@@ -45,18 +47,35 @@ export class ReplayPage {
   readonly t = input<string>();
   // The round to start with, from 1
   readonly round = input<string>();
+  // Whose board to watch, from a shared link; otherwise the game's own player
+  readonly seat = input<string>();
 
   private readonly api = inject(ReplaysApiService);
   private readonly files = inject(ReplayFileStore);
+  private readonly auth = inject(AuthStore);
 
   protected readonly stored = resource({
     params: () => this.gameId(),
     loader: ({ params }) => this.api.replay(params),
   });
   protected readonly shown = computed((): LoadedReplay | null => {
+    const loaded = this.loaded();
+    if (!loaded) return null;
+    const seat = Number(this.seat());
+    const linked = Number.isSafeInteger(seat) && seat >= 0 && seat < loaded.file.players.length;
+    return linked ? { ...loaded, seat } : loaded;
+  });
+  // A file is the same for every player: whoever played in it watches their own side.
+  private readonly loaded = computed((): LoadedReplay | null => {
     if (this.gameId() !== undefined) return this.stored.hasValue() ? this.stored.value() : null;
     const file = this.files.opened();
-    return file && { file, seat: 0, gameId: null };
+    if (!file) return null;
+    const user = this.auth.user();
+    const own = user && isRegistered(user) ? usernameKey(user.username) : null;
+    const seat = file.players.findIndex(
+      (player) => player.registered && usernameKey(player.username) === own,
+    );
+    return { file, seat: Math.max(seat, 0), gameId: null };
   });
   // From 0
   protected readonly startRound = computed(() => {

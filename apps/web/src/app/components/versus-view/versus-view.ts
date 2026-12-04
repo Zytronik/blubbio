@@ -465,7 +465,7 @@ export class VersusView {
     });
     const rounds = played.map(({ boards, end }) => ({ boards, winner: end.winner }));
     const file = replayFile('versus', new Date().toISOString(), players, rounds);
-    void downloadReplay(file, this.session().seat ?? 0);
+    void downloadReplay(file);
   }
 
   // Your wins first; watching, by seat

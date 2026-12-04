@@ -17,20 +17,26 @@ const PREVIOUS_GRACE_MS = 300;
 
 export interface ReplayFrame {
   t: number;
-  // In the order the player was made with: the watched board first
+  // In the order the player was made with
   boards: GameState[];
   events: GameEvent[][];
+}
+
+// Where the seek bar marks a board: its shots and the garbage landing on it, in order, and
+// when it was knocked out, if it was
+interface BoardMarks {
+  stops: number[];
+  knockedOutAt: number | null;
 }
 
 // Plays boards of one game on their own, each from its own replay, on a clock that can pause,
 // seek and change speed. Framework-free, like MatchSession: the view calls `frame` every frame.
 export class ReplayPlayer {
   readonly duration: number;
-  // The watched board's shots and the garbage landing on it, in order
-  readonly stops: number[];
-  // For the graph: when the watched player was knocked out, if they were
-  readonly knockedOutAt: number | null;
   private readonly playbacks: Playback[];
+  private readonly marks: BoardMarks[];
+  // Which board the stops, stats and graph follow
+  private watchedIndex = 0;
   private positions: PlaybackPosition[];
   // The clock: at `since` (performance time) it showed `from`.
   private from: number;
@@ -45,20 +51,34 @@ export class ReplayPlayer {
   ) {
     this.playbacks = boards.map((board) => engine.createPlayback(board));
     this.duration = boards[0]?.duration ?? 0;
-    const watched = this.playbacks[0];
-    this.stops = [...new Set([...(watched?.shots ?? []), ...(watched?.landings ?? [])])].toSorted(
-      (a, b) => a - b,
-    );
-    const end = watched && engine.playbackAt(watched, this.duration).state;
-    this.knockedOutAt = end?.status === 'lost' ? end.endedAt : null;
+    this.marks = this.playbacks.map((playback) => {
+      const end = engine.playbackAt(playback, this.duration).state;
+      return {
+        stops: [...new Set([...playback.shots, ...playback.landings])].toSorted((a, b) => a - b),
+        knockedOutAt: end.status === 'lost' ? end.endedAt : null,
+      };
+    });
     this.from = this.clamp(startAt);
     this.positions = this.playbacks.map((playback) => engine.playbackAt(playback, this.from));
   }
 
   get watched(): Playback {
-    const playback = this.playbacks[0];
+    const playback = this.playbacks[this.watchedIndex];
     if (!playback) throw new RangeError('A replay player has at least one board');
     return playback;
+  }
+
+  get stops(): number[] {
+    return this.marks[this.watchedIndex]?.stops ?? [];
+  }
+
+  get knockedOutAt(): number | null {
+    return this.marks[this.watchedIndex]?.knockedOutAt ?? null;
+  }
+
+  // Follows another board; the clock goes on as it was.
+  watch(index: number): void {
+    if (this.playbacks[index]) this.watchedIndex = index;
   }
 
   get speed(): number {

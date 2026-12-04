@@ -216,8 +216,8 @@ export class ProfileGames {
   protected async download(gameId: string): Promise<void> {
     this.downloading.set(gameId);
     try {
-      const { file, seat } = await this.api.replay(gameId);
-      await downloadReplay(file, seat);
+      const { file } = await this.api.replay(gameId);
+      await downloadReplay(file);
     } catch (error: unknown) {
       this.toasts.error(`The replay couldn't be downloaded. ${errorMessage(error)}`);
     } finally {
