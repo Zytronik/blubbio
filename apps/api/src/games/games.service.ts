@@ -22,7 +22,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { GameEntity } from './game.entity';
-import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
+import { ReplayEntity, type ReplaySeatPlayer, type ReplaySeriesRound } from './replay.entity';
 import { SprintBestsService } from './sprint-bests.service';
 
 @Injectable()
@@ -64,6 +64,7 @@ export class GamesService {
     players: RoomPlayer[],
     replay: MatchReplay,
     winner: number | null,
+    series: ReplaySeriesRound | null,
   ): Promise<void> {
     const summaries = summarizeMatch(replay);
     const games = players.flatMap((player, seat) => {
@@ -75,7 +76,7 @@ export class GamesService {
       userId: player.isGuest ? null : player.id,
       username: player.username,
     }));
-    await this.save('versus', seats, boardReplays(replay), games);
+    await this.save('versus', seats, boardReplays(replay), games, series);
   }
 
   private newGame(
@@ -102,6 +103,7 @@ export class GamesService {
     players: ReplaySeatPlayer[],
     boards: Replay[],
     games: GameEntity[],
+    series: ReplaySeriesRound | null = null,
   ): Promise<void> {
     if (games.length === 0) return;
     const [first] = boards;
@@ -118,6 +120,8 @@ export class GamesService {
           players,
           handlings: boards.map((board) => board.handling),
           inputs: boards.map((board) => encodeInputs(board.inputs)),
+          seriesId: series?.id ?? null,
+          seriesRound: series?.round ?? null,
         }),
       );
       for (const game of games) game.replayId = replay.id;

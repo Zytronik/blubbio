@@ -14,6 +14,9 @@ game's inputs plus everything the engine reads, played again by the same determi
 - A board's inputs are the player's own inputs plus the garbage sent to them (`boardReplays`,
   `packages/game/src/match.ts`). With those, any board plays on its own with `step`, without the
   rest of the match. A 200-player replay can then play only the boards on screen.
+- The rounds of one room match share a `series_id` and number themselves (`series_round`). The
+  replay of any round lists the player's rounds of that match (`GameReplay.series`), with their
+  results; a replay without a series is a match of one round.
 - Guests' games aren't stored, but a guest's board is part of a registered opponent's replay.
 - Solo games are stored only when finished. A topped-out sprint's results screen offers its
   replay as a download instead; a reset or a run left midway keeps nothing.
@@ -58,3 +61,27 @@ gzipped; 200 players for 3 minutes about 350 kB.
   steady rate reads as itself; averaged over the game it comes out at shots ÷ duration. Averaging
   per-shot rates (1 ÷ time between shots) instead always reads higher. It's drawn as a monotone
   cubic, which never overshoots a peak or dips below zero.
+
+## Open questions
+
+Ideas that touch replays but wait for the features they belong to.
+
+- **Survival.** Survival ends by dying, so "only finished games are saved" doesn't fit it. Which
+  runs are kept, and whether a short one is only offered as a download, is decided with the mode.
+- **Big lobbies.** The format already plays only the boards on screen. The page still needs a
+  layout: the watched board large, the others as a grid of small boards. The profile list would
+  show a placement ("1st of 200") instead of opponents' names.
+- **Ranked.** How a ranked set shows up (a series view with the score?) and whether ranked
+  replays are public to everyone, not only signed-in players.
+- **Live and replay.** Joining a running match late, or scrubbing back while watching live, would
+  make live watching a replay that keeps growing. Today they are separate (`MatchWatch`,
+  `SoloWatcher` and `ReplayPlayer`).
+- **Storage.** Every replay is kept forever. There's no rule yet for when one may go (age,
+  unviewed, guests' opponents), nor for how much a player may keep.
+- **Visual changes.** A frozen engine keeps the renderer of its time, so old replays look as they
+  did. Whether a new look should apply to old replays is undecided.
+- **Link previews.** Shared links show the site's generic card. A preview per replay (player,
+  mode, result, time) needs pages rendered on the server.
+- **Stat tuning.** The ±1.5 s smoothing is a guess nobody has tested against real play. The curve
+  still reads a little high at the game's ends, where the window is clipped. Bubbles cleared per
+  second, now a graph reading, could become a stat on the results screen too.

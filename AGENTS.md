@@ -135,6 +135,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Format, storage and freezing: `docs/replays.md`. One `replays` row per game, shared by every
   player's `games` row (`replay_id`, `seat`); it keeps each board's inputs with the garbage sent
   to it, so a viewer plays only the boards it shows. Every replay is kept; every session can watch.
+- A room match's rounds share `replays.series_id` (`series_round` from 1); a round's replay lists
+  the player's rounds of that match (`GameReplay.series`).
 - `.bbr` files (`packages/shared/src/replays.ts`) are what players download and drop in. A file is
   only ever watched, never submitted.
 - Web: `/replays/:gameId` and `/replays/file` (`ReplayFileStore`), played by `ReplayPlayer`

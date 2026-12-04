@@ -115,6 +115,12 @@ Things that may look like bugs or loose ends but are meant that way.
   and no leftover shapes to build around, as in Tetris or Puyo, so something is missing.
 - **Sprint luck.** Depending on the seed, a sprint can be finished in 10 seconds or less: through
   luck, not fast play.
+- **Survival and replays.** Survival ends by dying, so "only finished games are kept" doesn't fit
+  it. Which survival runs are saved, and which are only offered as a download, is still open
+  ([replays](replays.md#open-questions)).
+- **Ranked sets and big lobbies in replays.** A room match's rounds are already listed together
+  in the replay; how a ranked set, a free-for-all of 200 and live watching show up there is still
+  open ([replays](replays.md#open-questions)).
 
 ## Ideas we never tried
 

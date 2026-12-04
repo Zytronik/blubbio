@@ -1,11 +1,17 @@
 import type { GameSettings, HandlingSettings } from '@blubbio/game';
 import type { GameMode } from '@blubbio/shared';
-import { Column, CreateDateColumn, Entity, PrimaryColumn } from 'typeorm';
+import { Column, CreateDateColumn, Entity, Index, PrimaryColumn } from 'typeorm';
 
 // userId is null for guests and deleted players.
 export interface ReplaySeatPlayer {
   userId: string | null;
   username: string;
+}
+
+// Which round of a room's match a replay was
+export interface ReplaySeriesRound {
+  id: string;
+  round: number;
 }
 
 // One per played game, shared by every player's row in `games`.
@@ -40,6 +46,14 @@ export class ReplayEntity {
   // By seat, `encodeInputs` of everything that reached that board
   @Column({ type: 'jsonb' })
   inputs: string[];
+
+  // The rounds of one match share a series; single games have none.
+  @Index('IDX_replays_series')
+  @Column({ name: 'series_id', type: 'uuid', nullable: true })
+  seriesId: string | null;
+
+  @Column({ name: 'series_round', type: 'smallint', nullable: true })
+  seriesRound: number | null;
 
   @CreateDateColumn({ name: 'played_at', type: 'timestamptz' })
   playedAt: Date;

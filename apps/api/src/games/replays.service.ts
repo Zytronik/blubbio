@@ -9,6 +9,7 @@ import {
   type ProfileGamesPage,
   type ReplayFile,
   type ReplayPlayer,
+  type ReplaySeriesGame,
   encodeReplayFile,
   usernameKey,
 } from '@blubbio/shared';
@@ -105,8 +106,25 @@ export class ReplaysService {
     return {
       file: Buffer.from(file).toString('base64'),
       seat: game.seat,
-      series: [{ id: game.id, status: game.status }],
+      series: await this.series(game, game.replay),
     };
+  }
+
+  // The player's rounds of the match this game was one of, in order
+  private async series(game: GameEntity, replay: ReplayEntity): Promise<ReplaySeriesGame[]> {
+    const { seriesId, seriesRound } = replay;
+    if (seriesId === null) return [{ id: game.id, round: 1, status: game.status }];
+    const rounds = await this.games.find({
+      select: { id: true, status: true, replay: { id: true, seriesRound: true } },
+      relations: { replay: true },
+      where: { userId: game.userId, replay: { seriesId } },
+      order: { replay: { seriesRound: 'ASC' } },
+    });
+    return rounds.map((round) => ({
+      id: round.id,
+      round: round.replay?.seriesRound ?? seriesRound ?? 1,
+      status: round.status,
+    }));
   }
 
   // Before the account goes: their name leaves the replays they shared with others.

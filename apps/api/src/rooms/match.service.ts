@@ -25,10 +25,12 @@ import {
 import { randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { GamesService } from '../games/games.service';
+import type { ReplaySeriesRound } from '../games/replay.entity';
 
 interface Match {
   players: RoomPlayer[];
   referee: Referee;
+  series: ReplaySeriesRound | null;
 }
 
 // The matches being played, by room. Like rooms, they live in this one API instance's memory.
@@ -45,7 +47,7 @@ export class MatchService {
   }
 
   // One round of the room's series; players by seat
-  start(roomId: string, players: RoomPlayer[]): MatchStart {
+  start(roomId: string, players: RoomPlayer[], series: ReplaySeriesRound | null): MatchStart {
     const start: MatchStart = {
       rulesVersion: GAME_RULES_VERSION,
       settings: VERSUS_SETTINGS,
@@ -54,7 +56,7 @@ export class MatchService {
       handlings: players.map((player) => player.handling),
       startsAt: this.serverTime() + MATCH_LEAD_MS,
     };
-    this.matches.set(roomId, { players: [...players], referee: createReferee(start) });
+    this.matches.set(roomId, { players: [...players], referee: createReferee(start), series });
     return start;
   }
 
@@ -121,7 +123,7 @@ export class MatchService {
     this.matches.delete(roomId);
     const replay = refereeReplay(match.referee);
     this.games
-      .recordVersus(match.players, replay, result.winner)
+      .recordVersus(match.players, replay, result.winner, match.series)
       .catch((error: unknown) => this.logger.error('Recording a versus match failed', error));
     return { ...result, record: recordMatch(replay) };
   }

@@ -331,7 +331,7 @@ export const SPRINT_REPLAY: LoadedReplay = {
   ),
   seat: 0,
   gameId: 'game-1',
-  series: [{ id: 'game-1', status: 'won' }],
+  series: [{ id: 'game-1', round: 1, status: 'won' }],
 };
 
 const VERSUS_INPUTS = [sampleInputs(30, 100), sampleInputs(30, 350)]
@@ -357,7 +357,19 @@ export const VERSUS_REPLAY: LoadedReplay = {
   ),
   seat: 0,
   gameId: 'game-2',
-  series: [{ id: 'game-2', status: 'lost' }],
+  series: [{ id: 'game-2', round: 1, status: 'lost' }],
+};
+
+// Round 2 of a first-to-3 match the watched player won 3–1
+export const VERSUS_ROUND_REPLAY: LoadedReplay = {
+  ...VERSUS_REPLAY,
+  gameId: 'game-5',
+  series: [
+    { id: 'game-4', round: 1, status: 'won' },
+    { id: 'game-5', round: 2, status: 'lost' },
+    { id: 'game-6', round: 3, status: 'won' },
+    { id: 'game-7', round: 4, status: 'won' },
+  ],
 };
 
 export const PROFILE_GAMES: ProfileGamesPage = {

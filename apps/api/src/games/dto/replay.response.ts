@@ -45,6 +45,9 @@ export class ProfileGamesPageResponse implements ProfileGamesPage {
 class ReplaySeriesGameResponse implements ReplaySeriesGame {
   id: string;
 
+  @ApiProperty({ description: 'From 1' })
+  round: number;
+
   @ApiProperty({ enum: GAME_OUTCOMES })
   status: GameOutcome;
 }
@@ -56,5 +59,6 @@ export class GameReplayResponse implements GameReplay {
   @ApiProperty({ description: 'The seat of the player whose game this is' })
   seat: number;
 
+  @ApiProperty({ type: [ReplaySeriesGameResponse], description: "The match's rounds, in order" })
   series: ReplaySeriesGameResponse[];
 }

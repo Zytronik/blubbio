@@ -109,7 +109,8 @@ function bannerOf(board: GameState): string | null {
       <aside [class]="styles.series" aria-label="About this replay">
         @if (replay().series.length > 1) {
           <section [class]="styles.panel">
-            <h2 [class]="styles.heading">Games</h2>
+            <h2 [class]="styles.heading">Rounds</h2>
+            <p [class]="styles.muted">{{ score() }}</p>
             <ol [class]="styles.games">
               @for (game of replay().series; track game.id) {
                 <li>
@@ -118,7 +119,7 @@ function bannerOf(board: GameState): string | null {
                     [class]="game.id === replay().gameId ? styles.current : styles.game"
                     [attr.aria-current]="game.id === replay().gameId ? 'page' : null"
                   >
-                    Game {{ $index + 1 }} · {{ game.status === 'won' ? 'Won' : 'Lost' }}
+                    Round {{ game.round }} · {{ game.status === 'won' ? 'Won' : 'Lost' }}
                   </a>
                 </li>
               }
@@ -214,6 +215,12 @@ export class ReplayView {
   protected readonly watched = computed(() => {
     const { file, seat } = this.replay();
     return file.seats[seat] ?? { username: 'Player', registered: false };
+  });
+  // The watched player's rounds won, of the match's rounds
+  protected readonly score = computed(() => {
+    const { series } = this.replay();
+    const won = series.filter((game) => game.status === 'won').length;
+    return `Won ${won} of ${series.length}`;
   });
   protected readonly modeName = computed(() => GAME_MODE_NAMES[this.replay().file.mode]);
   protected readonly playedAt = computed(() =>

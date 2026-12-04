@@ -74,8 +74,11 @@ export interface ProfileGamesPage {
   hasMore: boolean;
 }
 
+// One round of a match, from the player's side
 export interface ReplaySeriesGame {
   id: string;
+  // From 1
+  round: number;
   status: GameOutcome;
 }
 
@@ -84,7 +87,7 @@ export interface GameReplay {
   file: string;
   // The seat of the player whose game this is
   seat: number;
-  // The games of the set this one belongs to, in order; just this one until ranked sets exist
+  // The rounds of the match this game was one of, in order; just this one for a single game
   series: ReplaySeriesGame[];
 }
 

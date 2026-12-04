@@ -367,7 +367,7 @@ export class RoomsGateway
   private startRound(roomId: string): void {
     const players = this.rooms.seriesPlayers(roomId);
     if (!players) return;
-    const start = this.matches.start(roomId, players);
+    const start = this.matches.start(roomId, players, this.rooms.seriesRound(roomId));
     this.server.to(roomChannel(roomId)).emit('match:start', start);
     this.server
       .to(matchWatchers(roomId))
