@@ -17,10 +17,11 @@ export const ACCOUNT_FIELD_ERRORS = {
   email: 'That is not a valid email address.',
 } as const;
 
-export const ROLES = ['guest', 'user', 'admin'] as const;
-export type Role = (typeof ROLES)[number];
 // The roles a stored account can have; guests have none.
-export type AccountRole = Exclude<Role, 'guest'>;
+export const ACCOUNT_ROLES = ['user', 'admin'] as const;
+export type AccountRole = (typeof ACCOUNT_ROLES)[number];
+export const ROLES = ['guest', ...ACCOUNT_ROLES] as const;
+export type Role = (typeof ROLES)[number];
 
 export interface SessionUser {
   id: string;

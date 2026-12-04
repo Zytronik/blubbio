@@ -4,6 +4,7 @@ import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCookieAuth,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -45,6 +46,7 @@ export class AuthController {
   @HttpCode(200)
   @ApiBadRequestResponse({ description: 'Username or password missing or too long' })
   @ApiUnauthorizedResponse({ description: 'Wrong username or password' })
+  @ApiForbiddenResponse({ description: 'The account is banned' })
   async login(
     @Body() body: LoginBody,
     @Req() request: Request,

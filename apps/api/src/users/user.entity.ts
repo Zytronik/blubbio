@@ -28,6 +28,9 @@ export class UserEntity {
   @Column({ type: 'varchar', length: 5, default: 'user' })
   role: AccountRole;
 
+  @Column({ name: 'banned_at', type: 'timestamptz', nullable: true })
+  bannedAt: Date | null;
+
   // ISO 3166-1 alpha-2, from the IP at registration
   @Column({ type: 'varchar', length: 2, nullable: true })
   country: string | null;
