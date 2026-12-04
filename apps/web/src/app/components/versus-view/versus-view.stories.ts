@@ -1,5 +1,6 @@
 import type { MatchEnd, MatchSnapshot } from '@blubbio/shared';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect, within } from 'storybook/test';
 import { MatchSession } from '../../core/rooms/match-session';
 import { MatchWatch } from '../../core/rooms/match-watch';
 import { MATCH_SNAPSHOT } from '../../../stories/sample-data';
@@ -62,5 +63,16 @@ export const MatchWon: Story = {
   args: {
     end: { winner: 0, reason: 'knockout' },
     score: { wins: [3, 1], firstTo: 3, over: true },
+  },
+};
+// The countdown shows on every board for those who watch.
+export const WatchingCountdown: Story = {
+  args: {
+    watching: true,
+    snapshot: { start: { ...MATCH_SNAPSHOT.start, startsAt: 3000 }, inputs: [] },
+  },
+  play: async ({ canvasElement }) => {
+    const counts = await within(canvasElement).findAllByText(/^[1-4]$/, {}, { timeout: 5000 });
+    await expect(counts).toHaveLength(2);
   },
 };
