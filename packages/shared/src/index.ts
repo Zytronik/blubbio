@@ -8,4 +8,5 @@ export * from './patch-notes';
 export * from './profile';
 export * from './rooms';
 export * from './settings';
+export * from './spectate';
 export * from './version';

@@ -1,19 +1,16 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { GAME_RULES_VERSION, type GameSummary, summarizeReplay } from '@blubbio/game';
 import {
-  GAME_RULES_VERSION,
-  type GameSettings,
-  type GameSummary,
-  SPRINT_SETTINGS,
-  summarizeReplay,
-} from '@blubbio/game';
-import type { GameMode, GameRecord, GameSubmission, SessionUser } from '@blubbio/shared';
+  MODE_SETTINGS,
+  type GameRecord,
+  type GameSubmission,
+  type SessionUser,
+} from '@blubbio/shared';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { GameEntity } from './game.entity';
 import { SprintBestsService } from './sprint-bests.service';
-
-const MODE_SETTINGS: Readonly<Record<GameMode, GameSettings>> = { sprint: SPRINT_SETTINGS };
 
 @Injectable()
 export class GamesService {

@@ -1,5 +1,5 @@
-import type { GameMode } from './games';
 import { isRecord } from './guards';
+import type { LiveGame, LiveGameProgress, LiveGameStart, SpectateResult } from './spectate';
 
 export const ROOM_LIMITS = {
   name: { max: 30 },
@@ -53,15 +53,23 @@ export interface RoomClientEvents {
   'room:host': (playerId: string, ack: RoomAck) => void;
   'room:start': (ack: RoomAck) => void;
   'room:end': (ack: RoomAck) => void;
-  // A solo game in this tab, for the admin's list of running games.
-  'game:start': (mode: GameMode) => void;
+  // A solo game in this tab, for the admin's list and for spectators. `game:start` again when the
+  // player restarts.
+  'game:start': (start: LiveGameStart) => void;
+  'game:progress': (progress: LiveGameProgress) => void;
   'game:end': () => void;
+  'game:spectate': (playerId: string, ack: (result: SpectateResult) => void) => void;
+  'game:unspectate': () => void;
 }
 
 export interface RoomServerEvents {
   'rooms:list': (rooms: RoomSummary[]) => void;
   'room:update': (room: Room | null) => void;
   'room:kicked': (roomName: string) => void;
+  // To spectators: the game restarted, went on, or the player stopped.
+  'spectate:game': (game: LiveGame) => void;
+  'spectate:progress': (progress: LiveGameProgress) => void;
+  'spectate:end': () => void;
 }
 
 export function defaultRoomSettings(hostName: string): RoomSettings {

@@ -9,8 +9,9 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import {
-  GAME_MODES,
-  isOneOf,
+  canSpectate,
+  parseLiveGameProgress,
+  parseLiveGameStart,
   roomSettingsError,
   type Room,
   type RoomClientEvents,
@@ -20,6 +21,7 @@ import {
   type RoomSettings,
   type RoomSummary,
   type SessionUser,
+  type SpectateResult,
 } from '@blubbio/shared';
 import type { Server, Socket } from 'socket.io';
 import { TokenService } from '../auth/token.service';
@@ -41,6 +43,12 @@ function playerChannel(playerId: string): string {
 
 function roomChannel(roomId: string): string {
   return `room:${roomId}`;
+}
+
+const SPECTATE_PREFIX = 'spectate:';
+
+function spectateChannel(playerId: string): string {
+  return `${SPECTATE_PREFIX}${playerId}`;
 }
 
 function toPlayer({ id, username, role }: SessionUser): RoomPlayer {
@@ -93,7 +101,7 @@ export class RoomsGateway
   async handleDisconnect(socket: RoomSocket): Promise<void> {
     const { id } = socket.data.user;
     if (await this.isOnline(id)) return;
-    this.runningGames.end(id);
+    this.endGameOf(id);
     const room = this.rooms.setConnected(id, false);
     if (!room) return;
     this.broadcast(room);
@@ -185,13 +193,56 @@ export class RoomsGateway
   }
 
   @SubscribeMessage('game:start')
-  startGame(@ConnectedSocket() socket: RoomSocket, @MessageBody() mode: unknown): void {
-    if (isOneOf(GAME_MODES, mode)) this.runningGames.start(socket.data.user, mode);
+  startGame(@ConnectedSocket() socket: RoomSocket, @MessageBody() body: unknown): void {
+    const start = parseLiveGameStart(body);
+    if (!start) return;
+    const { user } = socket.data;
+    const game = this.runningGames.start(user, start);
+    this.server.to(spectateChannel(user.id)).emit('spectate:game', game);
+  }
+
+  @SubscribeMessage('game:progress')
+  progress(@ConnectedSocket() socket: RoomSocket, @MessageBody() body: unknown): void {
+    const progress = parseLiveGameProgress(body);
+    const { id } = socket.data.user;
+    if (progress && this.runningGames.progress(id, progress)) {
+      this.server.to(spectateChannel(id)).emit('spectate:progress', progress);
+    }
   }
 
   @SubscribeMessage('game:end')
   endGame(@ConnectedSocket() socket: RoomSocket): void {
-    this.runningGames.end(socket.data.user.id);
+    this.endGameOf(socket.data.user.id);
+  }
+
+  @SubscribeMessage('game:spectate')
+  async spectate(
+    @ConnectedSocket() socket: RoomSocket,
+    @MessageBody() playerId: unknown,
+  ): Promise<SpectateResult> {
+    if (!canSpectate(socket.data.user)) return { ok: false, error: 'Only admins can watch games.' };
+    if (typeof playerId !== 'string') return { ok: false, error: 'No player given.' };
+    await this.stopSpectating(socket);
+    const game = this.runningGames.get(playerId);
+    if (!game) return { ok: false, error: "They aren't playing right now." };
+    await socket.join(spectateChannel(playerId));
+    return { ok: true, game };
+  }
+
+  @SubscribeMessage('game:unspectate')
+  async unspectate(@ConnectedSocket() socket: RoomSocket): Promise<void> {
+    await this.stopSpectating(socket);
+  }
+
+  private endGameOf(playerId: string): void {
+    if (this.runningGames.end(playerId)) {
+      this.server.to(spectateChannel(playerId)).emit('spectate:end');
+    }
+  }
+
+  private async stopSpectating(socket: RoomSocket): Promise<void> {
+    const channels = [...socket.rooms].filter((room) => room.startsWith(SPECTATE_PREFIX));
+    await Promise.all(channels.map((channel) => socket.leave(channel)));
   }
 
   private async isOnline(playerId: string): Promise<boolean> {

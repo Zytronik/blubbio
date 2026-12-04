@@ -1,7 +1,16 @@
-import type { GameInput, GameOutcome, HandlingSettings, PlayStats } from '@blubbio/game';
+import {
+  SPRINT_SETTINGS,
+  type GameInput,
+  type GameOutcome,
+  type GameSettings,
+  type HandlingSettings,
+  type PlayStats,
+} from '@blubbio/game';
 
 export const GAME_MODES = ['sprint'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
+
+export const MODE_SETTINGS: Readonly<Record<GameMode, GameSettings>> = { sprint: SPRINT_SETTINGS };
 
 export const MAX_GAME_INPUTS = 20_000;
 export const SPRINT_LEADERBOARD_SIZE = 50;
