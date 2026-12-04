@@ -94,6 +94,15 @@ Measured cost: about 8 µs per step and 16 µs per shot. A 3-minute 1v1 is about
   them and, on reconnect, takes the match from `match:sync`.
 - A reloaded page or a new tab joins the running match the same way.
 
+## Watching
+
+Admins can watch a running match from the admin pages. The watcher joins the room's watch
+channel and gets the match so far, then every input the server takes, its ticks and the end, as
+`watched:*` events, never the players' own `match:*` ones. `MatchWatch` plays the match like a
+client without a seat, `INPUT_GRACE_MS.max + MATCH_TICK_MS` behind: by then the server has every
+input, so a watcher never sees a rewind. It stays in the room's channel and sees its next games
+too.
+
 ## Still open
 
 - Rooms hold two players. The engine plays any number of boards, but free-for-all targeting is

@@ -70,9 +70,14 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `users` (`AdminUser`, `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
   blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
   session with its next refresh (≤ 15 min).
-- Solo games report `game:start` / `game:end` over the socket (`RunningGamesService`, in
-  memory); a new solo mode reports its games the same way and gets its admin page. Versus
-  matches show as playing rooms in `/admin/rooms`.
+- Admins watch running solo games (`/admin/sprint/:playerId`) and room matches
+  (`/admin/rooms/:roomId`) live. Protocol in `packages/shared/src/watch.ts`; who may watch is
+  `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, seed, handling; again
+  on restart), `solo:progress` every 250 ms (new inputs and the game time they're complete up to)
+  and `solo:end`; `RunningGamesService` keeps it in memory. `SoloWatcher` plays it again about
+  600 ms behind on the shared `<app-game-stage>`. A match's watchers get its inputs, ticks and end
+  as `watched:*` events; `MatchWatch` shows it in `<app-versus-view>` a grace plus a tick behind,
+  so nothing rewinds. A new solo mode streams its games the same way and gets its admin page.
 
 ## Rooms
 
