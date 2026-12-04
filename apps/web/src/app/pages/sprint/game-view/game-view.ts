@@ -26,6 +26,7 @@ import { SettingsStore } from '../../../core/settings/settings.store';
 import { formatGameTime } from '../format-time';
 import { GameSession } from './game-session';
 import { type ActionEvent, readKeyboard } from './keyboard';
+import { countdownSound, eventSounds } from './game-sounds';
 import { readPalette } from './palette';
 
 export interface GameResult {
@@ -108,8 +109,10 @@ export class GameView {
     }),
   };
 
+  private readonly audio = inject(AudioService);
+
   constructor() {
-    const audio = inject(AudioService);
+    const { audio } = this;
     audio.playMusic('game');
     let destroyed = false;
     let stop: (() => void) | undefined;
@@ -144,6 +147,7 @@ export class GameView {
         clearTimeout(endTimer);
         reported = false;
         session.restart(performance.now());
+        this.audio.playMusic('game');
       } else if (event.action === 'back') {
         this.left.emit();
       } else {
@@ -153,10 +157,14 @@ export class GameView {
     const stopKeyboard = readKeyboard(controls, onAction);
 
     let frame = 0;
+    let shown = session.state;
     const draw = (now: number): void => {
       const events = [...pending, ...session.update(now)];
       pending = [];
       const { state } = session;
+      for (const sound of eventSounds(events, shown, state)) this.audio.play(sound);
+      if (state.status === 'won') this.audio.stopMusic();
+      shown = state;
       const t = state.endedAt ?? Math.max(state.t, session.gameTime(now));
       renderer.render(state, t, now, events);
       this.showStats(session, now, t);
@@ -185,12 +193,22 @@ export class GameView {
     this.remaining.set(bubblesLeft(state));
     this.perSecond.set(shotsPerSecond(state.stats.shots, t).toFixed(2));
 
+    const banner = this.bannerFor(session, now, t);
+    if (banner === this.banner()) return;
+    const sound = countdownSound(banner);
+    if (sound !== null) this.audio.play(sound);
+    this.banner.set(banner);
+  }
+
+  private bannerFor(session: GameSession, now: number, t: number): string | null {
+    const { status } = session.state;
+    if (status === 'won') return 'Finished!';
+    if (status === 'lost') return 'Topped out';
     const countdownLeft = session.countdownLeft(now);
-    if (state.status === 'won') this.banner.set('Finished!');
-    else if (state.status === 'lost') this.banner.set('Topped out');
-    else if (countdownLeft > 0) {
+    if (countdownLeft > 0) {
       const step = Math.floor((COUNTDOWN_MS - countdownLeft) / COUNTDOWN_STEP_MS);
-      this.banner.set(COUNTDOWN_STEPS[step] ?? null);
-    } else this.banner.set(t < COUNTDOWN_STEP_MS ? 'Go!' : null);
+      return COUNTDOWN_STEPS[step] ?? null;
+    }
+    return t < COUNTDOWN_STEP_MS ? 'Go!' : null;
   }
 }
