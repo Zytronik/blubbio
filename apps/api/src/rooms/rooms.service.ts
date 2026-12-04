@@ -1,6 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import type { ReplaySeriesRound } from '../games/replay.entity';
 import type { HandlingSettings } from '@blubbio/game';
 import {
   ROOM_LIMITS,
@@ -36,8 +34,6 @@ export class RoomsService {
   private readonly kicked = new Map<string, Set<string>>();
   private readonly createdAt = new Map<string, Date>();
   private readonly gameStartedAt = new Map<string, Date>();
-  // The running match's id, so its rounds' replays find each other
-  private readonly seriesIds = new Map<string, string>();
 
   get(roomId: string): Room | null {
     return this.rooms.get(roomId) ?? null;
@@ -110,7 +106,6 @@ export class RoomsService {
       this.kicked.delete(room.id);
       this.createdAt.delete(room.id);
       this.gameStartedAt.delete(room.id);
-      this.seriesIds.delete(room.id);
       return { roomId: room.id, room: null };
     }
     if (room.hostId === playerId) room.hostId = first.id;
@@ -188,7 +183,6 @@ export class RoomsService {
     const playerIds = seatedPlayers(room).map((player) => player.id);
     room.status = 'playing';
     room.series = { playerIds, wins: playerIds.map(() => 0), round: 1 };
-    this.seriesIds.set(room.id, randomUUID());
     this.gameStartedAt.set(room.id, new Date());
     return succeed(room);
   }
@@ -202,10 +196,16 @@ export class RoomsService {
     return players.every((player) => player !== undefined) ? players : null;
   }
 
-  seriesRound(roomId: string): ReplaySeriesRound | null {
-    const id = this.seriesIds.get(roomId);
-    const round = this.rooms.get(roomId)?.series?.round;
-    return id === undefined || round === undefined ? null : { id, round };
+  // The seat that has won the series, if any
+  seriesWinner(roomId: string): number | null {
+    const room = this.rooms.get(roomId);
+    return room?.series ? seriesWinner(room.series.wins, room.settings.firstTo) : null;
+  }
+
+  // The seat of the player the series was against, for when this one leaves it
+  opponentSeat(roomId: string, playerId: string): number | null {
+    const seat = this.rooms.get(roomId)?.series?.playerIds.findIndex((id) => id !== playerId);
+    return seat === undefined || seat === -1 ? null : seat;
   }
 
   // Counts a round; returns whether the series goes on.
@@ -244,7 +244,6 @@ export class RoomsService {
   private stopGame(room: Room): void {
     room.status = 'waiting';
     this.gameStartedAt.delete(room.id);
-    this.seriesIds.delete(room.id);
     for (const player of room.players) player.ready = false;
   }
 

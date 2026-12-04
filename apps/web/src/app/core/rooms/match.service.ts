@@ -1,5 +1,5 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
-import type { MatchEnd, MatchSnapshot } from '@blubbio/shared';
+import type { MatchEnd, MatchSnapshot, MatchStart } from '@blubbio/shared';
 import { AuthStore } from '../auth/auth.store';
 import { ClockService } from './clock.service';
 import type { MatchPlayback } from './match-playback';
@@ -7,6 +7,11 @@ import { MatchSession } from './match-session';
 import { MatchWatch } from './match-watch';
 import { ANSWER_TIMEOUT_MS, SocketService } from './socket.service';
 import { RoomsStore } from './rooms.store';
+
+export interface FinishedRound {
+  start: MatchStart;
+  end: MatchEnd;
+}
 
 // The match played in the player's room, from its start until the player closes its results.
 @Injectable({ providedIn: 'root' })
@@ -21,6 +26,8 @@ export class MatchService {
   // don't play watch.
   readonly session = signal<MatchPlayback | null>(null);
   readonly end = signal<MatchEnd | null>(null);
+  // This match's rounds that have ended, the last one included; only those seen from the start
+  readonly rounds = signal<FinishedRound[]>([]);
   // By seat, kept when a player leaves the room
   readonly usernames = signal<string[]>([]);
 
@@ -31,7 +38,9 @@ export class MatchService {
       if (this.session()?.receiveTick(tick)) void this.sync();
     });
     this.socket.on('match:end', (end) => {
-      this.session()?.stop();
+      const session = this.session();
+      session?.stop();
+      if (session) this.rounds.update((rounds) => [...rounds, { start: session.start, end }]);
       this.end.set(end);
     });
     this.socket.on('disconnect', () => {
@@ -54,12 +63,16 @@ export class MatchService {
   close(): void {
     this.session.set(null);
     this.end.set(null);
+    this.rounds.set([]);
   }
 
   private begin(snapshot: MatchSnapshot): void {
     const { playerIds } = snapshot.start;
     const seat = playerIds.indexOf(this.auth.user()?.id ?? '');
-    const players = this.rooms.room()?.players ?? [];
+    const room = this.rooms.room();
+    const players = room?.players ?? [];
+    // A match's first round starts before the room says it's playing.
+    if (room?.status !== 'playing') this.rounds.set([]);
     this.usernames.set(
       playerIds.map((id) => players.find((player) => player.id === id)?.username ?? 'Player'),
     );

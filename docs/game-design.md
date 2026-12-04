@@ -118,9 +118,9 @@ Things that may look like bugs or loose ends but are meant that way.
 - **Survival and replays.** Survival ends by dying, so "only finished games are kept" doesn't fit
   it. Which survival runs are saved, and which are only offered as a download, is still open
   ([replays](replays.md#open-questions)).
-- **Ranked sets and big lobbies in replays.** A room match's rounds are already listed together
-  in the replay; how a ranked set, a free-for-all of 200 and live watching show up there is still
-  open ([replays](replays.md#open-questions)).
+- **Ranked sets and big lobbies in replays.** A room match is one replay with all its rounds; how
+  a ranked set, a free-for-all of 200 and live watching show up there is still open
+  ([replays](replays.md#open-questions)).
 
 ## Ideas we never tried
 

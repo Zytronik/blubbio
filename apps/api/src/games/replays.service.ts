@@ -9,7 +9,6 @@ import {
   type ProfileGamesPage,
   type ReplayFile,
   type ReplayPlayer,
-  type ReplaySeriesGame,
   encodeReplayFile,
   usernameKey,
 } from '@blubbio/shared';
@@ -32,14 +31,22 @@ function toFile(replay: ReplayEntity): ReplayFile {
     playedAt: replay.playedAt.toISOString(),
     rulesVersion: replay.rulesVersion,
     settings: replay.settings,
-    seed: replay.seed,
-    duration: replay.durationMs,
-    seats: replay.handlings.map((handling, seat) => ({
-      ...toPlayer(replay.players[seat] ?? { userId: null, username: '' }),
-      handling,
-      inputs: decodeInputs(replay.inputs[seat] ?? '', Infinity) ?? [],
+    players: replay.players.map(toPlayer),
+    rounds: replay.rounds.map(({ seed, duration, winner, handlings, inputs }) => ({
+      seed,
+      duration,
+      winner,
+      boards: handlings.map((handling, seat) => ({
+        handling,
+        inputs: decodeInputs(inputs[seat] ?? '', Infinity) ?? [],
+      })),
     })),
   };
+}
+
+function ownFirst(wins: number[], seat: number | null): number[] {
+  const own = seat === null ? undefined : wins[seat];
+  return own === undefined ? wins : [own, ...wins.filter((_, i) => i !== seat)];
 }
 
 @Injectable()
@@ -69,7 +76,7 @@ export class ReplaysService {
         stats: true,
         playedAt: true,
         seat: true,
-        replay: { id: true, players: true },
+        replay: { id: true, players: true, wins: true },
       },
       relations: { replay: true },
       where: {
@@ -91,6 +98,7 @@ export class ReplaysService {
         opponents: (game.replay?.players ?? [])
           .filter((_, seat) => seat !== game.seat)
           .map(toPlayer),
+        score: ownFirst(game.replay?.wins ?? [], game.seat),
         hasReplay: game.replay !== null,
       })),
       hasMore: games.length > PROFILE_GAMES_PAGE_SIZE,
@@ -106,25 +114,7 @@ export class ReplaysService {
     return {
       file: Buffer.from(file).toString('base64'),
       seat: game.seat,
-      series: await this.series(game, game.replay),
     };
-  }
-
-  // The player's rounds of the match this game was one of, in order
-  private async series(game: GameEntity, replay: ReplayEntity): Promise<ReplaySeriesGame[]> {
-    const { seriesId, seriesRound } = replay;
-    if (seriesId === null) return [{ id: game.id, round: 1, status: game.status }];
-    const rounds = await this.games.find({
-      select: { id: true, status: true, replay: { id: true, seriesRound: true } },
-      relations: { replay: true },
-      where: { userId: game.userId, replay: { seriesId } },
-      order: { replay: { seriesRound: 'ASC' } },
-    });
-    return rounds.map((round) => ({
-      id: round.id,
-      round: round.replay?.seriesRound ?? seriesRound ?? 1,
-      status: round.status,
-    }));
   }
 
   // Before the account goes: their name leaves the replays they shared with others.

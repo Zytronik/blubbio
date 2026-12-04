@@ -26,7 +26,10 @@ function modeOf(tab: string): GameMode | null {
 function resultOf(game: ProfileGame): string {
   if (game.mode === 'sprint')
     return game.status === 'won' ? formatGameTime(game.duration) : 'Topped out';
-  return game.status === 'won' ? 'Won' : 'Lost';
+  const result = { won: 'Won', lost: 'Lost', ended: 'Ended' }[game.status];
+  // A match of one round needs no score.
+  const rounds = game.score.reduce((total, won) => total + won, 0);
+  return rounds > 1 || game.status === 'ended' ? `${result} ${game.score.join('–')}` : result;
 }
 
 @Component({

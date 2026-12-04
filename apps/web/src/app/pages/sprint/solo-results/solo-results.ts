@@ -75,6 +75,7 @@ export class SoloResults {
       registered: user !== null && isRegistered(user),
     };
     const board = { ...replay, duration: summary.duration };
-    void downloadReplay(replayFile('sprint', this.playedAt, [player], [board]), 0);
+    const round = { boards: [board], winner: summary.status === 'won' ? 0 : null };
+    void downloadReplay(replayFile('sprint', this.playedAt, [player], [round]), 0);
   }
 }

@@ -65,6 +65,7 @@ import { PlayerRow } from './player-row/player-row';
           [usernames]="matches.usernames()"
           [canEnd]="canManage()"
           [score]="score()"
+          [rounds]="matches.rounds()"
           (left)="leave()"
           (ended)="rooms.end()"
           (closed)="matches.close()"

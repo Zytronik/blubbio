@@ -6,7 +6,7 @@ import {
   VERSUS_SETTINGS,
   boardReplays,
 } from '@blubbio/game';
-import { recordMatch, replayFile } from '@blubbio/shared';
+import { type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
 import type {
   Account,
   MatchRecord,
@@ -320,56 +320,61 @@ export const SPRINT_REPLAY: LoadedReplay = {
     [{ username: 'Zytronik', registered: true }],
     [
       {
-        rulesVersion: GAME_RULES_VERSION,
-        settings: SPRINT_SETTINGS,
-        handling: DEFAULT_HANDLING,
-        seed: 3,
-        inputs: sampleInputs(40, 200),
-        duration: 41_000,
+        boards: [
+          {
+            rulesVersion: GAME_RULES_VERSION,
+            settings: SPRINT_SETTINGS,
+            handling: DEFAULT_HANDLING,
+            seed: 3,
+            inputs: sampleInputs(40, 200),
+            duration: 41_000,
+          },
+        ],
+        winner: 0,
       },
     ],
   ),
   seat: 0,
   gameId: 'game-1',
-  series: [{ id: 'game-1', round: 1, status: 'won' }],
 };
 
-const VERSUS_INPUTS = [sampleInputs(30, 100), sampleInputs(30, 350)]
-  .flatMap((inputs, seat) => inputs.map((input) => ({ seat, input })))
-  .toSorted((a, b) => a.input.t - b.input.t || a.seat - b.seat);
+// Both players shooting from the start; `offset` moves them apart.
+function versusRound(seed: number, offset: number, winner: number | null): PlayedRound {
+  const inputs = [sampleInputs(30, 100 + offset), sampleInputs(30, 350)]
+    .flatMap((shots, seat) => shots.map((input) => ({ seat, input })))
+    .toSorted((a, b) => a.input.t - b.input.t || a.seat - b.seat);
+  const boards = boardReplays({
+    rulesVersion: GAME_RULES_VERSION,
+    settings: VERSUS_SETTINGS,
+    handlings: [DEFAULT_HANDLING, DEFAULT_HANDLING],
+    seed,
+    inputs,
+    duration: 31_000,
+  });
+  return { boards, winner };
+}
+
+const VERSUS_PLAYERS = [
+  { username: 'Zytronik', registered: true },
+  { username: 'Guest-a8b3cd', registered: false },
+];
 
 export const VERSUS_REPLAY: LoadedReplay = {
-  file: replayFile(
-    'versus',
-    '2026-12-03T20:05:00Z',
-    [
-      { username: 'Zytronik', registered: true },
-      { username: 'Guest-a8b3cd', registered: false },
-    ],
-    boardReplays({
-      rulesVersion: GAME_RULES_VERSION,
-      settings: VERSUS_SETTINGS,
-      handlings: [DEFAULT_HANDLING, DEFAULT_HANDLING],
-      seed: 11,
-      inputs: VERSUS_INPUTS,
-      duration: 31_000,
-    }),
-  ),
+  file: replayFile('versus', '2026-12-03T20:05:00Z', VERSUS_PLAYERS, [versusRound(11, 0, 1)]),
   seat: 0,
   gameId: 'game-2',
-  series: [{ id: 'game-2', round: 1, status: 'lost' }],
 };
 
-// Round 2 of a first-to-3 match the watched player won 3–1
-export const VERSUS_ROUND_REPLAY: LoadedReplay = {
-  ...VERSUS_REPLAY,
-  gameId: 'game-5',
-  series: [
-    { id: 'game-4', round: 1, status: 'won' },
-    { id: 'game-5', round: 2, status: 'lost' },
-    { id: 'game-6', round: 3, status: 'won' },
-    { id: 'game-7', round: 4, status: 'won' },
-  ],
+// A first-to-3 match the watched player won 3–1
+export const VERSUS_MATCH_REPLAY: LoadedReplay = {
+  file: replayFile('versus', '2026-12-03T20:15:00Z', VERSUS_PLAYERS, [
+    versusRound(11, 0, 0),
+    versusRound(12, 50, 1),
+    versusRound(13, 100, 0),
+    versusRound(14, 150, 0),
+  ]),
+  seat: 0,
+  gameId: 'game-3',
 };
 
 export const PROFILE_GAMES: ProfileGamesPage = {
@@ -382,6 +387,29 @@ export const PROFILE_GAMES: ProfileGamesPage = {
       stats: SPRINT_RESULT.summary.stats,
       playedAt: minutesAgo(12),
       opponents: [{ username: 'Guest-a8b3cd', registered: false }],
+      score: [0, 1],
+      hasReplay: true,
+    },
+    {
+      id: 'game-3',
+      mode: 'versus',
+      status: 'won',
+      duration: 124_000,
+      stats: SPRINT_RESULT.summary.stats,
+      playedAt: minutesAgo(20),
+      opponents: [{ username: 'Guest-a8b3cd', registered: false }],
+      score: [3, 1],
+      hasReplay: true,
+    },
+    {
+      id: 'game-4',
+      mode: 'versus',
+      status: 'ended',
+      duration: 62_000,
+      stats: SPRINT_RESULT.summary.stats,
+      playedAt: minutesAgo(30),
+      opponents: [{ username: 'Smack', registered: true }],
+      score: [1, 1],
       hasReplay: true,
     },
     {
@@ -392,6 +420,7 @@ export const PROFILE_GAMES: ProfileGamesPage = {
       stats: SPRINT_RESULT.summary.stats,
       playedAt: minutesAgo(40),
       opponents: [],
+      score: [1],
       hasReplay: true,
     },
     {
@@ -402,6 +431,7 @@ export const PROFILE_GAMES: ProfileGamesPage = {
       stats: SPRINT_RESULT.summary.stats,
       playedAt: minutesAgo(60 * 24 * 2),
       opponents: [{ username: 'Deleted player', registered: false }],
+      score: [],
       hasReplay: false,
     },
   ],

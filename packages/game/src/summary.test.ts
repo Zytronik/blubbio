@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameInput } from './game';
 import { GAME_RULES_VERSION, type Replay } from './replay';
 import { DEFAULT_HANDLING, SPRINT_SETTINGS } from './settings';
-import { parseInputs, summarizeReplay } from './summary';
+import { combineStats, parseInputs, summarizeReplay } from './summary';
 
 function replay(inputs: GameInput[], duration: number): Replay {
   return {
@@ -39,6 +39,21 @@ describe('summarizeReplay', () => {
 
   it('refuses replays recorded under other rules', () => {
     expect(() => summarizeReplay({ ...replay([], 0), rulesVersion: -1 })).toThrow(RangeError);
+  });
+});
+
+describe('combineStats', () => {
+  it('adds counts, keeps the best and rates over the whole time', () => {
+    const shots: GameInput[] = [100, 600].map((t) => ({ t, type: 'shoot' }));
+    const one = summarizeReplay(replay(shots, 1000)).stats;
+    const two = { ...one, maxCombo: one.maxCombo + 3, largestClear: 9, attack: 2 };
+    const both = combineStats([one, two], 4000);
+    expect(both.shots).toBe(4);
+    expect(both.shotsPerSecond).toBe(1);
+    expect(both.maxCombo).toBe(one.maxCombo + 3);
+    expect(both.largestClear).toBe(9);
+    expect(both.attack).toBe(one.attack + 2);
+    expect(both.clears.three).toBe(one.clears.three * 2);
   });
 });
 

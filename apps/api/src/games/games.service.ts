@@ -2,11 +2,11 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   GAME_RULES_VERSION,
-  type GameOutcome,
   type GameSummary,
   type MatchReplay,
   type Replay,
   boardReplays,
+  combineStats,
   encodeInputs,
   summarizeMatch,
   summarizeReplay,
@@ -15,15 +15,26 @@ import {
   SOLO_SETTINGS,
   type GameMode,
   type GameRecord,
+  type GameResult,
   type GameSubmission,
+  type PlayedRound,
   type RoomPlayer,
   type SessionUser,
+  matchDuration,
+  replayFile,
+  roundWins,
 } from '@blubbio/shared';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { GameEntity } from './game.entity';
-import { ReplayEntity, type ReplaySeatPlayer, type ReplaySeriesRound } from './replay.entity';
+import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
 import { SprintBestsService } from './sprint-bests.service';
+
+// A round of a room's match, as the server played it
+export interface MatchRound {
+  replay: MatchReplay;
+  winner: number | null;
+}
 
 @Injectable()
 export class GamesService {
@@ -42,7 +53,7 @@ export class GamesService {
     await this.save(
       submission.mode,
       [{ userId: player.id, username: player.username }],
-      [{ ...replay, duration: summary.duration }],
+      [{ boards: [{ ...replay, duration: summary.duration }], winner: 0 }],
       [game],
     );
     const sprint =
@@ -50,7 +61,7 @@ export class GamesService {
     return {
       id: game.id,
       mode: game.mode,
-      status: game.status,
+      status: summary.status,
       duration: game.durationMs,
       stats: game.stats,
       playedAt: game.playedAt.toISOString(),
@@ -58,32 +69,38 @@ export class GamesService {
     };
   }
 
-  // One game per registered player, counted from the server's own match, and one replay they
-  // share. A draw is lost by both.
-  async recordVersus(
+  // A whole match: one game per registered player, counted from the server's own rounds, and
+  // one replay they share. A match the host ended has no winner.
+  async recordMatch(
     players: RoomPlayer[],
-    replay: MatchReplay,
+    rounds: MatchRound[],
     winner: number | null,
-    series: ReplaySeriesRound | null,
   ): Promise<void> {
-    const summaries = summarizeMatch(replay);
+    const played = rounds.map(({ replay, winner: roundWinner }) => ({
+      boards: boardReplays(replay),
+      winner: roundWinner,
+      summaries: summarizeMatch(replay),
+    }));
+    const duration = played.reduce((total, round) => total + (round.boards[0]?.duration ?? 0), 0);
     const games = players.flatMap((player, seat) => {
-      const summary = summaries[seat];
-      if (player.isGuest || !summary) return [];
-      return this.newGame(player.id, 'versus', seat === winner ? 'won' : 'lost', summary, seat);
+      if (player.isGuest) return [];
+      const status: GameResult = winner === null ? 'ended' : seat === winner ? 'won' : 'lost';
+      const stats = played.flatMap((round) => round.summaries[seat]?.stats ?? []);
+      const summary = { duration, stats: combineStats(stats, duration) };
+      return this.newGame(player.id, 'versus', status, summary, seat);
     });
     const seats = players.map((player) => ({
       userId: player.isGuest ? null : player.id,
       username: player.username,
     }));
-    await this.save('versus', seats, boardReplays(replay), games, series);
+    await this.save('versus', seats, played, games);
   }
 
   private newGame(
     userId: string,
     mode: GameMode,
-    status: GameOutcome,
-    { duration, stats }: GameSummary,
+    status: GameResult,
+    { duration, stats }: Pick<GameSummary, 'duration' | 'stats'>,
     seat: number,
   ): GameEntity {
     return this.games.create({
@@ -101,27 +118,32 @@ export class GamesService {
   private async save(
     mode: GameMode,
     players: ReplaySeatPlayer[],
-    boards: Replay[],
+    rounds: PlayedRound[],
     games: GameEntity[],
-    series: ReplaySeriesRound | null = null,
   ): Promise<void> {
     if (games.length === 0) return;
-    const [first] = boards;
-    if (!first) throw new RangeError('A replay has at least one board');
+    const seats = players.map(({ userId, username }) => ({
+      username,
+      registered: userId !== null,
+    }));
+    const file = replayFile(mode, new Date().toISOString(), seats, rounds);
     await this.games.manager.transaction(async (manager) => {
       const replay = await manager.save(
         manager.create(ReplayEntity, {
           id: randomUUID(),
           mode,
-          rulesVersion: first.rulesVersion,
-          seed: first.seed,
-          settings: first.settings,
-          durationMs: first.duration,
+          rulesVersion: file.rulesVersion,
+          settings: file.settings,
+          durationMs: matchDuration(file),
           players,
-          handlings: boards.map((board) => board.handling),
-          inputs: boards.map((board) => encodeInputs(board.inputs)),
-          seriesId: series?.id ?? null,
-          seriesRound: series?.round ?? null,
+          wins: roundWins(file),
+          rounds: file.rounds.map(({ seed, duration, winner, boards }) => ({
+            seed,
+            duration,
+            winner,
+            handlings: boards.map((board) => board.handling),
+            inputs: boards.map((board) => encodeInputs(board.inputs)),
+          })),
         }),
       );
       for (const game of games) game.replayId = replay.id;

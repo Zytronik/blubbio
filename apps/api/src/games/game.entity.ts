@@ -1,5 +1,5 @@
-import type { GameOutcome, PlayStats } from '@blubbio/game';
-import type { GameMode } from '@blubbio/shared';
+import type { PlayStats } from '@blubbio/game';
+import type { GameMode, GameResult } from '@blubbio/shared';
 import {
   Column,
   CreateDateColumn,
@@ -30,7 +30,7 @@ export class GameEntity {
   mode: GameMode;
 
   @Column({ type: 'varchar', length: 8 })
-  status: GameOutcome;
+  status: GameResult;
 
   @Column({ name: 'duration_ms', type: 'integer' })
   durationMs: number;

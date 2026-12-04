@@ -13,8 +13,10 @@ import { FormButton } from '../../../components/form-button/form-button';
 import { formatGameTime } from '../../../core/game/format-time';
 import { ToastStore } from '../../../core/toasts/toast.store';
 
-function shareUrl(gameId: string, startAt: number | null): string {
+// `round` from 1, or null for a game of one round
+function shareUrl(gameId: string, round: number | null, startAt: number | null): string {
   const url = new URL(`/replays/${gameId}`, window.location.origin);
+  if (round !== null) url.searchParams.set('round', String(round));
   if (startAt !== null) url.searchParams.set('t', String(Math.floor(startAt / 1000)));
   return url.toString();
 }
@@ -71,6 +73,8 @@ export class ShareMenu {
   readonly gameId = input.required<string>();
   // Where the replay is now, in ms, for the start time
   readonly t = input(0);
+  // The round shown, from 1; null for a game of one round
+  readonly round = input<number | null>(null);
   readonly title = input.required<string>();
   readonly open = model(false);
 
@@ -80,7 +84,7 @@ export class ShareMenu {
 
   protected readonly startText = computed(() => formatGameTime(this.t()).replace(/\.\d+$/, ''));
   protected readonly url = computed(() =>
-    shareUrl(this.gameId(), this.fromNow() ? this.t() : null),
+    shareUrl(this.gameId(), this.round(), this.fromNow() ? this.t() : null),
   );
   protected readonly sites = computed(() => {
     const url = encodeURIComponent(this.url());

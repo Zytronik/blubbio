@@ -23,7 +23,7 @@ import { ReplayView } from './replay-view/replay-view';
     @if (shown(); as replay) {
       <!-- Made anew for another replay: a view plays the one it started with. -->
       @for (current of [replay]; track current) {
-        <app-replay-view [replay]="current" [startAt]="startAt()" />
+        <app-replay-view [replay]="current" [startRound]="startRound()" [startAt]="startAt()" />
       }
     } @else {
       <app-screen title="Replay" back="/">
@@ -41,8 +41,10 @@ import { ReplayView } from './replay-view/replay-view';
 export class ReplayPage {
   // From the route: absent for a replay opened from a file
   readonly gameId = input<string>();
-  // Seconds into the replay, from a shared link
+  // Seconds into the round, from a shared link
   readonly t = input<string>();
+  // The round to start with, from 1
+  readonly round = input<string>();
 
   private readonly api = inject(ReplaysApiService);
   private readonly files = inject(ReplayFileStore);
@@ -54,7 +56,12 @@ export class ReplayPage {
   protected readonly shown = computed((): LoadedReplay | null => {
     if (this.gameId() !== undefined) return this.stored.hasValue() ? this.stored.value() : null;
     const file = this.files.opened();
-    return file && { file, seat: 0, gameId: null, series: [] };
+    return file && { file, seat: 0, gameId: null };
+  });
+  // From 0
+  protected readonly startRound = computed(() => {
+    const round = Number(this.round());
+    return Number.isSafeInteger(round) && round > 0 ? round - 1 : 0;
   });
   protected readonly startAt = computed(() => {
     const seconds = Number(this.t());

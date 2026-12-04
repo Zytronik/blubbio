@@ -6,17 +6,18 @@ game's inputs plus everything the engine reads, played again by the same determi
 
 ## What is stored
 
-- One `replays` row per game, however many players: mode, rules version, seed, settings, duration,
-  and by seat the player (`players`: user id and name, null id for guests), their handling and
-  their board's inputs (`inputs`, `encodeInputs` text).
+- One `replays` row per game, however many players and rounds: mode, rules version, settings,
+  the duration of every round together, by seat the player (`players`: user id and name, null id
+  for guests) and the rounds they won (`wins`), and the rounds in order (`rounds`): each with its
+  seed, duration, winner and by seat the handling and the board's inputs (`encodeInputs` text).
+- A room match is one game: its rounds are kept on the server until it ends, then saved together.
+  If the host ends it, the finished rounds are kept with no winner (status `ended`); the round
+  being played is dropped. A solo game is a match of one round.
 - Every registered player's `games` row points at it (`replay_id`, `seat`). Games from before
   replays have none and show "No replay".
 - A board's inputs are the player's own inputs plus the garbage sent to them (`boardReplays`,
   `packages/game/src/match.ts`). With those, any board plays on its own with `step`, without the
   rest of the match. A 200-player replay can then play only the boards on screen.
-- The rounds of one room match share a `series_id` and number themselves (`series_round`). The
-  replay of any round lists the player's rounds of that match (`GameReplay.series`), with their
-  results; a replay without a series is a match of one round.
 - Guests' games aren't stored, but a guest's board is part of a registered opponent's replay.
 - Solo games are stored only when finished. A topped-out sprint's results screen offers its
   replay as a download instead; a reset or a run left midway keeps nothing.
@@ -28,8 +29,11 @@ gzipped; 200 players for 3 minutes about 350 kB.
 
 ## The `.bbr` file
 
-- The bytes `BBR`, a format version byte (1), then a gzipped JSON body: `ReplayFile`
-  (`packages/shared/src/replays.ts`) with each seat's inputs as `encodeInputs` text.
+- The bytes `BBR`, a format version byte (2), then a gzipped JSON body: `ReplayFile`
+  (`packages/shared/src/replays.ts`), the players by seat and the rounds, with each board's inputs
+  as `encodeInputs` text.
+- Version 1 (1.11.0) held one game, with its seed and duration in the header and a player per
+  board. It still opens, as a match of one round.
 - The input text: per input the ms since the previous one in base 36, then a letter for its type
   (A–J for the player's inputs, K for garbage, followed by its rows in base 36 and a dot).
 - `decodeReplayFile` checks everything and refuses files over 5 MB or unpacking to over 100 MB.
@@ -53,6 +57,9 @@ gzipped; 200 players for 3 minutes about 350 kB.
 - `ReplayPlayer` (`apps/web/src/app/core/replays/`) keeps a `Playback` per shown board:
   keyframes every 50 inputs, so seeking plays at most 50 inputs and then advances.
 - The stops for ← / → are the watched board's shots and garbage landings.
+- A match lists its rounds on the left. Each round plays on its own seek bar; at a round's end the
+  score shows for 2 s and the next one plays. `?round=` (from 1) and `?t=` (seconds into that
+  round) open a shared link there.
 - The stats at any moment come from the board's state plus the shot counts the playback noted
   after each shot (`statsAt`), the same numbers the results screen shows.
 - The seek bar's graph (`rateGraph`, `rateAt`): at each sample, the shots within ±window, each
@@ -71,8 +78,8 @@ Ideas that touch replays but wait for the features they belong to.
 - **Big lobbies.** The format already plays only the boards on screen. The page still needs a
   layout: the watched board large, the others as a grid of small boards. The profile list would
   show a placement ("1st of 200") instead of opponents' names.
-- **Ranked.** How a ranked set shows up (a series view with the score?) and whether ranked
-  replays are public to everyone, not only signed-in players.
+- **Ranked.** Whether a ranked set needs more than a room match's rounds (a season, a rating
+  change), and whether ranked replays are public to everyone, not only signed-in players.
 - **Live and replay.** Joining a running match late, or scrubbing back while watching live, would
   make live watching a replay that keeps growing. Today they are separate (`MatchWatch`,
   `SoloWatcher` and `ReplayPlayer`).

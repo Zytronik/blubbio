@@ -25,12 +25,17 @@ import {
 import { randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { GamesService } from '../games/games.service';
-import type { ReplaySeriesRound } from '../games/replay.entity';
+import type { MatchRound } from '../games/games.service';
 
 interface Match {
   players: RoomPlayer[];
   referee: Referee;
-  series: ReplaySeriesRound | null;
+}
+
+// The rounds a room's match has finished, saved together when the match ends
+interface PlayedMatch {
+  players: RoomPlayer[];
+  rounds: MatchRound[];
 }
 
 // The matches being played, by room. Like rooms, they live in this one API instance's memory.
@@ -38,6 +43,7 @@ interface Match {
 export class MatchService {
   private readonly logger = new Logger(MatchService.name);
   private readonly matches = new Map<string, Match>();
+  private readonly played = new Map<string, PlayedMatch>();
 
   constructor(private readonly games: GamesService) {}
 
@@ -47,7 +53,7 @@ export class MatchService {
   }
 
   // One round of the room's series; players by seat
-  start(roomId: string, players: RoomPlayer[], series: ReplaySeriesRound | null): MatchStart {
+  start(roomId: string, players: RoomPlayer[]): MatchStart {
     const start: MatchStart = {
       rulesVersion: GAME_RULES_VERSION,
       settings: VERSUS_SETTINGS,
@@ -56,7 +62,7 @@ export class MatchService {
       handlings: players.map((player) => player.handling),
       startsAt: this.serverTime() + MATCH_LEAD_MS,
     };
-    this.matches.set(roomId, { players: [...players], referee: createReferee(start), series });
+    this.matches.set(roomId, { players: [...players], referee: createReferee(start) });
     return start;
   }
 
@@ -107,7 +113,18 @@ export class MatchService {
     );
   }
 
-  // Ended by the host: no result, nothing kept but what the players were sent.
+  // The series is over: its finished rounds are saved as one game, `winner` null if the host
+  // ended it.
+  closeSeries(roomId: string, winner: number | null): void {
+    const played = this.played.get(roomId);
+    this.played.delete(roomId);
+    if (!played) return;
+    this.games
+      .recordMatch(played.players, played.rounds, winner)
+      .catch((error: unknown) => this.logger.error('Recording a versus match failed', error));
+  }
+
+  // Ended by the host: the round has no result and isn't kept.
   abort(roomId: string): MatchEnd | null {
     const match = this.matches.get(roomId);
     if (!match) return null;
@@ -122,9 +139,9 @@ export class MatchService {
   private finish(roomId: string, match: Match, result: Omit<MatchEnd, 'record'>): MatchEnd {
     this.matches.delete(roomId);
     const replay = refereeReplay(match.referee);
-    this.games
-      .recordVersus(match.players, replay, result.winner, match.series)
-      .catch((error: unknown) => this.logger.error('Recording a versus match failed', error));
+    const played = this.played.get(roomId) ?? { players: match.players, rounds: [] };
+    played.rounds.push({ replay, winner: result.winner });
+    this.played.set(roomId, played);
     return { ...result, record: recordMatch(replay) };
   }
 }

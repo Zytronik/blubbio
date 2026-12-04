@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import type { GameState } from '@blubbio/game';
-import { seatReplay } from '@blubbio/shared';
+import { roundWins, seatReplay } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { FormButton } from '../../../components/form-button/form-button';
 import { PlayerName } from '../../../components/player-name/player-name';
@@ -39,6 +39,8 @@ const JUMP_MS = 5000;
 const MARKS_MS = 3000;
 // Faster than this, the sounds would pile up.
 const MAX_SOUND_SPEED = 2;
+// The score between two rounds, before the next one plays
+const ROUND_PAUSE_MS = 2000;
 
 type Action = (player: ReplayPlayer, now: number) => void;
 
@@ -90,6 +92,9 @@ function bannerOf(board: GameState): string | null {
             Watching
             <app-player-name [username]="watched().username" [plain]="!watched().registered" />
             play <span [class]="modeColors[replay().file.mode]">{{ modeName() }}</span>
+            @if (rounds().length > 1) {
+              · {{ scoreAfter(rounds().length - 1) }}
+            }
           </h1>
           <span [class]="styles.date">{{ playedAt() }}</span>
         </div>
@@ -98,7 +103,12 @@ function bannerOf(board: GameState): string | null {
             Download
           </button>
           @if (replay().gameId; as gameId) {
-            <app-share-menu [gameId]="gameId" [t]="t()" [title]="shareTitle()" />
+            <app-share-menu
+              [gameId]="gameId"
+              [round]="rounds().length > 1 ? round() + 1 : null"
+              [t]="t()"
+              [title]="shareTitle()"
+            />
           }
           <a appButton tone="ghost" size="sm" appMenuSound="back" [routerLink]="exitLink()">
             Exit
@@ -107,20 +117,21 @@ function bannerOf(board: GameState): string | null {
       </header>
 
       <aside [class]="styles.series" aria-label="About this replay">
-        @if (replay().series.length > 1) {
+        @if (rounds().length > 1) {
           <section [class]="styles.panel">
             <h2 [class]="styles.heading">Rounds</h2>
-            <p [class]="styles.muted">{{ score() }}</p>
+            <p [class]="styles.muted">{{ scoreAfter(rounds().length - 1) }}</p>
             <ol [class]="styles.games">
-              @for (game of replay().series; track game.id) {
+              @for (shown of rounds(); track $index) {
                 <li>
-                  <a
-                    [routerLink]="['/replays', game.id]"
-                    [class]="game.id === replay().gameId ? styles.current : styles.game"
-                    [attr.aria-current]="game.id === replay().gameId ? 'page' : null"
+                  <button
+                    type="button"
+                    [class]="$index === round() ? styles.current : styles.game"
+                    [attr.aria-current]="$index === round() ? 'true' : null"
+                    (click)="playRound($index)"
                   >
-                    Round {{ game.round }} · {{ game.status === 'won' ? 'Won' : 'Lost' }}
-                  </a>
+                    Round {{ $index + 1 }} · {{ resultOf(shown.winner) }}
+                  </button>
                 </li>
               }
             </ol>
@@ -129,18 +140,24 @@ function bannerOf(board: GameState): string | null {
       </aside>
 
       <div [class]="styles.boards">
+        @if (pause(); as shown) {
+          <p [class]="styles.pause" role="status">
+            <span>{{ shown.title }}</span>
+            <span [class]="styles.pauseScore">{{ shown.score }}</span>
+          </p>
+        }
         @for (seat of seats(); track seat) {
           <section [class]="styles.board" [attr.aria-label]="nameOf(seat) + '\\'s board'">
             <h2 [class]="styles.name">
               <app-player-name
                 [username]="nameOf(seat)"
-                [plain]="!replay().file.seats[seat]?.registered"
+                [plain]="!replay().file.players[seat]?.registered"
               />
             </h2>
             <div #stage [class]="styles.stage">
               @if (problem(); as text) {
                 <p [class]="styles.problem" role="alert">{{ text }}</p>
-              } @else if (banners()[$index]; as text) {
+              } @else if (!pause() && banners()[$index]; as text) {
                 <p [class]="styles.banner">{{ text }}</p>
               }
             </div>
@@ -187,7 +204,9 @@ function bannerOf(board: GameState): string | null {
 })
 export class ReplayView {
   readonly replay = input.required<LoadedReplay>();
-  // Where to start, in ms
+  // The round to start with, from 0
+  readonly startRound = input(0);
+  // Where to start in it, in ms
   readonly startAt = input(0);
 
   private readonly router = inject(Router);
@@ -197,6 +216,13 @@ export class ReplayView {
 
   protected readonly commands = COMMANDS;
   protected readonly player = signal<ReplayPlayer | null>(null);
+  // The round shown, from 0
+  protected readonly round = signal(0);
+  // The score shown between two rounds
+  protected readonly pause = signal<{ title: string; score: string } | null>(null);
+  // Made once the engine has loaded; every round plays on the same renderers.
+  private parts: { engine: ReplayEngine; renderers: Renderer[] } | null = null;
+  private stopFrames: (() => void) | undefined;
   protected readonly problem = signal<string | null>(null);
   protected readonly t = signal(0);
   protected readonly playing = signal(false);
@@ -207,21 +233,17 @@ export class ReplayView {
   protected readonly banners = signal<readonly (string | null)[]>([], { equal: sameItems });
 
   // The watched board first
-  protected readonly seats = computed(() => {
+  // The watched board first
+  private readonly order = computed(() => {
     const { file, seat } = this.replay();
-    const others = file.seats.map((_, i) => i).filter((i) => i !== seat);
-    return [seat, ...others].slice(0, MAX_BOARDS);
+    return [seat, ...file.players.map((_, i) => i).filter((i) => i !== seat)];
   });
+  protected readonly seats = computed(() => this.order().slice(0, MAX_BOARDS));
   protected readonly watched = computed(() => {
     const { file, seat } = this.replay();
-    return file.seats[seat] ?? { username: 'Player', registered: false };
+    return file.players[seat] ?? { username: 'Player', registered: false };
   });
-  // The watched player's rounds won, of the match's rounds
-  protected readonly score = computed(() => {
-    const { series } = this.replay();
-    const won = series.filter((game) => game.status === 'won').length;
-    return `Won ${won} of ${series.length}`;
-  });
+  protected readonly rounds = computed(() => this.replay().file.rounds);
   protected readonly modeName = computed(() => GAME_MODE_NAMES[this.replay().file.mode]);
   protected readonly playedAt = computed(() =>
     new Date(this.replay().file.playedAt).toLocaleString(undefined, {
@@ -238,7 +260,7 @@ export class ReplayView {
   });
   protected readonly time = computed(
     () =>
-      `${formatGameTime(this.t())} / ${formatGameTime(this.player()?.duration ?? this.replay().file.duration)}`,
+      `${formatGameTime(this.t())} / ${formatGameTime(this.player()?.duration ?? this.rounds()[this.round()]?.duration ?? 0)}`,
   );
 
   protected readonly modeColors = {
@@ -312,6 +334,7 @@ export class ReplayView {
     value: css({ textAlign: 'end', fontVariantNumeric: 'tabular-nums' }),
     boards: css({
       gridArea: 'boards',
+      pos: 'relative',
       display: 'grid',
       gridAutoFlow: 'column',
       gridAutoColumns: 'minmax(0, 1fr)',
@@ -341,16 +364,29 @@ export class ReplayView {
       textStyle: 'body.default',
       color: 'status.error',
     }),
+    pause: css({
+      pos: 'absolute',
+      inset: '0',
+      zIndex: 'raised',
+      display: 'flex',
+      flexDir: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 'field',
+      textStyle: 'heading.sub',
+      layerStyle: 'backdrop',
+    }),
+    pauseScore: css({ textStyle: 'heading.hero', fontVariantNumeric: 'tabular-nums' }),
     controls: css({ gridArea: 'controls', display: 'flex', flexDir: 'column', gap: 'field' }),
   };
 
   constructor() {
     let destroyed = false;
-    let stop: (() => void) | undefined;
     inject(DestroyRef).onDestroy(() => {
       destroyed = true;
       clearTimeout(this.marksTimer);
-      stop?.();
+      this.stopFrames?.();
+      for (const renderer of this.parts?.renderers ?? []) renderer.destroy();
     });
 
     afterNextRender(async () => {
@@ -372,9 +408,9 @@ export class ReplayView {
           for (const renderer of renderers) renderer.destroy();
           return;
         }
-        const boards = this.seats().map((seat) => seatReplay(file, seat));
-        const player = new ReplayPlayer(engine, boards, this.startAt());
-        stop = this.run(player, renderers);
+        this.parts = { engine, renderers };
+        const round = Math.min(this.startRound(), file.rounds.length - 1);
+        this.show(round, this.startAt(), false);
       } catch {
         this.problem.set("This replay can't be played: its file is damaged.");
       }
@@ -388,7 +424,53 @@ export class ReplayView {
   }
 
   protected nameOf(seat: number): string {
-    return this.replay().file.seats[seat]?.username ?? 'Player';
+    return this.replay().file.players[seat]?.username ?? 'Player';
+  }
+
+  // The watched player's rounds won first, after the given round
+  protected scoreAfter(round: number): string {
+    const { file } = this.replay();
+    const wins = roundWins({ players: file.players, rounds: file.rounds.slice(0, round + 1) });
+    return this.order()
+      .map((seat) => wins[seat] ?? 0)
+      .join(' – ');
+  }
+
+  protected resultOf(winner: number | null): string {
+    if (winner === null) return 'Draw';
+    return winner === this.replay().seat ? 'Won' : 'Lost';
+  }
+
+  // Keeps playing if it was.
+  protected playRound(round: number): void {
+    this.show(round, 0, this.player()?.playing ?? false);
+  }
+
+  private show(round: number, startAt: number, play: boolean): void {
+    const parts = this.parts;
+    if (!parts) return;
+    this.stopFrames?.();
+    const { file } = this.replay();
+    const boards = this.seats().map((seat) => seatReplay(file, round, seat));
+    const player = new ReplayPlayer(parts.engine, boards, startAt);
+    if (play) player.play(performance.now());
+    if (round !== this.round()) {
+      void this.router.navigate([], {
+        queryParams: { round: round + 1, t: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+    this.round.set(round);
+    this.pause.set(null);
+    this.stopFrames = this.run(player, parts.renderers);
+  }
+
+  private roundOver(round: number): { title: string; score: string } {
+    const winner = this.rounds()[round]?.winner ?? null;
+    const name = winner === null ? null : this.nameOf(winner);
+    const title = name === null ? `Round ${round + 1} is a draw` : `Round ${round + 1} to ${name}`;
+    return { title, score: this.scoreAfter(round) };
   }
 
   protected act(change: Action): void {
@@ -449,8 +531,24 @@ export class ReplayView {
     this.player.set(player);
     let frame = 0;
     let shown: GameState | undefined;
+    // When the next round plays, after a round played to its end
+    let nextAt: number | null = null;
+    const round = this.round();
+    const last = this.rounds().length - 1;
     const draw = (now: number): void => {
+      const wasPlaying = player.playing;
       const { t, boards, events } = player.frame(now);
+      if (wasPlaying && !player.playing && t >= player.duration && round < last) {
+        nextAt = now + ROUND_PAUSE_MS;
+        this.pause.set(this.roundOver(round));
+      } else if (nextAt !== null && (player.playing || t < player.duration)) {
+        nextAt = null;
+        this.pause.set(null);
+      }
+      if (nextAt !== null && now >= nextAt) {
+        this.show(round + 1, 0, true);
+        return;
+      }
       renderers.forEach((renderer, i) => {
         const board = boards[i];
         if (board) renderer.render(board, board.endedAt ?? t, now, events[i] ?? []);
@@ -472,9 +570,6 @@ export class ReplayView {
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
-    return () => {
-      cancelAnimationFrame(frame);
-      for (const renderer of renderers) renderer.destroy();
-    };
+    return () => cancelAnimationFrame(frame);
   }
 }

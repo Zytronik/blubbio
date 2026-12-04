@@ -98,8 +98,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   (`RoomPlayer.handling`): it's part of the game, so every board plays with its owner's.
 - A match is rounds until one player has won `settings.firstTo` (1–100, as in v1's ranked). The
   room keeps `series` (players by seat, wins, round); the gateway starts the next round after
-  `ROUND_PAUSE_MS` with the score on screen, and a player leaving ends the series. Each round is
-  recorded as a `versus` game.
+  `ROUND_PAUSE_MS` with the score on screen, and a player leaving ends the series (and loses
+  it). `MatchService` keeps the finished rounds and records the whole match as one `versus` game
+  when it ends; if the host ends it, its finished rounds are kept with no winner (`ended`).
 - Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
 
 ## Matches
@@ -135,8 +136,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Format, storage and freezing: `docs/replays.md`. One `replays` row per game, shared by every
   player's `games` row (`replay_id`, `seat`); it keeps each board's inputs with the garbage sent
   to it, so a viewer plays only the boards it shows. Every replay is kept; every session can watch.
-- A room match's rounds share `replays.series_id` (`series_round` from 1); a round's replay lists
-  the player's rounds of that match (`GameReplay.series`).
+- A replay is a whole match: `ReplayFile.rounds` in order, each with its seed, winner and boards
+  (`replays.rounds`, `wins`). A solo game is a match of one round.
 - `.bbr` files (`packages/shared/src/replays.ts`) are what players download and drop in. A file is
   only ever watched, never submitted.
 - Web: `/replays/:gameId` and `/replays/file` (`ReplayFileStore`), played by `ReplayPlayer`
