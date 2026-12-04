@@ -11,7 +11,7 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, type UrlTree } from '@angular/router';
 import type { GameState } from '@blubbio/game';
 import { roundWins, seatReplay } from '@blubbio/shared';
 import { css } from 'styled-system/css';
@@ -126,9 +126,7 @@ function bannerOf(board: GameState): string | null {
               [title]="shareTitle()"
             />
           }
-          <a appButton tone="ghost" size="sm" appMenuSound="back" [routerLink]="exitLink()">
-            Exit
-          </a>
+          <a appButton tone="ghost" size="sm" appMenuSound="back" [routerLink]="exit()"> Exit </a>
         </div>
       </header>
 
@@ -243,6 +241,8 @@ export class ReplayView {
   readonly startRound = input(0);
   // Where to start in it, in ms
   readonly startAt = input(0);
+  // Where Exit and the back key go
+  readonly exit = input<UrlTree | string>('/');
 
   private readonly router = inject(Router);
   private readonly audio = inject(AudioService);
@@ -316,10 +316,6 @@ export class ReplayView {
   protected readonly shareTitle = computed(
     () => `${this.watched().username} playing ${this.modeName()} on blubb.io`,
   );
-  protected readonly exitLink = computed(() => {
-    const { username, registered } = this.watched();
-    return registered ? ['/u', username] : ['/'];
-  });
   protected readonly time = computed(
     () =>
       `${formatGameTime(this.t())} / ${formatGameTime(this.player()?.duration ?? this.rounds()[this.round()]?.duration ?? 0)}`,
@@ -598,7 +594,7 @@ export class ReplayView {
       setTimeout(() => {
         if (event.defaultPrevented) return;
         this.audio.play('menuBack');
-        void this.router.navigate(this.exitLink());
+        void this.router.navigateByUrl(this.exit());
       });
       return;
     }

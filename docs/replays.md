@@ -56,6 +56,8 @@ gzipped; 200 players for 3 minutes about 350 kB.
 
 - `ReplayPlayer` (`apps/web/src/app/core/replays/`) keeps a `Playback` per shown board:
   keyframes every 50 inputs, so seeking plays at most 50 inputs and then advances.
+- Exit and the back key go back to the page the replay was opened from; a file, a link from
+  elsewhere or one that went through `/welcome` goes to the main menu.
 - One file per match, the same for every player (`replayFileName` names them all). Whose side is
   watched isn't in it: a stored replay opens on the side of the game's player, a file on the side
   of the signed-in player if they played in it (else seat 0), and `?seat=` (from 0) overrides both.

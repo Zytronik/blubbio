@@ -6,6 +6,7 @@ import {
   input,
   resource,
 } from '@angular/core';
+import { Router, type UrlTree } from '@angular/router';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { isRegistered, usernameKey } from '@blubbio/shared';
@@ -26,10 +27,15 @@ import { ReplayView } from './replay-view/replay-view';
       <!-- Made anew for another replay: a view plays the one it started with. Another seat is
         only another side of the same one, which the view switches to as it plays. -->
       @for (current of [replay]; track current.file) {
-        <app-replay-view [replay]="current" [startRound]="startRound()" [startAt]="startAt()" />
+        <app-replay-view
+          [replay]="current"
+          [startRound]="startRound()"
+          [startAt]="startAt()"
+          [exit]="exit()"
+        />
       }
     } @else {
-      <app-screen title="Replay" back="/">
+      <app-screen title="Replay" [back]="exitUrl()">
         @if (stored.isLoading()) {
           <span [class]="loading" role="status" aria-label="Loading the replay"></span>
         } @else if (stored.error(); as error) {
@@ -54,6 +60,19 @@ export class ReplayPage {
   private readonly api = inject(ReplaysApiService);
   private readonly files = inject(ReplayFileStore);
   private readonly auth = inject(AuthStore);
+  private readonly router = inject(Router);
+
+  // Exit goes back to the page the replay was opened from. A file, a link from elsewhere or one
+  // that went through the welcome page goes to the main menu.
+  private readonly previous = this.router.currentNavigation()?.previousNavigation?.finalUrl ?? null;
+  protected readonly exit = computed((): UrlTree => {
+    const previous = this.previous;
+    const first = previous?.root.children['primary']?.segments[0]?.path;
+    const menu =
+      !previous || this.gameId() === undefined || first === 'welcome' || first === 'replays';
+    return menu ? this.router.parseUrl('/') : previous;
+  });
+  protected readonly exitUrl = computed(() => this.router.serializeUrl(this.exit()));
 
   protected readonly stored = resource({
     params: () => this.gameId(),
