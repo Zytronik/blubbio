@@ -196,6 +196,18 @@ export class RoomsService {
     return players.every((player) => player !== undefined) ? players : null;
   }
 
+  // The seat that has won the series, if any
+  seriesWinner(roomId: string): number | null {
+    const room = this.rooms.get(roomId);
+    return room?.series ? seriesWinner(room.series.wins, room.settings.firstTo) : null;
+  }
+
+  // The seat of the player the series was against, for when this one leaves it
+  opponentSeat(roomId: string, playerId: string): number | null {
+    const seat = this.rooms.get(roomId)?.series?.playerIds.findIndex((id) => id !== playerId);
+    return seat === undefined || seat === -1 ? null : seat;
+  }
+
   // Counts a round; returns whether the series goes on.
   recordRound(roomId: string, winner: number | null): boolean {
     const room = this.rooms.get(roomId);

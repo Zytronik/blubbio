@@ -254,6 +254,7 @@ export class RoomsGateway
       this.cancelNextRound(result.room.id);
       const end = this.matches.abort(result.room.id);
       if (end) this.stopMatch(result.room.id, end);
+      this.matches.closeSeries(result.room.id, null);
     }
     return this.changed(result);
   }
@@ -379,7 +380,7 @@ export class RoomsGateway
   }
 
   // A knockout counts for the series, which goes on after a pause for the score. A player
-  // leaving ends it.
+  // leaving ends it, and the other wins.
   private matchOver(roomId: string, end: MatchEnd): void {
     this.stopMatch(roomId, end);
     const goesOn = end.reason === 'knockout' && this.rooms.recordRound(roomId, end.winner);
@@ -395,11 +396,12 @@ export class RoomsGateway
       if (room) this.broadcast(room);
       return;
     }
-    this.finishSeries(roomId);
+    this.finishSeries(roomId, end.reason === 'left' ? end.winner : this.rooms.seriesWinner(roomId));
   }
 
-  private finishSeries(roomId: string): void {
+  private finishSeries(roomId: string, winner: number | null): void {
     this.cancelNextRound(roomId);
+    this.matches.closeSeries(roomId, winner);
     const room = this.rooms.finish(roomId);
     if (room) this.broadcast(room);
   }
@@ -422,8 +424,10 @@ export class RoomsGateway
     const room = this.rooms.roomFor(playerId);
     const end = room && this.matches.leave(room.id, playerId);
     if (room && end) this.matchOver(room.id, end);
-    // Between rounds there's no match to forfeit, but the series can't go on without them.
-    else if (room && this.rooms.isInSeries(room.id, playerId)) this.finishSeries(room.id);
+    // Between rounds, or after a knockout the series would go on from: it can't without them.
+    if (room && this.rooms.isInSeries(room.id, playerId)) {
+      this.finishSeries(room.id, this.rooms.opponentSeat(room.id, playerId));
+    }
     const left = this.rooms.leave(playerId);
     if (!left) return;
     this.left(playerId, left.roomId);

@@ -113,6 +113,48 @@ export function summarizeMatch(replay: MatchReplay): GameSummary[] {
   );
 }
 
+function addCounts(a: ClearCounts, b: ClearCounts): ClearCounts {
+  return {
+    three: a.three + b.three,
+    four: a.four + b.four,
+    fiveOrMore: a.fiveOrMore + b.fiveOrMore,
+  };
+}
+
+// Several games as one, such as a match's rounds; `duration` is theirs together.
+export function combineStats(games: PlayStats[], duration: number): PlayStats {
+  const total = games.reduce<PlayStats>(
+    (sum, stats) => ({
+      shots: sum.shots + stats.shots,
+      cleared: sum.cleared + stats.cleared,
+      dropped: sum.dropped + stats.dropped,
+      wallBounceClears: sum.wallBounceClears + stats.wallBounceClears,
+      perfectClears: sum.perfectClears + stats.perfectClears,
+      maxCombo: Math.max(sum.maxCombo, stats.maxCombo),
+      attack: sum.attack + stats.attack,
+      garbageReceived: sum.garbageReceived + stats.garbageReceived,
+      shotsPerSecond: 0,
+      wallBounces: sum.wallBounces + stats.wallBounces,
+      largestClear: Math.max(sum.largestClear, stats.largestClear),
+      clears: addCounts(sum.clears, stats.clears),
+      bounceClears: addCounts(sum.bounceClears, stats.bounceClears),
+    }),
+    {
+      shots: 0,
+      cleared: 0,
+      dropped: 0,
+      wallBounceClears: 0,
+      perfectClears: 0,
+      maxCombo: 0,
+      attack: 0,
+      garbageReceived: 0,
+      shotsPerSecond: 0,
+      ...emptyShotCounts(),
+    },
+  );
+  return { ...total, shotsPerSecond: shotsPerSecond(total.shots, duration) };
+}
+
 const AIM_CONTROLS = new Set(['left', 'right', 'toggle']);
 const BUTTONS = new Set(['center', 'mirror', 'shoot', 'hold']);
 

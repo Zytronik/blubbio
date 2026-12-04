@@ -1,12 +1,12 @@
-import { GAME_OUTCOMES, type GameOutcome } from '@blubbio/game';
 import {
   GAME_MODES,
+  GAME_RESULTS,
   type GameMode,
   type GameReplay,
+  type GameResult,
   type ProfileGame,
   type ProfileGamesPage,
   type ReplayPlayer,
-  type ReplaySeriesGame,
 } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { PlayStatsResponse } from './game-record.response';
@@ -22,9 +22,10 @@ class ProfileGameResponse implements ProfileGame {
   @ApiProperty({ enum: GAME_MODES })
   mode: GameMode;
 
-  @ApiProperty({ enum: GAME_OUTCOMES })
-  status: GameOutcome;
+  @ApiProperty({ enum: GAME_RESULTS, description: '`ended`: the host ended the match' })
+  status: GameResult;
 
+  @ApiProperty({ description: 'Of every round together, in ms' })
   duration: number;
 
   stats: PlayStatsResponse;
@@ -32,6 +33,12 @@ class ProfileGameResponse implements ProfileGame {
   playedAt: string;
 
   opponents: ReplayPlayerResponse[];
+
+  @ApiProperty({
+    type: [Number],
+    description: "Rounds won: the player's own first, then the opponents'",
+  })
+  score: number[];
 
   hasReplay: boolean;
 }
@@ -42,19 +49,10 @@ export class ProfileGamesPageResponse implements ProfileGamesPage {
   hasMore: boolean;
 }
 
-class ReplaySeriesGameResponse implements ReplaySeriesGame {
-  id: string;
-
-  @ApiProperty({ enum: GAME_OUTCOMES })
-  status: GameOutcome;
-}
-
 export class GameReplayResponse implements GameReplay {
-  @ApiProperty({ description: 'The .bbr file in base64' })
+  @ApiProperty({ description: 'The .bbr file in base64, with every round of the match' })
   file: string;
 
   @ApiProperty({ description: 'The seat of the player whose game this is' })
   seat: number;
-
-  series: ReplaySeriesGameResponse[];
 }

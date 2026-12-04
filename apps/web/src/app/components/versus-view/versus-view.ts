@@ -8,12 +8,13 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
   viewChildren,
 } from '@angular/core';
-import { boardReplays, summarizeMatch } from '@blubbio/game';
+import { type PlayStats, boardReplays, combineStats, summarizeMatch } from '@blubbio/game';
 import {
   type MatchEnd,
   isGuestName,
@@ -25,6 +26,7 @@ import { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
 import { FormButton } from '../form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
+import { type Tab, Tabs } from '../tabs/tabs';
 import { AudioService } from '../../core/audio/audio.service';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { ActiveGameService } from '../../core/game/active-game.service';
@@ -36,6 +38,7 @@ import { statRows } from '../../core/game/stat-rows';
 import { downloadReplay } from '../../core/replays/replay-bytes';
 import { ClockService } from '../../core/rooms/clock.service';
 import type { MatchPlayback } from '../../core/rooms/match-playback';
+import type { FinishedRound } from '../../core/rooms/match.service';
 import { MatchSession } from '../../core/rooms/match-session';
 import { SettingsStore } from '../../core/settings/settings.store';
 
@@ -43,18 +46,37 @@ const COUNTDOWN_STEP_MS = 1000;
 const GO_MS = 500;
 const PING_EVERY_MS = 2000;
 
-// Watching, the winner is named instead of "you".
-function headline({ winner, reason }: MatchEnd, seat: number | null, names: string[]): string {
-  if (winner !== null && seat === null) return `${names[winner] ?? 'Player'} wins!`;
-  if (winner === seat) return 'You win!';
-  if (winner !== null) return 'You lose';
-  return reason === 'host' ? 'Game ended' : 'Draw';
+const MATCH_TAB = 'match';
+
+// Watching, the winner is named instead of "you". `winner` is the match's when it had rounds.
+function headline(
+  { reason }: MatchEnd,
+  winner: number | null,
+  seat: number | null,
+  names: string[],
+  rounds: boolean,
+): string {
+  const what = rounds ? ' the match' : '';
+  if (reason === 'host') return rounds ? 'Match ended' : 'Game ended';
+  if (winner !== null && seat === null) return `${names[winner] ?? 'Player'} wins${what}!`;
+  if (winner === seat) return `You win${what}!`;
+  return winner === null ? 'Draw' : `You lose${what}`;
 }
 
 function explanation({ winner, reason }: MatchEnd, seat: number | null): string {
   if (reason === 'host') return 'The host ended the game.';
   if (reason === 'left') return seat === null ? 'The other player left.' : 'Your opponent left.';
   return winner === null ? 'Both topped out at the same moment.' : 'Knockout.';
+}
+
+function roundHeadline(
+  { winner }: MatchEnd,
+  round: number,
+  seat: number | null,
+  names: string[],
+): string {
+  if (winner === null) return `Round ${round} is a draw`;
+  return `Round ${round} to ${winner === seat ? 'you' : (names[winner] ?? 'Player')}`;
 }
 
 export interface MatchScore {
@@ -78,7 +100,7 @@ function seatsOf(session: MatchPlayback): number[] {
 @Component({
   selector: 'app-versus-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, MenuSound, PlayerName],
+  imports: [FormButton, MenuSound, PlayerName, Tabs],
   template: `
     <main [class]="styles.root">
       <header [class]="styles.hud">
@@ -147,13 +169,26 @@ function seatsOf(session: MatchPlayback): number[] {
           </section>
         }
 
-        @if (result(); as shown) {
+        @if (between(); as round) {
+          <div [class]="styles.backdrop">
+            <section [class]="styles.results" aria-labelledby="round-result">
+              <h2 id="round-result" [class]="styles.headline">{{ round.headline }}</h2>
+              <p [class]="styles.bigScore">{{ round.score }}</p>
+              <p [class]="styles.muted" role="status">
+                First to {{ round.firstTo }} · the next round starts in a moment.
+              </p>
+            </section>
+          </div>
+        } @else if (result(); as shown) {
           <div [class]="styles.backdrop">
             <section [class]="styles.results" aria-labelledby="match-result">
               <h2 id="match-result" [class]="styles.headline">{{ shown.headline }}</h2>
               <p>{{ shown.explanation }}</p>
               @if (scoreLine(); as line) {
                 <p [class]="styles.score">{{ line }}</p>
+              }
+              @if (shown.tabs.length > 2) {
+                <app-tabs label="Results of" [tabs]="shown.tabs" [(selected)]="shownTab" />
               }
               <table [class]="styles.table">
                 <thead>
@@ -175,15 +210,10 @@ function seatsOf(session: MatchPlayback): number[] {
                   }
                 </tbody>
               </table>
-              @if (score()?.over === false) {
-                <p [class]="styles.muted" role="status">The next round starts in a moment.</p>
-              }
               <div [class]="styles.actions">
-                @if (score()?.over !== false) {
-                  <button type="button" appButton appMenuSound="back" (click)="closed.emit()">
-                    {{ watching() ? 'Back' : 'Back to the room' }}
-                  </button>
-                }
+                <button type="button" appButton appMenuSound="back" (click)="closed.emit()">
+                  {{ watching() ? 'Back' : 'Back to the room' }}
+                </button>
                 <button type="button" appButton tone="ghost" (click)="download()">
                   Download replay
                 </button>
@@ -204,6 +234,8 @@ export class VersusView {
   readonly canEnd = input(false);
   // Round wins by seat, when the match is one round of several
   readonly score = input<MatchScore | null>(null);
+  // The match's rounds that have ended, this one included; without them, just this one
+  readonly rounds = input<FinishedRound[]>([]);
   readonly left = output();
   readonly ended = output();
   readonly closed = output();
@@ -229,31 +261,74 @@ export class VersusView {
 
   protected readonly scoreLine = computed(() => {
     const score = this.score();
-    if (!score) return null;
-    const wins = this.seats().map((seat) => score.wins[seat] ?? 0);
-    const line = `${wins.join(' – ')} · first to ${score.firstTo}`;
-    const leader = seriesWinner(score.wins, score.firstTo);
-    return score.over && leader !== null ? `${line} · ${this.nameOf(leader)} wins the match` : line;
+    return score && `${this.scoreOf(score)} · first to ${score.firstTo}`;
+  });
+  // Each ended round, played again from its record
+  private readonly played = computed(() => {
+    const end = this.end();
+    if (!end) return [];
+    const rounds = this.rounds();
+    const shown = rounds.length > 0 ? rounds : [{ start: this.session().start, end }];
+    return shown.map((round) => {
+      const replay = replayRecord(round.start, round.end.record);
+      return { end: round.end, boards: boardReplays(replay), summaries: summarizeMatch(replay) };
+    });
+  });
+  // The short card between two rounds of a match
+  protected readonly between = computed(() => {
+    const score = this.score();
+    const end = this.end();
+    if (!score || score.over || !end) return null;
+    const { seat } = this.session();
+    return {
+      headline: roundHeadline(end, this.played().length, seat, this.usernames()),
+      score: this.scoreOf(score),
+      firstTo: score.firstTo,
+    };
+  });
+  protected readonly shownTab = linkedSignal(() => {
+    this.end();
+    return MATCH_TAB;
   });
   protected readonly result = computed(() => {
     const end = this.end();
     if (!end) return null;
-    const session = this.session();
-    const replay = replayRecord(session.start, end.record);
-    const summaries = summarizeMatch(replay);
-    const columns = this.seats().map((seat) => {
-      const summary = summaries[seat];
-      return summary ? statRows(summary.stats, { versus: true }) : [];
+    const { seat } = this.session();
+    const score = this.score();
+    const played = this.played();
+    const winner = score ? seriesWinner(score.wins, score.firstTo) : end.winner;
+    const tabs: Tab[] = [
+      { id: MATCH_TAB, label: 'Match' },
+      ...played.map((_, i) => ({ id: `round-${i + 1}`, label: `Round ${i + 1}` })),
+    ];
+    const tab = this.shownTab();
+    const round = played[tabs.findIndex(({ id }) => id === tab) - 1];
+    const duration = played.reduce((total, { boards }) => total + (boards[0]?.duration ?? 0), 0);
+    const statsOf = (shownSeat: number): PlayStats | undefined =>
+      round
+        ? round.summaries[shownSeat]?.stats
+        : combineStats(
+            played.flatMap(({ summaries }) => summaries[shownSeat]?.stats ?? []),
+            duration,
+          );
+    const columns = this.seats().map((shownSeat) => {
+      const stats = statsOf(shownSeat);
+      return stats ? statRows(stats, { versus: true }) : [];
     });
     return {
-      headline: headline(end, session.seat, this.usernames()),
-      explanation: explanation(end, session.seat),
+      headline: headline(
+        end,
+        end.reason === 'left' ? end.winner : winner,
+        seat,
+        this.usernames(),
+        score !== null,
+      ),
+      explanation: explanation(end, seat),
+      tabs,
       rows: (columns[0] ?? []).map(({ label }, i) => ({
         label,
         values: columns.map((column) => column[i]?.value ?? ''),
       })),
-      replay,
-      playedAt: new Date().toISOString(),
     };
   });
 
@@ -331,6 +406,7 @@ export class VersusView {
     }),
     headline: css({ textStyle: 'heading.screen', color: 'mode.rooms' }),
     score: css({ textStyle: 'body.label' }),
+    bigScore: css({ textStyle: 'heading.hero', fontVariantNumeric: 'tabular-nums' }),
     table: css({ textStyle: 'body.default' }),
     label: css({ textAlign: 'start', fontWeight: 'normal', layerStyle: 'muted', pe: 'stack' }),
     cell: css({ textAlign: 'end', fontVariantNumeric: 'tabular-nums', px: 'field' }),
@@ -378,15 +454,24 @@ export class VersusView {
     if (await this.activeGame.confirmLeave()) this.left.emit();
   }
 
+  // Every round of the match in one file
   protected download(): void {
-    const shown = this.result();
-    if (!shown) return;
+    const played = this.played();
+    if (played.length === 0) return;
     const players = this.session().start.playerIds.map((_, seat) => {
       const username = this.nameOf(seat);
       return { username, registered: !isGuestName(username) };
     });
-    const file = replayFile('versus', shown.playedAt, players, boardReplays(shown.replay));
+    const rounds = played.map(({ boards, end }) => ({ boards, winner: end.winner }));
+    const file = replayFile('versus', new Date().toISOString(), players, rounds);
     void downloadReplay(file, this.session().seat ?? 0);
+  }
+
+  // Your wins first; watching, by seat
+  private scoreOf(score: MatchScore): string {
+    return this.seats()
+      .map((seat) => score.wins[seat] ?? 0)
+      .join(' – ');
   }
 
   protected nameOf(seat: number): string {

@@ -8,7 +8,17 @@ export interface ReplaySeatPlayer {
   username: string;
 }
 
-// One per played game, shared by every player's row in `games`.
+export interface StoredRound {
+  seed: number;
+  duration: number;
+  winner: number | null;
+  // By seat
+  handlings: HandlingSettings[];
+  // By seat, `encodeInputs` of everything that reached that board
+  inputs: string[];
+}
+
+// One per played game (a whole match, every round), shared by every player's row in `games`.
 @Entity('replays')
 export class ReplayEntity {
   @PrimaryColumn({ type: 'uuid', primaryKeyConstraintName: 'PK_replays' })
@@ -20,13 +30,10 @@ export class ReplayEntity {
   @Column({ name: 'rules_version', type: 'integer' })
   rulesVersion: number;
 
-  // Seeds are unsigned 32-bit, past Postgres' integer.
-  @Column({ type: 'bigint', transformer: { to: (seed: number) => seed, from: Number } })
-  seed: number;
-
   @Column({ type: 'jsonb' })
   settings: GameSettings;
 
+  // Of every round together
   @Column({ name: 'duration_ms', type: 'integer' })
   durationMs: number;
 
@@ -34,12 +41,13 @@ export class ReplayEntity {
   @Column({ type: 'jsonb' })
   players: ReplaySeatPlayer[];
 
+  // Rounds won, by seat
   @Column({ type: 'jsonb' })
-  handlings: HandlingSettings[];
+  wins: number[];
 
-  // By seat, `encodeInputs` of everything that reached that board
+  // In order; seeds are unsigned 32-bit, which JSON numbers hold.
   @Column({ type: 'jsonb' })
-  inputs: string[];
+  rounds: StoredRound[];
 
   @CreateDateColumn({ name: 'played_at', type: 'timestamptz' })
   playedAt: Date;

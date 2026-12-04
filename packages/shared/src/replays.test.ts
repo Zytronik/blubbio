@@ -4,18 +4,20 @@ import {
   type MatchReplay,
   VERSUS_SETTINGS,
   boardReplays,
+  encodeInputs,
 } from '@blubbio/game';
 import { describe, expect, it } from 'vitest';
 import { recordMatch, replayRecord } from './match';
 import {
   type ReplayFile,
-  type ReplaySeat,
+  type ReplayPlayer,
   type Compress,
   type Decompress,
   decodeReplayFile,
   encodeReplayFile,
   replayFile,
   replayFileName,
+  roundWins,
   seatReplay,
 } from './replays';
 
@@ -38,20 +40,21 @@ const match: MatchReplay = {
   duration: 5000,
 };
 
-const file = replayFile(
-  'versus',
-  '2026-12-04T09:41:12.000Z',
-  [
-    { username: 'vs_test_a', registered: true },
-    { username: 'Guest-12', registered: false },
-  ],
-  boardReplays(match),
-);
+const players: ReplayPlayer[] = [
+  { username: 'vs_test_a', registered: true },
+  { username: 'Guest-12', registered: false },
+];
 
-function withFirstSeat(changes: Partial<ReplaySeat>): ReplayFile {
+const file = replayFile('versus', '2026-12-04T09:41:12.000Z', players, [
+  { boards: boardReplays(match), winner: 0 },
+  { boards: boardReplays({ ...match, seed: 7, duration: 3000 }), winner: 1 },
+  { boards: boardReplays({ ...match, seed: 8 }), winner: 0 },
+]);
+
+function withFirstPlayer(changes: Partial<ReplayPlayer>): ReplayFile {
   return {
     ...file,
-    seats: file.seats.map((seat, i) => (i === 0 ? { ...seat, ...changes } : seat)),
+    players: file.players.map((player, i) => (i === 0 ? { ...player, ...changes } : player)),
   };
 }
 
@@ -63,13 +66,33 @@ describe('replay files', () => {
   it('gives back the same replay', async () => {
     const bytes = await encodeReplayFile(file, compress);
     expect(await decodeReplayFile(bytes, decompress)).toEqual({ file });
-    expect(seatReplay(file, 1).handling).toEqual(match.handlings[1]);
-    expect(seatReplay(file, 0).inputs).toHaveLength(2);
+    expect(seatReplay(file, 0, 1).handling).toEqual(match.handlings[1]);
+    expect(seatReplay(file, 0, 0).inputs).toHaveLength(2);
+    expect(seatReplay(file, 1, 0)).toMatchObject({ seed: 7, duration: 3000 });
+    expect(roundWins(file)).toEqual([2, 1]);
+  });
+
+  it('reads a file from before rounds as one round', async () => {
+    const [round] = file.rounds;
+    const { players: _, rounds: __, ...header } = file;
+    const body = {
+      ...header,
+      seed: round?.seed,
+      duration: round?.duration,
+      seats: round?.boards.map((board, seat) => ({
+        ...file.players[seat],
+        handling: board.handling,
+        inputs: encodeInputs(board.inputs),
+      })),
+    };
+    const bytes = Uint8Array.from([0x42, 0x42, 0x52, 1, ...(await compress(JSON.stringify(body)))]);
+    const decoded = await decodeReplayFile(bytes, decompress);
+    expect(decoded).toEqual({ file: { ...file, rounds: [{ ...round, winner: null }] } });
   });
 
   it('names the file after the mode, the player and the time', () => {
     expect(replayFileName(file, 0)).toBe('blubbio-versus-vs_test_a-2026-12-04-0941.bbr');
-    expect(replayFileName(withFirstSeat({ username: 'Deleted player' }), 0)).toBe(
+    expect(replayFileName(withFirstPlayer({ username: 'Deleted player' }), 0)).toBe(
       'blubbio-versus-Deleted_player-2026-12-04-0941.bbr',
     );
   });
@@ -77,13 +100,18 @@ describe('replay files', () => {
   it('refuses other files, newer formats and damaged bodies', async () => {
     const bytes = await encodeReplayFile(file, compress);
     expect(await errorOf(Uint8Array.from([0x50, 0x4b, 3, 4]))).toMatch(/isn't a blubb.io replay/);
-    expect(await errorOf(bytes.with(3, 2))).toMatch(/newer/);
+    expect(await errorOf(bytes.with(3, 3))).toMatch(/newer/);
     expect(await errorOf(bytes.subarray(0, bytes.length - 10))).toMatch(/damaged/);
-    const edited = await encodeReplayFile(
-      withFirstSeat({ handling: { aimSpeed: -1, toggleAimSpeed: 1 } }),
-      compress,
+    const handling = { aimSpeed: -1, toggleAimSpeed: 1 };
+    const rounds = file.rounds.map((round) => ({
+      ...round,
+      boards: round.boards.map((board) => ({ ...board, handling })),
+    }));
+    expect(await errorOf(await encodeReplayFile({ ...file, rounds }, compress))).toMatch(/damaged/);
+    const winner = file.rounds.map((round) => ({ ...round, winner: 2 }));
+    expect(await errorOf(await encodeReplayFile({ ...file, rounds: winner }, compress))).toMatch(
+      /damaged/,
     );
-    expect(await errorOf(edited)).toMatch(/damaged/);
   });
 });
 
