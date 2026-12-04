@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import type { DataSourceOptions } from 'typeorm';
 import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity';
 import { RefreshTokenEntity } from '../auth/refresh-token.entity';
-import { GameConfigEntity } from '../game-settings/game-config.entity';
 import { ModeSettingsEntity } from '../game-settings/mode-settings.entity';
 import { GameEntity } from '../games/game.entity';
 import { SprintBestEntity } from '../games/sprint-best.entity';
@@ -16,7 +15,6 @@ const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
   GameEntity,
   SprintBestEntity,
   ReplayEntity,
-  GameConfigEntity,
   ModeSettingsEntity,
 ];
 

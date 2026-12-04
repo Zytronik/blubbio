@@ -92,8 +92,10 @@ export class SprintBestsService {
     const bests = await this.sprintBests.find({
       where,
       relations: { user: true },
+      // Every primary column: with a join and a limit, TypeORM pages by them.
       select: {
         userId: true,
+        settingsId: true,
         timeMs: true,
         shotsPerSecond: true,
         achievedAt: true,

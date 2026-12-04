@@ -3,9 +3,9 @@ import { ApiBadRequestResponse, ApiTags } from '@nestjs/swagger';
 import type { SessionUser } from '@blubbio/shared';
 import { AdminOnly, SignedIn } from '../auth/access.decorators';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { GameConfigBody } from './dto/game-config.body';
 import { GameModeParam } from './dto/game-mode.param';
-import { AdminGameConfigResponse, ModeSettingsResponse } from './dto/game-settings.response';
+import { GameSettingsUpdateBody } from './dto/game-settings-update.body';
+import { ModeSettingsResponse } from './dto/game-settings.response';
 import { GameSettingsService } from './game-settings.service';
 
 @ApiTags('game-settings')
@@ -28,16 +28,20 @@ export class AdminGameSettingsController {
   constructor(private readonly settings: GameSettingsService) {}
 
   @Get()
-  config(): AdminGameConfigResponse {
-    return this.settings.admin();
+  all(): ModeSettingsResponse[] {
+    return this.settings.all();
   }
 
-  @Put()
-  @ApiBadRequestResponse({ description: 'Settings out of their limits, or a mode unplayable' })
+  // A new version only when they differ from the current ones
+  @Put(':mode')
+  @ApiBadRequestResponse({
+    description: 'Unknown mode, settings out of their limits or unplayable',
+  })
   save(
     @CurrentUser() admin: SessionUser,
-    @Body() body: GameConfigBody,
-  ): Promise<AdminGameConfigResponse> {
-    return this.settings.save({ general: body.general, modes: body.modes }, admin.id);
+    @Param() { mode }: GameModeParam,
+    @Body() { settings }: GameSettingsUpdateBody,
+  ): Promise<ModeSettingsResponse> {
+    return this.settings.save(mode, settings, admin.id);
   }
 }

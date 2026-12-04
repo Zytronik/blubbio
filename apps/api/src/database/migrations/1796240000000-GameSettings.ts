@@ -1,7 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 // What the game always played, written out: migrations never change, so they don't read the
-// code's defaults (DEFAULT_GAME_CONFIG, which equals this).
+// code's defaults (SPRINT_SETTINGS and VERSUS_SETTINGS, which equal these).
 const SPRINT = {
   rules: {
     columns: 8,

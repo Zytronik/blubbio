@@ -10,7 +10,7 @@ import type { SprintLeaderboard as Board, SprintSeason } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, spinner } from 'styled-system/recipes';
 import { AuthStore } from '../../../core/auth/auth.store';
-import { errorMessage } from '../../../core/api/error-message';
+import { toastLoadErrors } from '../../../core/api/toast-load-errors';
 import { GamesApiService } from '../games-api.service';
 import { loadGuestSprints } from '../guest-sprints';
 import { type Tab, Tabs } from '../../../components/tabs/tabs';
@@ -61,12 +61,10 @@ const EMPTY: Readonly<Record<Scope, string>> = {
       <div role="tabpanel" [attr.aria-labelledby]="'tab-' + scope()">
         @if (scope() === 'national' && !country()) {
           <p [class]="styles.muted">We couldn't tell which country you're playing from.</p>
-        } @else if (seasons.error(); as error) {
-          <p [class]="styles.muted">{{ errorText(error) }}</p>
+        } @else if (seasons.error() || board.error()) {
+          <p [class]="styles.muted">The leaderboard couldn't load.</p>
         } @else if (board.isLoading() || seasons.isLoading()) {
           <span [class]="loading" role="status" aria-label="Loading the leaderboard"></span>
-        } @else if (board.error(); as error) {
-          <p [class]="styles.muted">{{ errorText(error) }}</p>
         } @else if (board.hasValue()) {
           <app-leaderboard-table [board]="board.value()" [empty]="empty()" />
         }
@@ -109,7 +107,6 @@ export class SprintLeaderboard {
     loader: ({ params }) => this.load(params.scope, params.season),
   });
   protected readonly label = seasonLabel;
-  protected readonly errorText = errorMessage;
   protected readonly loading = spinner();
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
@@ -124,6 +121,11 @@ export class SprintLeaderboard {
     picker: inputRecipe(),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
   };
+
+  constructor() {
+    toastLoadErrors(this.seasons, 'The seasons');
+    toastLoadErrors(this.board, 'The leaderboard');
+  }
 
   private load(scope: string, season: number): Promise<Board> {
     if (scope === 'global' || scope === 'national') {

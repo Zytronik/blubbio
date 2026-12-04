@@ -39,8 +39,7 @@ function numberOf(text: string): number {
   return text.trim() === '' ? Number.NaN : Number(text);
 }
 
-// One game setting. On a mode's tab it can follow the general value (`overridden` false), shown
-// as text, or be set for the mode.
+// One game setting of a mode, with its own check.
 @Component({
   selector: 'app-setting-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,178 +48,159 @@ function numberOf(text: string): number {
   template: `
     <div [class]="styles.text">
       <span [id]="labelId()" [class]="styles.label">{{ field().label }}</span>
-      @if (overridable() && !overridden()) {
-        <span [class]="styles.hint">Same as general: {{ summary() }}</span>
-      } @else if (error(); as error) {
+      @if (error(); as error) {
         <span [class]="styles.error" role="alert">{{ error }}</span>
       }
     </div>
     <div [class]="styles.control">
-      @if (overridable()) {
-        <label [class]="styles.check">
-          <input
-            type="checkbox"
-            [class]="styles.box"
-            [checked]="overridden()"
-            (change)="overrideChanged.emit(!overridden())"
-          />
-          Own value
-        </label>
-      }
-      @if (!overridable() || overridden()) {
-        @if (range(); as range) {
-          @if (none(); as none) {
-            <label [class]="styles.check">
-              <input
-                type="checkbox"
-                [class]="styles.box"
-                [checked]="value() === null"
-                (change)="changed.emit(value() === null ? range.min : null)"
-              />
-              {{ none }}
-            </label>
-          }
-          @if (value() !== null) {
+      @if (range(); as range) {
+        @if (none(); as none) {
+          <label [class]="styles.check">
             <input
-              #number
-              type="number"
-              [class]="styles.number"
-              [attr.aria-labelledby]="labelId()"
-              [min]="range.min"
-              [max]="range.max"
-              [step]="range.step"
-              [value]="value()"
-              (input)="changed.emit(numberOf(number.value))"
+              type="checkbox"
+              [class]="styles.box"
+              [checked]="value() === null"
+              (change)="changed.emit(value() === null ? range.min : null)"
             />
-          }
-        } @else if (options(); as options) {
-          <select
-            #choice
-            [class]="styles.select"
+            {{ none }}
+          </label>
+        }
+        @if (value() !== null) {
+          <input
+            #number
+            type="number"
+            [class]="styles.number"
             [attr.aria-labelledby]="labelId()"
-            (change)="changed.emit(choice.value)"
-          >
-            @for (option of options; track option) {
-              <option [value]="option" [selected]="option === value()">
-                {{ choiceLabel(option) }}
-              </option>
+            [min]="range.min"
+            [max]="range.max"
+            [step]="range.step"
+            [value]="value()"
+            (input)="changed.emit(numberOf(number.value))"
+          />
+        }
+      } @else if (options(); as options) {
+        <select
+          #choice
+          [class]="styles.select"
+          [attr.aria-labelledby]="labelId()"
+          (change)="changed.emit(choice.value)"
+        >
+          @for (option of options; track option) {
+            <option [value]="option" [selected]="option === value()">
+              {{ choiceLabel(option) }}
+            </option>
+          }
+        </select>
+      } @else if (messiness(); as table) {
+        <table [class]="styles.table" [attr.aria-labelledby]="labelId()">
+          <thead>
+            <tr>
+              <th [class]="styles.cell" scope="col">Level</th>
+              <th [class]="styles.cell" scope="col">Colors</th>
+              <th [class]="styles.cell" scope="col">Pairs</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (level of levels; track level) {
+              <tr>
+                <th [class]="styles.cell" scope="row">{{ choiceLabel(level) }}</th>
+                <td [class]="styles.cell">
+                  <input
+                    #colors
+                    type="number"
+                    [class]="styles.number"
+                    [attr.aria-label]="choiceLabel(level) + ' colors'"
+                    [min]="messinessLimits.colors.min"
+                    [max]="messinessLimits.colors.max"
+                    [value]="table[level].colors"
+                    (input)="setLevel(table, level, 'colors', colors.value)"
+                  />
+                </td>
+                <td [class]="styles.cell">
+                  <input
+                    #pairs
+                    type="number"
+                    [class]="styles.number"
+                    [attr.aria-label]="choiceLabel(level) + ' pairs'"
+                    [min]="messinessLimits.pairs.min"
+                    [max]="messinessLimits.pairs.max"
+                    [value]="table[level].pairs"
+                    (input)="setLevel(table, level, 'pairs', pairs.value)"
+                  />
+                </td>
+              </tr>
             }
-          </select>
-        } @else if (messiness(); as table) {
+          </tbody>
+        </table>
+      } @else if (attack(); as table) {
+        <div [class]="styles.attack">
           <table [class]="styles.table" [attr.aria-labelledby]="labelId()">
             <thead>
               <tr>
-                <th [class]="styles.cell" scope="col">Level</th>
-                <th [class]="styles.cell" scope="col">Colors</th>
-                <th [class]="styles.cell" scope="col">Pairs</th>
+                <th [class]="styles.cell" scope="col">Clear</th>
+                @for (part of attackParts; track part) {
+                  <th [class]="styles.cell" scope="col">{{ attackPartLabels[part] }}</th>
+                }
+                <th [class]="styles.cell" scope="col">
+                  <span [class]="styles.hidden">Remove</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              @for (level of levels; track level) {
+              @for (rule of table.byExtraBubbles; track $index; let index = $index, last = $last) {
                 <tr>
-                  <th [class]="styles.cell" scope="row">{{ choiceLabel(level) }}</th>
+                  <th [class]="styles.cell" scope="row">{{ extraLabel(index, last) }}</th>
+                  @for (part of attackParts; track part) {
+                    <td [class]="styles.cell">
+                      <input
+                        #rows
+                        type="number"
+                        [class]="styles.number"
+                        [attr.aria-label]="extraLabel(index, last) + ' ' + attackPartLabels[part]"
+                        [min]="attackLimits.rows.min"
+                        [max]="attackLimits.rows.max"
+                        [value]="rule[part]"
+                        (input)="setRule(table, index, part, rows.value)"
+                      />
+                    </td>
+                  }
                   <td [class]="styles.cell">
-                    <input
-                      #colors
-                      type="number"
-                      [class]="styles.number"
-                      [attr.aria-label]="choiceLabel(level) + ' colors'"
-                      [min]="messinessLimits.colors.min"
-                      [max]="messinessLimits.colors.max"
-                      [value]="table[level].colors"
-                      (input)="setLevel(table, level, 'colors', colors.value)"
-                    />
-                  </td>
-                  <td [class]="styles.cell">
-                    <input
-                      #pairs
-                      type="number"
-                      [class]="styles.number"
-                      [attr.aria-label]="choiceLabel(level) + ' pairs'"
-                      [min]="messinessLimits.pairs.min"
-                      [max]="messinessLimits.pairs.max"
-                      [value]="table[level].pairs"
-                      (input)="setLevel(table, level, 'pairs', pairs.value)"
-                    />
+                    @if (table.byExtraBubbles.length > attackLimits.rules.min) {
+                      <button
+                        type="button"
+                        appButton
+                        tone="ghost"
+                        size="sm"
+                        (click)="removeRule(table, index)"
+                      >
+                        Remove
+                      </button>
+                    }
                   </td>
                 </tr>
               }
             </tbody>
           </table>
-        } @else if (attack(); as table) {
-          <div [class]="styles.attack">
-            <table [class]="styles.table" [attr.aria-labelledby]="labelId()">
-              <thead>
-                <tr>
-                  <th [class]="styles.cell" scope="col">Clear</th>
-                  @for (part of attackParts; track part) {
-                    <th [class]="styles.cell" scope="col">{{ attackPartLabels[part] }}</th>
-                  }
-                  <th [class]="styles.cell" scope="col">
-                    <span [class]="styles.hidden">Remove</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (
-                  rule of table.byExtraBubbles;
-                  track $index;
-                  let index = $index, last = $last
-                ) {
-                  <tr>
-                    <th [class]="styles.cell" scope="row">{{ extraLabel(index, last) }}</th>
-                    @for (part of attackParts; track part) {
-                      <td [class]="styles.cell">
-                        <input
-                          #rows
-                          type="number"
-                          [class]="styles.number"
-                          [attr.aria-label]="extraLabel(index, last) + ' ' + attackPartLabels[part]"
-                          [min]="attackLimits.rows.min"
-                          [max]="attackLimits.rows.max"
-                          [value]="rule[part]"
-                          (input)="setRule(table, index, part, rows.value)"
-                        />
-                      </td>
-                    }
-                    <td [class]="styles.cell">
-                      @if (table.byExtraBubbles.length > attackLimits.rules.min) {
-                        <button
-                          type="button"
-                          appButton
-                          tone="ghost"
-                          size="sm"
-                          (click)="removeRule(table, index)"
-                        >
-                          Remove
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-            <div [class]="styles.attackFooter">
-              @if (table.byExtraBubbles.length < attackLimits.rules.max) {
-                <button type="button" appButton tone="secondary" size="sm" (click)="addRule(table)">
-                  Add a row
-                </button>
-              }
-              <label [class]="styles.check">
-                Perfect clear
-                <input
-                  #perfect
-                  type="number"
-                  [class]="styles.number"
-                  [min]="attackLimits.perfectClear.min"
-                  [max]="attackLimits.perfectClear.max"
-                  [value]="table.perfectClear"
-                  (input)="changed.emit({ ...table, perfectClear: numberOf(perfect.value) })"
-                />
-              </label>
-            </div>
+          <div [class]="styles.attackFooter">
+            @if (table.byExtraBubbles.length < attackLimits.rules.max) {
+              <button type="button" appButton tone="secondary" size="sm" (click)="addRule(table)">
+                Add a row
+              </button>
+            }
+            <label [class]="styles.check">
+              Perfect clear
+              <input
+                #perfect
+                type="number"
+                [class]="styles.number"
+                [min]="attackLimits.perfectClear.min"
+                [max]="attackLimits.perfectClear.max"
+                [value]="table.perfectClear"
+                (input)="changed.emit({ ...table, perfectClear: numberOf(perfect.value) })"
+              />
+            </label>
           </div>
-        }
+        </div>
       }
     </div>
   `,
@@ -228,13 +208,7 @@ function numberOf(text: string): number {
 export class SettingEditor {
   readonly field = input.required<SettingField>();
   readonly value = input.required<unknown>();
-  // On a mode's tab
-  readonly overridable = input(false);
-  readonly overridden = input(false);
-  // The general value, shown while the mode follows it
-  readonly general = input<unknown>(null);
   readonly changed = output<unknown>();
-  readonly overrideChanged = output<boolean>();
 
   protected readonly labelId = computed(() => `setting-${this.field().key}`);
   protected readonly error = computed(() => settingError(this.field(), this.value()));
@@ -259,14 +233,6 @@ export class SettingEditor {
   protected readonly attack = computed(() =>
     this.field().kind === 'attack' ? (this.value() as AttackTable) : null,
   );
-  protected readonly summary = computed(() => {
-    const field = this.field();
-    const general = this.general();
-    if (field.kind === 'messiness' || field.kind === 'attack') return 'the same table';
-    if (general === null) return field.kind === 'wholeOrNone' ? field.none : '–';
-    return typeof general === 'string' ? this.choiceLabel(general) : String(general);
-  });
-
   protected readonly levels = MESSINESS;
   protected readonly messinessLimits = MESSINESS_LIMITS;
   protected readonly attackLimits = ATTACK_LIMITS;

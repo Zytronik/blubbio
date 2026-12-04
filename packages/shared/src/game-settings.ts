@@ -1,40 +1,24 @@
-import {
-  FLOATING,
-  MESSINESS,
-  SPRINT_SETTINGS,
-  type GameRules,
-  type GameSettings,
-} from '@blubbio/game';
-import { GAME_MODES, type GameMode } from './games';
+import { FLOATING, MESSINESS, type GameRules, type GameSettings } from '@blubbio/game';
+import type { GameMode } from './games';
 import { isOneOf, isRecord, isWholeIn } from './guards';
 import { INPUT_GRACE_MS } from './match';
 
-// What an admin may set for one mode on top of the general settings: any field, flat. Rules keys
-// and the other keys of `GameSettings` don't share names.
-export type GameSettingsOverrides = Partial<GameRules> & Partial<Omit<GameSettings, 'rules'>>;
-export type SettingKey = keyof GameSettingsOverrides;
+// Every setting by one flat name: rules keys and the other keys of `GameSettings` don't share
+// names.
+export type SettingKey = keyof GameRules | Exclude<keyof GameSettings, 'rules'>;
 
-// The general settings every mode plays with, and each mode's own changes to them
-export interface GameConfig {
-  general: GameSettings;
-  modes: Record<GameMode, GameSettingsOverrides>;
-}
-
-// One version of a mode's settings. A new one starts whenever a change reaches the mode; a
-// sprint leaderboard is one version's, a season.
+// One version of a mode's settings, which admins edit. A save that changes them starts a new one;
+// a sprint leaderboard is one version's, a season. `savedBy`: a username, null for the first.
 export interface ModeSettings {
   id: number;
   mode: GameMode;
   settings: GameSettings;
   since: string;
+  savedBy: string | null;
 }
 
-export interface AdminGameConfig {
-  config: GameConfig;
-  // The version each mode plays now
-  current: ModeSettings[];
-  savedAt: string | null;
-  savedBy: string | null;
+export interface GameSettingsUpdate {
+  settings: GameSettings;
 }
 
 export const SETTING_GROUPS = ['Board', 'Bubbles', 'Rows', 'Garbage', 'Tables'] as const;
@@ -155,29 +139,9 @@ export function settingValue(settings: GameSettings, key: SettingKey): unknown {
     : settings[key as Exclude<SettingKey, keyof GameRules>];
 }
 
-function isRule([key]: [string, unknown]): boolean {
-  return RULE_KEYS.includes(key as SettingKey);
-}
-
-// The general settings with the mode's overrides in place
-export function resolveSettings(
-  general: GameSettings,
-  overrides: GameSettingsOverrides,
-): GameSettings {
-  const set = Object.entries(overrides).filter(([, value]) => value !== undefined);
-  return {
-    ...general,
-    ...Object.fromEntries(set.filter((entry) => !isRule(entry))),
-    rules: { ...general.rules, ...Object.fromEntries(set.filter(isRule)) },
-  } as GameSettings;
-}
-
 export function withSetting(settings: GameSettings, key: SettingKey, value: unknown): GameSettings {
-  return resolveSettings(settings, { [key]: value });
-}
-
-export function resolveMode(config: GameConfig, mode: GameMode): GameSettings {
-  return resolveSettings(config.general, config.modes[mode]);
+  if (RULE_KEYS.includes(key)) return { ...settings, rules: { ...settings.rules, [key]: value } };
+  return { ...settings, [key]: value };
 }
 
 function rangeError(label: string, { min, max }: Range): string {
@@ -253,12 +217,8 @@ function unknownKeyError(value: Record<string, unknown>): string | null {
   return unknown === undefined ? null : `There is no setting "${unknown}".`;
 }
 
-// Every field when `all`, otherwise only those set
-function fieldsError(value: Record<string, unknown>, all: boolean): string | null {
-  const unknown = unknownKeyError(value);
-  if (unknown !== null) return unknown;
+function fieldsError(value: Record<string, unknown>): string | null {
   for (const field of SETTING_FIELDS) {
-    if (!all && value[field.key] === undefined) continue;
     const error = settingError(field, value[field.key]);
     if (error !== null) return error;
   }
@@ -266,7 +226,7 @@ function fieldsError(value: Record<string, unknown>, all: boolean): string | nul
 }
 
 // What has to hold between fields, and for the mode
-function playableError(settings: GameSettings, mode: GameMode | null): string | null {
+function playableError(settings: GameSettings, mode: GameMode): string | null {
   const { rules } = settings;
   if (settings.prefillRows >= rules.rows) return 'Rows at the start must leave a row empty.';
   if (settings.refillRows > rules.rows) return 'Rows kept filled can be at most the rows.';
@@ -281,35 +241,16 @@ function playableError(settings: GameSettings, mode: GameMode | null): string | 
   return null;
 }
 
-export function gameSettingsError(value: unknown, mode: GameMode | null = null): string | null {
+export function gameSettingsError(value: unknown, mode: GameMode): string | null {
   if (!isRecord(value) || !isRecord(value['rules'])) return 'The settings are missing.';
   const { rules, ...rest } = value;
   const flat = { ...rules, ...rest };
   return (
     unknownKeyError(flat) ??
     (Object.keys(flat).length === SETTING_FIELDS.length ? null : 'Some settings are missing.') ??
-    fieldsError(flat, true) ??
+    fieldsError(flat) ??
     playableError(value as unknown as GameSettings, mode)
   );
-}
-
-const MODE_LABELS: Readonly<Record<GameMode, string>> = { sprint: 'Sprint', versus: 'Versus' };
-
-export function gameConfigError(value: unknown): string | null {
-  if (!isRecord(value) || !isRecord(value['modes'])) return 'The settings are missing.';
-  const { general, modes } = value;
-  const generalError = gameSettingsError(general);
-  if (generalError !== null) return `General: ${generalError}`;
-  if (!hasOnlyKeys(modes, GAME_MODES)) return 'There are only sprint and versus settings.';
-  for (const mode of GAME_MODES) {
-    const overrides = modes[mode];
-    if (!isRecord(overrides)) return `${MODE_LABELS[mode]}: its settings are missing.`;
-    const error =
-      fieldsError(overrides, false) ??
-      playableError(resolveSettings(general as GameSettings, overrides), mode);
-    if (error !== null) return `${MODE_LABELS[mode]}: ${error}`;
-  }
-  return null;
 }
 
 // JSON with sorted keys, so equal settings read the same whatever order their keys came in
@@ -323,12 +264,3 @@ function canonical(value: unknown): string {
 export function sameSettings(a: GameSettings, b: GameSettings): boolean {
   return canonical(a) === canonical(b);
 }
-
-// What the database starts with: the settings the game always had.
-export const DEFAULT_GAME_CONFIG: GameConfig = {
-  general: SPRINT_SETTINGS,
-  modes: {
-    sprint: {},
-    versus: { floating: 'drop', refillRows: 0, clearTarget: null },
-  },
-};

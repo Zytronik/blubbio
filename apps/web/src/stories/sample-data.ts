@@ -6,10 +6,9 @@ import {
   VERSUS_SETTINGS,
   boardReplays,
 } from '@blubbio/game';
-import { DEFAULT_GAME_CONFIG, type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
+import { type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
 import type {
   Account,
-  AdminGameConfig,
   ModeSettings,
   SprintSeason,
   MatchRecord,
@@ -447,6 +446,7 @@ export const SPRINT_MODE_SETTINGS: ModeSettings = {
   mode: 'sprint',
   settings: SPRINT_SETTINGS,
   since: minutesAgo(60 * 24 * 3),
+  savedBy: 'Zytronik',
 };
 
 // The current one first
@@ -455,15 +455,17 @@ export const SPRINT_SEASONS: SprintSeason[] = [
   { id: 1, since: minutesAgo(60 * 24 * 40), until: SPRINT_MODE_SETTINGS.since },
 ];
 
-export const ADMIN_GAME_CONFIG: AdminGameConfig = {
-  config: DEFAULT_GAME_CONFIG,
-  current: [
-    SPRINT_MODE_SETTINGS,
-    { id: 3, mode: 'versus', settings: VERSUS_SETTINGS, since: SPRINT_MODE_SETTINGS.since },
-  ],
-  savedAt: SPRINT_MODE_SETTINGS.since,
-  savedBy: 'Zytronik',
-};
+// Versus as the migration wrote it
+export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
+  SPRINT_MODE_SETTINGS,
+  {
+    id: 1,
+    mode: 'versus',
+    settings: VERSUS_SETTINGS,
+    since: minutesAgo(60 * 24 * 40),
+    savedBy: null,
+  },
+];
 
 // A sprint a few shots in
 export const LIVE_SOLO: LiveSolo = {

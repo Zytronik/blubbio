@@ -10,15 +10,8 @@ import {
   type MessinessLevel,
   type MessinessTable,
 } from '@blubbio/game';
-import {
-  GAME_MODES,
-  type AdminGameConfig,
-  type GameConfig,
-  type GameMode,
-  type GameSettingsOverrides,
-  type ModeSettings,
-} from '@blubbio/shared';
-import { ApiProperty, ApiPropertyOptional, IntersectionType, PartialType } from '@nestjs/swagger';
+import { GAME_MODES, type GameMode, type ModeSettings } from '@blubbio/shared';
+import { ApiProperty } from '@nestjs/swagger';
 
 class GameRulesResponse implements GameRules {
   columns: number;
@@ -57,7 +50,9 @@ class AttackTableResponse implements AttackTable {
   perfectClear: number;
 }
 
-class SettingsWithoutRules implements Omit<GameSettings, 'rules'> {
+export class GameSettingsResponse implements GameSettings {
+  rules: GameRulesResponse;
+
   previewSize: number;
 
   @ApiProperty({ enum: FLOATING })
@@ -85,24 +80,6 @@ class SettingsWithoutRules implements Omit<GameSettings, 'rules'> {
   clearTarget: number | null;
 }
 
-export class GameSettingsResponse extends SettingsWithoutRules implements GameSettings {
-  rules: GameRulesResponse;
-}
-
-export class GameSettingsOverridesResponse
-  extends PartialType(IntersectionType(GameRulesResponse, SettingsWithoutRules))
-  implements GameSettingsOverrides {}
-
-export class ModeOverridesResponse implements Record<GameMode, GameSettingsOverrides> {
-  sprint: GameSettingsOverridesResponse;
-  versus: GameSettingsOverridesResponse;
-}
-
-export class GameConfigResponse implements GameConfig {
-  general: GameSettingsResponse;
-  modes: ModeOverridesResponse;
-}
-
 export class ModeSettingsResponse implements ModeSettings {
   id: number;
 
@@ -111,13 +88,7 @@ export class ModeSettingsResponse implements ModeSettings {
 
   settings: GameSettingsResponse;
   since: string;
-}
 
-export class AdminGameConfigResponse implements AdminGameConfig {
-  config: GameConfigResponse;
-  current: ModeSettingsResponse[];
-  savedAt: string | null;
-
-  @ApiPropertyOptional({ description: 'Username', nullable: true })
+  @ApiProperty({ type: 'string', nullable: true, description: 'Username' })
   savedBy: string | null;
 }

@@ -1,21 +1,18 @@
 import { SPRINT_SETTINGS, VERSUS_SETTINGS } from '@blubbio/game';
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_GAME_CONFIG,
   MIN_VERSUS_GARBAGE_DELAY_MS,
   SETTING_FIELDS,
-  gameConfigError,
   gameSettingsError,
-  resolveMode,
-  resolveSettings,
   sameSettings,
+  settingValue,
+  withSetting,
 } from './game-settings';
 
 describe('game settings', () => {
-  it('starts with the settings the game always had', () => {
-    expect(resolveMode(DEFAULT_GAME_CONFIG, 'sprint')).toEqual(SPRINT_SETTINGS);
-    expect(resolveMode(DEFAULT_GAME_CONFIG, 'versus')).toEqual(VERSUS_SETTINGS);
-    expect(gameConfigError(DEFAULT_GAME_CONFIG)).toBeNull();
+  it('accepts the settings the game always had', () => {
+    expect(gameSettingsError(SPRINT_SETTINGS, 'sprint')).toBeNull();
+    expect(gameSettingsError(VERSUS_SETTINGS, 'versus')).toBeNull();
   });
 
   it('lists every setting once', () => {
@@ -25,46 +22,37 @@ describe('game settings', () => {
     );
   });
 
-  it('puts overrides over the general settings, rules included', () => {
-    const settings = resolveSettings(SPRINT_SETTINGS, { columns: 10, clearTarget: 80 });
+  it('sets rules and the others by their flat name', () => {
+    const settings = withSetting(withSetting(SPRINT_SETTINGS, 'columns', 10), 'clearTarget', 80);
     expect(settings.rules.columns).toBe(10);
-    expect(settings.rules.rows).toBe(SPRINT_SETTINGS.rules.rows);
+    expect(settingValue(settings, 'columns')).toBe(10);
     expect(settings.clearTarget).toBe(80);
     expect('columns' in settings).toBe(false);
   });
 
   it('refuses values out of range, unknown keys and missing ones', () => {
-    expect(gameSettingsError({ ...SPRINT_SETTINGS, previewSize: 99 })).toMatch('preview');
-    expect(gameSettingsError({ ...SPRINT_SETTINGS, speed: 3 })).toMatch('speed');
+    expect(gameSettingsError({ ...SPRINT_SETTINGS, previewSize: 99 }, 'sprint')).toMatch('preview');
+    expect(gameSettingsError({ ...SPRINT_SETTINGS, speed: 3 }, 'sprint')).toMatch('speed');
     const { garbageDelay: _, ...missing } = SPRINT_SETTINGS;
-    expect(gameSettingsError(missing)).toMatch('missing');
+    expect(gameSettingsError(missing, 'sprint')).toMatch('missing');
     const rules = { ...SPRINT_SETTINGS.rules, colors: 8 };
-    expect(gameSettingsError({ ...SPRINT_SETTINGS, rules })).toMatch('Colors');
+    expect(gameSettingsError({ ...SPRINT_SETTINGS, rules }, 'sprint')).toMatch('Colors');
   });
 
   it('checks the tables', () => {
     const attack = { byExtraBubbles: [], perfectClear: 7 };
-    expect(gameSettingsError({ ...SPRINT_SETTINGS, attack })).toMatch('attack table');
+    expect(gameSettingsError({ ...SPRINT_SETTINGS, attack }, 'sprint')).toMatch('attack table');
     const messiness = { ...SPRINT_SETTINGS.messiness, clean: { colors: 4 } };
-    expect(gameSettingsError({ ...SPRINT_SETTINGS, messiness })).toMatch('clean');
+    expect(gameSettingsError({ ...SPRINT_SETTINGS, messiness }, 'sprint')).toMatch('clean');
   });
 
   it('keeps each mode playable', () => {
-    const endless = {
-      ...DEFAULT_GAME_CONFIG,
-      modes: { ...DEFAULT_GAME_CONFIG.modes, sprint: { clearTarget: null } },
-    };
-    expect(gameConfigError(endless)).toMatch('Sprint');
-    const laggy = {
-      ...DEFAULT_GAME_CONFIG,
-      modes: {
-        ...DEFAULT_GAME_CONFIG.modes,
-        versus: { garbageDelay: MIN_VERSUS_GARBAGE_DELAY_MS - 1 },
-      },
-    };
-    expect(gameConfigError(laggy)).toMatch('Versus');
-    const full = { ...DEFAULT_GAME_CONFIG, general: { ...SPRINT_SETTINGS, prefillRows: 15 } };
-    expect(gameConfigError(full)).toMatch('General');
+    expect(gameSettingsError({ ...SPRINT_SETTINGS, clearTarget: null }, 'sprint')).toMatch(
+      'never ends',
+    );
+    const laggy = { ...VERSUS_SETTINGS, garbageDelay: MIN_VERSUS_GARBAGE_DELAY_MS - 1 };
+    expect(gameSettingsError(laggy, 'versus')).toMatch('lag');
+    expect(gameSettingsError({ ...SPRINT_SETTINGS, prefillRows: 15 }, 'sprint')).toMatch('empty');
   });
 
   it('compares settings whatever the key order', () => {

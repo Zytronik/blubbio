@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
-import { ADMIN_GAME_CONFIG } from '../../../stories/sample-data';
+import { ADMIN_GAME_SETTINGS } from '../../../stories/sample-data';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { AdminSettingsPage } from './admin-settings-page';
 
@@ -14,18 +14,17 @@ export default meta;
 type Story = StoryObj<AdminSettingsPage>;
 
 const loaded = [
-  storyApp({ session: 'admin', api: { 'GET admin/game-settings': ADMIN_GAME_CONFIG } }),
+  storyApp({ session: 'admin', api: { 'GET admin/game-settings': ADMIN_GAME_SETTINGS } }),
 ];
 
-export const General: Story = { decorators: loaded };
+export const Sprint: Story = { decorators: loaded };
 
-// Versus has its own dropped bubbles, refills and no target; the rest follows the general ones.
-export const ModeOverrides: Story = {
+export const Versus: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Versus' }));
-    await expect(await canvas.findAllByText(/Same as general/)).not.toHaveLength(0);
+    await expect(await canvas.findByRole('button', { name: 'Save versus' })).toBeDisabled();
   },
 };
 

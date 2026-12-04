@@ -7,16 +7,15 @@ import {
   resource,
   signal,
 } from '@angular/core';
+import type { GameSettings } from '@blubbio/game';
 import {
   GAME_MODES,
   SETTING_FIELDS,
   SETTING_GROUPS,
-  type AdminGameConfig,
-  type GameConfig,
   type GameMode,
+  type ModeSettings,
   type SettingField,
-  gameConfigError,
-  resolveMode,
+  gameSettingsError,
   sameSettings,
   settingValue,
   withSetting,
@@ -32,12 +31,9 @@ import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { SettingEditor } from './setting-editor/setting-editor';
 
-type Section = 'general' | GameMode;
+type Drafts = Readonly<Record<GameMode, GameSettings>>;
 
-const TABS: Tab[] = [
-  { id: 'general', label: 'General' },
-  ...GAME_MODES.map((mode) => ({ id: mode, label: GAME_MODE_NAMES[mode] })),
-];
+const TABS: Tab[] = GAME_MODES.map((mode) => ({ id: mode, label: GAME_MODE_NAMES[mode] }));
 
 const GROUPS = SETTING_GROUPS.map((group) => ({
   name: group,
@@ -46,53 +42,41 @@ const GROUPS = SETTING_GROUPS.map((group) => ({
 
 const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
-function savedLine({ savedAt, savedBy }: AdminGameConfig): string {
-  if (savedAt === null) return '';
-  const when = DATE.format(new Date(savedAt));
-  return savedBy === null ? `Saved ${when}.` : `Saved ${when} by ${savedBy}.`;
+function savedLine({ since, savedBy }: ModeSettings): string {
+  const when = DATE.format(new Date(since));
+  return savedBy === null ? `In use since ${when}.` : `Saved ${when} by ${savedBy}.`;
 }
 
-// The game settings every mode plays with: general ones, and each mode's own on top. A save that
-// changes what sprint plays starts a new sprint leaderboard.
+function draftsOf(saved: readonly ModeSettings[]): Drafts | null {
+  const sprint = saved.find((version) => version.mode === 'sprint');
+  const versus = saved.find((version) => version.mode === 'versus');
+  return sprint && versus ? { sprint: sprint.settings, versus: versus.settings } : null;
+}
+
+// Every setting each mode plays with. A sprint save that changes them starts a new sprint
+// leaderboard.
 @Component({
   selector: 'app-admin-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Screen, Tabs, SettingEditor, FormButton],
   template: `
     <app-screen title="Game settings" back="/admin">
-      @if (saved.isLoading() && !draft()) {
+      @if (saved.isLoading() && !drafts()) {
         <span [class]="loading" role="status" aria-label="Loading the settings"></span>
       } @else if (saved.error(); as error) {
         <p [class]="styles.muted">{{ errorText(error) }}</p>
-      } @else if (draft(); as config) {
-        <app-tabs label="Settings for" [tabs]="tabs" [(selected)]="section" />
-        <div role="tabpanel" [attr.aria-labelledby]="'tab-' + section()" [class]="styles.groups">
-          @if (mode(); as mode) {
-            <p [class]="styles.muted">
-              Everything follows the general settings unless it has its own value here.
-            </p>
-          }
+      } @else if (drafts(); as drafts) {
+        <app-tabs label="Settings of" [tabs]="tabs" [(selected)]="tab" />
+        <div role="tabpanel" [attr.aria-labelledby]="'tab-' + mode()" [class]="styles.groups">
           @for (group of groups; track group.name) {
             <section [class]="styles.group" [attr.aria-label]="group.name">
               <h2 [class]="styles.heading">{{ group.name }}</h2>
               @for (field of group.fields; track field.key) {
-                @if (mode(); as mode) {
-                  <app-setting-editor
-                    [field]="field"
-                    [value]="shownValue(config, mode, field)"
-                    [general]="generalValue(config, field)"
-                    [overridable]="true"
-                    [overridden]="isOverridden(config, mode, field)"
-                    (changed)="setOverride(mode, field, $event)"
-                    (overrideChanged)="toggleOverride(mode, field, $event)"
-                  />
-                } @else {
-                  <app-setting-editor
-                    [field]="field"
-                    [value]="generalValue(config, field)"
-                    (changed)="setGeneral(field, $event)"
-                  />
-                }
+                <app-setting-editor
+                  [field]="field"
+                  [value]="valueOf(drafts[mode()], field)"
+                  (changed)="set(field, $event)"
+                />
               }
             </section>
           }
@@ -100,7 +84,7 @@ function savedLine({ savedAt, savedBy }: AdminGameConfig): string {
         <div [class]="styles.footer">
           @if (error(); as error) {
             <p [class]="styles.error" role="alert">{{ error }}</p>
-          } @else if (startsSeason()) {
+          } @else if (mode() === 'sprint' && changed()) {
             <p [class]="styles.muted">Saving starts a new sprint leaderboard.</p>
           }
           <div [class]="styles.actions">
@@ -109,15 +93,15 @@ function savedLine({ savedAt, savedBy }: AdminGameConfig): string {
               appButton
               [pending]="saving()"
               [disabled]="error() !== null || !changed()"
-              (click)="save(config)"
+              (click)="save(mode(), drafts[mode()])"
             >
-              Save
+              Save {{ modeName() }}
             </button>
             <button type="button" appButton tone="ghost" [disabled]="!changed()" (click)="reset()">
               Undo changes
             </button>
           </div>
-          @if (saved.value(); as current) {
+          @if (current(); as current) {
             <p [class]="styles.muted">{{ savedLine(current) }}</p>
           }
         </div>
@@ -129,31 +113,28 @@ export class AdminSettingsPage {
   private readonly api = inject(AdminApiService);
   private readonly toasts = inject(ToastStore);
 
-  protected readonly saved = resource({ loader: () => this.api.gameConfig() });
-  protected readonly draft = linkedSignal<GameConfig | null>(
-    () => this.saved.value()?.config ?? null,
-  );
-  protected readonly section = signal<string>('general');
-  protected readonly mode = computed((): GameMode | null => {
-    const section = this.section() as Section;
-    return section === 'general' ? null : section;
+  protected readonly saved = resource({ loader: () => this.api.gameSettings() });
+  protected readonly drafts = linkedSignal<Drafts | null>(() => {
+    const saved = this.saved.value();
+    return saved ? draftsOf(saved) : null;
   });
+  protected readonly tab = signal<string>('sprint');
+  protected readonly mode = computed(
+    (): GameMode => (this.tab() === 'versus' ? 'versus' : 'sprint'),
+  );
+  protected readonly modeName = computed(() => GAME_MODE_NAMES[this.mode()].toLowerCase());
+  protected readonly current = computed(
+    () => this.saved.value()?.find((version) => version.mode === this.mode()) ?? null,
+  );
   protected readonly saving = signal(false);
   protected readonly error = computed(() => {
-    const draft = this.draft();
-    return draft === null ? null : gameConfigError(draft);
+    const draft = this.drafts()?.[this.mode()];
+    return draft ? gameSettingsError(draft, this.mode()) : null;
   });
   protected readonly changed = computed(() => {
-    const draft = this.draft();
-    const saved = this.saved.value()?.config;
-    return draft !== null && saved !== undefined && JSON.stringify(draft) !== JSON.stringify(saved);
-  });
-  protected readonly startsSeason = computed(() => {
-    const draft = this.draft();
-    const sprint = this.saved.value()?.current.find((settings) => settings.mode === 'sprint');
-    return draft !== null && sprint !== undefined && this.error() === null
-      ? !sameSettings(resolveMode(draft, 'sprint'), sprint.settings)
-      : false;
+    const draft = this.drafts()?.[this.mode()];
+    const current = this.current();
+    return draft !== undefined && current !== null && !sameSettings(draft, current.settings);
   });
 
   protected readonly tabs = TABS;
@@ -171,48 +152,33 @@ export class AdminSettingsPage {
     error: css({ textStyle: 'body.default', color: 'status.error' }),
   };
 
-  protected generalValue(config: GameConfig, field: SettingField): unknown {
-    return settingValue(config.general, field.key);
+  protected valueOf(settings: GameSettings, field: SettingField): unknown {
+    return settingValue(settings, field.key);
   }
 
-  protected isOverridden(config: GameConfig, mode: GameMode, field: SettingField): boolean {
-    return config.modes[mode][field.key] !== undefined;
-  }
-
-  protected shownValue(config: GameConfig, mode: GameMode, field: SettingField): unknown {
-    return settingValue(resolveMode(config, mode), field.key);
-  }
-
-  protected setGeneral(field: SettingField, value: unknown): void {
-    this.update((config) => ({
-      ...config,
-      general: withSetting(config.general, field.key, value),
-    }));
-  }
-
-  protected setOverride(mode: GameMode, field: SettingField, value: unknown): void {
-    this.update((config) => ({
-      ...config,
-      modes: { ...config.modes, [mode]: { ...config.modes[mode], [field.key]: value } },
-    }));
-  }
-
-  // On: starts from the general value. Off: follows it again (undefined is no override).
-  protected toggleOverride(mode: GameMode, field: SettingField, on: boolean): void {
-    const config = this.draft();
-    if (config === null) return;
-    this.setOverride(mode, field, on ? settingValue(config.general, field.key) : undefined);
+  protected set(field: SettingField, value: unknown): void {
+    const mode = this.mode();
+    this.drafts.update((drafts) =>
+      drafts ? { ...drafts, [mode]: withSetting(drafts[mode], field.key, value) } : null,
+    );
   }
 
   protected reset(): void {
-    this.draft.set(this.saved.value()?.config ?? null);
+    const current = this.current();
+    if (current) this.replaceDraft(current.mode, current.settings);
   }
 
-  protected async save(config: GameConfig): Promise<void> {
+  protected async save(mode: GameMode, settings: GameSettings): Promise<void> {
     this.saving.set(true);
     try {
-      this.saved.set(await this.api.saveGameConfig(config));
-      this.toasts.success('Game settings saved. New games play with them.');
+      const version = await this.api.saveGameSettings(mode, { settings });
+      // Setting the saved list resets the drafts: the other mode's unsaved changes stay.
+      const drafts = this.drafts();
+      this.saved.update((saved) =>
+        saved?.map((current) => (current.mode === mode ? version : current)),
+      );
+      if (drafts) this.drafts.set({ ...drafts, [mode]: version.settings });
+      this.toasts.success(`${GAME_MODE_NAMES[mode]} settings saved. New games play with them.`);
     } catch (error: unknown) {
       this.toasts.error(`The settings weren't saved. ${errorMessage(error)}`);
     } finally {
@@ -220,7 +186,7 @@ export class AdminSettingsPage {
     }
   }
 
-  private update(change: (config: GameConfig) => GameConfig): void {
-    this.draft.update((config) => (config === null ? null : change(config)));
+  private replaceDraft(mode: GameMode, settings: GameSettings): void {
+    this.drafts.update((drafts) => (drafts ? { ...drafts, [mode]: settings } : null));
   }
 }

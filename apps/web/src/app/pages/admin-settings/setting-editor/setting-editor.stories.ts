@@ -14,15 +14,8 @@ const meta: Meta<SettingEditor> = {
   component: SettingEditor,
   render: (args) => ({
     props: args,
-    template: `<app-setting-editor
-      [field]="field"
-      [value]="value"
-      [general]="general"
-      [overridable]="overridable"
-      [overridden]="overridden"
-    />`,
+    template: `<app-setting-editor [field]="field" [value]="value" />`,
   }),
-  args: { general: null, overridable: false, overridden: false },
 };
 export default meta;
 
@@ -39,11 +32,4 @@ export const MessinessTable: Story = {
 };
 export const AttackTable: Story = {
   args: { field: field('attack'), value: SPRINT_SETTINGS.attack },
-};
-// On a mode's tab, following the general value
-export const SameAsGeneral: Story = {
-  args: { field: field('refillRows'), value: 2, general: 2, overridable: true },
-};
-export const OwnValue: Story = {
-  args: { field: field('refillRows'), value: 0, general: 2, overridable: true, overridden: true },
 };
