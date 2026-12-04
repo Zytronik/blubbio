@@ -14,8 +14,8 @@ import { FormButton } from '../../../components/form-button/form-button';
       @if (hint()) {
         <span [class]="styles.hint">{{ hint() }}</span>
       }
-      @if (url(); as url) {
-        <img [src]="url" alt="" [class]="previews[shape()]" />
+      @if (url() ?? placeholder(); as src) {
+        <img [src]="src" alt="" [class]="previews[shape()]" />
       } @else {
         <div [class]="empties[shape()]" aria-hidden="true"></div>
       }
@@ -44,6 +44,8 @@ export class ImageField {
   readonly label = input.required<string>();
   readonly hint = input<string>();
   readonly url = input<string | null>(null);
+  // Shown while there's no image of its own
+  readonly placeholder = input<string | null>(null);
   readonly shape = input<'round' | 'wide'>('round');
   readonly accept = input('image/*');
   readonly pending = input(false);

@@ -1,19 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { PublicProfile } from '@blubbio/shared';
 import { css } from 'styled-system/css';
+import { DEFAULT_BANNER } from '../../core/profiles/default-images';
+import { Avatar } from '../avatar/avatar';
 
 @Component({
   selector: 'app-profile-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Avatar],
   host: { '[class]': 'styles.root' },
   template: `
-    @if (profile().bannerUrl; as banner) {
-      <img [src]="banner" alt="" [class]="styles.banner" />
-    }
+    <img [src]="profile().bannerUrl ?? defaultBanner" alt="" [class]="styles.banner" />
     <div [class]="styles.body">
-      @if (profile().avatarUrl; as avatar) {
-        <img [src]="avatar" alt="" [class]="styles.avatar" />
-      }
+      <app-avatar [url]="profile().avatarUrl" size="md" />
       <div [class]="styles.text">
         <span [class]="styles.name">{{ profile().username }}</span>
         <span [class]="styles.joined">Joined {{ joined() }}</span>
@@ -23,6 +22,8 @@ import { css } from 'styled-system/css';
 })
 export class ProfileCard {
   readonly profile = input.required<PublicProfile>();
+
+  protected readonly defaultBanner = DEFAULT_BANNER;
 
   protected readonly joined = computed(() =>
     new Date(this.profile().joinedAt).toLocaleDateString('en', { month: 'long', year: 'numeric' }),
@@ -39,7 +40,6 @@ export class ProfileCard {
     }),
     banner: css({ w: 'full', aspectRatio: 'banner', objectFit: 'cover' }),
     body: css({ display: 'flex', alignItems: 'center', gap: 'stack', p: 'stack' }),
-    avatar: css({ w: 'avatar', h: 'avatar', rounded: 'full', objectFit: 'cover' }),
     text: css({ display: 'flex', flexDir: 'column', gap: 'field', minW: '0' }),
     name: css({ textStyle: 'heading.sub' }),
     joined: css({ textStyle: 'body.small', layerStyle: 'muted' }),
