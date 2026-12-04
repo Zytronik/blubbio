@@ -21,6 +21,7 @@ import {
 } from '../../../components/game-stage/game-stage';
 import { AudioService } from '../../../core/audio/audio.service';
 import { type ActionEvent, readKeyboard } from '../../../core/game/keyboard';
+import { SOLO_COUNTDOWN_MS, soloBanner } from '../../../core/game/solo-banner';
 import { SocketService } from '../../../core/rooms/socket.service';
 import { SettingsStore } from '../../../core/settings/settings.store';
 import { GameSession } from './game-session';
@@ -30,9 +31,6 @@ export interface GameResult {
   summary: GameSummary;
 }
 
-const COUNTDOWN_STEP_MS = 300;
-const COUNTDOWN_STEPS = ['3', '2', '1'];
-const COUNTDOWN_MS = COUNTDOWN_STEPS.length * COUNTDOWN_STEP_MS;
 const END_PAUSE_MS = 1500;
 // How often admins watching get the new inputs
 const REPORT_MS = 250;
@@ -107,13 +105,14 @@ export class GameView {
       const summary = summarizeReplay(replay);
       this.endTimer = setTimeout(() => this.finished.emit({ replay, summary }), END_PAUSE_MS);
     }
-    return { state, t, events, banner: this.banner(session, now, t) };
+    const banner = soloBanner(state.status, session.countdownLeft(now), t);
+    return { state, t, events, banner };
   }
 
   // On the first frame, so the countdown starts once the board shows.
   private begin(now: number): GameSession {
     const { handling } = this.settingsStore.settings();
-    const session = new GameSession(SOLO_SETTINGS[this.mode()], handling, COUNTDOWN_MS, now);
+    const session = new GameSession(SOLO_SETTINGS[this.mode()], handling, SOLO_COUNTDOWN_MS, now);
     this.session = session;
     this.announce(session);
     return session;
@@ -136,17 +135,5 @@ export class GameView {
     this.socket.emit('solo:progress', { t, inputs });
     this.sentInputs += inputs.length;
     this.sentTime = t;
-  }
-
-  private banner(session: GameSession, now: number, t: number): string | null {
-    const { status } = session.state;
-    if (status === 'won') return 'Finished!';
-    if (status === 'lost') return 'Topped out';
-    const countdownLeft = session.countdownLeft(now);
-    if (countdownLeft > 0) {
-      const step = Math.floor((COUNTDOWN_MS - countdownLeft) / COUNTDOWN_STEP_MS);
-      return COUNTDOWN_STEPS[step] ?? null;
-    }
-    return t < COUNTDOWN_STEP_MS ? 'Go!' : null;
   }
 }

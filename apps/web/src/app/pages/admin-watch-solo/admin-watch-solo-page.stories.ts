@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect, within } from 'storybook/test';
 import { LIVE_SOLO } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { AdminWatchSoloPage } from './admin-watch-solo-page';
@@ -32,3 +33,17 @@ export const NotPlaying: Story = {
   ],
 };
 export const Joining: Story = { decorators: [storyApp({ session: 'admin' })] };
+// Watched from its start: the countdown shows like the player's.
+export const FromTheStart: Story = {
+  decorators: [
+    storyApp({
+      session: 'admin',
+      socket: { 'watch:solo': { ok: true, game: { ...LIVE_SOLO, t: 0, inputs: [] } } },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(/^[1-3]$/, {}, { timeout: 5000 }),
+    ).toBeTruthy();
+  },
+};

@@ -8,6 +8,7 @@ import {
 } from '@blubbio/game';
 import { SOLO_SETTINGS, type LiveSolo, type SoloProgress } from '@blubbio/shared';
 import type { GameDriver, GameFrame } from '../../components/game-stage/game-stage';
+import { SOLO_COUNTDOWN_MS, soloBanner } from '../../core/game/solo-banner';
 
 // Behind the player by this much, so their next inputs are here before they're due.
 const DELAY_MS = 600;
@@ -21,6 +22,8 @@ export class SoloWatcher implements GameDriver {
   private knownAt = 0;
   private shown = 0;
   private catchingUp = true;
+  // A game watched from its start counts down like the player's, as late as the game plays.
+  private countdownEndsAt = 0;
 
   constructor(game: LiveSolo, now: number) {
     this.restart(game, now);
@@ -33,6 +36,8 @@ export class SoloWatcher implements GameDriver {
     this.progress(game, now);
     this.shown = Math.max(0, game.t - DELAY_MS);
     this.catchingUp = true;
+    const fresh = game.t === 0 && game.inputs.length === 0;
+    this.countdownEndsAt = fresh ? now + DELAY_MS + SOLO_COUNTDOWN_MS : 0;
   }
 
   progress({ t, inputs }: SoloProgress, now: number): void {
@@ -62,7 +67,10 @@ export class SoloWatcher implements GameDriver {
     const shownEvents = this.catchingUp ? [] : events;
     this.catchingUp = false;
     const { status, endedAt } = this.state;
-    const banner = status === 'won' ? 'Finished!' : status === 'lost' ? 'Topped out' : null;
+    const countdownLeft = Math.max(0, this.countdownEndsAt - now);
+    // Before the countdown, while the game waits out the delay: nothing yet
+    const banner =
+      countdownLeft > SOLO_COUNTDOWN_MS ? null : soloBanner(status, countdownLeft, this.shown);
     return { state: this.state, t: endedAt ?? this.shown, events: shownEvents, banner };
   }
 }
