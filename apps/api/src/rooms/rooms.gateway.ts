@@ -11,10 +11,11 @@ import {
 import { type HandlingSettings, isPlayerInput } from '@blubbio/game';
 import {
   MATCH_TICK_MS,
-  SOLO_MODES,
+  canWatch,
   handlingError,
-  isOneOf,
   isRecord,
+  parseSoloProgress,
+  parseSoloStart,
   roomSettingsError,
   type InputResult,
   type MatchClientEvents,
@@ -29,6 +30,10 @@ import {
   type RoomSettings,
   type RoomSummary,
   type SessionUser,
+  type WatchClientEvents,
+  type WatchMatchResult,
+  type WatchServerEvents,
+  type WatchSoloResult,
 } from '@blubbio/shared';
 import type { Server, Socket } from 'socket.io';
 import { TokenService } from '../auth/token.service';
@@ -39,8 +44,8 @@ import { RunningGamesService } from './running-games.service';
 interface SocketData {
   user: SessionUser;
 }
-type ClientEvents = RoomClientEvents & MatchClientEvents;
-type ServerEvents = RoomServerEvents & MatchServerEvents;
+type ClientEvents = RoomClientEvents & MatchClientEvents & WatchClientEvents;
+type ServerEvents = RoomServerEvents & MatchServerEvents & WatchServerEvents;
 type RoomServer = Server<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 type RoomSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 
@@ -53,6 +58,16 @@ function playerChannel(playerId: string): string {
 
 function roomChannel(roomId: string): string {
   return `room:${roomId}`;
+}
+
+const WATCH_PREFIX = 'watch:';
+
+function soloWatchers(playerId: string): string {
+  return `${WATCH_PREFIX}solo:${playerId}`;
+}
+
+function matchWatchers(roomId: string): string {
+  return `${WATCH_PREFIX}match:${roomId}`;
 }
 
 function toPlayer({ id, username, role }: SessionUser, handling: HandlingSettings): RoomPlayer {
@@ -107,7 +122,7 @@ export class RoomsGateway
   async handleDisconnect(socket: RoomSocket): Promise<void> {
     const { id } = socket.data.user;
     if (await this.isOnline(id)) return;
-    this.runningGames.end(id);
+    this.endSolo(id);
     const room = this.rooms.setConnected(id, false);
     if (!room) return;
     this.broadcast(room);
@@ -208,7 +223,9 @@ export class RoomsGateway
     if (result.ok) {
       const { id } = result.room;
       // Before the room says it's playing, so players have the match when they show it.
-      this.server.to(roomChannel(id)).emit('match:start', this.matches.start(result.room));
+      const start = this.matches.start(result.room);
+      this.server.to(roomChannel(id)).emit('match:start', start);
+      this.server.to(matchWatchers(id)).emit('watched:match', start, this.matches.usernames(id));
       this.tickTimers.set(
         id,
         setInterval(() => this.tick(id), MATCH_TICK_MS),
@@ -227,14 +244,61 @@ export class RoomsGateway
     return this.changed(result);
   }
 
-  @SubscribeMessage('game:start')
-  startGame(@ConnectedSocket() socket: RoomSocket, @MessageBody() mode: unknown): void {
-    if (isOneOf(SOLO_MODES, mode)) this.runningGames.start(socket.data.user, mode);
+  @SubscribeMessage('solo:start')
+  startSolo(@ConnectedSocket() socket: RoomSocket, @MessageBody() body: unknown): void {
+    const start = parseSoloStart(body);
+    if (!start) return;
+    const { user } = socket.data;
+    const game = this.runningGames.start(user, start);
+    this.server.to(soloWatchers(user.id)).emit('watched:solo', game);
   }
 
-  @SubscribeMessage('game:end')
-  endGame(@ConnectedSocket() socket: RoomSocket): void {
-    this.runningGames.end(socket.data.user.id);
+  @SubscribeMessage('solo:progress')
+  soloProgress(@ConnectedSocket() socket: RoomSocket, @MessageBody() body: unknown): void {
+    const progress = parseSoloProgress(body);
+    const { id } = socket.data.user;
+    if (progress && this.runningGames.progress(id, progress)) {
+      this.server.to(soloWatchers(id)).emit('watched:progress', progress);
+    }
+  }
+
+  @SubscribeMessage('solo:end')
+  soloEnd(@ConnectedSocket() socket: RoomSocket): void {
+    this.endSolo(socket.data.user.id);
+  }
+
+  @SubscribeMessage('watch:solo')
+  async watchSolo(
+    @ConnectedSocket() socket: RoomSocket,
+    @MessageBody() playerId: unknown,
+  ): Promise<WatchSoloResult> {
+    if (!canWatch(socket.data.user)) return { ok: false, error: 'Only admins can watch games.' };
+    if (typeof playerId !== 'string') return { ok: false, error: 'No player given.' };
+    await this.stopWatching(socket);
+    const game = this.runningGames.get(playerId);
+    if (!game) return { ok: false, error: "They aren't playing right now." };
+    await socket.join(soloWatchers(playerId));
+    return { ok: true, game };
+  }
+
+  @SubscribeMessage('watch:match')
+  async watchMatch(
+    @ConnectedSocket() socket: RoomSocket,
+    @MessageBody() roomId: unknown,
+  ): Promise<WatchMatchResult> {
+    if (!canWatch(socket.data.user)) return { ok: false, error: 'Only admins can watch games.' };
+    if (typeof roomId !== 'string') return { ok: false, error: 'No room given.' };
+    await this.stopWatching(socket);
+    const snapshot = this.matches.snapshot(roomId);
+    if (!snapshot) return { ok: false, error: 'No game is on in this room right now.' };
+    // Also for the room's next games
+    await socket.join(matchWatchers(roomId));
+    return { ok: true, snapshot, usernames: this.matches.usernames(roomId) };
+  }
+
+  @SubscribeMessage('watch:stop')
+  async stopWatch(@ConnectedSocket() socket: RoomSocket): Promise<void> {
+    await this.stopWatching(socket);
   }
 
   @SubscribeMessage('clock:sync')
@@ -249,6 +313,7 @@ export class RoomsGateway
     const seated = room && isPlayerInput(input) ? this.matches.input(room.id, id, input) : null;
     if (!room || !seated) return { ok: false };
     socket.to(roomChannel(room.id)).emit('match:input', seated);
+    this.server.to(matchWatchers(room.id)).emit('watched:input', seated);
     return { ok: true, t: seated.input.t };
   }
 
@@ -263,6 +328,7 @@ export class RoomsGateway
     const ticked = this.matches.tick(roomId);
     if (!ticked) return;
     this.server.to(roomChannel(roomId)).emit('match:tick', ticked.tick);
+    this.server.to(matchWatchers(roomId)).emit('watched:tick', ticked.tick);
     if (ticked.end) this.matchOver(roomId, ticked.end);
   }
 
@@ -270,6 +336,18 @@ export class RoomsGateway
     clearInterval(this.tickTimers.get(roomId));
     this.tickTimers.delete(roomId);
     this.server.to(roomChannel(roomId)).emit('match:end', end);
+    this.server.to(matchWatchers(roomId)).emit('watched:matchEnd', end);
+  }
+
+  private endSolo(playerId: string): void {
+    if (this.runningGames.end(playerId)) {
+      this.server.to(soloWatchers(playerId)).emit('watched:soloEnd');
+    }
+  }
+
+  private async stopWatching(socket: RoomSocket): Promise<void> {
+    const channels = [...socket.rooms].filter((channel) => channel.startsWith(WATCH_PREFIX));
+    await Promise.all(channels.map((channel) => socket.leave(channel)));
   }
 
   private matchOver(roomId: string, end: MatchEnd): void {

@@ -1,5 +1,4 @@
 import type { HandlingSettings } from '@blubbio/game';
-import type { SoloMode } from './games';
 import type { SessionUser } from './auth';
 import { isRecord } from './guards';
 
@@ -68,9 +67,6 @@ export interface RoomClientEvents {
   'room:start': (ack: RoomAck) => void;
   'room:end': (ack: RoomAck) => void;
   'room:handling': (handling: HandlingSettings) => void;
-  // A solo game in this tab, for the admin's list of running games.
-  'game:start': (mode: SoloMode) => void;
-  'game:end': () => void;
 }
 
 export interface RoomServerEvents {

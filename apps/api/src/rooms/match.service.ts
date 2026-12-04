@@ -78,6 +78,11 @@ export class MatchService {
     return { tick, end };
   }
 
+  // By seat, as they were when the match started
+  usernames(roomId: string): string[] {
+    return this.matches.get(roomId)?.players.map((player) => player.username) ?? [];
+  }
+
   snapshot(roomId: string): MatchSnapshot | null {
     const match = this.matches.get(roomId);
     return match ? refereeSnapshot(match.referee) : null;
