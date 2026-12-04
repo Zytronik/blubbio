@@ -16,3 +16,6 @@ export const Registered: Story = {
   decorators: [storyApp({ session: 'user', api: { 'GET profiles/Zytronik': PROFILE } })],
 };
 export const Guest: Story = { decorators: [storyApp({ session: 'guest' })] };
+export const Admin: Story = {
+  decorators: [storyApp({ session: 'admin', api: { 'GET profiles/Zytronik': PROFILE } })],
+};

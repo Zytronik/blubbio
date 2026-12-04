@@ -49,14 +49,24 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 ## Accounts
 
-- Roles `user` and `guest`, no spectators: every screen but `/welcome`, `/reset-password` and
-  `/patch-notes` needs a session.
+- Roles `guest`, `user` and `admin` (`users.role`; an admin is a user with the admin pages), no
+  spectators: every screen but `/welcome`, `/reset-password` and `/patch-notes` needs a session.
+  "Has an account" is `isRegistered()`, never `role === 'user'`.
 - Users: 15-min access JWT in memory, rotating refresh token in the httpOnly cookie
   `blubbio_refresh`. Guests: 12-h JWT, nothing stored, kept in `sessionStorage`.
 - Usernames unique regardless of case, not starting with `Guest-`. Email optional, unverified.
 - No mail server: `npm run user:reset-link -w api -- <name or email>` makes a reset link.
-- Guards: `@SignedIn()` (any session) and `@UsersOnly()` (users only), each with its Swagger
-  responses; `@CurrentUser()`.
+- Guards: `@SignedIn()` (any session), `@UsersOnly()` (users and admins) and `@AdminOnly()`, each
+  with its Swagger responses; `@CurrentUser()`. Web: `sessionGuard`, `adminGuard`.
+
+## Admin
+
+- `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
+  (`/admin/sprint`) and `/admin/rooms` (every room, private ones too, with its players). The pages
+  reload every few seconds (`liveResource`, `core/admin/live.ts`).
+- API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`) and `games` (`RunningGame`). Solo
+  games report `game:start` / `game:end` over the socket (`RunningGamesService`, in memory); a new
+  mode reports its games the same way and gets its admin page.
 
 ## Rooms
 

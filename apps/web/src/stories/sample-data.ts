@@ -1,11 +1,13 @@
 import { DEFAULT_HANDLING, GAME_RULES_VERSION, SPRINT_SETTINGS } from '@blubbio/game';
 import type {
   Account,
+  AdminRoom,
   AuthSession,
   PublicProfile,
   Role,
   Room,
   RoomSummary,
+  RunningGame,
   SprintLeaderboard,
   SprintLeaderboardEntry,
 } from '@blubbio/shared';
@@ -21,7 +23,16 @@ export const SESSIONS: Readonly<Record<Role, AuthSession>> = {
     accessToken: 'story',
     user: { id: 'guest-1', username: 'Guest-x7k2pq', role: 'guest', country: 'CH' },
   },
+  admin: {
+    accessToken: 'story',
+    user: { id: 'user-1', username: 'Zytronik', role: 'admin', country: 'CH' },
+  },
 };
+
+// Times relative to when the story renders, so the counters show something sensible.
+function minutesAgo(minutes: number): string {
+  return new Date(Date.now() - minutes * 60_000).toISOString();
+}
 
 export const PROFILE: PublicProfile = {
   username: 'Zytronik',
@@ -136,3 +147,34 @@ export const SPRINT_RESULT: GameResult = {
     },
   },
 };
+
+export const RUNNING_GAMES: RunningGame[] = [
+  {
+    player: { id: 'user-2', username: 'simitomorrow', isGuest: false },
+    mode: 'sprint',
+    startedAt: minutesAgo(0.4),
+  },
+  {
+    player: { id: 'guest-3', username: 'Guest-q1w2e3', isGuest: true },
+    mode: 'sprint',
+    startedAt: minutesAgo(1.2),
+  },
+];
+
+export const ADMIN_ROOMS: AdminRoom[] = [
+  { ...ROOM, createdAt: minutesAgo(12), gameStartedAt: null, kicked: 0 },
+  {
+    id: 'X8V2LM',
+    settings: { name: 'Secret finals', maxPlayers: 4, isPrivate: true },
+    hostId: 'user-3',
+    players: [
+      { id: 'user-3', username: 'bubblequeen', isGuest: false, connected: true },
+      { id: 'user-4', username: 'popcorn', isGuest: false, connected: true },
+    ],
+    status: 'playing',
+    seed: 2_817_354_001,
+    createdAt: minutesAgo(25),
+    gameStartedAt: minutesAgo(3),
+    kicked: 1,
+  },
+];

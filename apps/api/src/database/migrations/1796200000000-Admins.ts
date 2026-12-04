@@ -7,7 +7,9 @@ export class Admins1796200000000 implements MigrationInterface {
     await queryRunner.query(
       `ALTER TABLE "users" ADD "role" character varying(5) NOT NULL DEFAULT 'user'`,
     );
-    await queryRunner.query(`UPDATE "users" SET "role" = 'admin' WHERE "username_key" = 'zytronik'`);
+    await queryRunner.query(
+      `UPDATE "users" SET "role" = 'admin' WHERE "username_key" = 'zytronik'`,
+    );
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {

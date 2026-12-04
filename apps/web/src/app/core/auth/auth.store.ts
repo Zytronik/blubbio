@@ -1,11 +1,12 @@
 import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import type {
-  AuthSession,
-  GuestRequest,
-  LoginRequest,
-  RegisterRequest,
-  SessionUser,
+import {
+  isRegistered,
+  type AuthSession,
+  type GuestRequest,
+  type LoginRequest,
+  type RegisterRequest,
+  type SessionUser,
 } from '@blubbio/shared';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { errorMessage } from '../api/error-message';
@@ -35,6 +36,11 @@ export const AuthStore = signalStore(
   withComputed(({ status, user }) => ({
     isAuthenticated: computed(() => status() === 'authenticated'),
     isGuest: computed(() => user()?.role === 'guest'),
+    hasAccount: computed(() => {
+      const current = user();
+      return current !== null && isRegistered(current);
+    }),
+    isAdmin: computed(() => user()?.role === 'admin'),
   })),
   withMethods(
     (store, api = inject(AuthApiService), toasts = inject(ToastStore), router = inject(Router)) => {
@@ -117,7 +123,7 @@ export const AuthStore = signalStore(
         playAsGuest: (request: GuestRequest): Promise<boolean> => start(() => api.guest(request)),
 
         async logout(): Promise<void> {
-          if (store.user()?.role === 'user') {
+          if (store.hasAccount()) {
             try {
               await api.logout();
             } catch {

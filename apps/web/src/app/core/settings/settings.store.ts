@@ -38,7 +38,7 @@ export const SettingsStore = signalStore(
       };
 
       const save = (): void => {
-        if (auth.user()?.role !== 'user') {
+        if (!auth.hasAccount()) {
           saveGuestSettings(store.settings());
           return;
         }
@@ -50,7 +50,7 @@ export const SettingsStore = signalStore(
         async load(): Promise<void> {
           if (pendingSave !== null) clearTimeout(pendingSave);
           pendingSave = null;
-          if (auth.user()?.role !== 'user') {
+          if (!auth.hasAccount()) {
             patchState(store, { settings: loadGuestSettings() });
             return;
           }
