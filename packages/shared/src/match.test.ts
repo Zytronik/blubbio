@@ -17,10 +17,12 @@ import { INPUT_GRACE_MS, MATCH_TICK_MS, type MatchStart, inputGrace } from './ma
 import {
   type MatchClient,
   createMatchClient,
+  dropUnacked,
   playInput,
   receiveAck,
   receiveInput,
   receiveTick,
+  resyncClient,
 } from './match-client';
 import {
   type Referee,
@@ -245,5 +247,28 @@ describe('online play', () => {
     expect(expected.boards.some((board) => board.stats.garbageReceived > 0)).toBe(true);
     if (spikes) expect(clients.some((client) => client.moved > 0)).toBe(true);
     expect(refereeResult(referee)).not.toBeNull();
+  });
+});
+
+describe('resyncing', () => {
+  const start = matchStart(3);
+  const shot: PlayerInput = { t: 500, type: 'shoot' };
+  const played = playInput(createMatchClient({ start, inputs: [] }, 0), shot).client;
+
+  it('takes inputs sent on a lost connection from the snapshot', () => {
+    const dropped = dropUnacked(played);
+    expect(dropped.unacked).toHaveLength(0);
+    expect(dropped.timeline.inputs).toHaveLength(0);
+    const synced = resyncClient(dropped, { start, inputs: [{ seat: 0, input: shot }] });
+    expect(hashMatch(latestState(synced.timeline))).toBe(hashMatch(latestState(played.timeline)));
+  });
+
+  it('keeps own inputs sent after asking for the snapshot', () => {
+    const synced = resyncClient(played, {
+      start,
+      inputs: [{ seat: 1, input: { t: 200, type: 'hold' } }],
+    });
+    expect(synced.timeline.inputs.map(({ seat }) => seat)).toEqual([1, 0]);
+    expect(receiveAck(synced, { ok: true, t: 500 }).unacked).toHaveLength(0);
   });
 });

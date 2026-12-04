@@ -1,6 +1,4 @@
-import type { ControlAction } from '@blubbio/shared';
 import {
-  type AimControl,
   type GameEvent,
   type PlayerInput,
   type GameSettings,
@@ -12,27 +10,15 @@ import {
   createGame,
   step,
 } from '@blubbio/game';
-import type { ActionEvent } from './keyboard';
-
-const AIM_CONTROLS: Partial<Record<ControlAction, AimControl>> = {
-  aimLeft: 'left',
-  aimRight: 'right',
-  aimToggle: 'toggle',
-};
-
-type GameButton = 'center' | 'mirror' | 'shoot' | 'hold';
-
-function isGameButton(action: ControlAction): action is GameButton {
-  return action === 'center' || action === 'mirror' || action === 'shoot' || action === 'hold';
-}
+import { KeyInputs } from '../../../core/game/key-inputs';
+import type { ActionEvent } from '../../../core/game/keyboard';
 
 export class GameSession {
   state!: GameState;
   private seed = 0;
   private inputs: PlayerInput[] = [];
   private startsAt = 0;
-  private started = false;
-  private readonly held = new Set<AimControl>();
+  private readonly keys = new KeyInputs();
 
   constructor(
     private readonly settings: GameSettings,
@@ -48,7 +34,7 @@ export class GameSession {
     this.inputs = [];
     this.state = createGame(this.settings, this.handling, this.seed);
     this.startsAt = now + this.countdown;
-    this.started = false;
+    this.keys.restart();
   }
 
   countdownLeft(now: number): number {
@@ -59,27 +45,15 @@ export class GameSession {
     return Math.max(0, Math.floor(now - this.startsAt));
   }
 
-  act({ action, pressed, time }: ActionEvent): GameEvent[] {
-    const aim = AIM_CONTROLS[action];
-    if (aim !== undefined) {
-      if (pressed) this.held.add(aim);
-      else this.held.delete(aim);
-    }
-    if (!this.isRunning(time)) return [];
-    const events = this.start();
+  act(event: ActionEvent): GameEvent[] {
     // A key event can be timed just before the last frame the game was advanced to.
-    const t = Math.max(this.state.t, this.gameTime(time));
-    if (aim !== undefined) {
-      events.push(...this.apply({ t, type: pressed ? 'press' : 'release', control: aim }));
-    } else if (pressed && isGameButton(action)) {
-      events.push(...this.apply({ t, type: action }));
-    }
-    return events;
+    const t = this.isRunning(event.time) ? Math.max(this.state.t, this.gameTime(event.time)) : null;
+    return this.keys.read(event, t).flatMap((input) => this.apply(input));
   }
 
   update(now: number): GameEvent[] {
     if (!this.isRunning(now)) return [];
-    const events = this.start();
+    const events = this.keys.start().flatMap((input) => this.apply(input));
     const result = advance(this.state, Math.max(this.state.t, this.gameTime(now)));
     this.state = result.state;
     return [...events, ...result.events];
@@ -98,12 +72,6 @@ export class GameSession {
 
   private isRunning(now: number): boolean {
     return now >= this.startsAt && this.state.status === 'playing';
-  }
-
-  private start(): GameEvent[] {
-    if (this.started) return [];
-    this.started = true;
-    return [...this.held].flatMap((control) => this.apply({ t: 0, type: 'press', control }));
   }
 
   private apply(input: PlayerInput): GameEvent[] {

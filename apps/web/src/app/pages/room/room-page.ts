@@ -25,14 +25,14 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { CheckboxField } from './checkbox-field/checkbox-field';
 import { FormButton } from '../../components/form-button/form-button';
 import { FieldControl, FormField } from '../../components/form-field/form-field';
-import { SliderField } from '../../components/slider-field/slider-field';
 import { ruleWithMessage } from '../../core/forms/validators';
-import { PagePlaceholder } from '../../components/page-placeholder/page-placeholder';
 import { Screen } from '../../components/screen/screen';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { PlayerName } from '../../components/player-name/player-name';
+import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { PlayerRow } from './player-row/player-row';
+import { VersusView } from './versus-view/versus-view';
 
 @Component({
   selector: 'app-room-page',
@@ -43,22 +43,26 @@ import { PlayerRow } from './player-row/player-row';
     FormButton,
     FormField,
     FieldControl,
-    SliderField,
     CheckboxField,
     PlayerRow,
     PlayerName,
-    PagePlaceholder,
+    VersusView,
     MenuSound,
   ],
   template: `
     @if (rooms.room(); as room) {
-      @if (room.status === 'playing') {
-        <!-- Rooms get the game once multiplayer runs it; until then the host ends it for everyone. -->
-        <app-page-placeholder title="Game" mode="rooms">
-          @if (canManage()) {
-            <button type="button" appButton (click)="rooms.end()">Finish</button>
-          }
-        </app-page-placeholder>
+      @if (matches.session(); as session) {
+        <app-versus-view
+          [session]="session"
+          [end]="matches.end()"
+          [usernames]="matches.usernames()"
+          [canEnd]="canManage()"
+          (left)="leave()"
+          (ended)="rooms.end()"
+          (closed)="matches.close()"
+        />
+      } @else if (room.status === 'playing') {
+        <span [class]="loading" role="status" aria-label="Joining the game"></span>
       } @else {
         <app-screen [title]="room.settings.name" mode="rooms">
           <div [class]="styles.invite">
@@ -131,16 +135,6 @@ import { PlayerRow } from './player-row/player-row';
                 />
               </app-form-field>
             </form>
-            <app-slider-field
-              label="Max players"
-              unit=" players"
-              [min]="limits.players.min"
-              [max]="limits.players.max"
-              [defaultValue]="limits.players.max"
-              [value]="room.settings.maxPlayers"
-              [disabled]="!canManage()"
-              (committed)="update({ maxPlayers: $event })"
-            />
             <app-checkbox-field
               label="Private room"
               hint="Not listed: players join with the invite link or the code."
@@ -182,6 +176,7 @@ export class RoomPage implements OnInit {
   readonly roomId = input.required<string>();
 
   protected readonly rooms = inject(RoomsStore);
+  protected readonly matches = inject(MatchService);
   private readonly auth = inject(AuthStore);
   private readonly toasts = inject(ToastStore);
   private readonly router = inject(Router);

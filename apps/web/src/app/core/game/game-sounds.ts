@@ -1,5 +1,5 @@
 import type { GameEvent, GameState } from '@blubbio/game';
-import type { Sfx } from '../../../core/audio/sounds';
+import type { Sfx } from '../audio/sounds';
 
 const COUNTDOWN_SOUNDS: Readonly<Record<string, Sfx>> = {
   '3': 'countdown3',

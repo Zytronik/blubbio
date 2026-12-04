@@ -1,6 +1,12 @@
-import { DEFAULT_HANDLING, GAME_RULES_VERSION, SPRINT_SETTINGS } from '@blubbio/game';
+import {
+  DEFAULT_HANDLING,
+  GAME_RULES_VERSION,
+  SPRINT_SETTINGS,
+  VERSUS_SETTINGS,
+} from '@blubbio/game';
 import type {
   Account,
+  MatchSnapshot,
   AdminRoom,
   AdminUserPage,
   AuthSession,
@@ -132,6 +138,28 @@ export const ROOM: Room = {
     },
   ],
   status: 'waiting',
+};
+
+// Seat 0 is the story's user. The server's clock answers 0, so the match has run for half a minute.
+export const MATCH_SNAPSHOT: MatchSnapshot = {
+  start: {
+    rulesVersion: GAME_RULES_VERSION,
+    settings: VERSUS_SETTINGS,
+    seed: 7,
+    playerIds: [SESSIONS.user.user.id, 'guest-2'],
+    handlings: [DEFAULT_HANDLING, DEFAULT_HANDLING],
+    startsAt: -30_000,
+  },
+  inputs: [
+    { seat: 0, input: { t: 400, type: 'shoot' } },
+    { seat: 1, input: { t: 600, type: 'press', control: 'left' } },
+    { seat: 1, input: { t: 900, type: 'release', control: 'left' } },
+    { seat: 1, input: { t: 1000, type: 'shoot' } },
+    { seat: 0, input: { t: 1200, type: 'press', control: 'right' } },
+    { seat: 0, input: { t: 1500, type: 'release', control: 'right' } },
+    { seat: 0, input: { t: 1600, type: 'shoot' } },
+    { seat: 1, input: { t: 1800, type: 'shoot' } },
+  ],
 };
 
 export const SPRINT_RESULT: GameResult = {
