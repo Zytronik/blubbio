@@ -109,6 +109,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - What friends do is `PlayerActivity` (`PresenceService`, from the sockets, rooms and running
   solo games): offline, menus, a solo game (watch it at `/watch/:playerId`: `canWatch` lets friends
   watch) or a room (join it, as a watcher while it plays). The channel reloads it every few seconds.
+  A friend coming online (not back from a reload) reaches their friends as `friend:online`;
+  `FriendAlerts` toasts it unless the player is in a game.
 
 ## Rooms
 

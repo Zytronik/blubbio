@@ -42,6 +42,11 @@ export interface PlayerSearchQuery {
 
 export const PLAYER_SEARCH_LIMIT = 10;
 
+export interface SocialServerEvents {
+  // A friend's username, when they open the site after being away
+  'friend:online': (username: string) => void;
+}
+
 export interface ChannelStats {
   // Everyone with the site open, guests too
   online: number;

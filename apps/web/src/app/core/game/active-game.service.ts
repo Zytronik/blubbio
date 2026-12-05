@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import type { GameMode } from '@blubbio/shared';
 
 const LOSSES: Readonly<Record<GameMode, string>> = {
@@ -12,6 +12,7 @@ const LOSSES: Readonly<Record<GameMode, string>> = {
 @Injectable({ providedIn: 'root' })
 export class ActiveGameService {
   private readonly game = signal<GameMode | null>(null);
+  readonly playing = computed(() => this.game() !== null);
   private answer: ((leave: boolean) => void) | null = null;
   private pending: Promise<boolean> | null = null;
   // What leaving would cost, while the player is being asked

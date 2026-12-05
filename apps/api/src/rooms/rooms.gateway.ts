@@ -33,6 +33,7 @@ import {
   type RoomSettings,
   type RoomSummary,
   type SessionUser,
+  type SocialServerEvents,
   type WatchClientEvents,
   type WatchMatchResult,
   type WatchServerEvents,
@@ -51,7 +52,7 @@ interface SocketData {
   user: SessionUser;
 }
 type ClientEvents = RoomClientEvents & MatchClientEvents & WatchClientEvents;
-type ServerEvents = RoomServerEvents & MatchServerEvents & WatchServerEvents;
+type ServerEvents = RoomServerEvents & MatchServerEvents & WatchServerEvents & SocialServerEvents;
 type RoomServer = Server<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 type RoomSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 
@@ -126,9 +127,11 @@ export class RoomsGateway
   }
 
   async handleConnection(socket: RoomSocket): Promise<void> {
-    const { id } = socket.data.user;
-    this.presence.connected(id);
+    const { user } = socket.data;
+    const { id } = user;
+    const cameOnline = this.presence.connected(id);
     await socket.join(playerChannel(id));
+    if (cameOnline && isRegistered(user)) await this.announceOnline(user);
     clearTimeout(this.leaveTimers.get(id));
     this.leaveTimers.delete(id);
     const room = this.rooms.setConnected(id, true);
@@ -155,6 +158,15 @@ export class RoomsGateway
         });
       }, RECONNECT_GRACE_MS),
     );
+  }
+
+  private async announceOnline({ id, username }: SessionUser): Promise<void> {
+    const { friends } = await this.friendships.rows(id).catch(() => ({ friends: [] }));
+    // `to([])` would reach everyone
+    if (friends.length === 0) return;
+    this.server
+      .to(friends.map((friend) => playerChannel(friend.id)))
+      .emit('friend:online', username);
   }
 
   @SubscribeMessage('rooms:watch')
