@@ -13,6 +13,7 @@ import { spinner } from 'styled-system/recipes';
 import { FormButton } from '../../components/form-button/form-button';
 import { GameView } from '../../components/game-view/game-view';
 import { Screen } from '../../components/screen/screen';
+import type { LeaderboardExtra } from '../../components/leaderboard-table/leaderboard-table';
 import { SoloLeaderboard } from '../../components/solo-leaderboard/solo-leaderboard';
 import { SoloResults } from '../../components/solo-results/solo-results';
 import { type Tab, Tabs } from '../../components/tabs/tabs';
@@ -61,11 +62,7 @@ const TABS: Tab[] = MODE_VARIANTS.highscore.map((id) => ({ id, label: VARIANT_NA
               </button>
             </div>
           </div>
-          <app-solo-leaderboard
-            mode="highscore"
-            [variant]="variant()"
-            [withMods]="variant() === 'mods'"
-          />
+          <app-solo-leaderboard mode="highscore" [variant]="variant()" [extras]="extras()" />
         </app-screen>
       }
       @case ('playing') {
@@ -73,7 +70,7 @@ const TABS: Tab[] = MODE_VARIANTS.highscore.map((id) => ({ id, label: VARIANT_NA
           <app-game-view
             mode="highscore"
             [settings]="current.settings"
-            [mods]="current.mods"
+            [options]="current.options"
             (finished)="run.finish($event)"
             (left)="run.toLobby()"
           />
@@ -99,6 +96,9 @@ export class HighscorePage {
   protected readonly tabs = TABS;
   protected readonly variant = signal<HighscoreVariant>('steady');
   protected readonly about = computed(() => ABOUT[this.variant()]);
+  protected readonly extras = computed((): LeaderboardExtra[] =>
+    this.variant() === 'mods' ? ['mods'] : [],
+  );
   // Kept from run to run
   protected readonly mods = signal<ModId[]>([]);
   // The mods the variant offers, with their multipliers
@@ -118,6 +118,7 @@ export class HighscorePage {
 
   protected play(): void {
     const variant = this.variant();
-    void this.run.play('highscore', variant, variant === 'mods' ? this.mods() : []);
+    const mods = variant === 'mods' ? this.mods() : [];
+    void this.run.play('highscore', variant, { mods, headStart: 0 });
   }
 }

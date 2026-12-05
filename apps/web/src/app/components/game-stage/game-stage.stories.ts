@@ -1,6 +1,6 @@
 import { DEFAULT_HANDLING, type GameSettings, SPRINT_SETTINGS, createGame } from '@blubbio/game';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { HIGHSCORE_MODE_SETTINGS } from '../../../stories/sample-data';
+import { HIGHSCORE_MODE_SETTINGS, SURVIVAL_MODE_SETTINGS } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { type GameDriver, GameStage } from './game-stage';
 
@@ -29,4 +29,8 @@ export const WithBanner: Story = { args: { driver: still('Finished!') } };
 // Counts down to the time limit and shows the points.
 export const Highscore: Story = {
   args: { mode: 'highscore', driver: still(null, HIGHSCORE_MODE_SETTINGS.settings, 45_000) },
+};
+// Counts up, with the level but no points
+export const Survival: Story = {
+  args: { mode: 'survival', driver: still(null, SURVIVAL_MODE_SETTINGS.settings, 95_000) },
 };

@@ -4,7 +4,9 @@ import {
   DEFAULT_SCORE,
   GAME_RULES_VERSION,
   type GameSettings,
+  type Level,
   type ModId,
+  NO_OPTIONS,
   type PlayerInput,
   SPRINT_SETTINGS,
   VERSUS_SETTINGS,
@@ -84,6 +86,7 @@ function sprint(
     result: time,
     shotsPerSecond: Math.round(200_000 / time) / 100,
     mods: [],
+    headStart: 0,
     achievedAt: '2026-12-02T18:00:00Z',
     replayGameId,
   };
@@ -96,6 +99,16 @@ function highscore(
   mods: ModId[],
 ): SoloLeaderboardEntry {
   return { ...sprint(rank, username, 40_000), result: points, shotsPerSecond: 2.1, mods };
+}
+
+// `reached`: the time on the levels a run died at, `headStart` included
+function survival(
+  rank: number,
+  username: string,
+  reached: number,
+  headStart: number,
+): SoloLeaderboardEntry {
+  return { ...sprint(rank, username, 40_000), result: reached, shotsPerSecond: 1.6, headStart };
 }
 
 export const LEADERBOARD: SoloLeaderboard = {
@@ -234,7 +247,7 @@ export const MATCH_RECORD: MatchRecord = recordMatch({
 export const SPRINT_RESULT: GameResult = {
   mode: 'sprint',
   settingsId: 2,
-  mods: [],
+  options: NO_OPTIONS,
   replay: {
     rulesVersion: GAME_RULES_VERSION,
     settings: SPRINT_SETTINGS,
@@ -284,6 +297,12 @@ export const RUNNING_GAMES: RunningGame[] = [
     mode: 'highscore',
     variant: 'rising',
     startedAt: minutesAgo(0.9),
+  },
+  {
+    player: { id: 'user-3', username: 'bubblequeen', isGuest: false },
+    mode: 'survival',
+    variant: 'headStart',
+    startedAt: minutesAgo(2.5),
   },
 ];
 
@@ -439,6 +458,7 @@ export const PROFILE_GAMES: ProfileGamesPage = {
       status: 'lost',
       duration: 31_000,
       stats: SPRINT_RESULT.summary.stats,
+      headStart: 0,
       playedAt: minutesAgo(12),
       opponents: [{ username: 'Guest-a8b3cd', registered: false }],
       score: [0, 1],
@@ -450,6 +470,7 @@ export const PROFILE_GAMES: ProfileGamesPage = {
       status: 'won',
       duration: 124_000,
       stats: SPRINT_RESULT.summary.stats,
+      headStart: 0,
       playedAt: minutesAgo(20),
       opponents: [{ username: 'Guest-a8b3cd', registered: false }],
       score: [3, 1],
@@ -461,6 +482,7 @@ export const PROFILE_GAMES: ProfileGamesPage = {
       status: 'ended',
       duration: 62_000,
       stats: SPRINT_RESULT.summary.stats,
+      headStart: 0,
       playedAt: minutesAgo(30),
       opponents: [{ username: 'Smack', registered: true }],
       score: [1, 1],
@@ -472,9 +494,23 @@ export const PROFILE_GAMES: ProfileGamesPage = {
       status: 'won',
       duration: 41_087,
       stats: SPRINT_RESULT.summary.stats,
+      headStart: 0,
       playedAt: minutesAgo(40),
       opponents: [],
       score: [1],
+      hasReplay: true,
+    },
+    // From 2:00, died 1:15 later
+    {
+      id: 'game-5',
+      mode: 'survival',
+      status: 'lost',
+      duration: 75_000,
+      stats: SPRINT_RESULT.summary.stats,
+      headStart: 120_000,
+      playedAt: minutesAgo(50),
+      opponents: [],
+      score: [0],
       hasReplay: true,
     },
     {
@@ -483,6 +519,7 @@ export const PROFILE_GAMES: ProfileGamesPage = {
       status: 'won',
       duration: 95_400,
       stats: SPRINT_RESULT.summary.stats,
+      headStart: 0,
       playedAt: minutesAgo(60 * 24 * 2),
       opponents: [{ username: 'Deleted player', registered: false }],
       score: [],
@@ -533,12 +570,91 @@ export const HIGHSCORE_SEASONS: Season[] = [
 export const HIGHSCORE_RESULT: GameResult = {
   mode: 'highscore',
   settingsId: HIGHSCORE_MODE_SETTINGS.id,
-  mods: ['noAimLine', 'pressure'],
+  options: { mods: ['noAimLine', 'pressure'], headStart: 0 },
   replay: { ...SPRINT_RESULT.replay, settings: HIGHSCORE_SETTINGS, duration: 120_000 },
   summary: {
     ...SPRINT_RESULT.summary,
     duration: 120_000,
     stats: { ...SPRINT_RESULT.summary.stats, score: 41_930, level: 4 },
+  },
+};
+
+// Survival as the migration wrote it: a row every 8 s, ×0.85 every 30 s, messier every minute
+const SURVIVAL_LEVELS: Level[] = [
+  8000, 6800, 5780, 4913, 4176, 3550, 3017, 2565, 2180, 1853, 1575, 1339, 1138, 1000,
+].map((pushEvery, index) => ({
+  from: index * 30_000,
+  messiness: index < 2 ? 'clean' : index < 4 ? 'regular' : index < 6 ? 'bad' : 'worst',
+  garbageDelay: 1000,
+  pushEvery,
+  pushRows: index >= 10 ? 3 : index >= 6 ? 2 : 1,
+  aimLine: 100,
+  landing: 100,
+  scoreMultiplier: 100,
+}));
+
+const SURVIVAL_SETTINGS: GameSettings = {
+  ...SPRINT_SETTINGS,
+  prefillRows: 2,
+  prefillMessiness: 'clean',
+  refillRows: 0,
+  clearTarget: null,
+  levels: SURVIVAL_LEVELS,
+};
+
+export const SURVIVAL_MODE_SETTINGS: ModeSettings = {
+  id: 8,
+  mode: 'survival',
+  variant: 'classic',
+  settings: SURVIVAL_SETTINGS,
+  since: minutesAgo(60 * 24),
+  savedBy: null,
+};
+
+export const SURVIVAL_HEAD_START_SETTINGS: ModeSettings = {
+  ...SURVIVAL_MODE_SETTINGS,
+  id: 9,
+  variant: 'headStart',
+  settings: { ...SURVIVAL_SETTINGS, headStarts: [60_000, 120_000, 180_000] },
+};
+
+export const SURVIVAL_SEASONS: Season[] = [
+  { id: SURVIVAL_HEAD_START_SETTINGS.id, since: SURVIVAL_MODE_SETTINGS.since, until: null },
+];
+
+// The head start variant's: each run reached its time from where it started
+export const SURVIVAL_LEADERBOARD: SoloLeaderboard = {
+  entries: [
+    survival(1, 'simitomorrow', 412_350, 180_000),
+    survival(2, 'Zytronik', 301_870, 120_000),
+    survival(3, 'bubblequeen', 254_020, 0),
+  ],
+  you: null,
+};
+
+// Died at 2:34 from the start
+export const SURVIVAL_RESULT: GameResult = {
+  mode: 'survival',
+  settingsId: SURVIVAL_MODE_SETTINGS.id,
+  options: NO_OPTIONS,
+  replay: { ...SPRINT_RESULT.replay, settings: SURVIVAL_SETTINGS, duration: 154_320 },
+  summary: {
+    ...SPRINT_RESULT.summary,
+    status: 'lost',
+    duration: 154_320,
+    stats: { ...SPRINT_RESULT.summary.stats, level: 6 },
+  },
+};
+
+// Started at 2:00 and lasted 1:15, so it reached 3:15.
+export const SURVIVAL_HEAD_START_RESULT: GameResult = {
+  ...SURVIVAL_RESULT,
+  settingsId: SURVIVAL_HEAD_START_SETTINGS.id,
+  options: { mods: [], headStart: 120_000 },
+  summary: {
+    ...SURVIVAL_RESULT.summary,
+    duration: 75_000,
+    stats: { ...SPRINT_RESULT.summary.stats, level: 3 },
   },
 };
 
@@ -558,6 +674,8 @@ const HIGHSCORE_VARIANTS: ModeSettings[] = MODE_VARIANTS.highscore.map((variant,
 export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
   SPRINT_MODE_SETTINGS,
   ...HIGHSCORE_VARIANTS,
+  SURVIVAL_MODE_SETTINGS,
+  SURVIVAL_HEAD_START_SETTINGS,
   {
     id: 1,
     mode: 'versus',
@@ -574,7 +692,7 @@ export const LIVE_SOLO: LiveSolo = {
   mode: 'sprint',
   variant: 'standard',
   settingsId: SPRINT_MODE_SETTINGS.id,
-  mods: [],
+  ...NO_OPTIONS,
   settings: SPRINT_SETTINGS,
   startedAt: minutesAgo(0.4),
   seed: 1,

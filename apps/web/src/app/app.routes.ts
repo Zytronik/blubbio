@@ -19,6 +19,7 @@ import { RoomPage } from './pages/room/room-page';
 import { SettingsPage } from './pages/settings/settings-page';
 import { SoloMenuPage } from './pages/solo-menu/solo-menu-page';
 import { SprintPage } from './pages/sprint/sprint-page';
+import { SurvivalPage } from './pages/survival/survival-page';
 import { StartMenuPage } from './pages/start-menu/start-menu-page';
 import { ResetPasswordPage } from './pages/reset-password/reset-password-page';
 import { WelcomePage } from './pages/welcome/welcome-page';
@@ -53,6 +54,12 @@ export const routes: Routes = [
         component: HighscorePage,
         canDeactivate: [leaveGameGuard],
         title: 'Highscore · blubb.io',
+      },
+      {
+        path: 'solo/survival',
+        component: SurvivalPage,
+        canDeactivate: [leaveGameGuard],
+        title: 'Survival · blubb.io',
       },
       { path: 'multi', component: MultiMenuPage, title: 'Multiplayer · blubb.io' },
       { path: 'multi/ranked', component: RankedPage, title: 'Ranked · blubb.io' },
@@ -109,6 +116,18 @@ export const routes: Routes = [
         component: AdminWatchSoloPage,
         title: 'Watching a highscore run · blubb.io',
         data: { mode: 'highscore' },
+      },
+      {
+        path: 'survival',
+        component: AdminSoloPage,
+        title: 'Running survival runs · blubb.io',
+        data: { mode: 'survival' },
+      },
+      {
+        path: 'survival/:playerId',
+        component: AdminWatchSoloPage,
+        title: 'Watching a survival run · blubb.io',
+        data: { mode: 'survival' },
       },
       { path: 'rooms', component: AdminRoomsPage, title: 'All rooms · blubb.io' },
       {

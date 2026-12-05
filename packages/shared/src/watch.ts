@@ -2,15 +2,15 @@ import {
   MAX_SEED,
   MOD_IDS,
   type GameSettings,
-  type ModId,
   type HandlingSettings,
   type PlayerInput,
   type SeatedInput,
+  type SoloOptions,
   parseInputs,
 } from '@blubbio/game';
 import type { RunningGame } from './admin';
 import { isAdmin, type SessionUser } from './auth';
-import { MAX_GAME_INPUTS, SOLO_MODES, type SoloMode } from './games';
+import { MAX_GAME_INPUTS, MAX_SOLO_DURATION_MS, SOLO_MODES, type SoloMode } from './games';
 import { isOneOf, isRecord, isWholeIn } from './guards';
 import type { MatchEnd, MatchSnapshot, MatchStart, MatchTick } from './match';
 import { handlingError } from './settings';
@@ -19,11 +19,10 @@ import { handlingError } from './settings';
 // and the inputs are enough to play them again.
 
 // A solo game's start, reported by the player's tab; again on a restart. `settingsId` is the
-// `ModeSettings` it plays, with the `mods` the player turned on.
-export interface SoloStart {
+// `ModeSettings` it plays, before the options the player picked.
+export interface SoloStart extends SoloOptions {
   mode: SoloMode;
   settingsId: number;
-  mods: ModId[];
   seed: number;
   handling: HandlingSettings;
 }
@@ -35,7 +34,7 @@ export interface SoloProgress {
   inputs: PlayerInput[];
 }
 
-// `settings`: with the mods on, as the game plays them
+// `settings`: with the options applied, as the game plays them
 export interface LiveSolo extends RunningGame, SoloStart, SoloProgress {
   settings: GameSettings;
 }
@@ -71,13 +70,14 @@ export function canWatch(user: Pick<SessionUser, 'role'>): boolean {
 
 export function parseSoloStart(value: unknown): SoloStart | null {
   if (!isRecord(value)) return null;
-  const { mode, settingsId, mods, seed, handling } = value;
+  const { mode, settingsId, mods, headStart, seed, handling } = value;
   const validSeed = isWholeIn(seed, { min: 0, max: MAX_SEED });
   const validId = isWholeIn(settingsId, { min: 1, max: Number.MAX_SAFE_INTEGER });
   const validMods = Array.isArray(mods) && mods.every((mod) => isOneOf(MOD_IDS, mod));
-  const valid = isOneOf(SOLO_MODES, mode) && validId && validSeed && validMods;
+  const validStart = isWholeIn(headStart, { min: 0, max: MAX_SOLO_DURATION_MS });
+  const valid = isOneOf(SOLO_MODES, mode) && validId && validSeed && validMods && validStart;
   if (!valid || handlingError(handling) !== null) return null;
-  return { mode, settingsId, mods, seed, handling: handling as HandlingSettings };
+  return { mode, settingsId, mods, headStart, seed, handling: handling as HandlingSettings };
 }
 
 export function parseSoloProgress(value: unknown): SoloProgress | null {

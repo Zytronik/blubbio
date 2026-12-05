@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
-import type { ModId } from '@blubbio/game';
+import { NO_OPTIONS, type SoloOptions } from '@blubbio/game';
 import {
+  SOLO_FINISH,
   type ModeSettings,
   type SoloBest,
   type SoloMode,
@@ -23,19 +24,26 @@ const REGISTER = 'Register to get on the leaderboards.';
 
 export type SoloPhase =
   | { name: 'lobby' }
-  | { name: 'playing'; settings: ModeSettings; mods: ModId[] }
+  | { name: 'playing'; settings: ModeSettings; options: SoloOptions }
   | { name: 'results'; result: GameResult };
 
 const FIRST: Readonly<Record<SoloMode, string>> = {
   sprint: 'Your first sprint!',
   highscore: 'Your first run!',
+  survival: 'Your first survival!',
 };
 
-// How much better than the best before: a sprint is faster, a highscore has more points.
+// How much better than the best before: a sprint is faster, a highscore has more points, a
+// survival run lasts longer.
 function gain(mode: SoloMode, result: number, previous: number): string {
-  return mode === 'sprint'
-    ? `${formatGameTime(previous - result)} faster`
-    : `${formatPoints(result - previous)} more points`;
+  switch (mode) {
+    case 'sprint':
+      return `${formatGameTime(previous - result)} faster`;
+    case 'highscore':
+      return `${formatPoints(result - previous)} more points`;
+    case 'survival':
+      return `${formatGameTime(result - previous)} longer`;
+  }
 }
 
 function bestNote(mode: SoloMode, { result, previousBest, rank }: SoloBest): string {
@@ -68,11 +76,11 @@ export class SoloRun {
   readonly starting = signal(false);
 
   // Each game asks for the current settings: an admin may have changed them since the last.
-  async play(mode: SoloMode, variant: Variant, mods: ModId[] = []): Promise<void> {
+  async play(mode: SoloMode, variant: Variant, options = NO_OPTIONS): Promise<void> {
     this.starting.set(true);
     try {
       const settings = await this.gameSettings.current(mode, variant);
-      this.phase.set({ name: 'playing', settings, mods });
+      this.phase.set({ name: 'playing', settings, options });
     } catch (error: unknown) {
       this.toasts.error(`The game couldn't start. ${errorMessage(error)}`);
       this.phase.set({ name: 'lobby' });
@@ -87,13 +95,13 @@ export class SoloRun {
 
   async finish(result: GameResult): Promise<void> {
     this.phase.set({ name: 'results', result });
-    const { mode, summary, settingsId, mods } = result;
-    if (summary.status !== 'won') {
+    const { mode, summary, settingsId, options } = result;
+    if (summary.status !== SOLO_FINISH[mode]) {
       this.note.set(NOT_SAVED);
       return;
     }
     this.note.set(null);
-    const value = soloResult(mode, summary);
+    const value = soloResult(mode, summary, options);
     if (this.auth.isGuest()) {
       const achievedAt = new Date().toISOString();
       const { shotsPerSecond } = summary.stats;
@@ -101,7 +109,7 @@ export class SoloRun {
         settingsId,
         result: value,
         shotsPerSecond,
-        mods,
+        ...options,
         achievedAt,
       });
       this.note.set(guestNote(mode, value, previousBest));
@@ -112,11 +120,12 @@ export class SoloRun {
       const record = await this.api.submit({
         mode,
         settingsId,
-        mods,
+        ...options,
         rulesVersion,
         seed,
         handling,
         inputs,
+        duration: summary.duration,
       });
       const shown = this.phase();
       if (record.best && shown.name === 'results' && shown.result === result) {

@@ -1,25 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { type SoloMode, isRegistered, replayFile, soloResult } from '@blubbio/shared';
-import { css } from 'styled-system/css';
+import { SOLO_FINISH, isRegistered, replayFile, soloResult } from '@blubbio/shared';
+import { css, cx } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
 import { formatResult } from '../../core/game/format-result';
+import { formatStart } from '../../core/game/format-time';
 import type { GameResult } from '../../core/game/game-result';
+import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
 import { statRows } from '../../core/game/stat-rows';
 import { downloadReplay } from '../../core/replays/replay-bytes';
 import { FormButton } from '../form-button/form-button';
-
-const TITLES: Readonly<Record<SoloMode, string>> = {
-  sprint: css({
-    textStyle: 'heading.hero',
-    color: 'mode.sprint',
-    fontVariantNumeric: 'tabular-nums',
-  }),
-  highscore: css({
-    textStyle: 'heading.hero',
-    color: 'mode.highscore',
-    fontVariantNumeric: 'tabular-nums',
-  }),
-};
 
 @Component({
   selector: 'app-solo-results',
@@ -27,7 +16,12 @@ const TITLES: Readonly<Record<SoloMode, string>> = {
   imports: [FormButton],
   template: `
     <main [class]="styles.main">
-      <h1 [class]="titles[result().mode]">{{ headline() }}</h1>
+      <div [class]="styles.heading">
+        <h1 [class]="titleClass()">{{ headline() }}</h1>
+        @if (headStart(); as start) {
+          <p [class]="styles.from">From {{ start }}</p>
+        }
+      </div>
       @if (note(); as text) {
         <p [class]="styles.note">{{ text }}</p>
       }
@@ -40,7 +34,12 @@ const TITLES: Readonly<Record<SoloMode, string>> = {
       <div [class]="styles.actions">
         <button type="button" appButton (click)="again.emit()">Again</button>
         <button type="button" appButton tone="secondary" (click)="closed.emit()">Done</button>
-        <button type="button" appButton [tone]="won() ? 'ghost' : 'secondary'" (click)="download()">
+        <button
+          type="button"
+          appButton
+          [tone]="finished() ? 'ghost' : 'secondary'"
+          (click)="download()"
+        >
           Download replay
         </button>
       </div>
@@ -55,12 +54,22 @@ export class SoloResults {
 
   private readonly auth = inject(AuthStore);
 
-  protected readonly won = computed(() => this.result().summary.status === 'won');
-  // A sprint's time or a run's points
+  // Ended as the mode is saved
+  protected readonly finished = computed(
+    () => this.result().summary.status === SOLO_FINISH[this.result().mode],
+  );
+  // A sprint's time, a run's points or the time a survival run reached
   protected readonly headline = computed(() => {
-    const { mode, summary } = this.result();
-    return this.won() ? formatResult(mode, soloResult(mode, summary)) : 'Topped out';
+    const { mode, summary, options } = this.result();
+    return this.finished() ? formatResult(mode, soloResult(mode, summary, options)) : 'Topped out';
   });
+  protected readonly headStart = computed(() => {
+    const { headStart } = this.result().options;
+    return headStart > 0 ? formatStart(headStart) : null;
+  });
+  protected readonly titleClass = computed(() =>
+    cx(this.styles.title, MODE_TEXT_COLORS[this.result().mode]),
+  );
 
   protected readonly stats = computed(() =>
     statRows(this.result().summary.stats, this.result().mode),
@@ -68,9 +77,11 @@ export class SoloResults {
   // When the results showed: the game ended just before
   private readonly playedAt = new Date().toISOString();
 
-  protected readonly titles = TITLES;
   protected readonly styles = {
     main: css({ display: 'flex', flexDir: 'column', gap: 'section', minH: 'screen', p: 'section' }),
+    heading: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
+    title: css({ textStyle: 'heading.hero', fontVariantNumeric: 'tabular-nums' }),
+    from: css({ textStyle: 'body.label', layerStyle: 'muted', fontVariantNumeric: 'tabular-nums' }),
     note: css({ textStyle: 'body.default' }),
     stats: css({ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 'field' }),
     label: css({ textStyle: 'body.default', layerStyle: 'muted' }),

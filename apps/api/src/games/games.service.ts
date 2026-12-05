@@ -2,12 +2,13 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   GAME_RULES_VERSION,
+  NO_OPTIONS,
   type GameSettings,
   type GameSummary,
   type MatchReplay,
-  type ModId,
   type Replay,
-  applyMods,
+  type SoloOptions,
+  applyOptions,
   boardReplays,
   combineStats,
   encodeInputs,
@@ -21,8 +22,10 @@ import {
   type GameSubmission,
   type PlayedRound,
   type RoomPlayer,
+  MAX_SOLO_DURATION_MS,
+  SOLO_FINISH,
   type SessionUser,
-  chosenModsError,
+  chosenOptionsError,
   matchDuration,
   replayFile,
   roundWins,
@@ -50,16 +53,19 @@ export class GamesService {
   ) {}
 
   async submit(player: SessionUser, submission: GameSubmission): Promise<GameRecord> {
-    const { mode, mods } = submission;
+    const { mode, mods, headStart } = submission;
     const played = await this.gameSettings.find(submission.settingsId, mode);
     if (!played) throw new BadRequestException('These game settings are unknown. Reload the page.');
-    const modsError = chosenModsError(played.settings, mods);
-    if (modsError !== null) throw new BadRequestException(modsError);
-    const replay = this.soloReplay(submission, applyMods(played.settings, mods));
+    const optionsError = chosenOptionsError(played.settings, submission);
+    if (optionsError !== null) throw new BadRequestException(optionsError);
+    const replay = this.soloReplay(submission, applyOptions(played.settings, submission));
     const summary = this.summarize(replay);
     // A solo game that wasn't finished is only offered as a download.
-    if (summary.status !== 'won') throw new BadRequestException('Only finished games are saved.');
-    const game = this.newGame(player.id, mode, summary.status, summary, 0, played.id, mods);
+    if (summary.status !== SOLO_FINISH[mode]) {
+      throw new BadRequestException('Only finished games are saved.');
+    }
+    const options = { mods, headStart };
+    const game = this.newGame(player.id, mode, summary.status, summary, 0, played.id, options);
     await this.save(
       mode,
       [{ userId: player.id, username: player.username }],
@@ -73,6 +79,7 @@ export class GamesService {
       duration: game.durationMs,
       stats: game.stats,
       mods,
+      headStart,
       playedAt: game.playedAt.toISOString(),
       best: await this.soloBests.record(mode, game, played.id, player.country),
     };
@@ -112,7 +119,7 @@ export class GamesService {
     { duration, stats }: Pick<GameSummary, 'duration' | 'stats'>,
     seat: number,
     settingsId: number | null,
-    mods: ModId[] = [],
+    { mods, headStart }: SoloOptions = NO_OPTIONS,
   ): GameEntity {
     return this.games.create({
       id: randomUUID(),
@@ -124,6 +131,7 @@ export class GamesService {
       seat,
       settingsId,
       mods,
+      headStartMs: headStart,
     });
   }
 
@@ -164,7 +172,8 @@ export class GamesService {
     });
   }
 
-  // A timed run lasts its whole time, whenever its last input was.
+  // Played to the end the browser saw: a survival run can die after its last input. A timed run
+  // lasts its whole time.
   private soloReplay(submission: GameSubmission, settings: GameSettings): Replay {
     if (submission.rulesVersion !== GAME_RULES_VERSION) {
       throw new ConflictException('This game was played under older rules. Reload the page.');
@@ -175,7 +184,7 @@ export class GamesService {
       handling: submission.handling,
       seed: submission.seed,
       inputs: submission.inputs,
-      duration: settings.timeLimit ?? submission.inputs.at(-1)?.t ?? 0,
+      duration: Math.min(submission.duration, settings.timeLimit ?? MAX_SOLO_DURATION_MS),
     };
   }
 

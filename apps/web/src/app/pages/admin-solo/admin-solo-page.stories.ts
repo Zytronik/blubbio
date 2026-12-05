@@ -25,6 +25,10 @@ export const Highscore: Story = {
   args: { mode: 'highscore' },
   decorators: [storyApp({ session: 'admin', api: { 'GET admin/games': RUNNING_GAMES } })],
 };
+export const Survival: Story = {
+  args: { mode: 'survival' },
+  decorators: [storyApp({ session: 'admin', api: { 'GET admin/games': RUNNING_GAMES } })],
+};
 export const Nobody: Story = {
   decorators: [storyApp({ session: 'admin', api: { 'GET admin/games': [] } })],
 };

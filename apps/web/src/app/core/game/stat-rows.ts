@@ -11,11 +11,9 @@ export interface StatRow {
 export function statRows(stats: PlayStats, mode: GameMode): StatRow[] {
   const { clears, bounceClears } = stats;
   return [
-    ...(mode === 'highscore'
-      ? [
-          { label: 'Points', value: formatPoints(stats.score) },
-          { label: 'Level reached', value: stats.level },
-        ]
+    ...(mode === 'highscore' ? [{ label: 'Points', value: formatPoints(stats.score) }] : []),
+    ...(mode === 'highscore' || mode === 'survival'
+      ? [{ label: 'Level reached', value: stats.level }]
       : []),
     { label: 'Shots per second', value: stats.shotsPerSecond.toFixed(2) },
     ...(mode === 'versus'

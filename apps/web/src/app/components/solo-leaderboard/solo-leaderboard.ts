@@ -16,7 +16,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { GameSettingsApiService } from '../../core/game/game-settings-api.service';
 import { GamesApiService } from '../../core/game/games-api.service';
 import { loadGuestBests } from '../../core/game/guest-bests';
-import { LeaderboardTable } from '../leaderboard-table/leaderboard-table';
+import { type LeaderboardExtra, LeaderboardTable } from '../leaderboard-table/leaderboard-table';
 import { SeasonPicker } from '../season-picker/season-picker';
 import { type Tab, Tabs } from '../tabs/tabs';
 
@@ -32,6 +32,11 @@ const EMPTY: Readonly<Record<SoloMode, Readonly<Record<Scope, string>>>> = {
     me: 'No finished runs yet.',
     national: 'No scores from your country yet. Be the first!',
     global: 'No scores yet. Be the first!',
+  },
+  survival: {
+    me: 'No survival runs yet.',
+    national: 'No runs from your country yet. Be the first!',
+    global: 'No runs yet. Be the first!',
   },
 };
 
@@ -64,7 +69,7 @@ const EMPTY: Readonly<Record<SoloMode, Readonly<Record<Scope, string>>>> = {
             [mode]="mode()"
             [board]="board.value()"
             [empty]="empty()"
-            [withMods]="withMods()"
+            [extras]="extras()"
           />
         }
       </div>
@@ -80,8 +85,7 @@ const EMPTY: Readonly<Record<SoloMode, Readonly<Record<Scope, string>>>> = {
 export class SoloLeaderboard {
   readonly mode = input.required<SoloMode>();
   readonly variant = input.required<Variant>();
-  // A column with each run's mods
-  readonly withMods = input(false);
+  readonly extras = input<readonly LeaderboardExtra[]>([]);
 
   private readonly api = inject(GamesApiService);
   private readonly auth = inject(AuthStore);

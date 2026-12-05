@@ -11,6 +11,7 @@ import {
 } from '@blubbio/game';
 import {
   ATTACK_LIMITS,
+  HEAD_START_LIMITS,
   MESSINESS_LIMITS,
   SCORE_LIMITS,
   type SettingField,
@@ -18,6 +19,7 @@ import {
 } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { input as inputRecipe, setting } from 'styled-system/recipes';
+import { FormButton } from '../../../components/form-button/form-button';
 import { choiceLabel, numberOf } from '../choice-labels';
 import { LevelsEditor } from '../levels-editor/levels-editor';
 import { ModsEditor } from '../mods-editor/mods-editor';
@@ -36,7 +38,7 @@ const SCORE_EXTRAS: readonly { key: ScoreExtra; label: string }[] = [
 @Component({
   selector: 'app-setting-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LevelsEditor, RulesEditor, ModsEditor],
+  imports: [LevelsEditor, RulesEditor, ModsEditor, FormButton],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.text">
@@ -102,6 +104,42 @@ const SCORE_EXTRAS: readonly { key: ScoreExtra; label: string }[] = [
           [labelledBy]="labelId()"
           (changed)="changed.emit($event)"
         />
+      } @else if (starts(); as starts) {
+        <div [class]="styles.starts" role="group" [attr.aria-labelledby]="labelId()">
+          @for (start of starts; track $index) {
+            <span [class]="styles.check">
+              <input
+                #at
+                type="number"
+                [class]="styles.number"
+                [attr.aria-label]="'Head start ' + ($index + 1)"
+                [min]="startLimits.at.min"
+                [max]="startLimits.at.max"
+                step="1000"
+                [value]="start"
+                (input)="setStart(starts, $index, at.value)"
+              />
+              <button
+                type="button"
+                appButton
+                size="sm"
+                tone="ghost"
+                (click)="removeStart(starts, $index)"
+              >
+                Remove
+              </button>
+            </span>
+          } @empty {
+            <span [class]="styles.check">None: every run starts at 0</span>
+          }
+          @if (starts.length < startLimits.starts.max) {
+            <div>
+              <button type="button" appButton size="sm" tone="secondary" (click)="addStart(starts)">
+                Add a head start
+              </button>
+            </div>
+          }
+        </div>
       } @else if (messiness(); as table) {
         <table [class]="styles.table" [attr.aria-labelledby]="labelId()">
           <thead>
@@ -223,10 +261,14 @@ export class SettingEditor {
   protected readonly mods = computed(() =>
     this.field().kind === 'mods' ? (this.value() as ModTable) : null,
   );
+  protected readonly starts = computed(() =>
+    this.field().kind === 'startList' ? (this.value() as number[]) : null,
+  );
   protected readonly messinessLevels = MESSINESS;
   protected readonly messinessLimits = MESSINESS_LIMITS;
   protected readonly attackLimits = ATTACK_LIMITS;
   protected readonly points = SCORE_LIMITS.points;
+  protected readonly startLimits = HEAD_START_LIMITS;
   protected readonly scoreExtras = SCORE_EXTRAS;
   protected readonly numberOf = numberOf;
   protected readonly choiceLabel = choiceLabel;
@@ -242,7 +284,21 @@ export class SettingEditor {
     cell: css({ px: '4', py: '2', textStyle: 'body.small', textAlign: 'start' }),
     score: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
     extras: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
+    starts: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
   };
+
+  protected setStart(starts: readonly number[], index: number, text: string): void {
+    this.changed.emit(starts.map((start, at) => (at === index ? numberOf(text) : start)));
+  }
+
+  protected removeStart(starts: readonly number[], index: number): void {
+    this.changed.emit(starts.filter((_, at) => at !== index));
+  }
+
+  // A minute after the last, as a first guess
+  protected addStart(starts: readonly number[]): void {
+    this.changed.emit([...starts, (starts.at(-1) ?? 0) + 60_000]);
+  }
 
   protected setScore(table: ScoreTable, key: ScoreExtra, text: string): void {
     this.changed.emit({ ...table, [key]: numberOf(text) });

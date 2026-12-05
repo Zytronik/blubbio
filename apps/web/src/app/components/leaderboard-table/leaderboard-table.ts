@@ -5,12 +5,20 @@ import type { ModId } from '@blubbio/game';
 import { MOD_NAMES, type SoloLeaderboard, type SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { formatResult } from '../../core/game/format-result';
+import { formatStart } from '../../core/game/format-time';
 import { Avatar } from '../avatar/avatar';
 import { FormButton } from '../form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
 import { timeAgo } from './time-ago';
 
-const RESULT_HEADS: Readonly<Record<SoloMode, string>> = { sprint: 'Time', highscore: 'Points' };
+const RESULT_HEADS: Readonly<Record<SoloMode, string>> = {
+  sprint: 'Time',
+  highscore: 'Points',
+  survival: 'Survived',
+};
+
+// Columns some variants add: each run's mods, or where it started
+export type LeaderboardExtra = 'mods' | 'headStart';
 
 @Component({
   selector: 'app-leaderboard-table',
@@ -30,6 +38,9 @@ const RESULT_HEADS: Readonly<Record<SoloMode, string>> = { sprint: 'Time', highs
             @if (withMods()) {
               <th scope="col" [class]="styles.modsHead">Mods</th>
             }
+            @if (withStart()) {
+              <th scope="col" [class]="styles.numberHead">Start</th>
+            }
             <th scope="col" [class]="styles.numberHead">When</th>
             <th scope="col"><span [class]="styles.hidden">Replay</span></th>
           </tr>
@@ -48,6 +59,9 @@ const RESULT_HEADS: Readonly<Record<SoloMode, string>> = { sprint: 'Time', highs
               <td [class]="styles.number">{{ entry.shotsPerSecond.toFixed(2) }}</td>
               @if (withMods()) {
                 <td [class]="styles.mods">{{ modNames(entry.mods) }}</td>
+              }
+              @if (withStart()) {
+                <td [class]="styles.number">{{ start(entry.headStart) }}</td>
               }
               <td [class]="styles.when" [title]="entry.achievedAt | date: 'medium'">
                 {{ ago(entry.achievedAt) }}
@@ -70,10 +84,14 @@ export class LeaderboardTable {
   readonly mode = input.required<SoloMode>();
   readonly board = input.required<SoloLeaderboard>();
   readonly empty = input.required<string>();
-  // A column with each run's mods
-  readonly withMods = input(false);
+  readonly extras = input<readonly LeaderboardExtra[]>([]);
 
-  protected readonly resultHead = computed(() => RESULT_HEADS[this.mode()]);
+  protected readonly withMods = computed(() => this.extras().includes('mods'));
+  protected readonly withStart = computed(() => this.extras().includes('headStart'));
+  // Runs that started further along reached their time, not survived it.
+  protected readonly resultHead = computed(() =>
+    this.withStart() ? 'Reached' : RESULT_HEADS[this.mode()],
+  );
   protected readonly rows = computed(() => {
     const { entries, you } = this.board();
     return you ? [...entries, you] : entries;
@@ -113,6 +131,10 @@ export class LeaderboardTable {
 
   protected result(result: number): string {
     return formatResult(this.mode(), result);
+  }
+
+  protected start(headStart: number): string {
+    return formatStart(headStart);
   }
 
   protected modNames(mods: readonly ModId[]): string {

@@ -36,7 +36,9 @@ export class PlayStatsResponse implements PlayStats {
 }
 
 class SoloBestResponse implements SoloBest {
-  @ApiProperty({ description: 'ms for a sprint, points for a highscore' })
+  @ApiProperty({
+    description: "ms for a sprint, points for a highscore, the levels' time reached for survival",
+  })
   result: number;
 
   @ApiProperty({ type: 'integer', nullable: true, description: 'The best before this game' })
@@ -60,6 +62,9 @@ export class GameRecordResponse implements GameRecord {
 
   @ApiProperty({ enum: MOD_IDS, isArray: true })
   mods: ModId[];
+
+  @ApiProperty({ description: 'Where on the levels the run started (ms); 0 from the start' })
+  headStart: number;
 
   playedAt: string;
 

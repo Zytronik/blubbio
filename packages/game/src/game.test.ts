@@ -13,7 +13,9 @@ import {
   step,
   timeLeft,
 } from './game';
+import { applyHeadStart } from './head-start';
 import { applyMods } from './mods';
+import { applyOptions } from './options';
 import { GAME_RULES_VERSION, type Replay, replayStates } from './replay';
 import { randomInt } from './rng';
 import {
@@ -69,6 +71,7 @@ const SETTINGS: GameSettings = {
     },
   ],
   mods: SPRINT_SETTINGS.mods,
+  headStarts: [],
 };
 
 const EMPTY: GameSettings = { ...SETTINGS, refillRows: 0 };
@@ -541,6 +544,49 @@ describe('levels, points and the time limit', () => {
     expect(applyMods(offered, ['noHold', 'messy', 'noAimLine'])).toEqual(modded);
     expect(() => applyMods(EMPTY, ['noHold'])).toThrow(RangeError);
     expect(() => applyMods(offered, ['messy', 'easy'])).toThrow(RangeError);
+  });
+
+  it('starts a run further along the levels', () => {
+    const levels = withLevels({}, { from: 30_000, messiness: 'bad' }, { from: 60_000 });
+    const offered = { ...EMPTY, levels, headStarts: [30_000] };
+    const started = applyHeadStart(offered, 30_000);
+    expect(started.levels).toEqual([
+      { ...levels[1], from: 0 },
+      { ...levels[2], from: 30_000 },
+    ]);
+    expect(started.headStarts).toEqual([]);
+    expect(applyHeadStart(offered, 0)).toBe(offered);
+    expect(() => applyHeadStart(offered, 60_000)).toThrow(RangeError);
+    expect(() => applyHeadStart({ ...offered, levelBy: 'cleared' }, 30_000)).toThrow(RangeError);
+  });
+
+  it('applies the mods, then the head start', () => {
+    const offered = {
+      ...EMPTY,
+      mods: { ...EMPTY.mods, ...DEFAULT_MODS },
+      levels: withLevels({}, { from: 30_000 }),
+      headStarts: [30_000],
+    };
+    expect(applyOptions(offered, { mods: ['noHold'], headStart: 30_000 })).toEqual(
+      applyHeadStart(applyMods(offered, ['noHold']), 30_000),
+    );
+  });
+
+  it('ends a run where a pushed row killed it, after the last input', () => {
+    const settings = { ...EMPTY, levels: withLevels({ pushEvery: 1000, garbageDelay: 500 }) };
+    const summary = summarizeReplay({
+      rulesVersion: GAME_RULES_VERSION,
+      settings,
+      handling: DEFAULT_HANDLING,
+      seed: 1,
+      inputs: [{ t: 200, type: 'shoot' }],
+      duration: 3_600_000,
+    });
+    const shot = step(createGame(settings, DEFAULT_HANDLING, 1), { t: 200, type: 'shoot' }).state;
+    const dead = advance(shot, 3_600_000).state;
+    expect(dead.status).toBe('lost');
+    expect(summary).toMatchObject({ status: 'lost', duration: dead.endedAt });
+    expect(summary.duration).toBeLessThan(60_000);
   });
 });
 

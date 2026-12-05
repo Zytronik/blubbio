@@ -19,9 +19,13 @@ game's inputs plus everything the engine reads, played again by the same determi
   `packages/game/src/match.ts`). With those, any board plays on its own with `step`, without the
   rest of the match. A 200-player replay can then play only the boards on screen.
 - Guests' games aren't stored, but a guest's board is part of a registered opponent's replay.
-- Solo games are stored only when finished: a sprint at its target, a highscore run when its
-  time runs out (its duration is the time limit, not its last input). A topped-out run's results
-  screen offers its replay as a download instead; a reset or a run left midway keeps nothing.
+- Solo games are stored only when finished (`SOLO_FINISH`): a sprint at its target, a highscore
+  run when its time runs out, a survival run when it dies. A finished game's duration is when it
+  ended, not its last input: a highscore run lasts its time limit, and a survival run can die when
+  a pushed row lands, after it. The browser sends that end with the inputs; the server plays to it
+  (at most the time limit, or an hour) and counts its own result. A topped-out sprint or highscore
+  run's results screen offers its replay as a download instead; a reset or a run left midway keeps
+  nothing.
 - Deleting an account renames its seat in shared replays to "Deleted player" and deletes the
   replays no game points to anymore.
 
@@ -85,8 +89,6 @@ gzipped; 200 players for 3 minutes about 350 kB.
 
 Ideas that touch replays but wait for the features they belong to.
 
-- **Survival.** Survival ends by dying, so "only finished games are saved" doesn't fit it. Which
-  runs are kept, and whether a short one is only offered as a download, is decided with the mode.
 - **Big lobbies.** The format already plays only the boards on screen. The page still needs a
   layout: the watched board large, the others as a grid of small boards. The profile list would
   show a placement ("1st of 200") instead of opponents' names.

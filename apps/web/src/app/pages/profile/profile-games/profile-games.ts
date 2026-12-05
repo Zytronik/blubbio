@@ -11,6 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   GAME_MODES,
+  SOLO_FINISH,
   SOLO_MODES,
   type GameMode,
   type ProfileGame,
@@ -41,7 +42,7 @@ function modeOf(tab: string): GameMode | null {
   return GAME_MODES.find((mode) => mode === tab) ?? null;
 }
 
-// Which games the list shows; `season` only for sprints: highscore's are a variant's each.
+// Which games the list shows; `season` only for sprints: the other modes' are a variant's each.
 interface Filter {
   mode: GameMode | null;
   season: number | null;
@@ -50,7 +51,8 @@ interface Filter {
 function resultOf(game: ProfileGame): string {
   const { mode } = game;
   if (isOneOf(SOLO_MODES, mode)) {
-    return game.status === 'won' ? formatResult(mode, soloResult(mode, game)) : 'Topped out';
+    const finished = game.status === SOLO_FINISH[mode];
+    return finished ? formatResult(mode, soloResult(mode, game, game)) : 'Topped out';
   }
   const result = { won: 'Won', lost: 'Lost', ended: 'Ended' }[game.status];
   // A match of one round needs no score.

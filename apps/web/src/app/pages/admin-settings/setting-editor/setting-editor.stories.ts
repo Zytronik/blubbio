@@ -43,3 +43,10 @@ export const LevelsOutOfOrder: Story = {
 };
 export const ScoreTable: Story = { args: { field: field('score'), value: DEFAULT_SCORE } };
 export const Mods: Story = { args: { field: field('mods'), value: DEFAULT_MODS } };
+export const HeadStarts: Story = {
+  args: { field: field('headStarts'), value: [60_000, 120_000, 180_000] },
+};
+export const NoHeadStarts: Story = { args: { field: field('headStarts'), value: [] } };
+export const HeadStartsOutOfOrder: Story = {
+  args: { field: field('headStarts'), value: [120_000, 60_000] },
+};

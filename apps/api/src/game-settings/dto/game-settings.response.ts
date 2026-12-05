@@ -168,6 +168,13 @@ export class GameSettingsResponse implements GameSettings {
   levelBy: LevelBy;
 
   levels: LevelResponse[];
+
+  @ApiProperty({
+    type: [Number],
+    description: 'Where on the levels (ms, each a level start) a run may start; empty: only at 0',
+  })
+  headStarts: number[];
+
   mods: ModTableResponse;
 }
 
