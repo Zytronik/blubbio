@@ -1,6 +1,51 @@
-import { type GameState, aimGuideAt, angleAt, cellCenter, previewShot } from '@blubbio/game';
+import {
+  type GameState,
+  type Point,
+  aimGuideAt,
+  angleAt,
+  cellCenter,
+  previewShot,
+} from '@blubbio/game';
 import { type Draw, dealtBubble } from './draw';
 import type { Layout } from './layout';
+
+// The guide follows the first half of the shot's path and fades out along it, drawn in pieces
+// this long (board units).
+const GUIDE_SHARE = 0.5;
+const GUIDE_PIECE = 0.2;
+
+function pointAlong(points: Point[], distance: number): Point {
+  let left = distance;
+  for (let i = 1; i < points.length; i++) {
+    const from = points[i - 1] as Point;
+    const to = points[i] as Point;
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    if (left <= length && length > 0) {
+      const share = left / length;
+      return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
+    }
+    left -= length;
+  }
+  return points.at(-1) as Point;
+}
+
+function drawGuide(draw: Draw, points: Point[], alpha: number): void {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const from = points[i - 1] as Point;
+    const to = points[i] as Point;
+    total += Math.hypot(to.x - from.x, to.y - from.y);
+  }
+  const shown = total * GUIDE_SHARE;
+  for (let at = 0; at < shown; at += GUIDE_PIECE) {
+    const from = pointAlong(points, at);
+    const to = pointAlong(points, Math.min(shown, at + GUIDE_PIECE));
+    draw.graphics
+      .moveTo(from.x, from.y)
+      .lineTo(to.x, to.y)
+      .stroke({ width: 0.08, color: draw.palette.aim, alpha: alpha * (1 - at / shown) });
+  }
+}
 
 export function drawAim(
   draw: Draw,
@@ -14,12 +59,8 @@ export function drawAim(
 
   const shot = previewShot(state, t);
   const guide = aimGuideAt(state, t);
-  const [start, ...rest] = shot.points;
-  if (start !== undefined && guide.line > 0) {
-    graphics.moveTo(start.x, start.y);
-    for (const point of rest) graphics.lineTo(point.x, point.y);
-    graphics.stroke({ width: 0.08, color: palette.aim, alpha: 0.5 * guide.line });
-  }
+  const [start] = shot.points;
+  if (start !== undefined && guide.line > 0) drawGuide(draw, shot.points, 0.5 * guide.line);
   if (start !== undefined && guide.landing > 0) {
     dealtBubble(draw, cellCenter(board, shot.target), state.current, 0.3 * guide.landing);
   }
