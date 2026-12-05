@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.0](https://github.com/Zytronik/blubbio/compare/v1.19.1...v1.20.0) (2026-12-05)
+
+
+### Features
+
+* the channel is back, with friends you can watch or join ([#194](https://github.com/Zytronik/blubbio/issues/194)) ([458386a](https://github.com/Zytronik/blubbio/commit/458386a8883d853929ecd8fa741f355d9e45b8e0))
+
 ## [1.19.1](https://github.com/Zytronik/blubbio/compare/v1.19.0...v1.19.1) (2026-12-05)
 
 
