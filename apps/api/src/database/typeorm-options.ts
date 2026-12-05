@@ -3,7 +3,9 @@ import type { DataSourceOptions } from 'typeorm';
 import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity';
 import { RefreshTokenEntity } from '../auth/refresh-token.entity';
 import { ModeSettingsEntity } from '../game-settings/mode-settings.entity';
+import { FriendshipEntity } from '../friends/friendship.entity';
 import { GameEntity } from '../games/game.entity';
+import { NewsEntity } from '../games/news.entity';
 import { SoloBestEntity } from '../games/solo-best.entity';
 import { ReplayEntity } from '../games/replay.entity';
 import { UserEntity } from '../users/user.entity';
@@ -16,6 +18,8 @@ const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
   SoloBestEntity,
   ReplayEntity,
   ModeSettingsEntity,
+  FriendshipEntity,
+  NewsEntity,
 ];
 
 export function typeOrmOptions(url: string): DataSourceOptions {

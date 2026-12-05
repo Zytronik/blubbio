@@ -12,6 +12,7 @@ import { type HandlingSettings, applyOptions, isPlayerInput } from '@blubbio/gam
 import {
   MATCH_TICK_MS,
   canWatch,
+  isRegistered,
   chosenOptionsError,
   handlingError,
   isRecord,
@@ -39,8 +40,10 @@ import {
 } from '@blubbio/shared';
 import type { Server, Socket } from 'socket.io';
 import { TokenService } from '../auth/token.service';
+import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { MatchService } from './match.service';
+import { PresenceService } from './presence.service';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
 
@@ -105,6 +108,8 @@ export class RoomsGateway
     private readonly matches: MatchService,
     private readonly tokens: TokenService,
     private readonly gameSettings: GameSettingsService,
+    private readonly presence: PresenceService,
+    private readonly friendships: FriendshipsService,
   ) {}
 
   afterInit(server: RoomServer): void {
@@ -122,6 +127,7 @@ export class RoomsGateway
 
   async handleConnection(socket: RoomSocket): Promise<void> {
     const { id } = socket.data.user;
+    this.presence.connected(id);
     await socket.join(playerChannel(id));
     clearTimeout(this.leaveTimers.get(id));
     this.leaveTimers.delete(id);
@@ -134,6 +140,7 @@ export class RoomsGateway
 
   async handleDisconnect(socket: RoomSocket): Promise<void> {
     const { id } = socket.data.user;
+    this.presence.disconnected(id);
     if (await this.isOnline(id)) return;
     this.endSolo(id);
     const room = this.rooms.setConnected(id, false);
@@ -292,8 +299,12 @@ export class RoomsGateway
     @ConnectedSocket() socket: RoomSocket,
     @MessageBody() playerId: unknown,
   ): Promise<WatchSoloResult> {
-    if (!canWatch(socket.data.user)) return { ok: false, error: 'Only admins can watch games.' };
     if (typeof playerId !== 'string') return { ok: false, error: 'No player given.' };
+    const { user } = socket.data;
+    const isFriend = isRegistered(user) && (await this.friendships.areFriends(user.id, playerId));
+    if (!canWatch(user, isFriend)) {
+      return { ok: false, error: 'You can watch the games of your friends.' };
+    }
     await this.stopWatching(socket);
     const game = this.runningGames.get(playerId);
     if (!game) return { ok: false, error: "They aren't playing right now." };

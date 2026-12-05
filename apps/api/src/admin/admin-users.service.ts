@@ -13,6 +13,7 @@ import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity';
 import { issuePasswordResetToken } from '../auth/password-reset-tokens';
 import { TokenService } from '../auth/token.service';
 import { BlobStorage } from '../common/blob-storage';
+import { containing } from '../common/ilike';
 import { ReplaysService } from '../games/replays.service';
 import { UserEntity } from '../users/user.entity';
 
@@ -26,11 +27,6 @@ function toAdminUser(user: UserEntity): AdminUser {
     createdAt: user.createdAt.toISOString(),
     bannedAt: user.bannedAt?.toISOString() ?? null,
   };
-}
-
-// For ILIKE: `%` and `_` in a search are meant literally.
-function containing(search: string): string {
-  return `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
 }
 
 // Role changes and bans reach a player's running session with its next token refresh, at most

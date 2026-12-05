@@ -42,7 +42,8 @@ export interface LiveSolo extends RunningGame, SoloStart, SoloProgress {
 export type WatchSoloResult = { ok: true; game: LiveSolo } | { ok: false; error: string };
 
 export type WatchMatchResult =
-  { ok: true; snapshot: MatchSnapshot; usernames: string[] } | { ok: false; error: string };
+  | { ok: true; snapshot: MatchSnapshot; usernames: string[] }
+  | { ok: false; error: string };
 
 export interface WatchClientEvents {
   'solo:start': (start: SoloStart) => void;
@@ -64,8 +65,9 @@ export interface WatchServerEvents {
   'watched:matchEnd': (end: MatchEnd) => void;
 }
 
-export function canWatch(user: Pick<SessionUser, 'role'>): boolean {
-  return isAdmin(user);
+// Admins watch every game; players watch their friends' solo games (and join their rooms).
+export function canWatch(user: Pick<SessionUser, 'role'>, isFriend = false): boolean {
+  return isAdmin(user) || isFriend;
 }
 
 export function parseSoloStart(value: unknown): SoloStart | null {

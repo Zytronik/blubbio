@@ -5,6 +5,7 @@ import { UserEntity } from '../users/user.entity';
 import { GameEntity } from './game.entity';
 import { GamesController } from './games.controller';
 import { GamesService } from './games.service';
+import { NewsEntity } from './news.entity';
 import { ReplayEntity } from './replay.entity';
 import { ReplaysController } from './replays.controller';
 import { ReplaysService } from './replays.service';
@@ -14,7 +15,7 @@ import { SoloController } from './solo.controller';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([GameEntity, SoloBestEntity, ReplayEntity, UserEntity]),
+    TypeOrmModule.forFeature([GameEntity, SoloBestEntity, ReplayEntity, UserEntity, NewsEntity]),
     GameSettingsModule,
   ],
   controllers: [GamesController, SoloController, ReplaysController],

@@ -14,5 +14,6 @@ export * from './profile';
 export * from './replays';
 export * from './rooms';
 export * from './settings';
+export * from './social';
 export * from './version';
 export * from './watch';
