@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/Zytronik/blubbio/compare/v1.15.0...v1.16.0) (2026-12-05)
+
+
+### Features
+
+* highscore mode, five prototypes to compare ([#182](https://github.com/Zytronik/blubbio/issues/182)) ([b7461b2](https://github.com/Zytronik/blubbio/commit/b7461b27d8968e80a852d2b261d7dffa0180312f))
+
 ## [1.15.0](https://github.com/Zytronik/blubbio/compare/v1.14.0...v1.15.0) (2026-12-05)
 
 
