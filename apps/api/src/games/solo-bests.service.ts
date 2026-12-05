@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
+  NEWS_RANK,
   SOLO_FINISH,
   SOLO_LEADERBOARD_SIZE,
   SOLO_RANKING,
@@ -17,6 +18,7 @@ import {
 import { type FindOptionsWhere, Repository } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 import { GameEntity } from './game.entity';
+import { NewsEntity } from './news.entity';
 import { SoloBestEntity } from './solo-best.entity';
 
 type Best = Pick<SoloBestEntity, 'settingsId' | 'result' | 'achievedAt' | 'country'>;
@@ -80,6 +82,8 @@ export class SoloBestsService {
     private readonly soloBests: Repository<SoloBestEntity>,
     @InjectRepository(GameEntity)
     private readonly games: Repository<GameEntity>,
+    @InjectRepository(NewsEntity)
+    private readonly news: Repository<NewsEntity>,
   ) {}
 
   // In the season of the settings the game was played with
@@ -107,15 +111,14 @@ export class SoloBestsService {
        WHERE "solo_bests"."result" ${worse} EXCLUDED."result"`,
       [game.userId, settingsId, game.id, result, game.stats.shotsPerSecond, game.playedAt, country],
     );
+    const improved = !previous || isBetterResult(mode, result, previous.result);
     const best: Best =
-      previous && !isBetterResult(mode, result, previous.result)
-        ? previous
-        : { settingsId, result, achievedAt: game.playedAt, country };
-    return {
-      result,
-      previousBest: previous?.result ?? null,
-      rank: await this.rank(mode, best, 'global'),
-    };
+      previous && !improved ? previous : { settingsId, result, achievedAt: game.playedAt, country };
+    const rank = await this.rank(mode, best, 'global');
+    if (improved && rank <= NEWS_RANK) {
+      await this.news.insert({ userId: game.userId, mode, settingsId, rank, result });
+    }
+    return { result, previousBest: previous?.result ?? null, rank };
   }
 
   // Global: everyone's best. National: only the player's country; empty when it's unknown.

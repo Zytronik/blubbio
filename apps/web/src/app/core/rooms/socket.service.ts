@@ -4,6 +4,7 @@ import type {
   MatchServerEvents,
   RoomClientEvents,
   RoomServerEvents,
+  SocialServerEvents,
   WatchClientEvents,
   WatchServerEvents,
 } from '@blubbio/shared';
@@ -12,7 +13,7 @@ import { environment } from '../../../environments/environment';
 import { AuthStore } from '../auth/auth.store';
 
 export type GameSocket = Socket<
-  RoomServerEvents & MatchServerEvents & WatchServerEvents,
+  RoomServerEvents & MatchServerEvents & WatchServerEvents & SocialServerEvents,
   RoomClientEvents & MatchClientEvents & WatchClientEvents
 >;
 

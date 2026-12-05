@@ -1,6 +1,16 @@
 import type { Controls, PlayerSettings } from '@blubbio/shared';
-import { IsAudioSettings, IsControls, IsHandlingSettings } from '../../common/validators';
-import { ApiControls, AudioSettingsResponse, HandlingSettingsResponse } from './settings.response';
+import {
+  IsAudioSettings,
+  IsControls,
+  IsHandlingSettings,
+  IsNotificationSettings,
+} from '../../common/validators';
+import {
+  ApiControls,
+  AudioSettingsResponse,
+  HandlingSettingsResponse,
+  NotificationSettingsResponse,
+} from './settings.response';
 
 export class SettingsBody implements PlayerSettings {
   @IsHandlingSettings()
@@ -12,4 +22,7 @@ export class SettingsBody implements PlayerSettings {
 
   @IsAudioSettings()
   audio: AudioSettingsResponse;
+
+  @IsNotificationSettings()
+  notifications: NotificationSettingsResponse;
 }

@@ -12,6 +12,7 @@ import { type HandlingSettings, applyOptions, isPlayerInput } from '@blubbio/gam
 import {
   MATCH_TICK_MS,
   canWatch,
+  isRegistered,
   chosenOptionsError,
   handlingError,
   isRecord,
@@ -32,6 +33,7 @@ import {
   type RoomSettings,
   type RoomSummary,
   type SessionUser,
+  type SocialServerEvents,
   type WatchClientEvents,
   type WatchMatchResult,
   type WatchServerEvents,
@@ -39,8 +41,10 @@ import {
 } from '@blubbio/shared';
 import type { Server, Socket } from 'socket.io';
 import { TokenService } from '../auth/token.service';
+import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { MatchService } from './match.service';
+import { PresenceService } from './presence.service';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
 
@@ -48,7 +52,7 @@ interface SocketData {
   user: SessionUser;
 }
 type ClientEvents = RoomClientEvents & MatchClientEvents & WatchClientEvents;
-type ServerEvents = RoomServerEvents & MatchServerEvents & WatchServerEvents;
+type ServerEvents = RoomServerEvents & MatchServerEvents & WatchServerEvents & SocialServerEvents;
 type RoomServer = Server<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 type RoomSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 
@@ -105,6 +109,8 @@ export class RoomsGateway
     private readonly matches: MatchService,
     private readonly tokens: TokenService,
     private readonly gameSettings: GameSettingsService,
+    private readonly presence: PresenceService,
+    private readonly friendships: FriendshipsService,
   ) {}
 
   afterInit(server: RoomServer): void {
@@ -121,8 +127,11 @@ export class RoomsGateway
   }
 
   async handleConnection(socket: RoomSocket): Promise<void> {
-    const { id } = socket.data.user;
+    const { user } = socket.data;
+    const { id } = user;
+    const cameOnline = this.presence.connected(id);
     await socket.join(playerChannel(id));
+    if (cameOnline && isRegistered(user)) await this.announceOnline(user);
     clearTimeout(this.leaveTimers.get(id));
     this.leaveTimers.delete(id);
     const room = this.rooms.setConnected(id, true);
@@ -134,6 +143,7 @@ export class RoomsGateway
 
   async handleDisconnect(socket: RoomSocket): Promise<void> {
     const { id } = socket.data.user;
+    this.presence.disconnected(id);
     if (await this.isOnline(id)) return;
     this.endSolo(id);
     const room = this.rooms.setConnected(id, false);
@@ -148,6 +158,15 @@ export class RoomsGateway
         });
       }, RECONNECT_GRACE_MS),
     );
+  }
+
+  private async announceOnline({ id, username }: SessionUser): Promise<void> {
+    const { friends } = await this.friendships.rows(id).catch(() => ({ friends: [] }));
+    // `to([])` would reach everyone
+    if (friends.length === 0) return;
+    this.server
+      .to(friends.map((friend) => playerChannel(friend.id)))
+      .emit('friend:online', username);
   }
 
   @SubscribeMessage('rooms:watch')
@@ -292,8 +311,12 @@ export class RoomsGateway
     @ConnectedSocket() socket: RoomSocket,
     @MessageBody() playerId: unknown,
   ): Promise<WatchSoloResult> {
-    if (!canWatch(socket.data.user)) return { ok: false, error: 'Only admins can watch games.' };
     if (typeof playerId !== 'string') return { ok: false, error: 'No player given.' };
+    const { user } = socket.data;
+    const isFriend = isRegistered(user) && (await this.friendships.areFriends(user.id, playerId));
+    if (!canWatch(user, isFriend)) {
+      return { ok: false, error: 'You can watch the games of your friends.' };
+    }
     await this.stopWatching(socket);
     const game = this.runningGames.get(playerId);
     if (!game) return { ok: false, error: "They aren't playing right now." };

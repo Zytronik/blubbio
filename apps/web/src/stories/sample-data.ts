@@ -15,6 +15,10 @@ import {
 import { MODE_VARIANTS, type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
 import type {
   Account,
+  ChannelStats,
+  FriendsOverview,
+  NewsItem,
+  PlayerCard,
   ModeSettings,
   Season,
   MatchRecord,
@@ -706,3 +710,82 @@ export const LIVE_SOLO: LiveSolo = {
     { t: 3400, type: 'shoot' },
   ],
 };
+
+export const CHANNEL_STATS: ChannelStats = {
+  online: 23,
+  playing: 9,
+  registeredPlayers: 1284,
+  gamesPlayed: 48_211,
+  playtimeMs: 1_960 * 3_600_000,
+};
+
+export const PLAYERS: PlayerCard[] = [
+  { id: 'user-2', username: 'simitomorrow', avatarUrl: null, country: 'CH' },
+  {
+    id: 'user-3',
+    username: 'Gainz',
+    avatarUrl: sampleImage(96, 96, '#ffa600', '#0ca789'),
+    country: 'DE',
+  },
+  { id: 'user-4', username: 'bubblequeen', avatarUrl: null, country: 'AT' },
+  { id: 'user-5', username: 'nemo', avatarUrl: null, country: null },
+  { id: 'user-6', username: 'popcorn', avatarUrl: null, country: 'FR' },
+];
+
+const [SIMI, GAINZ, QUEEN, NEMO, POPCORN] = PLAYERS as [
+  PlayerCard,
+  PlayerCard,
+  PlayerCard,
+  PlayerCard,
+  PlayerCard,
+];
+
+// One of each: in a solo game, in a room's match, in the menus, offline; and a request each way
+export const FRIENDS: FriendsOverview = {
+  friends: [
+    { ...SIMI, activity: { kind: 'solo', mode: 'sprint' } },
+    {
+      ...GAINZ,
+      activity: { kind: 'room', roomId: 'ROOM42', roomName: "Gainz's room", playing: true },
+    },
+    { ...QUEEN, activity: { kind: 'menus' } },
+    { ...NEMO, activity: { kind: 'offline' } },
+  ],
+  incoming: [POPCORN],
+  outgoing: [{ id: 'user-7', username: 'latecomer', avatarUrl: null, country: null }],
+};
+
+export const NO_FRIENDS: FriendsOverview = { friends: [], incoming: [], outgoing: [] };
+
+export const NEWS: NewsItem[] = [
+  {
+    id: 3,
+    username: SIMI.username,
+    avatarUrl: null,
+    mode: 'sprint',
+    variant: 'standard',
+    rank: 1,
+    result: 38_412,
+    at: minutesAgo(4),
+  },
+  {
+    id: 2,
+    username: GAINZ.username,
+    avatarUrl: GAINZ.avatarUrl,
+    mode: 'highscore',
+    variant: 'rising',
+    rank: 3,
+    result: 182_400,
+    at: minutesAgo(95),
+  },
+  {
+    id: 1,
+    username: QUEEN.username,
+    avatarUrl: null,
+    mode: 'survival',
+    variant: 'classic',
+    rank: 7,
+    result: 264_000,
+    at: minutesAgo(60 * 30),
+  },
+];

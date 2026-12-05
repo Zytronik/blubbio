@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { CheckboxField } from './checkbox-field';
 
 const meta: Meta<CheckboxField> = {
-  title: 'Pages/Room/Checkbox field',
+  title: 'Components/Checkbox field',
   component: CheckboxField,
   args: {
     label: 'Private room',

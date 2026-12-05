@@ -57,6 +57,13 @@ export class RoomsService {
       }));
   }
 
+  // Seated in a match that's on
+  playersInMatches(): number {
+    return [...this.rooms.values()]
+      .filter((room) => room.status === 'playing')
+      .reduce((count, room) => count + seatedPlayers(room).length, 0);
+  }
+
   // Every room, private ones too.
   adminRooms(): AdminRoom[] {
     return [...this.rooms.values()].map((room) => ({

@@ -77,7 +77,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
   (`/admin/sprint`, `/admin/highscore`, `/admin/survival`), `/admin/rooms` (every room, private ones too, with its players) and
-  `/admin/settings` (the game settings). The pages reload every few seconds (`liveResource`, `core/admin/live.ts`).
+  `/admin/settings` (the game settings). The pages reload every few seconds (`liveResource`, `core/api/live.ts`).
 - `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
   games) and a password reset link to send. Admins can't demote, ban or delete themselves.
 - The levels editor on `/admin/settings` can write the table from curves (`levelsFromCurves`,
@@ -95,6 +95,23 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   it again about 600 ms behind on the shared `<app-game-stage>`. A match's watchers get its
   inputs, ticks and end as `watched:*` events; `MatchWatch` shows it in `<app-versus-view>` a grace plus a tick behind,
   so nothing rewinds. A new solo mode streams its games the same way and gets its admin page.
+
+## Channel
+
+- `/channel` (web): stats (`GET /api/channel/stats`: online, playing, registered players, games
+  and playtime, a match once), news (`news` rows, written when a new best reaches the global top
+  `NEWS_RANK`), player search (`GET /api/players/search`) and friends. Types:
+  `packages/shared/src/social.ts`.
+- Friends ask and accept (`friendships`, one row per pair, `accepted_at` null while it's a
+  request); users only. `GET /api/friends`, `POST` a username (asks, or accepts their request),
+  `DELETE /:username` (ends it, takes back or turns down). `FriendsStore` holds them for the
+  channel, profiles (`<app-friend-button>`) and the start menu's count of requests.
+- What friends do is `PlayerActivity` (`PresenceService`, from the sockets, rooms and running
+  solo games): offline, menus, a solo game (watch it at `/watch/:playerId`: `canWatch` lets friends
+  watch) or a room (join it, as a watcher while it plays; a private one only by name, no id). The channel reloads it every few seconds.
+  A friend coming online (not back from a reload) reaches their friends as `friend:online`;
+  `FriendAlerts` toasts it unless the player is in a game or turned it off (`notifications`
+  in their settings, on the Profile tab).
 
 ## Rooms
 

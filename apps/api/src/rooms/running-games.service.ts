@@ -6,6 +6,7 @@ import {
   type RunningGame,
   type SessionUser,
   type SoloProgress,
+  type SoloMode,
   type SoloStart,
   playerIdentity,
 } from '@blubbio/shared';
@@ -23,6 +24,10 @@ export class RunningGamesService {
       variant,
       startedAt,
     }));
+  }
+
+  modeOf(playerId: string): SoloMode | null {
+    return this.games.get(playerId)?.mode ?? null;
   }
 
   get(playerId: string): LiveSolo | null {

@@ -37,7 +37,7 @@ import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { copyText } from '../../core/toasts/copy-text';
 import { ToastStore } from '../../core/toasts/toast.store';
-import { CheckboxField } from './checkbox-field/checkbox-field';
+import { CheckboxField } from '../../components/checkbox-field/checkbox-field';
 import { PlayerRow } from './player-row/player-row';
 
 @Component({

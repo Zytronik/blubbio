@@ -35,10 +35,12 @@ describe('settings', () => {
     const parsed = parseSettings({
       handling: { aimSpeed: 90, toggleAimSpeed: 2, extra: true },
       audio: 'loud',
+      notifications: { friendsOnline: false, extra: 1 },
       controls: { shoot: ['KeyJ'] },
     });
     expect(parsed.handling).toEqual({ aimSpeed: 90, toggleAimSpeed: 2 });
     expect(parsed.audio).toEqual(DEFAULT_SETTINGS.audio);
+    expect(parsed.notifications).toEqual({ friendsOnline: false });
     expect(parsed.controls.shoot).toEqual(['KeyJ']);
     expect(parsed.controls.hold).toEqual(DEFAULT_SETTINGS.controls.hold);
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
