@@ -18,33 +18,19 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { ChannelApiService } from '../../core/channel/channel-api.service';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { formatResult } from '../../core/game/format-result';
-import { GAME_MODE_NAMES, VARIANT_NAMES } from '../../core/game/mode-names';
+import { boardName } from '../../core/game/mode-names';
+import { timeAgo } from '../../core/dates/time-ago';
 import { FriendRow } from './friend-row/friend-row';
 
 const SEARCH_DELAY_MS = 300;
 const COUNT = new Intl.NumberFormat('en');
-const AGO = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 function hours(ms: number): string {
   return `${COUNT.format(Math.floor(ms / 3_600_000))} h`;
 }
 
-// `3 minutes ago`, `yesterday`
-function ago(iso: string): string {
-  const minutes = Math.round((Date.parse(iso) - Date.now()) / 60_000);
-  if (Math.abs(minutes) < 60) return AGO.format(minutes, 'minute');
-  const hoursAgo = Math.round(minutes / 60);
-  return Math.abs(hoursAgo) < 24
-    ? AGO.format(hoursAgo, 'hour')
-    : AGO.format(Math.round(hoursAgo / 24), 'day');
-}
-
 function newsText({ mode, variant, rank, result }: NewsItem): string {
-  const board =
-    variant === 'standard'
-      ? GAME_MODE_NAMES[mode]
-      : `${GAME_MODE_NAMES[mode]} ${VARIANT_NAMES[variant]}`;
-  return `reached #${rank} in ${board} with ${formatResult(mode, result)}`;
+  return `reached #${rank} in ${boardName(mode, variant)} with ${formatResult(mode, result)}`;
 }
 
 // What's going on: who's on, the newest top results, finding players, and friends with what
@@ -195,7 +181,9 @@ export class ChannelPage {
       { value: hours(now.playtimeMs), label: 'Played in all' },
     ];
   });
-  protected readonly ago = ago;
+  protected ago(iso: string): string {
+    return timeAgo(iso, Date.now());
+  }
   protected readonly newsText = newsText;
   protected readonly loading = spinner();
   protected readonly styles = {

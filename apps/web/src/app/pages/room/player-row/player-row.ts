@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { css } from 'styled-system/css';
 
-export type PlayerSeat = 'ready' | 'playing' | 'watching';
+type PlayerSeat = 'ready' | 'playing' | 'watching';
 
 @Component({
   selector: 'app-player-row',

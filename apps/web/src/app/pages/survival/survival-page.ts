@@ -18,7 +18,7 @@ import { SoloResults } from '../../components/solo-results/solo-results';
 import { type Tab, Tabs } from '../../components/tabs/tabs';
 import { toastLoadErrors } from '../../core/api/toast-load-errors';
 import { GameSettingsApiService } from '../../core/game/game-settings-api.service';
-import { VARIANT_NAMES } from '../../core/game/mode-names';
+import { variantTabs } from '../../core/game/mode-names';
 import { SoloRun } from '../../core/game/solo-run';
 import { StartPicker } from './start-picker/start-picker';
 
@@ -29,7 +29,7 @@ const ABOUT: Readonly<Record<SurvivalVariant, string>> = {
   headStart: 'Skip ahead to where it gets hard: you rank by the time you reach.',
 };
 
-const TABS: Tab[] = MODE_VARIANTS.survival.map((id) => ({ id, label: VARIANT_NAMES[id] }));
+const TABS: Tab[] = variantTabs('survival');
 
 @Component({
   selector: 'app-survival-page',

@@ -22,7 +22,7 @@ import { saveGuestBest } from './guest-bests';
 const NOT_SAVED = "This run isn't saved. Download the replay to keep it.";
 const REGISTER = 'Register to get on the leaderboards.';
 
-export type SoloPhase =
+type SoloPhase =
   | { name: 'lobby' }
   | { name: 'playing'; settings: ModeSettings; options: SoloOptions }
   | { name: 'results'; result: GameResult };

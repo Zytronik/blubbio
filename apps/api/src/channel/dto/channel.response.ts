@@ -72,7 +72,7 @@ class PlayerActivityResponse {
   playing?: boolean;
 }
 
-export class FriendResponse extends PlayerCardResponse implements Friend {
+class FriendResponse extends PlayerCardResponse implements Friend {
   @ApiProperty({ type: PlayerActivityResponse })
   activity: PlayerActivity;
 }

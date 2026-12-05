@@ -9,7 +9,7 @@ import { formatStart } from '../../core/game/format-time';
 import { Avatar } from '../avatar/avatar';
 import { FormButton } from '../form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
-import { timeAgo } from './time-ago';
+import { timeAgo } from '../../core/dates/time-ago';
 
 const RESULT_HEADS: Readonly<Record<SoloMode, string>> = {
   sprint: 'Time',

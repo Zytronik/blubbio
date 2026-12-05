@@ -19,7 +19,7 @@ import { SoloResults } from '../../components/solo-results/solo-results';
 import { type Tab, Tabs } from '../../components/tabs/tabs';
 import { toastLoadErrors } from '../../core/api/toast-load-errors';
 import { GameSettingsApiService } from '../../core/game/game-settings-api.service';
-import { VARIANT_NAMES } from '../../core/game/mode-names';
+import { variantTabs } from '../../core/game/mode-names';
 import { SoloRun } from '../../core/game/solo-run';
 import { ModPicker } from './mod-picker/mod-picker';
 
@@ -34,7 +34,7 @@ const ABOUT: Readonly<Record<HighscoreVariant, string>> = {
   mods: 'Turn on mods: each one makes it harder and multiplies your points.',
 };
 
-const TABS: Tab[] = MODE_VARIANTS.highscore.map((id) => ({ id, label: VARIANT_NAMES[id] }));
+const TABS: Tab[] = variantTabs('highscore');
 
 @Component({
   selector: 'app-highscore-page',

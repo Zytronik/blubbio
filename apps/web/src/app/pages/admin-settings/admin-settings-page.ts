@@ -10,7 +10,6 @@ import {
 import type { GameSettings } from '@blubbio/game';
 import {
   GAME_MODES,
-  MODE_VARIANTS,
   SETTING_FIELDS,
   SETTING_GROUPS,
   SOLO_MODES,
@@ -34,7 +33,7 @@ import { Screen } from '../../components/screen/screen';
 import { type Tab, Tabs } from '../../components/tabs/tabs';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { errorMessage } from '../../core/api/error-message';
-import { GAME_MODE_NAMES, VARIANT_NAMES } from '../../core/game/mode-names';
+import { GAME_MODE_NAMES, boardName, variantTabs } from '../../core/game/mode-names';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { SettingEditor } from './setting-editor/setting-editor';
 
@@ -45,16 +44,6 @@ const TABS: Tab[] = GAME_MODES.map((mode) => ({ id: mode, label: GAME_MODE_NAMES
 
 function key(mode: GameMode, variant: Variant): string {
   return `${mode}:${variant}`;
-}
-
-function variantTabs(mode: GameMode): Tab[] {
-  return MODE_VARIANTS[mode].map((id) => ({ id, label: VARIANT_NAMES[id] }));
-}
-
-// "Highscore rising", or the mode alone when it has one variant
-function nameOf(mode: GameMode, variant: Variant): string {
-  const name = GAME_MODE_NAMES[mode];
-  return MODE_VARIANTS[mode].length > 1 ? `${name} ${VARIANT_NAMES[variant].toLowerCase()}` : name;
 }
 
 // What each mode plays with: the other settings keep their values unseen.
@@ -162,7 +151,7 @@ export class AdminSettingsPage {
   protected readonly panelOf = computed(() =>
     this.variantTabs().length > 1 ? this.variant() : this.mode(),
   );
-  protected readonly name = computed(() => nameOf(this.mode(), this.variant()).toLowerCase());
+  protected readonly name = computed(() => boardName(this.mode(), this.variant()).toLowerCase());
   protected readonly isSolo = computed(() => isOneOf(SOLO_MODES, this.mode()));
   protected readonly current = computed(
     () =>
@@ -229,7 +218,7 @@ export class AdminSettingsPage {
         ),
       );
       if (drafts) this.drafts.set({ ...drafts, [key(mode, variant)]: version.settings });
-      this.toasts.success(`${nameOf(mode, variant)} settings saved. New games play with them.`);
+      this.toasts.success(`${boardName(mode, variant)} settings saved. New games play with them.`);
     } catch (error: unknown) {
       this.toasts.error(`The settings weren't saved. ${errorMessage(error)}`);
     } finally {

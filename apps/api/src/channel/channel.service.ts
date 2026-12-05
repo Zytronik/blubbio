@@ -8,6 +8,7 @@ import {
   type NewsItem,
   type PlayerCard,
   isRecord,
+  usernameKey,
 } from '@blubbio/shared';
 import { ILike, IsNull, Repository } from 'typeorm';
 import { containing } from '../common/ilike';
@@ -67,19 +68,16 @@ export class ChannelService {
 
   // Names that start with the query first
   async search(query: string): Promise<PlayerCard[]> {
+    const wanted = query.trim();
     const users = await this.users.find({
-      where: { username: ILike(containing(query.trim())), bannedAt: IsNull() },
+      where: { username: ILike(containing(wanted)), bannedAt: IsNull() },
       take: 50,
     });
-    const start = query.trim().toLowerCase();
+    const later = ({ username }: PlayerCard): number =>
+      Number(!usernameKey(username).startsWith(usernameKey(wanted)));
     return users
       .map(toPlayerCard)
-      .toSorted(
-        (a, b) =>
-          Number(!a.username.toLowerCase().startsWith(start)) -
-            Number(!b.username.toLowerCase().startsWith(start)) ||
-          a.username.localeCompare(b.username),
-      )
+      .toSorted((a, b) => later(a) - later(b) || a.username.localeCompare(b.username))
       .slice(0, PLAYER_SEARCH_LIMIT);
   }
 

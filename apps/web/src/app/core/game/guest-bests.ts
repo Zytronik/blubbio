@@ -16,7 +16,7 @@ const KEYS: Readonly<Record<SoloMode, string>> = {
 };
 
 // `settingsId`: the season. Sprints saved before seasons have none: they're the first season's.
-export type GuestBest = Pick<
+type GuestBest = Pick<
   SoloLeaderboardEntry,
   'result' | 'shotsPerSecond' | 'mods' | 'headStart' | 'achievedAt'
 > & { settingsId?: number };

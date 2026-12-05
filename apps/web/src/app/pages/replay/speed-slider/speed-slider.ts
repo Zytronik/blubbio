@@ -9,7 +9,7 @@ const SNAP = 6;
 
 let nextSpeedId = 0;
 
-export function formatSpeed(speed: number): string {
+function formatSpeed(speed: number): string {
   return `${speed < 1 ? speed.toFixed(2) : speed.toFixed(speed % 1 === 0 ? 0 : 2)}×`;
 }
 

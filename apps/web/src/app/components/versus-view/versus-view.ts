@@ -22,7 +22,7 @@ import {
   replayRecord,
   seriesWinner,
 } from '@blubbio/shared';
-import { BoardRenderer } from '@blubbio/visuals';
+import type { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
 import { GameLoading } from '../game-loading/game-loading';
 import { FormButton } from '../form-button/form-button';
@@ -35,7 +35,6 @@ import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
 import { GameLoader } from '../../core/game/game-loader';
-import { readPalette } from '../../core/game/palette';
 import { statRows } from '../../core/game/stat-rows';
 import { downloadReplay } from '../../core/replays/replay-bytes';
 import { ClockService } from '../../core/rooms/clock.service';
@@ -449,10 +448,7 @@ export class VersusView {
     afterNextRender(async () => {
       const stages = this.stages().map((stage) => stage.nativeElement);
       try {
-        await this.loader.load();
-        const renderers = await Promise.all(
-          stages.map((stage) => BoardRenderer.create(stage, readPalette(stage))),
-        );
+        const renderers = await Promise.all(stages.map((stage) => this.loader.board(stage)));
         if (destroyed) {
           for (const renderer of renderers) renderer.destroy();
           return;

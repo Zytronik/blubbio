@@ -15,7 +15,7 @@ interface Control {
 }
 
 // Which rounds there are to move to, for a match of several
-export interface RoundSteps {
+interface RoundSteps {
   previous: boolean;
   next: boolean;
 }
