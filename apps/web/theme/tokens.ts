@@ -22,14 +22,15 @@ export const tokens = defineTokens({
       400: { value: '#ff6b6b' },
       700: { value: '#b3261e' },
     },
+    // v1's bubbles: far apart, so each one reads at a glance
     tint: {
       red: { value: '#ff0000' },
-      orange: { value: '#ffa600' },
+      orange: { value: '#ffa500' },
       yellow: { value: '#ffff00' },
       green: { value: '#00ff00' },
       cyan: { value: '#00ffff' },
-      blue: { value: '#0000ff' },
-      magenta: { value: '#ff00ff' },
+      purple: { value: '#800080' },
+      white: { value: '#ffffff' },
     },
     blackAlpha: {
       70: { value: 'rgba(0, 0, 0, 0.7)' },
