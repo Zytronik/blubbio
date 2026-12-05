@@ -8,13 +8,24 @@ export interface Draw {
   palette: Palette;
 }
 
-// The color's share of a bubble's radius; the rest is the outline, as in v1
-const FILL_SHARE = 0.88;
 // Pixi splits a circle into segments by its radius in world units, about one bubble: too few
 // once the board is scaled to the screen, so bubbles had corners. These stay round at any size.
 const SEGMENTS_PER_TURN = 64;
+const DEG = Math.PI / 180;
 
-// Points along a circle from `from` to `to` (radians, clockwise on screen), flat for `poly`
+// The look of the old bubble overlay image (v2's bubbleOverlay.png), in shares of the radius
+// and in screen angles (0 to the right, clockwise): a light rim, a shine at the top right and a
+// shade at the bottom left. The shade is the bubble less a circle at (0.52, -1.43), radius 1.9;
+// the angles are where the two meet.
+const RIM = 0.06;
+const SHINE = { radius: 0.72, from: -67 * DEG, to: -28 * DEG, width: 0.1, alpha: 0.88 };
+const SHADE = {
+  alpha: 0.2,
+  outer: { from: 25.5 * DEG, to: 194.4 * DEG },
+  cut: { x: 0.52, y: -1.43, radius: 1.9, from: 141.6 * DEG, to: 78.4 * DEG },
+};
+
+// Points along a circle from `from` to `to` (radians), flat for `poly`
 export function arcPoints(at: Point, radius: number, from: number, to: number): number[] {
   const steps = Math.max(2, Math.ceil((Math.abs(to - from) / (2 * Math.PI)) * SEGMENTS_PER_TURN));
   return Array.from({ length: steps + 1 }, (_, step) => {
@@ -23,8 +34,13 @@ export function arcPoints(at: Point, radius: number, from: number, to: number): 
   }).flat();
 }
 
-function circle(graphics: Graphics, at: Point, radius: number): Graphics {
-  return graphics.poly(arcPoints(at, radius, 0, 2 * Math.PI));
+function shadePoints(at: Point, radius: number): number[] {
+  const { outer, cut } = SHADE;
+  const cutAt = { x: at.x + cut.x * radius, y: at.y + cut.y * radius };
+  return [
+    ...arcPoints(at, radius, outer.from, outer.to),
+    ...arcPoints(cutAt, cut.radius * radius, cut.from, cut.to),
+  ];
 }
 
 export function bubble(
@@ -36,10 +52,21 @@ export function bubble(
 ): void {
   // Graphics.fill, not Array.fill: the rule can't tell them apart.
   // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type
-  circle(graphics, at, size).fill({ color: palette.outline, alpha });
-  // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type
-  circle(graphics, at, size * FILL_SHARE).fill({
+  graphics.poly(arcPoints(at, size, 0, 2 * Math.PI)).fill({
     color: palette.bubbles[color] ?? palette.aim,
+    alpha,
+  });
+  // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type
+  graphics.poly(shadePoints(at, size)).fill({ color: palette.shade, alpha: alpha * SHADE.alpha });
+  graphics.poly(arcPoints(at, size * SHINE.radius, SHINE.from, SHINE.to), false).stroke({
+    width: size * SHINE.width,
+    color: palette.rim,
+    alpha: alpha * SHINE.alpha,
+    cap: 'round',
+  });
+  graphics.poly(arcPoints(at, size * (1 - RIM / 2), 0, 2 * Math.PI)).stroke({
+    width: size * RIM,
+    color: palette.rim,
     alpha,
   });
 }

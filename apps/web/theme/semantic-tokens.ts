@@ -40,10 +40,11 @@ export const semanticTokens = defineSemanticTokens({
       yellow: { value: '{colors.tint.yellow}' },
       green: { value: '{colors.tint.green}' },
       cyan: { value: '{colors.tint.cyan}' },
-      purple: { value: '{colors.tint.purple}' },
+      magenta: { value: '{colors.tint.magenta}' },
       white: { value: '{colors.tint.white}' },
-      // The ring around every bubble
-      outline: { value: '{colors.gray.950}' },
+      // Every bubble's rim and shine, and the shade at its bottom left
+      rim: { value: '{colors.gray.50}' },
+      shade: { value: '{colors.tint.shade}' },
     },
     border: {
       subtle: { value: '{colors.gray.800}' },

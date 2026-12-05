@@ -22,15 +22,16 @@ export const tokens = defineTokens({
       400: { value: '#ff6b6b' },
       700: { value: '#b3261e' },
     },
-    // v1's bubbles: far apart, so each one reads at a glance
+    // The old game's bubbles: far apart, so each one reads at a glance
     tint: {
       red: { value: '#ff0000' },
-      orange: { value: '#ffa500' },
+      orange: { value: '#ffa600' },
       yellow: { value: '#ffff00' },
       green: { value: '#00ff00' },
       cyan: { value: '#00ffff' },
-      purple: { value: '#800080' },
+      magenta: { value: '#ff00ff' },
       white: { value: '#ffffff' },
+      shade: { value: '#584b5b' },
     },
     blackAlpha: {
       70: { value: 'rgba(0, 0, 0, 0.7)' },

@@ -1,7 +1,8 @@
 export interface Palette {
   bubbles: string[];
-  // Around every bubble, as in v1
-  outline: string;
+  // A bubble's rim and shine, and its shade
+  rim: string;
+  shade: string;
   board: string;
   line: string;
   aim: string;
