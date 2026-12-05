@@ -5,6 +5,7 @@ import {
   controlsError,
   handlingError,
   parseSettings,
+  previewError,
 } from './settings';
 
 describe('settings', () => {
@@ -12,6 +13,7 @@ describe('settings', () => {
     expect(handlingError(DEFAULT_SETTINGS.handling)).toBeNull();
     expect(controlsError(DEFAULT_SETTINGS.controls)).toBeNull();
     expect(audioError(DEFAULT_SETTINGS.audio)).toBeNull();
+    expect(previewError(DEFAULT_SETTINGS.preview)).toBeNull();
   });
 
   it('rejects speeds and volumes out of range or with fractions', () => {
@@ -19,6 +21,8 @@ describe('settings', () => {
     expect(handlingError({ aimSpeed: 60, toggleAimSpeed: 241 })).not.toBeNull();
     expect(handlingError({ aimSpeed: 60, toggleAimSpeed: 1.5 })).not.toBeNull();
     expect(audioError({ music: 101, sfx: 0 })).not.toBeNull();
+    expect(previewError({ aimLine: 101, landing: true })).not.toBeNull();
+    expect(previewError({ aimLine: 50 })).not.toBeNull();
   });
 
   it('rejects a key bound to two actions, too many keys and missing actions', () => {

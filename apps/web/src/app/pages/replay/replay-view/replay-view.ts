@@ -19,6 +19,7 @@ import { FormButton } from '../../../components/form-button/form-button';
 import { PlayerName } from '../../../components/player-name/player-name';
 import { AudioService } from '../../../core/audio/audio.service';
 import { MenuSound } from '../../../core/audio/menu-sound';
+import { aimView } from '../../../core/game/aim-view';
 import { formatGameTime } from '../../../core/game/format-time';
 import { eventSounds } from '../../../core/game/game-sounds';
 import { MODE_TEXT_COLORS } from '../../../core/game/mode-colors';
@@ -482,8 +483,9 @@ export class ReplayView {
       }
       try {
         const stages = this.stages().map((stage) => stage.nativeElement);
+        const aim = aimView(this.settingsStore.settings().preview);
         const renderers = await Promise.all(
-          stages.map((stage) => engine.BoardRenderer.create(stage, readPalette(stage))),
+          stages.map((stage) => engine.BoardRenderer.create(stage, readPalette(stage), aim)),
         );
         if (destroyed) {
           for (const renderer of renderers) renderer.destroy();

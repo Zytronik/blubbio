@@ -2,7 +2,7 @@ import type { GameEvent, GameState } from '@blubbio/game';
 import type { Application, Container, Text } from 'pixi.js';
 import { drawAim } from './aim';
 import { drawBoard } from './board';
-import type { Draw } from './draw';
+import type { AimView, Draw } from './draw';
 import { type Effect, drawEffects, updateEffects } from './effects';
 import { drawIncoming } from './incoming';
 import { GAP, SIDE, TEXT_PX, TOP, layoutOf } from './layout';
@@ -28,7 +28,7 @@ export class BoardRenderer {
     await import('pixi.js');
   }
 
-  static async create(host: HTMLElement, palette: Palette): Promise<BoardRenderer> {
+  static async create(host: HTMLElement, palette: Palette, aim: AimView): Promise<BoardRenderer> {
     // Loaded with the first game, so Pixi isn't part of the app's first download.
     const { Application, Container, Graphics, Text } = await import('pixi.js');
     liveRenderers += 1;
@@ -51,7 +51,7 @@ export class BoardRenderer {
     });
     world.addChild(graphics, garbageCount);
     app.stage.addChild(world);
-    return new BoardRenderer(app, world, { graphics, palette }, garbageCount);
+    return new BoardRenderer(app, world, { graphics, palette, aim }, garbageCount);
   }
 
   render(state: GameState, t: number, now: number, events: GameEvent[]): void {

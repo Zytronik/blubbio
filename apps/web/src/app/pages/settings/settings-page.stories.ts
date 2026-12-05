@@ -26,3 +26,12 @@ export const RegisteredProfile: Story = {
     await expect(await canvas.findByLabelText('Friends coming online')).toBeChecked();
   },
 };
+// Aim speeds and what the aim guide shows
+export const Handling: Story = {
+  decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Handling' }));
+    await expect(await canvas.findByLabelText('Landing preview')).toBeChecked();
+  },
+};

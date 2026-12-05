@@ -9,9 +9,7 @@ import {
 import { type Draw, dealtBubble } from './draw';
 import type { Layout } from './layout';
 
-// The guide follows the first half of the shot's path and fades out along it, drawn in pieces
-// this long (board units).
-const GUIDE_SHARE = 0.5;
+// The guide fades out along the shot's path, drawn in pieces this long (board units).
 const GUIDE_PIECE = 0.2;
 
 function pointAlong(points: Point[], distance: number): Point {
@@ -36,7 +34,7 @@ function drawGuide(draw: Draw, points: Point[], alpha: number): void {
     const to = points[i] as Point;
     total += Math.hypot(to.x - from.x, to.y - from.y);
   }
-  const shown = total * GUIDE_SHARE;
+  const shown = total * draw.aim.line;
   for (let at = 0; at < shown; at += GUIDE_PIECE) {
     const from = pointAlong(points, at);
     const to = pointAlong(points, Math.min(shown, at + GUIDE_PIECE));
@@ -60,8 +58,9 @@ export function drawAim(
   const shot = previewShot(state, t);
   const guide = aimGuideAt(state, t);
   const [start] = shot.points;
-  if (start !== undefined && guide.line > 0) drawGuide(draw, shot.points, 0.5 * guide.line);
-  if (start !== undefined && guide.landing > 0) {
+  if (start !== undefined && guide.line > 0 && draw.aim.line > 0)
+    drawGuide(draw, shot.points, 0.5 * guide.line);
+  if (start !== undefined && guide.landing > 0 && draw.aim.landing) {
     dealtBubble(draw, cellCenter(board, shot.target), state.current, 0.3 * guide.landing);
   }
 

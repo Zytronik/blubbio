@@ -26,8 +26,10 @@ import { formatPoints } from '../../core/game/format-result';
 import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
+import { aimView } from '../../core/game/aim-view';
 import { GameLoader } from '../../core/game/game-loader';
 import { readPalette } from '../../core/game/palette';
+import { SettingsStore } from '../../core/settings/settings.store';
 import { GameLoading } from '../game-loading/game-loading';
 
 export interface GameFrame {
@@ -94,6 +96,7 @@ export class GameStage {
 
   private readonly audio = inject(AudioService);
   private readonly loader = inject(GameLoader);
+  private readonly settings = inject(SettingsStore);
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
 
   // A time-limited game counts down, the others up.
@@ -153,7 +156,11 @@ export class GameStage {
       const stage = this.stage().nativeElement;
       try {
         await this.loader.load();
-        const renderer = await BoardRenderer.create(stage, readPalette(stage));
+        const renderer = await BoardRenderer.create(
+          stage,
+          readPalette(stage),
+          aimView(this.settings.settings().preview),
+        );
         if (destroyed) {
           renderer.destroy();
           return;
