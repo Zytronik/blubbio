@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.17.0](https://github.com/Zytronik/blubbio/compare/v1.16.0...v1.17.0) (2026-12-05)
+
+
+### Features
+
+* survival mode, two prototypes to compare ([#184](https://github.com/Zytronik/blubbio/issues/184)) ([05f29e2](https://github.com/Zytronik/blubbio/commit/05f29e263d6f4da1d24378807232d21689890e25))
+* **web:** generate a mode's levels from curves ([#185](https://github.com/Zytronik/blubbio/issues/185)) ([b72d85d](https://github.com/Zytronik/blubbio/commit/b72d85db441fef0ec744c3dc8cad6123aa48d771))
+
 ## [1.16.0](https://github.com/Zytronik/blubbio/compare/v1.15.0...v1.16.0) (2026-12-05)
 
 
