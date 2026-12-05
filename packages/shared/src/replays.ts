@@ -5,6 +5,7 @@ import {
   type HandlingSettings,
   type PlayStats,
   type Replay,
+  SPRINT_SETTINGS,
   decodeInputs,
   encodeInputs,
 } from '@blubbio/game';
@@ -257,7 +258,14 @@ function parseHeader(
     return null;
   }
   if (!isWhole(rulesVersion, 1)) return null;
-  return { mode, playedAt, rulesVersion, settings: settings as unknown as GameSettings };
+  // Burning bubbles and the rainbow meter came within rules version 2; games before them had both off.
+  const added = { burning: SPRINT_SETTINGS.burning, rainbow: null };
+  return {
+    mode,
+    playedAt,
+    rulesVersion,
+    settings: { ...added, ...settings } as unknown as GameSettings,
+  };
 }
 
 function parseReplayBody(value: unknown): ReplayFile | null {
