@@ -15,6 +15,7 @@ import { GameStage } from '../../components/game-stage/game-stage';
 import { PlayerName } from '../../components/player-name/player-name';
 import { Screen } from '../../components/screen/screen';
 import { MenuSound } from '../../core/audio/menu-sound';
+import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
 import { keepWatching } from '../../core/rooms/keep-watching';
 import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from '../../core/rooms/socket.service';
 import { SoloWatcher } from './solo-watcher';
@@ -59,6 +60,7 @@ export class WatchSoloPage {
   readonly playerId = input.required<string>();
 
   private readonly socket = inject(SocketService).socket;
+  private readonly loader = inject(GameLoader);
 
   protected readonly watch = signal<Watch>({ status: 'joining' });
   protected readonly ended = signal(false);
@@ -99,7 +101,14 @@ export class WatchSoloPage {
     return current.status === 'watching' ? current.watcher : null;
   }
 
+  // Loaded first, so a game watched from its start shows its countdown.
   private async join(): Promise<void> {
+    try {
+      await this.loader.load();
+    } catch {
+      this.watch.set({ status: 'failed', error: GAME_NOT_LOADED });
+      return;
+    }
     try {
       const result = await this.socket
         .timeout(ANSWER_TIMEOUT_MS)

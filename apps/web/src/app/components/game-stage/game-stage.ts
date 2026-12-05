@@ -26,7 +26,9 @@ import { formatPoints } from '../../core/game/format-result';
 import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
+import { GameLoader } from '../../core/game/game-loader';
 import { readPalette } from '../../core/game/palette';
+import { GameLoading } from '../game-loading/game-loading';
 
 export interface GameFrame {
   state: GameState;
@@ -52,6 +54,7 @@ function levelLabel(state: GameState): string | null {
 @Component({
   selector: 'app-game-stage',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [GameLoading],
   template: `
     <main [class]="styles.root">
       <aside [class]="styles.hud" aria-label="Stats">
@@ -75,6 +78,9 @@ function levelLabel(state: GameState): string | null {
         </dl>
       </aside>
       <div #stage [class]="styles.stage">
+        @if (loading() !== 'done') {
+          <app-game-loading [failed]="loading() === 'failed'" />
+        }
         @if (banner(); as text) {
           <p [class]="bannerClass()" role="status">{{ text }}</p>
         }
@@ -87,6 +93,7 @@ export class GameStage {
   readonly driver = input.required<GameDriver>();
 
   private readonly audio = inject(AudioService);
+  private readonly loader = inject(GameLoader);
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
 
   // A time-limited game counts down, the others up.
@@ -102,6 +109,7 @@ export class GameStage {
   );
   protected readonly perSecond = signal('0.00');
   protected readonly banner = signal<string | null>(null);
+  protected readonly loading = signal<'loading' | 'failed' | 'done'>('loading');
 
   protected readonly styles = {
     root: css({
@@ -134,25 +142,33 @@ export class GameStage {
   constructor() {
     const { audio } = this;
     audio.playMusic('game');
+    let destroyed = false;
     let stop: (() => void) | undefined;
     inject(DestroyRef).onDestroy(() => {
+      destroyed = true;
       stop?.();
       audio.playMusic('menu');
     });
-    afterNextRender(() => {
-      stop = this.run(this.stage().nativeElement);
+    afterNextRender(async () => {
+      const stage = this.stage().nativeElement;
+      try {
+        await this.loader.load();
+        const renderer = await BoardRenderer.create(stage, readPalette(stage));
+        if (destroyed) {
+          renderer.destroy();
+          return;
+        }
+        this.loading.set('done');
+        stop = this.run(renderer);
+      } catch {
+        if (!destroyed) this.loading.set('failed');
+      }
     });
   }
 
-  // The game and its countdown run from the first frame; the board shows once Pixi has loaded.
-  private run(stage: HTMLElement): () => void {
+  // The game asks its driver for the first frame only now, so its countdown starts with the board.
+  private run(renderer: BoardRenderer): () => void {
     let frame = 0;
-    let stopped = false;
-    let renderer: BoardRenderer | null = null;
-    void BoardRenderer.create(stage, readPalette(stage)).then((created) => {
-      if (stopped) created.destroy();
-      else renderer = created;
-    });
     let shown: GameState | null = null;
     const draw = (now: number): void => {
       const { state, t, events, banner } = this.driver().frame(now);
@@ -161,7 +177,7 @@ export class GameStage {
       }
       if (state.status === 'won') this.audio.stopMusic();
       shown = state;
-      renderer?.render(state, t, now, events);
+      renderer.render(state, t, now, events);
       this.time.set(formatGameTime(timeLeft(state, t) ?? t));
       this.remaining.set(bubblesLeft(state));
       this.points.set(state.settings.score ? formatPoints(state.stats.score) : null);
@@ -176,9 +192,8 @@ export class GameStage {
     };
     frame = requestAnimationFrame(draw);
     return () => {
-      stopped = true;
       cancelAnimationFrame(frame);
-      renderer?.destroy();
+      renderer.destroy();
     };
   }
 }

@@ -219,6 +219,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   with a preview card on hover (`GET /api/profiles/:username`); guests' are plain text.
 - Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`;
   menu links and buttons get `appMenuSound` (`back` for the way back).
+- A game starts once it has loaded: `GameLoader` (Pixi, the boards' font, the sounds) behind
+  `<app-game-loading>`, then the boards; a solo game's countdown starts with its first frame. A
+  versus match starts on the server's clock, so a room's Ready waits for the loader.
 - Leaving a running solo game or versus match asks first (`ActiveGameService`, `leaveGameGuard`;
   closing the tab gets the browser's own dialog). Watching a game or a replay isn't playing.
 - The back key (the `back` control, Escape by default) leaves a game and, on every `<app-screen>`,

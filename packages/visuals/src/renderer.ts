@@ -23,6 +23,11 @@ export class BoardRenderer {
     private readonly garbageCount: Text,
   ) {}
 
+  // Pixi's code, before a board needs it
+  static async preload(): Promise<void> {
+    await import('pixi.js');
+  }
+
   static async create(host: HTMLElement, palette: Palette): Promise<BoardRenderer> {
     // Loaded with the first game, so Pixi isn't part of the app's first download.
     const { Application, Container, Graphics, Text } = await import('pixi.js');
