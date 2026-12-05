@@ -2,13 +2,14 @@ import { USERNAME_MAX_LENGTH } from './auth';
 import type { SoloMode, Variant } from './games';
 import { isRecord } from './guards';
 
-// What a player is doing right now, as their friends see it. In a room they can be joined (as a
-// watcher while it plays); a solo game can be watched.
+// What a player is doing right now, as their friends see it. In a public room they can be joined
+// (as a watcher while it plays); a private room's id is its invite, so friends don't get it. A
+// solo game can be watched.
 export type PlayerActivity =
   | { kind: 'offline' }
   | { kind: 'menus' }
   | { kind: 'solo'; mode: SoloMode }
-  | { kind: 'room'; roomId: string; roomName: string; playing: boolean };
+  | { kind: 'room'; roomId: string | null; roomName: string; playing: boolean };
 
 // A registered player, as search results and friend lists show them
 export interface PlayerCard {

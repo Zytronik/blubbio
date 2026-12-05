@@ -54,7 +54,8 @@ export class PresenceService {
       const playing =
         room.status === 'playing' &&
         (room.players.find((player) => player.id === playerId)?.playing ?? false);
-      return { kind: 'room', roomId: room.id, roomName: room.settings.name, playing };
+      const { name, isPrivate } = room.settings;
+      return { kind: 'room', roomId: isPrivate ? null : room.id, roomName: name, playing };
     }
     const mode = this.runningGames.modeOf(playerId);
     return mode ? { kind: 'solo', mode } : { kind: 'menus' };

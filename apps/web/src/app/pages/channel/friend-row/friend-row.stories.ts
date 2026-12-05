@@ -38,5 +38,18 @@ export const InRoomBetweenMatches: Story = {
     },
   },
 };
+export const InPrivateRoom: Story = {
+  args: {
+    friend: {
+      ...room,
+      activity: { kind: 'room', roomId: null, roomName: "Gainz's room", playing: false },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("In the private room Gainz's room")).toBeVisible();
+    await expect(canvas.queryByRole('link', { name: 'Join' })).toBeNull();
+  },
+};
 export const InTheMenus: Story = { args: { friend: menus } };
 export const Offline: Story = { args: { friend: offline } };

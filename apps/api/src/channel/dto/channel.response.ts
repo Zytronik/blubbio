@@ -57,8 +57,13 @@ class PlayerActivityResponse {
   @ApiProperty({ enum: SOLO_MODES, required: false, description: 'kind solo' })
   mode?: SoloMode;
 
-  @ApiProperty({ required: false, description: 'kind room' })
-  roomId?: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    required: false,
+    description: 'kind room: null in a private room',
+  })
+  roomId?: string | null;
 
   @ApiProperty({ required: false, description: 'kind room' })
   roomName?: string;

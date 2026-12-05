@@ -16,10 +16,10 @@ function activityText(activity: PlayerActivity): string {
       return 'In the menus';
     case 'solo':
       return `Playing ${GAME_MODE_NAMES[activity.mode]}`;
-    case 'room':
-      return activity.playing
-        ? `Playing in ${activity.roomName}`
-        : `In the room ${activity.roomName}`;
+    case 'room': {
+      const room = activity.roomId === null ? 'the private room' : 'the room';
+      return `${activity.playing ? 'Playing in' : 'In'} ${room} ${activity.roomName}`;
+    }
   }
 }
 
@@ -52,11 +52,13 @@ export class FriendRow {
 
   protected readonly online = computed(() => this.friend().activity.kind !== 'offline');
   protected readonly activity = computed(() => activityText(this.friend().activity));
-  // Watch a solo game; join a room, any room, private ones too
+  // Watch a solo game; join a public room
   protected readonly action = computed(() => {
     const { id, activity } = this.friend();
     if (activity.kind === 'solo') return { label: 'Watch', link: ['/watch', id] };
-    if (activity.kind === 'room') return { label: 'Join', link: ['/rooms', activity.roomId] };
+    if (activity.kind === 'room' && activity.roomId !== null) {
+      return { label: 'Join', link: ['/rooms', activity.roomId] };
+    }
     return null;
   });
   protected readonly styles = {
