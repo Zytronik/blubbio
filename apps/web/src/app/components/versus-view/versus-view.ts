@@ -24,6 +24,7 @@ import {
 } from '@blubbio/shared';
 import { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
+import { GameLoading } from '../game-loading/game-loading';
 import { FormButton } from '../form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
 import { type Tab, Tabs } from '../tabs/tabs';
@@ -33,6 +34,7 @@ import { ActiveGameService } from '../../core/game/active-game.service';
 import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
+import { GameLoader } from '../../core/game/game-loader';
 import { readPalette } from '../../core/game/palette';
 import { statRows } from '../../core/game/stat-rows';
 import { downloadReplay } from '../../core/replays/replay-bytes';
@@ -100,7 +102,7 @@ function seatsOf(session: MatchPlayback): number[] {
 @Component({
   selector: 'app-versus-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, MenuSound, PlayerName, Tabs],
+  imports: [FormButton, GameLoading, MenuSound, PlayerName, Tabs],
   template: `
     <main [class]="styles.root">
       <header [class]="styles.hud">
@@ -153,6 +155,9 @@ function seatsOf(session: MatchPlayback): number[] {
       </header>
 
       <div [class]="styles.boards">
+        @if (loading() !== 'done') {
+          <app-game-loading [failed]="loading() === 'failed'" />
+        }
         @for (seat of seats(); track $index) {
           <section [class]="styles.board" [attr.aria-label]="nameOf(seat) + '\\'s board'">
             <h2 [class]="styles.name">
@@ -242,6 +247,7 @@ export class VersusView {
 
   private readonly clock = inject(ClockService);
   private readonly audio = inject(AudioService);
+  private readonly loader = inject(GameLoader);
   private readonly activeGame = inject(ActiveGameService);
   private readonly settingsStore = inject(SettingsStore);
   private readonly stages = viewChildren<ElementRef<HTMLElement>>('stage');
@@ -257,6 +263,7 @@ export class VersusView {
   protected readonly moved = signal(0);
   protected readonly rewind = signal(0);
   protected readonly resyncs = signal(0);
+  protected readonly loading = signal<'loading' | 'failed' | 'done'>('loading');
   protected readonly banners = signal<readonly (string | null)[]>([], { equal: sameItems });
 
   protected readonly scoreLine = computed(() => {
@@ -438,16 +445,23 @@ export class VersusView {
       audio.playMusic('menu');
     });
 
+    // The room's Ready waits for the loader, so this is quick, well within the countdown.
     afterNextRender(async () => {
       const stages = this.stages().map((stage) => stage.nativeElement);
-      const renderers = await Promise.all(
-        stages.map((stage) => BoardRenderer.create(stage, readPalette(stage))),
-      );
-      if (destroyed) {
-        for (const renderer of renderers) renderer.destroy();
-        return;
+      try {
+        await this.loader.load();
+        const renderers = await Promise.all(
+          stages.map((stage) => BoardRenderer.create(stage, readPalette(stage))),
+        );
+        if (destroyed) {
+          for (const renderer of renderers) renderer.destroy();
+          return;
+        }
+        this.loading.set('done');
+        stop = this.run(renderers);
+      } catch {
+        if (!destroyed) this.loading.set('failed');
       }
-      stop = this.run(renderers);
     });
   }
 

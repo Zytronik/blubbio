@@ -33,6 +33,7 @@ import { type MatchScore, VersusView } from '../../components/versus-view/versus
 import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ruleWithMessage } from '../../core/forms/validators';
+import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
 import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { copyText } from '../../core/toasts/copy-text';
@@ -116,7 +117,8 @@ import { PlayerRow } from './player-row/player-row';
                           appButton
                           [tone]="player.ready ? 'secondary' : 'primary'"
                           size="sm"
-                          (click)="rooms.ready(!player.ready)"
+                          [pending]="gettingReady()"
+                          (click)="ready(!player.ready)"
                         >
                           {{ player.ready ? 'Not ready' : 'Ready' }}
                         </button>
@@ -249,6 +251,7 @@ export class RoomPage implements OnInit {
   protected readonly rooms = inject(RoomsStore);
   protected readonly matches = inject(MatchService);
   private readonly auth = inject(AuthStore);
+  private readonly loader = inject(GameLoader);
   private readonly toasts = inject(ToastStore);
   private readonly router = inject(Router);
 
@@ -278,6 +281,7 @@ export class RoomPage implements OnInit {
   });
   protected readonly starting = signal(false);
   private readonly joined = signal(false);
+  protected readonly gettingReady = signal(false);
 
   protected readonly limits = ROOM_LIMITS;
   protected readonly name = new FormControl('', {
@@ -301,6 +305,8 @@ export class RoomPage implements OnInit {
   };
 
   constructor() {
+    // Mostly done before the player gets ready
+    this.loader.load().catch(() => undefined);
     effect(() => {
       const room = this.rooms.room();
       // Out of the room after being in it: kicked, or it was left in another tab.
@@ -315,6 +321,22 @@ export class RoomPage implements OnInit {
     inject(DestroyRef).onDestroy(() => {
       if (this.rooms.room()?.id === this.roomId().toUpperCase()) this.rooms.leave();
     });
+  }
+
+  // A player is ready once the game has loaded: the match starts on the server's clock.
+  protected async ready(ready: boolean): Promise<void> {
+    if (ready) {
+      this.gettingReady.set(true);
+      try {
+        await this.loader.load();
+      } catch {
+        this.toasts.error(GAME_NOT_LOADED);
+        return;
+      } finally {
+        this.gettingReady.set(false);
+      }
+    }
+    this.rooms.ready(ready);
   }
 
   private allowed(rule: (room: Room, user: SessionUser) => boolean): Signal<boolean> {
