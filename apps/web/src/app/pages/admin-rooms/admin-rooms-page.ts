@@ -6,7 +6,7 @@ import { FormButton } from '../../components/form-button/form-button';
 import { PlayerName } from '../../components/player-name/player-name';
 import { Screen } from '../../components/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
-import { clock, formatSince, liveResource } from '../../core/admin/live';
+import { clock, formatSince, liveResource } from '../../core/api/live';
 import { errorMessage } from '../../core/api/error-message';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
 import { MenuSound } from '../../core/audio/menu-sound';

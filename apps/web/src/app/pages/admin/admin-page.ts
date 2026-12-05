@@ -6,7 +6,7 @@ import { link, listItem } from 'styled-system/recipes';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { Screen } from '../../components/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
-import { liveResource } from '../../core/admin/live';
+import { liveResource } from '../../core/api/live';
 import { MenuSound } from '../../core/audio/menu-sound';
 
 @Component({

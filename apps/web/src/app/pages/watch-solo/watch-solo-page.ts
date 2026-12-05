@@ -25,7 +25,7 @@ type Watch =
   | { status: 'watching'; player: string; mode: SoloMode; watcher: SoloWatcher };
 
 @Component({
-  selector: 'app-admin-watch-solo-page',
+  selector: 'app-watch-solo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [GameStage, PlayerName, Screen, RouterLink, MenuSound],
   template: `
@@ -42,7 +42,7 @@ type Watch =
         </div>
       </app-game-stage>
     } @else {
-      <app-screen title="Watch" [mode]="mode()" [back]="back()">
+      <app-screen title="Watch" [mode]="mode() ?? 'menu'" [back]="back()">
         @if (current.status === 'failed') {
           <p [class]="styles.muted">{{ current.error }}</p>
         } @else {
@@ -52,16 +52,20 @@ type Watch =
     }
   `,
 })
-export class AdminWatchSoloPage {
-  // From the route: the admin page it was opened from
-  readonly mode = input.required<SoloMode>();
+// A solo game played again as it goes: admins watch anyone's, players their friends'.
+export class WatchSoloPage {
+  // From the route: the admin page it was opened from; none from the channel
+  readonly mode = input<SoloMode | null>(null);
   readonly playerId = input.required<string>();
 
   private readonly socket = inject(SocketService).socket;
 
   protected readonly watch = signal<Watch>({ status: 'joining' });
   protected readonly ended = signal(false);
-  protected readonly back = computed(() => `/admin/${this.mode()}`);
+  protected readonly back = computed(() => {
+    const mode = this.mode();
+    return mode ? `/admin/${mode}` : '/channel';
+  });
   protected readonly loading = spinner();
   protected readonly styles = {
     watching: css({ display: 'flex', flexDir: 'column', gap: 'field' }),

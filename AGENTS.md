@@ -77,7 +77,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
   (`/admin/sprint`, `/admin/highscore`, `/admin/survival`), `/admin/rooms` (every room, private ones too, with its players) and
-  `/admin/settings` (the game settings). The pages reload every few seconds (`liveResource`, `core/admin/live.ts`).
+  `/admin/settings` (the game settings). The pages reload every few seconds (`liveResource`, `core/api/live.ts`).
 - `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
   games) and a password reset link to send. Admins can't demote, ban or delete themselves.
 - The levels editor on `/admin/settings` can write the table from curves (`levelsFromCurves`,

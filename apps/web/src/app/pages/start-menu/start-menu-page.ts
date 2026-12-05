@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { PagePlaceholder, type PageLink } from '../../components/page-placeholder/page-placeholder';
 import { AuthStore } from '../../core/auth/auth.store';
+import { FriendsStore } from '../../core/channel/friends.store';
 
 @Component({
   selector: 'app-start-menu-page',
@@ -10,12 +11,22 @@ import { AuthStore } from '../../core/auth/auth.store';
 })
 export class StartMenuPage {
   private readonly auth = inject(AuthStore);
+  private readonly friends = inject(FriendsStore);
 
-  protected readonly links = computed<PageLink[]>(() => [
-    { label: 'Multiplayer', path: '/multi' },
-    { label: 'Singleplayer', path: '/solo' },
-    { label: 'Configuration', path: '/settings' },
-    { label: 'Patch notes', path: '/patch-notes' },
-    ...(this.auth.isAdmin() ? [{ label: 'Admin', path: '/admin' }] : []),
-  ]);
+  protected readonly links = computed<PageLink[]>(() => {
+    const requests = this.friends.incomingCount();
+    return [
+      { label: 'Multiplayer', path: '/multi' },
+      { label: 'Singleplayer', path: '/solo' },
+      { label: requests > 0 ? `Channel (${requests})` : 'Channel', path: '/channel' },
+      { label: 'Configuration', path: '/settings' },
+      { label: 'Patch notes', path: '/patch-notes' },
+      ...(this.auth.isAdmin() ? [{ label: 'Admin', path: '/admin' }] : []),
+    ];
+  });
+
+  // For the count of friend requests
+  constructor() {
+    void this.friends.load();
+  }
 }

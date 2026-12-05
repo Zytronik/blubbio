@@ -8,6 +8,12 @@ function every(ms: number, run: () => void): void {
   inject(DestroyRef).onDestroy(() => clearInterval(timer));
 }
 
+// Runs now and again every few seconds while the page is open.
+export function keepFresh(load: () => void): void {
+  load();
+  every(RELOAD_MS, load);
+}
+
 // Loads now and again every few seconds while the page is open.
 export function liveResource<T>(loader: () => Promise<T>): ResourceRef<T | undefined> {
   const data = resource({ loader });

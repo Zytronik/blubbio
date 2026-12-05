@@ -45,8 +45,8 @@ type LinkState =
         }
         @case ('valid') {
           <p [class]="styles.text">
-            For <span [class]="styles.name">{{ validUsername() }}</span>. This logs you out on every
-            device.
+            For <span [class]="styles.name">{{ validUsername() }}</span
+            >. This logs you out on every device.
           </p>
           <form [formGroup]="form" [class]="styles.form" (ngSubmit)="save()">
             <input type="hidden" autocomplete="username" [value]="validUsername()" />

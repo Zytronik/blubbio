@@ -7,8 +7,9 @@ import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
 import { AdminSettingsPage } from './pages/admin-settings/admin-settings-page';
 import { AdminSoloPage } from './pages/admin-solo/admin-solo-page';
 import { AdminUsersPage } from './pages/admin-users/admin-users-page';
+import { ChannelPage } from './pages/channel/channel-page';
 import { AdminWatchMatchPage } from './pages/admin-watch-match/admin-watch-match-page';
-import { AdminWatchSoloPage } from './pages/admin-watch-solo/admin-watch-solo-page';
+import { WatchSoloPage } from './pages/watch-solo/watch-solo-page';
 import { HighscorePage } from './pages/highscore/highscore-page';
 import { MultiMenuPage } from './pages/multi-menu/multi-menu-page';
 import { PatchNotesPage } from './pages/patch-notes/patch-notes-page';
@@ -42,6 +43,8 @@ export const routes: Routes = [
     canActivate: [sessionGuard],
     children: [
       { path: '', component: StartMenuPage, title: 'blubb.io' },
+      { path: 'channel', component: ChannelPage, title: 'Channel · blubb.io' },
+      { path: 'watch/:playerId', component: WatchSoloPage, title: 'Watching · blubb.io' },
       { path: 'solo', component: SoloMenuPage, title: 'Singleplayer · blubb.io' },
       {
         path: 'solo/sprint',
@@ -101,7 +104,7 @@ export const routes: Routes = [
       },
       {
         path: 'sprint/:playerId',
-        component: AdminWatchSoloPage,
+        component: WatchSoloPage,
         title: 'Watching a sprint · blubb.io',
         data: { mode: 'sprint' },
       },
@@ -113,7 +116,7 @@ export const routes: Routes = [
       },
       {
         path: 'highscore/:playerId',
-        component: AdminWatchSoloPage,
+        component: WatchSoloPage,
         title: 'Watching a highscore run · blubb.io',
         data: { mode: 'highscore' },
       },
@@ -125,7 +128,7 @@ export const routes: Routes = [
       },
       {
         path: 'survival/:playerId',
-        component: AdminWatchSoloPage,
+        component: WatchSoloPage,
         title: 'Watching a survival run · blubb.io',
         data: { mode: 'survival' },
       },

@@ -2,22 +2,29 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, within } from 'storybook/test';
 import { LIVE_SOLO } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
-import { AdminWatchSoloPage } from './admin-watch-solo-page';
+import { WatchSoloPage } from './watch-solo-page';
 
-const meta: Meta<AdminWatchSoloPage> = {
-  title: 'Pages/Admin watch solo',
-  component: AdminWatchSoloPage,
+const meta: Meta<WatchSoloPage> = {
+  title: 'Pages/Watch solo',
+  component: WatchSoloPage,
   parameters: { layout: 'fullscreen' },
   args: { mode: 'sprint', playerId: 'user-2' },
   render: (args) => ({
     props: args,
-    template: `<app-admin-watch-solo-page [mode]="mode" [playerId]="playerId" />`,
+    template: `<app-watch-solo-page [mode]="mode" [playerId]="playerId" />`,
   }),
 };
 export default meta;
 
-type Story = StoryObj<AdminWatchSoloPage>;
+type Story = StoryObj<WatchSoloPage>;
 
+// A friend's game, from the channel
+export const FriendsGame: Story = {
+  args: { mode: null },
+  decorators: [
+    storyApp({ session: 'user', socket: { 'watch:solo': { ok: true, game: LIVE_SOLO } } }),
+  ],
+};
 // The game so far, played again; no new inputs come in a story.
 export const Watching: Story = {
   decorators: [

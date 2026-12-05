@@ -1,8 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, input, resource } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  resource,
+} from '@angular/core';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { errorMessage } from '../../core/api/error-message';
+import { FriendButton } from '../../components/friend-button/friend-button';
 import { Screen } from '../../components/screen/screen';
+import { AuthStore } from '../../core/auth/auth.store';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { ProfileCard } from '../../components/profile-card/profile-card';
 import { ProfileGames } from './profile-games/profile-games';
@@ -10,7 +19,7 @@ import { ProfileGames } from './profile-games/profile-games';
 @Component({
   selector: 'app-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, ProfileCard, ProfileGames],
+  imports: [Screen, ProfileCard, ProfileGames, FriendButton],
   template: `
     <app-screen title="Profile" back="/">
       @if (profile.isLoading()) {
@@ -19,6 +28,9 @@ import { ProfileGames } from './profile-games/profile-games';
         <p [class]="message">{{ errorText(error) }}</p>
       } @else if (profile.value(); as found) {
         <app-profile-card [profile]="found" />
+        @if (canBefriend(found.username)) {
+          <div><app-friend-button [username]="found.username" /></div>
+        }
         <app-profile-games [username]="found.username" />
       } @else {
         <p [class]="message">There's no player called {{ username() }}.</p>
@@ -30,6 +42,8 @@ export class ProfilePage {
   readonly username = input.required<string>();
 
   private readonly profiles = inject(ProfileService);
+  private readonly auth = inject(AuthStore);
+  private readonly me = computed(() => this.auth.user()?.username.toLowerCase() ?? null);
   protected readonly profile = resource({
     params: () => this.username(),
     loader: ({ params }) => this.profiles.get(params),
@@ -37,4 +51,9 @@ export class ProfilePage {
   protected readonly loading = spinner();
   protected readonly message = css({ textStyle: 'body.default', layerStyle: 'muted' });
   protected readonly errorText = errorMessage;
+
+  // Users only, and not themselves
+  protected canBefriend(username: string): boolean {
+    return this.auth.hasAccount() && username.toLowerCase() !== this.me();
+  }
 }
