@@ -43,6 +43,13 @@ function burning(change: object): object {
   return { ...VERSUS_SETTINGS, burning: { ...VERSUS_SETTINGS.burning, ...change } };
 }
 
+function rainbow(change: object): object {
+  return {
+    ...VERSUS_SETTINGS,
+    rainbow: VERSUS_SETTINGS.rainbow && { ...VERSUS_SETTINGS.rainbow, ...change },
+  };
+}
+
 function levelsError(levels: unknown): string | null {
   return gameSettingsError({ ...SPRINT_SETTINGS, levels }, 'sprint');
 }
@@ -113,6 +120,13 @@ describe('game settings', () => {
     expect(gameSettingsError(burning({ hot: true }), 'versus')).toMatch('missing');
     const rules = { ...VERSUS_SETTINGS.rules, bagSize: 3 };
     expect(gameSettingsError({ ...burning({ perBag: 4 }), rules }, 'versus')).toMatch('bag size');
+  });
+
+  it('checks the rainbow meter', () => {
+    expect(gameSettingsError({ ...VERSUS_SETTINGS, rainbow: null }, 'versus')).toBeNull();
+    expect(gameSettingsError(rainbow({ byCombo: [] }), 'versus')).toMatch('fills');
+    expect(gameSettingsError(rainbow({ carried: 101 }), 'versus')).toMatch('%');
+    expect(gameSettingsError(rainbow({ start: 201 }), 'versus')).toMatch('start');
   });
 
   it('keeps each mode playable', () => {

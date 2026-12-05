@@ -29,6 +29,8 @@ export interface MatchStart {
   handlings: HandlingSettings[];
   // Server clock
   startsAt: number;
+  // By seat: the rainbow meter carried over from the round before
+  rainbows?: number[];
 }
 
 export interface MatchSnapshot {
@@ -77,8 +79,8 @@ export function replayRecord(start: MatchStart, record: MatchRecord): MatchRepla
     )
     // Match order; the sort keeps each seat's own inputs in theirs.
     .toSorted((a, b) => a.input.t - b.input.t || a.seat - b.seat);
-  const { rulesVersion, settings, handlings, seed } = start;
-  return { rulesVersion, settings, handlings, seed, inputs, duration: record.duration };
+  const { rulesVersion, settings, handlings, seed, rainbows } = start;
+  return { rulesVersion, settings, handlings, seed, inputs, duration: record.duration, rainbows };
 }
 
 // The input's time as the server took it

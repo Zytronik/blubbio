@@ -32,13 +32,14 @@ function toFile(replay: ReplayEntity): ReplayFile {
     rulesVersion: replay.rulesVersion,
     settings: replay.settings,
     players: replay.players.map(toPlayer),
-    rounds: replay.rounds.map(({ seed, duration, winner, handlings, inputs }) => ({
+    rounds: replay.rounds.map(({ seed, duration, winner, handlings, inputs, rainbows }) => ({
       seed,
       duration,
       winner,
       boards: handlings.map((handling, seat) => ({
         handling,
         inputs: decodeInputs(inputs[seat] ?? '', Infinity) ?? [],
+        rainbow: rainbows?.[seat],
       })),
     })),
   };

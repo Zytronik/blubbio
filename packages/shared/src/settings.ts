@@ -9,6 +9,7 @@ export type ControlAction =
   | 'mirror'
   | 'shoot'
   | 'hold'
+  | 'rainbow'
   | 'restart'
   | 'back';
 
@@ -20,6 +21,7 @@ export const CONTROL_ACTIONS: readonly ControlAction[] = [
   'mirror',
   'shoot',
   'hold',
+  'rainbow',
   'restart',
   'back',
 ];
@@ -54,6 +56,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
     mirror: ['ArrowDown'],
     shoot: ['Space'],
     hold: ['ControlLeft'],
+    rainbow: ['KeyZ'],
     restart: ['KeyR'],
     back: ['Escape'],
   },

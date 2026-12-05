@@ -4,8 +4,9 @@ import {
   type CellRef,
   type Color,
   type Point,
+  RAINBOW,
   cellAt,
-  connectedCells,
+  clearedCells,
   emptyBoard,
   floatingCells,
   isBoardEmpty,
@@ -43,6 +44,8 @@ export interface GameState {
   aim: Aim;
   incoming: IncomingGarbage[];
   combo: number;
+  // The rainbow meter, in tenths
+  rainbow: number;
   // Index into `settings.levels`, and the ms it started at
   level: number;
   levelFrom: number;
@@ -79,7 +82,7 @@ export type AimControl = 'left' | 'right' | 'toggle';
 
 export type PlayerInput =
   | { t: number; type: 'press' | 'release'; control: AimControl }
-  | { t: number; type: 'center' | 'mirror' | 'shoot' | 'hold' };
+  | { t: number; type: 'center' | 'mirror' | 'shoot' | 'hold' | 'rainbow' };
 
 export type GameInput = PlayerInput | { t: number; type: 'garbage'; rows: number };
 
@@ -103,6 +106,7 @@ export type GameEvent =
   | { type: 'garbageQueued'; rows: number }
   | { type: 'garbageLanded'; at: number }
   | { type: 'hold' }
+  | { type: 'rainbow' }
   | { type: 'ended'; status: GameOutcome };
 
 export interface StepResult {
@@ -114,6 +118,7 @@ export function createGame(
   settings: GameSettings,
   handling: HandlingSettings,
   seed: number,
+  rainbow = settings.rainbow?.start ?? 0,
 ): GameState {
   const state: GameState = {
     settings,
@@ -130,6 +135,7 @@ export function createGame(
     aim: { angle: STRAIGHT_UP, since: 0, left: false, right: false, toggle: false },
     incoming: [],
     combo: 0,
+    rainbow,
     level: 0,
     levelFrom: 0,
     pushFrom: 0,
@@ -168,12 +174,18 @@ export function step(state: GameState, input: GameInput): StepResult {
       next.aim.angle = 2 * STRAIGHT_UP - next.aim.angle;
       break;
     case 'hold':
-      if (!next.settings.hold) break;
+      if (!next.settings.hold || next.current.color === RAINBOW) break;
       swapHold(next);
       events.push({ type: 'hold' });
       break;
     case 'shoot':
       shoot(next, events);
+      break;
+    case 'rainbow':
+      if (!canUseRainbow(next)) break;
+      next.current = { ...next.current, color: RAINBOW };
+      next.rainbow = 0;
+      events.push({ type: 'rainbow' });
       break;
     case 'garbage':
       receiveGarbage(next, input.rows, events);
@@ -227,6 +239,10 @@ export function bubblesLeft({ settings, stats }: GameState): number | null {
   if (settings.clearTarget === null) return null;
   const counted = stats.cleared + (settings.floating === 'count' ? stats.dropped : 0);
   return Math.max(0, settings.clearTarget - counted);
+}
+
+function canUseRainbow({ settings, rainbow, current }: GameState): boolean {
+  return settings.rainbow !== null && rainbow >= settings.rainbow.full && current.color !== RAINBOW;
 }
 
 export function previewShot(state: GameState, t: number): ShotPath {
@@ -404,8 +420,7 @@ function shoot(state: GameState, events: GameEvent[]): void {
   });
   stats.shots++;
 
-  const group = connectedCells(board, [path.target], (cell) => cell === color);
-  const cleared = group.length >= rules.clearSize ? removeBubbles(board, group) : [];
+  const cleared = removeBubbles(board, clearedCells(board, path.target, color, rules.clearSize));
   const dropped =
     cleared.length > 0 && settings.floating !== 'stay'
       ? removeBubbles(board, floatingCells(board))
@@ -440,6 +455,11 @@ function shoot(state: GameState, events: GameEvent[]): void {
     }
     state.combo++;
     stats.maxCombo = Math.max(stats.maxCombo, state.combo);
+    if (settings.rainbow) {
+      const { byExtraBubbles, byCombo, fromRainbow } = settings.rainbow;
+      const gain = upTo(byExtraBubbles, extra) + upTo(byCombo, state.combo);
+      fillRainbow(state, color === RAINBOW ? Math.floor((gain * fromRainbow) / 100) : gain);
+    }
     if (path.bounces > 0) stats.wallBounceClears++;
     if (perfect) stats.perfectClears++;
     stats.attack += attack;
@@ -460,6 +480,7 @@ function shoot(state: GameState, events: GameEvent[]): void {
     }
   } else {
     state.combo = 0;
+    fillRainbow(state, settings.rainbow?.perMiss ?? 0);
     if (path.target.row >= rules.rows) {
       end(state, 'lost', state.t, events);
       return;
@@ -468,6 +489,16 @@ function shoot(state: GameState, events: GameEvent[]): void {
 
   refill(state, events);
   takeNextBubble(state);
+}
+
+// A list's entry at `index`, or its last for anything past it
+function upTo(list: number[], index: number): number {
+  return list[Math.min(index, list.length - 1)] ?? 0;
+}
+
+function fillRainbow(state: GameState, tenths: number): void {
+  const full = state.settings.rainbow?.full ?? 0;
+  state.rainbow = Math.min(full, state.rainbow + tenths);
 }
 
 function refill(state: GameState, events: GameEvent[]): void {

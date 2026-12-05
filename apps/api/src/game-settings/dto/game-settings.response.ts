@@ -14,6 +14,7 @@ import {
   type MessinessLevel,
   type MessinessTable,
   type ModTable,
+  type RainbowSettings,
   type ScoreTable,
 } from '@blubbio/game';
 import { GAME_MODES, type GameMode, type ModeSettings, type Variant } from '@blubbio/shared';
@@ -72,6 +73,29 @@ class BurningResponse implements BurningSettings {
 
   @ApiProperty({ description: "% of a burning bubble's clear off a wall, its attack and points" })
   multiplier: number;
+}
+
+// In tenths of the meter
+class RainbowResponse implements RainbowSettings {
+  full: number;
+
+  @ApiProperty({ type: [Number], description: 'By bubbles past clearSize; the last for bigger' })
+  byExtraBubbles: number[];
+
+  @ApiProperty({ type: [Number], description: 'By the combo after the clear; the last for more' })
+  byCombo: number[];
+
+  @ApiProperty({ description: 'A shot that clears nothing' })
+  perMiss: number;
+
+  @ApiProperty({ description: '% of the fill a rainbow clear gives' })
+  fromRainbow: number;
+
+  @ApiProperty({ description: 'The meter at the start of a game' })
+  start: number;
+
+  @ApiProperty({ description: "% of a round's meter carried into the next" })
+  carried: number;
 }
 
 class LevelResponse implements Level {
@@ -154,6 +178,9 @@ export class GameSettingsResponse implements GameSettings {
   previewSize: number;
   hold: boolean;
   burning: BurningResponse;
+
+  @ApiProperty({ type: RainbowResponse, nullable: true, description: 'null: no rainbow meter' })
+  rainbow: RainbowResponse | null;
 
   @ApiProperty({ enum: FLOATING })
   floating: Floating;

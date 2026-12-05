@@ -7,7 +7,7 @@ import { type Effect, drawEffects, updateEffects } from './effects';
 import { drawIncoming } from './incoming';
 import { GAP, SIDE, TEXT_PX, TOP, layoutOf } from './layout';
 import type { Palette } from './palette';
-import { drawHold, drawQueue } from './side';
+import { drawHold, drawQueue, drawRainbowMeter } from './side';
 
 // Pixi's batch pool is shared by every renderer on the page. Releasing it while another board
 // still draws hands that board destroyed batches (null textures), so only the last board does.
@@ -62,6 +62,7 @@ export class BoardRenderer {
     this.draw.graphics.clear();
 
     drawHold(this.draw, state);
+    drawRainbowMeter(this.draw, state);
     drawBoard(this.draw, state, layout);
     drawAim(this.draw, state, layout, t);
     drawIncoming(this.draw, this.garbageCount, state, layout, t);

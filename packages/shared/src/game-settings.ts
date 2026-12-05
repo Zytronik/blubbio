@@ -61,6 +61,7 @@ export type SettingKind =
   | { kind: 'levels' }
   | { kind: 'startList' }
   | { kind: 'burning' }
+  | { kind: 'rainbow' }
   | { kind: 'score' }
   | { kind: 'mods' };
 
@@ -100,6 +101,13 @@ export const BURNING_LIMITS = {
   everyBags: { min: 1, max: 20 },
   multiplier: { min: 0, max: 1000 },
 } as const;
+// In tenths of the meter; `start` also at most `full`
+export const RAINBOW_LIMITS = {
+  full: { min: 10, max: 1000 },
+  fill: { min: 0, max: 1000 },
+  entries: { min: 1, max: 12 },
+  percent: { min: 0, max: 100 },
+} as const;
 export const SCORE_LIMITS = { points: { min: 0, max: 100_000 } } as const;
 export const MOD_LIMITS = { multiplier: { min: 0, max: 1000 } } as const;
 export const PREVIEW_LIMITS = { min: 0, max: 8 } as const;
@@ -133,6 +141,7 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
   },
   hold: { label: 'Hold', group: 'Bubbles', kind: 'onOff' },
   burning: { label: 'Burning bubbles', group: 'Bubbles', kind: 'burning' },
+  rainbow: { label: 'Rainbow meter', group: 'Bubbles', kind: 'rainbow' },
   prefillRows: { label: 'Rows at the start', group: 'Rows', kind: 'whole', min: 0, max: 29 },
   prefillMessiness: {
     label: 'Messiness at the start',
@@ -368,6 +377,40 @@ function burningError(value: unknown): string | null {
   return wrong === undefined ? null : rangeError(BURNING_NAMES[wrong], BURNING_LIMITS[wrong]);
 }
 
+const RAINBOW_KEYS = [
+  'full',
+  'byExtraBubbles',
+  'byCombo',
+  'perMiss',
+  'fromRainbow',
+  'start',
+  'carried',
+] as const;
+
+function rainbowError(value: unknown): string | null {
+  if (value === null) return null;
+  if (!isRecord(value) || !hasOnlyKeys(value, RAINBOW_KEYS)) return 'The rainbow meter is missing.';
+  const { full, fill, entries, percent } = RAINBOW_LIMITS;
+  if (!isWholeIn(value['full'], full)) return rangeError('A full rainbow meter', full);
+  for (const key of ['byExtraBubbles', 'byCombo'] as const) {
+    const list = value[key];
+    if (!Array.isArray(list) || list.length < entries.min || list.length > entries.max) {
+      return `The rainbow meter's fills take ${entries.min} to ${entries.max} values.`;
+    }
+    if (!list.every((entry: unknown) => isWholeIn(entry, fill))) {
+      return rangeError('Every rainbow fill', fill);
+    }
+  }
+  if (!isWholeIn(value['perMiss'], fill)) return rangeError('The rainbow fill for a miss', fill);
+  if (!isWholeIn(value['fromRainbow'], percent) || !isWholeIn(value['carried'], percent)) {
+    return rangeError('Every rainbow %', percent);
+  }
+  const start = { min: 0, max: value['full'] as number };
+  return isWholeIn(value['start'], start)
+    ? null
+    : rangeError('The rainbow meter at the start', start);
+}
+
 const isMessiness = (value: unknown): boolean => isOneOf(MESSINESS, value);
 const wholeIn =
   (range: Range) =>
@@ -464,6 +507,8 @@ export function settingError(field: SettingField, value: unknown): string | null
       return headStartsError(value);
     case 'burning':
       return burningError(value);
+    case 'rainbow':
+      return rainbowError(value);
     case 'score':
       return scoreError(value);
     case 'mods':

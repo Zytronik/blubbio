@@ -2,6 +2,7 @@ import {
   DEFAULT_HANDLING,
   type GameSettings,
   type GameState,
+  RAINBOW,
   SPRINT_SETTINGS,
   VERSUS_SETTINGS,
   createGame,
@@ -52,5 +53,24 @@ export const Survival: Story = {
 export const BurningBubbles: Story = {
   args: {
     driver: shown(step(createGame(BURNING, DEFAULT_HANDLING, 3), { t: 0, type: 'hold' }).state),
+  },
+};
+
+const JOKER = createGame(VERSUS_SETTINGS, DEFAULT_HANDLING, 3);
+
+// A full meter under the hold box, the rainbow in the launcher and a joker left on the board
+export const RainbowMeter: Story = {
+  args: {
+    driver: shown({
+      ...JOKER,
+      rainbow: 200,
+      current: { color: RAINBOW, burning: false },
+      board: {
+        ...JOKER.board,
+        rows: JOKER.board.rows.map((cells, row) =>
+          row === 6 ? cells.map((cell, col) => (col === 3 ? RAINBOW : cell)) : cells,
+        ),
+      },
+    }),
   },
 };

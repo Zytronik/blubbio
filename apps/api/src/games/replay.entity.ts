@@ -16,6 +16,8 @@ export interface StoredRound {
   handlings: HandlingSettings[];
   // By seat, `encodeInputs` of everything that reached that board
   inputs: string[];
+  // By seat, the rainbow meter each board started with, when the round before carried some in
+  rainbows?: number[];
 }
 
 // One per played game (a whole match, every round), shared by every player's row in `games`.

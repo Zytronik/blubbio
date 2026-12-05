@@ -10,6 +10,8 @@ export interface Replay<Input extends GameInput = GameInput> {
   seed: number;
   inputs: Input[];
   duration: number;
+  // The rainbow meter at the start, when a round carried some in; else the settings' start
+  rainbow?: number;
 }
 
 export function checkRulesVersion({ rulesVersion }: { rulesVersion: number }): void {
@@ -22,7 +24,7 @@ export function checkRulesVersion({ rulesVersion }: { rulesVersion: number }): v
 
 export function replayStates(replay: Replay): GameState[] {
   checkRulesVersion(replay);
-  const states = [createGame(replay.settings, replay.handling, replay.seed)];
+  const states = [createGame(replay.settings, replay.handling, replay.seed, replay.rainbow)];
   for (const input of replay.inputs) {
     const last = states[states.length - 1];
     if (last === undefined) break;

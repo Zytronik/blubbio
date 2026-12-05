@@ -86,7 +86,7 @@ function summarize(state: GameState, duration: number, counts: ShotCounts): Game
 
 export function summarizeReplay(replay: Replay): GameSummary {
   checkRulesVersion(replay);
-  let state = createGame(replay.settings, replay.handling, replay.seed);
+  let state = createGame(replay.settings, replay.handling, replay.seed, replay.rainbow);
   const counts = emptyShotCounts();
   for (const input of replay.inputs) {
     const result = step(state, input);
@@ -163,7 +163,7 @@ export function combineStats(games: PlayStats[], duration: number): PlayStats {
 }
 
 const AIM_CONTROLS = new Set(['left', 'right', 'toggle']);
-const BUTTONS = new Set(['center', 'mirror', 'shoot', 'hold']);
+const BUTTONS = new Set(['center', 'mirror', 'shoot', 'hold', 'rainbow']);
 
 export function isPlayerInput(value: unknown): value is PlayerInput {
   if (typeof value !== 'object' || value === null) return false;

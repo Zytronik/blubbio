@@ -37,7 +37,7 @@ export interface Referee {
 export function createReferee(start: MatchStart): Referee {
   return {
     start,
-    state: createMatch(start.settings, start.handlings, start.seed),
+    state: createMatch(start.settings, start.handlings, start.seed, start.rainbows),
     horizon: 0,
     settled: [],
     pending: [],
@@ -112,5 +112,6 @@ export function refereeReplay({ start, settled, state }: Referee): MatchReplay {
     seed: start.seed,
     inputs: settled,
     duration: matchResult(state)?.endedAt ?? state.t,
+    rainbows: start.rainbows,
   };
 }

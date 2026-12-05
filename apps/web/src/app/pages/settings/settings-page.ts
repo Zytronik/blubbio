@@ -28,6 +28,10 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
   mirror: { label: 'Mirror aim', hint: 'Flips the angle to the other side.' },
   shoot: { label: 'Shoot', hint: 'Fires the current bubble.' },
   hold: { label: 'Hold', hint: 'Swaps the current bubble with the held one.' },
+  rainbow: {
+    label: 'Rainbow',
+    hint: 'With a full meter, turns the current bubble into a rainbow.',
+  },
   restart: { label: 'Restart', hint: 'Starts a solo game over.' },
   back: { label: 'Back', hint: 'Leaves the game or goes back a menu.' },
 };

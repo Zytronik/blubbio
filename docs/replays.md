@@ -9,7 +9,9 @@ game's inputs plus everything the engine reads, played again by the same determi
 - One `replays` row per game, however many players and rounds: mode, rules version, settings,
   the duration of every round together, by seat the player (`players`: user id and name, null id
   for guests) and the rounds they won (`wins`), and the rounds in order (`rounds`): each with its
-  seed, duration, winner and by seat the handling and the board's inputs (`encodeInputs` text).
+  seed, duration, winner and by seat the handling and the board's inputs (`encodeInputs` text),
+  and the rainbow meter each board started with when the round before carried some in
+  (`rainbows`).
 - A room match is one game: its rounds are kept on the server until it ends, then saved together.
   If the host ends it, the finished rounds are kept with no winner (status `ended`); the round
   being played is dropped. A solo game is a match of one round.

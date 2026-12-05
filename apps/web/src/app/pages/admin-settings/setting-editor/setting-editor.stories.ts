@@ -33,6 +33,13 @@ export const MessinessTable: Story = {
 export const AttackTable: Story = {
   args: { field: field('attack'), value: SPRINT_SETTINGS.attack },
 };
+export const Rainbow: Story = {
+  args: { field: field('rainbow'), value: VERSUS_SETTINGS.rainbow },
+};
+export const RainbowOff: Story = { args: { field: field('rainbow'), value: null } };
+export const RainbowOutOfRange: Story = {
+  args: { field: field('rainbow'), value: { ...VERSUS_SETTINGS.rainbow, byCombo: [] } },
+};
 export const Burning: Story = {
   args: { field: field('burning'), value: VERSUS_SETTINGS.burning },
 };

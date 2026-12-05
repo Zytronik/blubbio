@@ -13,6 +13,30 @@ export function drawHold(draw: Draw, state: GameState): void {
 }
 
 // The border takes the color of the next burning bubble still to come.
+const METER = { width: 1.4, height: 10 };
+
+// Under the hold box, filling up from the bottom: faint until full
+export function drawRainbowMeter(draw: Draw, { settings, rainbow }: GameState): void {
+  if (!settings.rainbow) return;
+  const { graphics, palette } = draw;
+  const left = -(SIDE + GAP) + (SIDE - METER.width) / 2;
+  const top = SIDE + GAP;
+  const filled = (METER.height * rainbow) / settings.rainbow.full;
+  const full = rainbow >= settings.rainbow.full;
+  const stripe = METER.height / palette.bubbles.length;
+  palette.bubbles.forEach((color, index) => {
+    const from = Math.max(top + index * stripe, top + METER.height - filled);
+    const to = top + (index + 1) * stripe;
+    if (to <= from) return;
+    // Graphics.fill, not Array.fill: the rule can't tell them apart.
+    // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type
+    graphics.rect(left, from, METER.width, to - from).fill({ color, alpha: full ? 1 : 0.5 });
+  });
+  graphics
+    .roundRect(left, top, METER.width, METER.height, 0.3)
+    .stroke({ width: 0.1, color: palette.line });
+}
+
 export function drawQueue(draw: Draw, state: GameState, { boardWidth }: Layout): void {
   const left = boardWidth + GAP;
   const { previewSize } = state.settings;

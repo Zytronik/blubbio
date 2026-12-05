@@ -8,10 +8,16 @@ const AIM_CONTROLS: Partial<Record<ControlAction, AimControl>> = {
   aimToggle: 'toggle',
 };
 
-type GameButton = 'center' | 'mirror' | 'shoot' | 'hold';
+type GameButton = 'center' | 'mirror' | 'shoot' | 'hold' | 'rainbow';
 
 function isGameButton(action: ControlAction): action is GameButton {
-  return action === 'center' || action === 'mirror' || action === 'shoot' || action === 'hold';
+  return (
+    action === 'center' ||
+    action === 'mirror' ||
+    action === 'shoot' ||
+    action === 'hold' ||
+    action === 'rainbow'
+  );
 }
 
 // Turns key events into a player's inputs. Aim keys held through the countdown press at 0.

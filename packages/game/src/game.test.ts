@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STRAIGHT_UP, angleAt, shotDirection } from './aim';
-import { type Board, type Cell, allCells, cellAt, connectedCells } from './board';
+import { type Board, type Cell, RAINBOW, allCells, cellAt, connectedCells } from './board';
 import {
   type GameEvent,
   type GameInput,
@@ -14,6 +14,7 @@ import {
   timeLeft,
 } from './game';
 import { applyHeadStart } from './head-start';
+import { createMatch, nextRoundRainbow } from './match';
 import { applyMods } from './mods';
 import { applyOptions } from './options';
 import { GAME_RULES_VERSION, type Replay, replayStates } from './replay';
@@ -25,6 +26,7 @@ import {
   DEFAULT_ATTACK,
   DEFAULT_MESSINESS,
   DEFAULT_MODS,
+  DEFAULT_RAINBOW,
   DEFAULT_SCORE,
   type Level,
   type Messiness,
@@ -58,6 +60,7 @@ const SETTINGS: GameSettings = {
   score: null,
   hold: true,
   burning: { perBag: 0, everyBags: 1, multiplier: 200 },
+  rainbow: null,
   levelBy: 'time',
   levels: [
     {
@@ -100,6 +103,14 @@ function isBurning(bubbles: { burning: boolean }[]): number {
 // The first bag's colors
 function firstColors(state: GameState): number[] {
   return [state.current, ...state.queue].slice(0, 10).map(({ color }) => color);
+}
+
+function shoot(state: GameState): GameState {
+  return step(state, { t: 0, type: 'shoot' }).state;
+}
+
+function withMeter(state: GameState, rainbow: number): GameState {
+  return { ...state, rainbow };
 }
 
 function run(state: GameState, inputs: GameInput[]): GameState {
@@ -418,6 +429,62 @@ describe('burning bubbles', () => {
 
   it("does nothing more for a burning clear that didn't bounce", () => {
     expect(shootAt(STRAIGHT_UP, true).stats).toEqual(shootAt(STRAIGHT_UP, false).stats);
+  });
+});
+
+describe('rainbow meter', () => {
+  const METER = { ...EMPTY, rainbow: DEFAULT_RAINBOW };
+
+  it('fills by clear size and combo, a little for a miss, up to full', () => {
+    // A clear of 3 at combo 1: 10 + 10
+    expect(shoot(gameWith({ 0: { 3: 1, 4: 1 } }, 1, METER)).rainbow).toBe(20);
+    expect(shoot(gameWith({}, 2, METER)).rainbow).toBe(5);
+    expect(shoot(withMeter(gameWith({ 0: { 3: 1, 4: 1 } }, 1, METER), 195)).rainbow).toBe(200);
+    expect(shoot(gameWith({ 0: { 3: 1, 4: 1 } }, 1)).rainbow).toBe(0);
+  });
+
+  it('turns the current bubble into the rainbow only when full, and holds it', () => {
+    const almost = step(withMeter(gameWith({}, 2, METER), 199), { t: 0, type: 'rainbow' });
+    expect(almost.events).toEqual([]);
+    const used = step(withMeter(gameWith({}, 2, METER), 200), { t: 0, type: 'rainbow' });
+    expect(used.events).toEqual([{ type: 'rainbow' }]);
+    expect(used.state).toMatchObject({ rainbow: 0, current: { color: RAINBOW } });
+    expect(step(used.state, { t: 0, type: 'hold' }).state.hold).toBeNull();
+  });
+
+  it('clears every color group it touches as one clear', () => {
+    // Straight up it lands at row 1, column 3: next to the 1s and the 2s.
+    const state = gameWith({ 0: { 0: 5, 2: 1, 3: 1, 4: 2, 5: 2 } }, RAINBOW, METER);
+    const { stats } = shoot(state);
+    expect(stats.cleared).toBe(5);
+    // As one clear of 5; two clears of 3 would send nothing.
+    expect(stats.attack).toBe(2);
+  });
+
+  it('stays as a joker when it clears nothing, and any color clears through it', () => {
+    const missed = shoot(gameWith({ 0: { 3: 1 } }, RAINBOW, METER));
+    expect(cellAt(missed.board, { row: 1, col: 3 })).toBe(RAINBOW);
+    const after = shoot({ ...missed, current: { color: 1, burning: false } });
+    expect(after.stats.cleared).toBe(3);
+  });
+
+  it("isn't copied into garbage", () => {
+    const jokers = { 0: Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((col) => [col, RAINBOW])) };
+    const settings = { ...METER, levels: withLevels({ messiness: 'copyClean' }) };
+    const hit = step(gameWith(jokers, 2, settings), { t: 0, type: 'garbage', rows: 3 }).state;
+    const landed = advance(hit, 10_000).state;
+    expect(landed.board.rows.slice(0, 3).flat()).not.toContain(RAINBOW);
+  });
+
+  it('starts each round with what the last one carried over', () => {
+    const settings = { ...METER, rainbow: { ...DEFAULT_RAINBOW, start: 10, carried: 50 } };
+    expect(nextRoundRainbow(settings, 100)).toBe(60);
+    expect(nextRoundRainbow(settings, 1000)).toBe(200);
+    expect(nextRoundRainbow(EMPTY, 100)).toBe(0);
+    const match = createMatch(settings, [DEFAULT_HANDLING, DEFAULT_HANDLING], 1, [60, 0]);
+    expect(match.boards.map((board) => board.rainbow)).toEqual([60, 0]);
+    const fresh = createMatch(settings, [DEFAULT_HANDLING, DEFAULT_HANDLING], 1);
+    expect(fresh.boards.map((board) => board.rainbow)).toEqual([10, 10]);
   });
 });
 

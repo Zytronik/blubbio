@@ -22,6 +22,7 @@ const CODES = {
   shoot: 'I',
   hold: 'J',
   garbage: 'K',
+  rainbow: 'L',
 } as const;
 
 type CodeKey = keyof typeof CODES;
@@ -29,7 +30,7 @@ type CodeKey = keyof typeof CODES;
 const INPUTS_BY_CODE = new Map<string, CodeKey>(
   (Object.entries(CODES) as [CodeKey, string][]).map(([key, code]) => [code, key]),
 );
-const TOKEN = /([0-9a-z]+)([A-K])(?:([0-9a-z]+)\.)?/y;
+const TOKEN = /([0-9a-z]+)([A-L])(?:([0-9a-z]+)\.)?/y;
 
 function codeKey(input: GameInput): CodeKey {
   return input.type === 'press' || input.type === 'release'
@@ -59,7 +60,11 @@ function inputOf(key: CodeKey, t: number, rows: number | null): GameInput | null
     }
     return null;
   }
-  return type === 'center' || type === 'mirror' || type === 'shoot' || type === 'hold'
+  return type === 'center' ||
+    type === 'mirror' ||
+    type === 'shoot' ||
+    type === 'hold' ||
+    type === 'rainbow'
     ? { t, type }
     : null;
 }
@@ -104,7 +109,7 @@ export interface PlaybackPosition {
 
 export function createPlayback(replay: Replay): Playback {
   checkRulesVersion(replay);
-  let state = createGame(replay.settings, replay.handling, replay.seed);
+  let state = createGame(replay.settings, replay.handling, replay.seed, replay.rainbow);
   const playback: Playback = {
     replay,
     keyframes: [state],

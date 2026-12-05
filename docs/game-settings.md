@@ -26,6 +26,15 @@ The game's rules: `columns`, `rows`, `deathRows` (rows past the death line), `co
   clear's attack and points by `multiplier` %; a clear without a bounce counts as usual. It burns
   out when it lands: on the board it's an ordinary bubble. The queue always holds the next one
   past the preview, and the preview's border takes its color. Versus starts with one per bag.
+- `rainbow`: the rainbow meter, or null for none; versus starts with it on. In tenths: it's
+  `full` at that, and a clear fills it by `byExtraBubbles` (by bubbles past `clearSize`) plus
+  `byCombo` (by the combo after the clear), each list's last entry for anything bigger, a rainbow
+  clear by `fromRainbow` % of that, and a shot that clears nothing by `perMiss`. Full, the
+  `rainbow` key turns the current bubble into a rainbow and empties the meter; hold is off until
+  it's shot. A rainbow clears every color group it touches at `clearSize` or more, together as one
+  clear; one that clears nothing stays on the board as a joker that matches every color. A game
+  starts at `start`; each later round of a match at `start` plus `carried` % of what the board
+  ended the round before with (`nextRoundRainbow`), up to full.
 
 ## Rows
 

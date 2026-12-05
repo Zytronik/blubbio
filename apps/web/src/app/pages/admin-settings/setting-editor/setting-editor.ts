@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
+  DEFAULT_RAINBOW,
   DEFAULT_SCORE,
   MESSINESS,
   type AttackTable,
   type BurningSettings,
+  type RainbowSettings,
   type Level,
   type Messiness,
   type MessinessTable,
@@ -13,6 +15,7 @@ import {
 import {
   ATTACK_LIMITS,
   BURNING_LIMITS,
+  RAINBOW_LIMITS,
   HEAD_START_LIMITS,
   MESSINESS_LIMITS,
   SCORE_LIMITS,
@@ -34,6 +37,22 @@ const SCORE_EXTRAS: readonly { key: ScoreExtra; label: string }[] = [
   { key: 'perBubble', label: 'Per bubble cleared' },
   { key: 'perDropped', label: 'Per bubble dropped' },
   { key: 'bounceClear', label: 'Clear off a wall' },
+];
+
+type RainbowNumber = 'full' | 'perMiss' | 'fromRainbow' | 'start' | 'carried';
+type RainbowList = 'byExtraBubbles' | 'byCombo';
+
+const RAINBOW_NUMBERS: readonly { key: RainbowNumber; label: string }[] = [
+  { key: 'full', label: 'Full at (tenths)' },
+  { key: 'perMiss', label: 'Per miss' },
+  { key: 'fromRainbow', label: 'From a rainbow clear (%)' },
+  { key: 'start', label: 'At the start' },
+  { key: 'carried', label: 'Carried to the next round (%)' },
+];
+
+const RAINBOW_LISTS: readonly { key: RainbowList; label: string }[] = [
+  { key: 'byExtraBubbles', label: 'By clear size (3, 4, …)' },
+  { key: 'byCombo', label: 'By combo (0, 1, …)' },
 ];
 
 const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = [
@@ -146,6 +165,74 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
                 Add a head start
               </button>
             </div>
+          }
+        </div>
+      } @else if (field().kind === 'rainbow') {
+        <div [class]="styles.starts" role="group" [attr.aria-labelledby]="labelId()">
+          <label [class]="styles.check">
+            <input
+              #on
+              type="checkbox"
+              [class]="styles.box"
+              [checked]="value() !== null"
+              (change)="changed.emit(on.checked ? defaultRainbow : null)"
+            />
+            On
+          </label>
+          @if (rainbow(); as rainbow) {
+            <div [class]="styles.extras">
+              @for (part of rainbowNumbers; track part.key) {
+                <label [class]="styles.check">
+                  {{ part.label }}
+                  <input
+                    #amount
+                    type="number"
+                    [class]="styles.number"
+                    min="0"
+                    [value]="rainbow[part.key]"
+                    (input)="setRainbow(rainbow, part.key, amount.value)"
+                  />
+                </label>
+              }
+            </div>
+            @for (list of rainbowLists; track list.key) {
+              <div [class]="styles.extras" role="group" [attr.aria-label]="list.label">
+                <span [class]="styles.check">{{ list.label }}</span>
+                @for (entry of rainbow[list.key]; track $index) {
+                  <input
+                    #fill
+                    type="number"
+                    [class]="styles.number"
+                    [attr.aria-label]="list.label + ' ' + ($index + 1)"
+                    min="0"
+                    [value]="entry"
+                    (input)="setRainbowEntry(rainbow, list.key, $index, fill.value)"
+                  />
+                }
+                @if (rainbow[list.key].length < rainbowLimits.entries.max) {
+                  <button
+                    type="button"
+                    appButton
+                    size="sm"
+                    tone="secondary"
+                    (click)="addRainbowEntry(rainbow, list.key)"
+                  >
+                    Add
+                  </button>
+                }
+                @if (rainbow[list.key].length > rainbowLimits.entries.min) {
+                  <button
+                    type="button"
+                    appButton
+                    size="sm"
+                    tone="ghost"
+                    (click)="removeRainbowEntry(rainbow, list.key)"
+                  >
+                    Remove the last
+                  </button>
+                }
+              </div>
+            }
           }
         </div>
       } @else if (burning(); as burning) {
@@ -298,6 +385,13 @@ export class SettingEditor {
   protected readonly points = SCORE_LIMITS.points;
   protected readonly startLimits = HEAD_START_LIMITS;
   protected readonly burningLimits = BURNING_LIMITS;
+  protected readonly rainbow = computed(() =>
+    this.field().kind === 'rainbow' ? (this.value() as RainbowSettings | null) : null,
+  );
+  protected readonly rainbowNumbers = RAINBOW_NUMBERS;
+  protected readonly rainbowLists = RAINBOW_LISTS;
+  protected readonly rainbowLimits = RAINBOW_LIMITS;
+  protected readonly defaultRainbow = DEFAULT_RAINBOW;
   protected readonly burningParts = BURNING_PARTS;
   protected readonly scoreExtras = SCORE_EXTRAS;
   protected readonly numberOf = numberOf;
@@ -332,6 +426,29 @@ export class SettingEditor {
 
   protected setScore(table: ScoreTable, key: ScoreExtra, text: string): void {
     this.changed.emit({ ...table, [key]: numberOf(text) });
+  }
+
+  protected setRainbow(rainbow: RainbowSettings, key: RainbowNumber, text: string): void {
+    this.changed.emit({ ...rainbow, [key]: numberOf(text) });
+  }
+
+  protected setRainbowEntry(
+    rainbow: RainbowSettings,
+    key: RainbowList,
+    index: number,
+    text: string,
+  ): void {
+    const list = rainbow[key].map((entry, at) => (at === index ? numberOf(text) : entry));
+    this.changed.emit({ ...rainbow, [key]: list });
+  }
+
+  // Repeats the last, as a first guess
+  protected addRainbowEntry(rainbow: RainbowSettings, key: RainbowList): void {
+    this.changed.emit({ ...rainbow, [key]: [...rainbow[key], rainbow[key].at(-1) ?? 0] });
+  }
+
+  protected removeRainbowEntry(rainbow: RainbowSettings, key: RainbowList): void {
+    this.changed.emit({ ...rainbow, [key]: rainbow[key].slice(0, -1) });
   }
 
   protected setBurning(burning: BurningSettings, key: keyof BurningSettings, text: string): void {
