@@ -122,6 +122,74 @@ Things that may look like bugs or loose ends but are meant that way.
   a ranked set, a free-for-all of 200 and live watching show up there is still open
   ([replays](replays.md#open-questions)).
 
+## Next
+
+Proposals, each decided in its own plan before it's built. The engine already has the levers they
+need: levels by time or by bubbles cleared, rows pushed on a timer, fading aim guides, points and
+mods ([game settings](game-settings.md)).
+
+### Highscore
+
+Two minutes, as many points as possible. Five variants played side by side, each with its own
+leaderboard, to find out which one is fun:
+
+- **Steady:** fixed points, no ramp.
+- **Rising:** like tetr.io's blitz, the level goes up with bubbles cleared: messier rows, shorter
+  delays, then rows pushed on a timer, and more points per clear.
+- **Timed:** messiness steps up every 30 s.
+- **Fading:** Timed, while the aim line and the landing bubble fade out until 1:30.
+- **Mods:** Steady, with osu-style mods, each a constant score multiplier.
+
+Only runs that last the full two minutes are saved, with their replay, as in sprint. More ideas:
+**sudden death** (a shot that clears nothing costs a row, ×1.3 as a mod), an **accuracy
+multiplier** (shots that clear nothing lower it, clears raise it back: clean play over spam) and a
+**daily seed** (everyone plays the same seed that day, on its own small leaderboard).
+
+### Survival
+
+Two rows at the start, no refill, and garbage only from the level timer: `pushEvery` is the
+speed, `pushRows` the amount and `messiness` the mess. It ends by dying and ranks by time survived.
+
+- **Pressure grows geometrically.** Practice follows a power law and clear rates span about 6×
+  (0.5–3 shots/s), so both ends need a fair run. First template: a row every 8 s, ×0.85 every 30 s,
+  down to 1 s; 2 rows per push from 3:00, 3 from 5:00; messiness clean, then regular (1:00), bad
+  (2:00) and worst (3:00). Expected: newcomers about 1 min, good players 3–4, the best 6+.
+- **Levels from curves.** The admin page generates the level table from a start, an end, the time
+  to get there and a shape (linear, slow start, fast start) per lever, sampled every few seconds.
+  The engine stays on whole-number levels.
+- **Newcomers and experts.** Either everyone picks where on the curve to start and is ranked by
+  where they died, so experts skip the slow minute; or rows come faster while the board is shallow
+  and slower when it's deep, the same rule for everyone.
+- **Replays:** each player's top 10 per season and the global top 100 are kept; other runs are
+  download only.
+
+### Attack table v2
+
+Clear size is the main source of attack; combo adds a little, capped.
+
+- **By clear size:** 3 → 0, 4 → 1, 5 → 2, 6 → 3, 7 → 4, 8 → 5, 9 → 6, 10 or more → 7 rows.
+- **Combo:** +0 at 0–1, +1 at 2–3, +2 at 4–6, +3 from 7, the bonus only on clears of 4 or more.
+- **Perfect clear:** +6. **Burning:** the total ×2.
+- **Rainbow:** a rainbow clear counts all its color groups as one clear. It can reach 11 bubbles
+  (five pairs and the rainbow), so the table goes that far.
+
+### Burning bubbles
+
+`burning: { perBag, everyBags }` (0: off). Which bubbles burn comes from the bubble RNG, and the
+queue's border shows the color of the next burning one before it reaches the preview.
+
+### Rainbow meter
+
+Combo is its main source.
+
+- Kept in tenths, full at 20.
+- **By clear size:** 3 → 1, 4 → 2, 5 → 3, 6 or more → 4. **Combo:** +1 at 1, +2 at 2, +3 at 3, +5
+  from 5. A shot that clears nothing: +0.5.
+- Rainbow clears fill it too, by a setting from 0 to 100 %.
+- Using it is its own input: the current bubble becomes the rainbow, and hold is off until it's
+  shot.
+- Between rounds: a start value, and a % of the meter carried into the next round.
+
 ## Ideas we never tried
 
 We never reached the experimentation phase. Gameplay:

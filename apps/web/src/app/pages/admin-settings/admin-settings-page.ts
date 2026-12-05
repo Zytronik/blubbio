@@ -18,6 +18,7 @@ import {
   gameSettingsError,
   sameSettings,
   settingValue,
+  usesSetting,
   withSetting,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
@@ -35,10 +36,13 @@ type Drafts = Readonly<Record<GameMode, GameSettings>>;
 
 const TABS: Tab[] = GAME_MODES.map((mode) => ({ id: mode, label: GAME_MODE_NAMES[mode] }));
 
-const GROUPS = SETTING_GROUPS.map((group) => ({
-  name: group,
-  fields: SETTING_FIELDS.filter((field) => field.group === group),
-}));
+// What each mode plays with: the other settings keep their values unseen.
+function groupsOf(mode: GameMode): { name: string; fields: SettingField[] }[] {
+  return SETTING_GROUPS.map((group) => ({
+    name: group,
+    fields: SETTING_FIELDS.filter((field) => field.group === group && usesSetting(field, mode)),
+  })).filter((group) => group.fields.length > 0);
+}
 
 const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -68,7 +72,7 @@ function draftsOf(saved: readonly ModeSettings[]): Drafts | null {
       } @else if (drafts(); as drafts) {
         <app-tabs label="Settings of" [tabs]="tabs" [(selected)]="tab" />
         <div role="tabpanel" [attr.aria-labelledby]="'tab-' + mode()" [class]="styles.groups">
-          @for (group of groups; track group.name) {
+          @for (group of groups(); track group.name) {
             <section [class]="styles.group" [attr.aria-label]="group.name">
               <h2 [class]="styles.heading">{{ group.name }}</h2>
               @for (field of group.fields; track field.key) {
@@ -119,8 +123,8 @@ export class AdminSettingsPage {
     return saved ? draftsOf(saved) : null;
   });
   protected readonly tab = signal<string>('sprint');
-  protected readonly mode = computed(
-    (): GameMode => (this.tab() === 'versus' ? 'versus' : 'sprint'),
+  protected readonly mode = computed((): GameMode =>
+    this.tab() === 'versus' ? 'versus' : 'sprint',
   );
   protected readonly modeName = computed(() => GAME_MODE_NAMES[this.mode()].toLowerCase());
   protected readonly current = computed(
@@ -138,7 +142,7 @@ export class AdminSettingsPage {
   });
 
   protected readonly tabs = TABS;
-  protected readonly groups = GROUPS;
+  protected readonly groups = computed(() => groupsOf(this.mode()));
   protected readonly savedLine = savedLine;
   protected readonly errorText = errorMessage;
   protected readonly loading = spinner();

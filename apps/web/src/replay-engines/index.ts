@@ -2,4 +2,6 @@
 // replays played under them.
 import type { ReplayEngine } from '../app/core/replays/replay-engines';
 
-export const FROZEN_ENGINES: Partial<Record<number, () => Promise<ReplayEngine>>> = {};
+export const FROZEN_ENGINES: Partial<Record<number, () => Promise<ReplayEngine>>> = {
+  1: () => import('./v1/engine').then((module) => module.engine),
+};

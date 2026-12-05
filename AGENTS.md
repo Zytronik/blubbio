@@ -45,7 +45,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Deterministic on every JS engine: no `Math.random`, clocks, `Math.sin` / `Math.cos` or other
   functions engines may round differently. `step` never changes the state it gets.
 - Tunables (attack table, messiness, delays) live in `GameSettings` as data, never in code:
-  every replay carries its settings, so changing them never breaks one.
+  every replay carries its settings, so changing them never breaks one. What each does and which
+  modes use it: `docs/game-settings.md`. A game's `levels` change its rows, delays, pushed rows,
+  aim guides and points as it goes; mods only ever become settings (`applyMods`).
 - Admins edit every setting of each mode at `/admin/settings` (`packages/shared/src/game-settings.ts`),
   checked by `gameSettingsError` within `SETTING_FIELDS`' limits and what the mode needs. A mode
   plays its latest `mode_settings` row, new only when a save changes it (`GameSettingsService`,
@@ -122,7 +124,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `core/rooms/`: `ClockService` (the server's clock), `MatchService` (the room's match), played
   as a `MatchPlayback`: `MatchSession` for a player, `MatchWatch` for a watcher; the screen is
   `VersusView`.
-- `INPUT_GRACE_MS.max` plus a player's lag must stay below versus' `garbageDelay`
+- `INPUT_GRACE_MS.max` plus a player's lag must stay below every versus level's `garbageDelay`
   (`MIN_VERSUS_GARBAGE_DELAY_MS`).
 
 ## Games and stats

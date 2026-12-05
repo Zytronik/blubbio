@@ -233,6 +233,8 @@ export const SPRINT_RESULT: GameResult = {
       largestClear: 11,
       clears: { three: 18, four: 7, fiveOrMore: 4 },
       bounceClears: { three: 5, four: 3, fiveOrMore: 1 },
+      score: 0,
+      level: 1,
     },
   },
 };

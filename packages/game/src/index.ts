@@ -9,10 +9,13 @@ export {
   type GameState,
   type PlayerInput,
   advance,
+  aimGuideAt,
   bubblesLeft,
   createGame,
+  currentLevel,
   previewShot,
   step,
+  timeLeft,
 } from './game';
 export {
   type MatchReplay,
@@ -46,21 +49,31 @@ export {
   statsAt,
 } from './playback';
 export { GAME_RULES_VERSION, type Replay } from './replay';
+export { applyMods } from './mods';
 export { MAX_SEED } from './rng';
 export {
   type AttackRule,
   type AttackTable,
   DEFAULT_HANDLING,
+  DEFAULT_MODS,
+  DEFAULT_SCORE,
   FLOATING,
   type Floating,
   type GameRules,
   type GameSettings,
   type HandlingSettings,
+  LEVEL_BY,
+  type Level,
+  type LevelBy,
   MESSINESS,
   type Messiness,
   type MessinessLevel,
   type MessinessTable,
+  MOD_IDS,
+  type ModId,
+  type ModTable,
   SPRINT_SETTINGS,
+  type ScoreTable,
   VERSUS_SETTINGS,
 } from './settings';
 export {

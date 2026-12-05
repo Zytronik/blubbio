@@ -1,4 +1,12 @@
-import { FLOATING, MESSINESS, type GameRules, type GameSettings } from '@blubbio/game';
+import {
+  FLOATING,
+  LEVEL_BY,
+  MESSINESS,
+  MOD_IDS,
+  type GameRules,
+  type GameSettings,
+  type ModId,
+} from '@blubbio/game';
 import type { GameMode } from './games';
 import { isOneOf, isRecord, isWholeIn } from './guards';
 import { INPUT_GRACE_MS } from './match';
@@ -21,7 +29,15 @@ export interface GameSettingsUpdate {
   settings: GameSettings;
 }
 
-export const SETTING_GROUPS = ['Board', 'Bubbles', 'Rows', 'Garbage', 'Tables'] as const;
+export const SETTING_GROUPS = [
+  'Board',
+  'Bubbles',
+  'Rows',
+  'Levels',
+  'Garbage',
+  'Score',
+  'Mods',
+] as const;
 export type SettingGroup = (typeof SETTING_GROUPS)[number];
 
 interface Range {
@@ -35,10 +51,19 @@ export type SettingKind =
   // null: none (no clear target, so the game never ends by clearing)
   | ({ kind: 'wholeOrNone'; none: string } & Range)
   | { kind: 'choice'; options: readonly string[] }
+  | { kind: 'onOff' }
   | { kind: 'messiness' }
-  | { kind: 'attack' };
+  | { kind: 'attack' }
+  | { kind: 'levels' }
+  | { kind: 'score' }
+  | { kind: 'mods' };
 
-type FieldSpec = SettingKind & { label: string; group: SettingGroup };
+// `modes`: the only modes that use it, and whose admin page shows it; every mode when left out
+type FieldSpec = SettingKind & {
+  label: string;
+  group: SettingGroup;
+  modes?: readonly GameMode[];
+};
 export type SettingField = FieldSpec & { key: SettingKey };
 
 export const MESSINESS_LIMITS = { colors: { min: 1, max: 7 }, pairs: { min: 0, max: 8 } } as const;
@@ -47,6 +72,20 @@ export const ATTACK_LIMITS = {
   rows: { min: 0, max: 20 },
   perfectClear: { min: 0, max: 30 },
 } as const;
+export const LEVEL_LIMITS = {
+  levels: { min: 1, max: 100 },
+  // ms, or bubbles
+  from: { min: 0, max: 3_600_000 },
+  garbageDelay: { min: 0, max: 10_000 },
+  pushEvery: { min: 500, max: 600_000 },
+  pushRows: { min: 1, max: 10 },
+  // aim line and landing bubble
+  shown: { min: 0, max: 100 },
+  scoreMultiplier: { min: 0, max: 1000 },
+} as const;
+const SCORE_LIMITS = { points: { min: 0, max: 100_000 } } as const;
+const MOD_LIMITS = { multiplier: { min: 0, max: 1000 } } as const;
+const PREVIEW_LIMITS = { min: 0, max: 8 } as const;
 // Garbage must land later than a late input can still arrive, plus some of the player's lag.
 export const MIN_VERSUS_GARBAGE_DELAY_MS = INPUT_GRACE_MS.max + 300;
 
@@ -69,7 +108,13 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
     max: 1,
   },
   bagSize: { label: 'Bag size', group: 'Bubbles', kind: 'whole', min: 1, max: 50 },
-  previewSize: { label: 'Bubbles in the preview', group: 'Bubbles', kind: 'whole', min: 0, max: 8 },
+  previewSize: {
+    label: 'Bubbles in the preview',
+    group: 'Bubbles',
+    kind: 'whole',
+    ...PREVIEW_LIMITS,
+  },
+  hold: { label: 'Hold', group: 'Bubbles', kind: 'onOff' },
   prefillRows: { label: 'Rows at the start', group: 'Rows', kind: 'whole', min: 0, max: 29 },
   prefillMessiness: {
     label: 'Messiness at the start',
@@ -77,12 +122,13 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
     kind: 'choice',
     options: MESSINESS,
   },
-  refillRows: { label: 'Rows kept filled', group: 'Rows', kind: 'whole', min: 0, max: 30 },
-  refillMessiness: {
-    label: 'Messiness of refills',
+  refillRows: {
+    label: 'Rows kept filled',
     group: 'Rows',
-    kind: 'choice',
-    options: MESSINESS,
+    kind: 'whole',
+    min: 0,
+    max: 30,
+    modes: ['sprint'],
   },
   floating: { label: 'Dropped bubbles', group: 'Rows', kind: 'choice', options: FLOATING },
   clearTarget: {
@@ -92,20 +138,10 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
     none: 'No target',
     min: 1,
     max: 1000,
+    modes: ['sprint'],
   },
-  garbageMessiness: {
-    label: 'Messiness of garbage',
-    group: 'Garbage',
-    kind: 'choice',
-    options: MESSINESS,
-  },
-  garbageDelay: {
-    label: 'Garbage delay (ms)',
-    group: 'Garbage',
-    kind: 'whole',
-    min: 0,
-    max: 10_000,
-  },
+  levelBy: { label: 'Levels go up by', group: 'Levels', kind: 'choice', options: LEVEL_BY },
+  levels: { label: 'Levels', group: 'Levels', kind: 'levels' },
   maxGarbageAtOnce: {
     label: 'Rows landing at once',
     group: 'Garbage',
@@ -113,13 +149,29 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
     min: 1,
     max: 10,
   },
-  messiness: { label: 'Messiness levels', group: 'Tables', kind: 'messiness' },
-  attack: { label: 'Attack', group: 'Tables', kind: 'attack' },
+  messiness: { label: 'Messiness levels', group: 'Garbage', kind: 'messiness' },
+  attack: { label: 'Attack', group: 'Garbage', kind: 'attack' },
+  // No mode plays with these yet: highscore comes next.
+  timeLimit: {
+    label: 'Time limit (ms)',
+    group: 'Score',
+    kind: 'wholeOrNone',
+    none: 'No time limit',
+    min: 5_000,
+    max: 3_600_000,
+    modes: [],
+  },
+  score: { label: 'Points', group: 'Score', kind: 'score', modes: [] },
+  mods: { label: 'Mods', group: 'Mods', kind: 'mods', modes: [] },
 };
 
 export const SETTING_FIELDS: readonly SettingField[] = Object.entries(FIELDS).map(
   ([key, field]) => ({ ...field, key: key as SettingKey }),
 );
+
+export function usesSetting(field: SettingField, mode: GameMode): boolean {
+  return field.modes?.includes(mode) ?? true;
+}
 
 const RULE_KEYS: readonly SettingKey[] = [
   'columns',
@@ -169,26 +221,140 @@ function messinessError(value: unknown): string | null {
   return null;
 }
 
-function attackError(value: unknown): string | null {
-  if (!isRecord(value) || !hasOnlyKeys(value, ['byExtraBubbles', 'perfectClear'])) {
-    return 'The attack table is missing.';
-  }
-  const { byExtraBubbles: rules, perfectClear } = value;
+// The attack table's shape; the score table uses it in points.
+function rulesError(
+  value: Record<string, unknown>,
+  name: string,
+  values: Range,
+  perfectClear: Range,
+): string | null {
+  const { byExtraBubbles: rules } = value;
   const count = ATTACK_LIMITS.rules;
   if (!Array.isArray(rules) || rules.length < count.min || rules.length > count.max) {
-    return `The attack table has ${count.min} to ${count.max} rows.`;
+    return `The ${name} table has ${count.min} to ${count.max} rows.`;
   }
   const valid = rules.every(
     (rule: unknown) =>
       isRecord(rule) &&
       hasOnlyKeys(rule, ['flat', 'perCombo', 'perHalfCombo']) &&
-      ['flat', 'perCombo', 'perHalfCombo'].every((part) =>
-        isWholeIn(rule[part], ATTACK_LIMITS.rows),
-      ),
+      ['flat', 'perCombo', 'perHalfCombo'].every((part) => isWholeIn(rule[part], values)),
   );
-  if (!valid) return rangeError('Every attack value', ATTACK_LIMITS.rows);
-  if (!isWholeIn(perfectClear, ATTACK_LIMITS.perfectClear)) {
-    return rangeError('Rows for a perfect clear', ATTACK_LIMITS.perfectClear);
+  if (!valid) return rangeError(`Every ${name} value`, values);
+  if (!isWholeIn(value['perfectClear'], perfectClear)) {
+    return rangeError(`The ${name} for a perfect clear`, perfectClear);
+  }
+  return null;
+}
+
+function attackError(value: unknown): string | null {
+  if (!isRecord(value) || !hasOnlyKeys(value, ['byExtraBubbles', 'perfectClear'])) {
+    return 'The attack table is missing.';
+  }
+  return rulesError(value, 'attack', ATTACK_LIMITS.rows, ATTACK_LIMITS.perfectClear);
+}
+
+const SCORE_KEYS = ['byExtraBubbles', 'perfectClear', 'perBubble', 'perDropped', 'bounceClear'];
+
+function scoreError(value: unknown): string | null {
+  if (value === null) return null;
+  if (!isRecord(value) || !hasOnlyKeys(value, SCORE_KEYS)) return 'The points table is missing.';
+  const { points } = SCORE_LIMITS;
+  const extra = ['perBubble', 'perDropped', 'bounceClear'].find(
+    (key) => !isWholeIn(value[key], points),
+  );
+  if (extra !== undefined) return rangeError('Every points value', points);
+  return rulesError(value, 'points', points, points);
+}
+
+const LEVEL_KEYS = [
+  'from',
+  'messiness',
+  'garbageDelay',
+  'pushEvery',
+  'pushRows',
+  'aimLine',
+  'landing',
+  'scoreMultiplier',
+];
+
+function levelError(value: unknown, number: number): string | null {
+  const name = `Level ${number}`;
+  if (!isRecord(value) || !hasOnlyKeys(value, LEVEL_KEYS)) return `${name} is missing.`;
+  const limits = LEVEL_LIMITS;
+  const checks: [unknown, Range, string][] = [
+    [value['from'], limits.from, 'starts at'],
+    [value['garbageDelay'], limits.garbageDelay, 'garbage delay'],
+    [value['pushRows'], limits.pushRows, 'rows pushed'],
+    [value['aimLine'], limits.shown, 'aim line'],
+    [value['landing'], limits.shown, 'landing bubble'],
+    [value['scoreMultiplier'], limits.scoreMultiplier, 'points'],
+  ];
+  const wrong = checks.find(([entry, range]) => !isWholeIn(entry, range));
+  if (wrong) return rangeError(`The ${wrong[2]} of ${name.toLowerCase()}`, wrong[1]);
+  if (!isOneOf(MESSINESS, value['messiness'])) {
+    return `Choose a messiness for ${name.toLowerCase()}.`;
+  }
+  const { pushEvery } = value;
+  if (pushEvery !== null && !isWholeIn(pushEvery, limits.pushEvery)) {
+    return rangeError(`Pushing rows on ${name.toLowerCase()}`, limits.pushEvery);
+  }
+  return null;
+}
+
+function levelsError(value: unknown): string | null {
+  const count = LEVEL_LIMITS.levels;
+  if (!Array.isArray(value) || value.length < count.min || value.length > count.max) {
+    return `There are ${count.min} to ${count.max} levels.`;
+  }
+  const levels: unknown[] = value;
+  for (const [index, level] of levels.entries()) {
+    const error = levelError(level, index + 1);
+    if (error !== null) return error;
+  }
+  const starts = levels.map((level) => (level as { from: number }).from);
+  if (starts[0] !== 0) return 'The first level starts at 0.';
+  if (starts.some((from, index) => index > 0 && from <= (starts[index - 1] ?? 0))) {
+    return 'Each level starts after the one before.';
+  }
+  return null;
+}
+
+const isMessiness = (value: unknown): boolean => isOneOf(MESSINESS, value);
+const wholeIn =
+  (range: Range) =>
+  (value: unknown): boolean =>
+    isWholeIn(value, range);
+
+// What each mod needs besides its multiplier
+const MOD_PARAMS: Readonly<Record<ModId, Readonly<Record<string, (value: unknown) => boolean>>>> = {
+  noLanding: {},
+  noAimLine: {},
+  messy: { messiness: isMessiness },
+  easy: { messiness: isMessiness },
+  rush: { garbageDelay: wholeIn(LEVEL_LIMITS.garbageDelay) },
+  pressure: {
+    pushEvery: wholeIn(LEVEL_LIMITS.pushEvery),
+    pushRows: wholeIn(LEVEL_LIMITS.pushRows),
+  },
+  noHold: {},
+  shortQueue: { previewSize: wholeIn(PREVIEW_LIMITS) },
+};
+
+function modsError(value: unknown): string | null {
+  if (!isRecord(value) || !hasOnlyKeys(value, MOD_IDS)) return 'The mods are missing.';
+  for (const id of MOD_IDS) {
+    const mod = value[id];
+    if (mod === null) continue;
+    const params = Object.entries(MOD_PARAMS[id]);
+    if (!isRecord(mod) || !hasOnlyKeys(mod, ['multiplier', ...params.map(([key]) => key)])) {
+      return `The mod "${id}" is missing.`;
+    }
+    if (!isWholeIn(mod['multiplier'], MOD_LIMITS.multiplier)) {
+      return rangeError(`The points of "${id}"`, MOD_LIMITS.multiplier);
+    }
+    if (!params.every(([key, valid]) => valid(mod[key]))) {
+      return `A value of the mod "${id}" is out of range.`;
+    }
   }
   return null;
 }
@@ -205,10 +371,18 @@ export function settingError(field: SettingField, value: unknown): string | null
       return value === null || isWholeIn(value, field) ? null : rangeError(field.label, field);
     case 'choice':
       return isOneOf(field.options, value) ? null : `Choose one of the options for ${field.label}.`;
+    case 'onOff':
+      return typeof value === 'boolean' ? null : `${field.label} is on or off.`;
     case 'messiness':
       return messinessError(value);
     case 'attack':
       return attackError(value);
+    case 'levels':
+      return levelsError(value);
+    case 'score':
+      return scoreError(value);
+    case 'mods':
+      return modsError(value);
   }
 }
 
@@ -235,8 +409,12 @@ function playableError(settings: GameSettings, mode: GameMode): string | null {
   if (mode === 'sprint' && settings.clearTarget === null) {
     return 'A sprint needs bubbles to win, or it never ends.';
   }
-  if (mode === 'versus' && settings.garbageDelay < MIN_VERSUS_GARBAGE_DELAY_MS) {
+  const quick = settings.levels.some((level) => level.garbageDelay < MIN_VERSUS_GARBAGE_DELAY_MS);
+  if (mode === 'versus' && quick) {
     return `Versus needs a garbage delay of at least ${MIN_VERSUS_GARBAGE_DELAY_MS} ms for lag.`;
+  }
+  if (mode === 'versus' && settings.timeLimit !== null) {
+    return 'A versus round ends when a player tops out, never on time.';
   }
   return null;
 }

@@ -51,6 +51,8 @@ gzipped; 200 players for 3 minutes about 350 kB.
   `replay-engines/index.ts`. The replay page loads that version only when someone watches a replay
   played under it (`loadReplayEngine`), about 6 kB gzipped per version.
 - The server never plays old replays again: their stats were counted when they were played.
+- v2 brought levels, points, a time limit and turning hold off. A replay plays to its `duration`,
+  so a run that ends on time ends at the same moment wherever it is watched.
 
 ## Watching
 

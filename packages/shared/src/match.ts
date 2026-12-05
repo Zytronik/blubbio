@@ -10,7 +10,7 @@ import {
 import { MAX_GAME_INPUTS } from './games';
 
 // How late an input may reach the server and still count at its own time. Each player's follows
-// how late their inputs arrive, within these bounds; it must stay below the versus garbageDelay.
+// how late their inputs arrive, within these bounds; it must stay below versus' garbage delay.
 export const INPUT_GRACE_MS = { min: 100, max: 500 } as const;
 const GRACE_MARGIN_MS = 50;
 export const GRACE_SAMPLES = 20;

@@ -41,7 +41,7 @@ times at each match start and keeps the fastest answer. The match starts at `sta
 - The match order is `(t, seat)`, each player's own order kept.
 
 A rewind is mostly invisible. Your opponent's input only reaches your board as garbage, and garbage
-waits `garbageDelay` before it lands. While the rewind is shorter than that, only your
+waits its level's `garbageDelay` before it lands. While the rewind is shorter than that, only your
 incoming-garbage meter changes. On your opponent's board their shots appear when they arrive, and a
 late key release snaps their aim back a little.
 
@@ -63,7 +63,7 @@ The grace also sets:
   in the match.
 - **How deep clients rewind.** About the opponent's grace plus your own lag. It stays invisible
   while that is below `garbageDelay`, so the grace's maximum plus a player's lag must stay under
-  `VERSUS_SETTINGS.garbageDelay`.
+  every versus level's `garbageDelay` (`MIN_VERSUS_GARBAGE_DELAY_MS`).
 
 The versus screen shows a readout for tuning: ping, each player's grace, how many of your inputs
 were moved, the deepest rewind and the resyncs.

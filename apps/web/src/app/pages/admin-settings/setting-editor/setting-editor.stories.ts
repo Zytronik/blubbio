@@ -33,3 +33,11 @@ export const MessinessTable: Story = {
 export const AttackTable: Story = {
   args: { field: field('attack'), value: SPRINT_SETTINGS.attack },
 };
+export const OnOff: Story = { args: { field: field('hold'), value: true } };
+export const Levels: Story = { args: { field: field('levels'), value: SPRINT_SETTINGS.levels } };
+export const LevelsOutOfOrder: Story = {
+  args: {
+    field: field('levels'),
+    value: [SPRINT_SETTINGS.levels[0], { ...SPRINT_SETTINGS.levels[0], from: 0 }],
+  },
+};
