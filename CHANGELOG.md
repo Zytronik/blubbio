@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/Zytronik/blubbio/compare/v1.14.0...v1.15.0) (2026-12-05)
+
+
+### Features
+
+* **game:** levels, points and a time limit, ready for the new solo modes ([#180](https://github.com/Zytronik/blubbio/issues/180)) ([e10c690](https://github.com/Zytronik/blubbio/commit/e10c690834fbf5c21a061c3fe635ab597e120f96))
+
 ## [1.14.0](https://github.com/Zytronik/blubbio/compare/v1.13.1...v1.14.0) (2026-12-04)
 
 
