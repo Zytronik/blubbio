@@ -1,6 +1,7 @@
 import {
   DEFAULT_HANDLING,
   GAME_RULES_VERSION,
+  type GameSettings,
   type MatchReplay,
   VERSUS_SETTINGS,
   boardReplays,
@@ -92,6 +93,17 @@ describe('replay files', () => {
     const bytes = Uint8Array.from([0x42, 0x42, 0x52, 1, ...(await compress(JSON.stringify(body)))]);
     const decoded = await decodeReplayFile(bytes, decompress);
     expect(decoded).toEqual({ file: { ...file, rounds: [{ ...round, winner: null }] } });
+  });
+
+  it('plays settings from before burning bubbles and the rainbow meter with both off', async () => {
+    const { burning: _, rainbow: __, ...settings } = file.settings;
+    const decoded = await decodeReplayFile(
+      await encodeReplayFile({ ...file, settings: settings as GameSettings }, compress),
+      decompress,
+    );
+    expect(decoded).toMatchObject({
+      file: { settings: { burning: { perBag: 0 }, rainbow: null } },
+    });
   });
 
   it('names the file after the mode, the players and the time', () => {
