@@ -4,6 +4,7 @@ import {
   type Friend,
   type FriendsOverview,
   type NewsItem,
+  type PlayerActivity,
   type PlayerCard,
   type SoloMode,
   type Variant,
@@ -67,7 +68,8 @@ class PlayerActivityResponse {
 }
 
 export class FriendResponse extends PlayerCardResponse implements Friend {
-  activity: PlayerActivityResponse;
+  @ApiProperty({ type: PlayerActivityResponse })
+  activity: PlayerActivity;
 }
 
 export class FriendsOverviewResponse implements FriendsOverview {

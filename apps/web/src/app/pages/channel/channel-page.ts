@@ -63,7 +63,9 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
               <span [class]="styles.muted">{{ stat.label }}</span>
             </div>
           }
-        } @else if (stats.isLoading()) {
+        } @else if (stats.error()) {
+          <p [class]="styles.muted">The stats couldn't load.</p>
+        } @else {
           <span [class]="loading" role="status" aria-label="Loading the stats"></span>
         }
       </section>
@@ -126,8 +128,8 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
           [class]="styles.search"
           (input)="search(query.value)"
         />
-        @if (results.value(); as found) {
-          @for (player of found; track player.id) {
+        @if (results.hasValue()) {
+          @for (player of results.value(); track player.id) {
             <div [class]="styles.item">
               <span [class]="styles.who">
                 <app-avatar [url]="player.avatarUrl" />
@@ -145,8 +147,8 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
 
       <section [class]="styles.section" aria-labelledby="channel-news">
         <h2 id="channel-news" [class]="styles.heading">News</h2>
-        @if (news.value(); as items) {
-          @for (item of items; track item.id) {
+        @if (news.hasValue()) {
+          @for (item of news.value(); track item.id) {
             <div [class]="styles.item">
               <span [class]="styles.who">
                 <app-avatar [url]="item.avatarUrl" />
@@ -160,7 +162,9 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
           } @empty {
             <p [class]="styles.muted">No news yet. A top 10 result shows up here.</p>
           }
-        } @else if (news.isLoading()) {
+        } @else if (news.error()) {
+          <p [class]="styles.muted">The news couldn't load.</p>
+        } @else {
           <span [class]="loading" role="status" aria-label="Loading the news"></span>
         }
       </section>
@@ -181,8 +185,8 @@ export class ChannelPage {
   });
 
   protected readonly tiles = computed(() => {
+    if (!this.stats.hasValue()) return [];
     const now = this.stats.value();
-    if (!now) return [];
     return [
       { value: COUNT.format(now.online), label: 'Online' },
       { value: COUNT.format(now.playing), label: 'Playing' },
