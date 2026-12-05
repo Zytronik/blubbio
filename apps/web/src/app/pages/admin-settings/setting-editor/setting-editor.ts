@@ -3,6 +3,7 @@ import {
   DEFAULT_SCORE,
   MESSINESS,
   type AttackTable,
+  type BurningSettings,
   type Level,
   type Messiness,
   type MessinessTable,
@@ -11,6 +12,7 @@ import {
 } from '@blubbio/game';
 import {
   ATTACK_LIMITS,
+  BURNING_LIMITS,
   HEAD_START_LIMITS,
   MESSINESS_LIMITS,
   SCORE_LIMITS,
@@ -32,6 +34,12 @@ const SCORE_EXTRAS: readonly { key: ScoreExtra; label: string }[] = [
   { key: 'perBubble', label: 'Per bubble cleared' },
   { key: 'perDropped', label: 'Per bubble dropped' },
   { key: 'bounceClear', label: 'Clear off a wall' },
+];
+
+const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = [
+  { key: 'perBag', label: 'Per bag (0: off)' },
+  { key: 'everyBags', label: 'Every how many bags' },
+  { key: 'multiplier', label: 'Clear off a wall (%)' },
 ];
 
 // One game setting of a mode, with its own check.
@@ -138,6 +146,23 @@ const SCORE_EXTRAS: readonly { key: ScoreExtra; label: string }[] = [
                 Add a head start
               </button>
             </div>
+          }
+        </div>
+      } @else if (burning(); as burning) {
+        <div [class]="styles.extras" role="group" [attr.aria-labelledby]="labelId()">
+          @for (part of burningParts; track part.key) {
+            <label [class]="styles.check">
+              {{ part.label }}
+              <input
+                #amount
+                type="number"
+                [class]="styles.number"
+                [min]="burningLimits[part.key].min"
+                [max]="burningLimits[part.key].max"
+                [value]="burning[part.key]"
+                (input)="setBurning(burning, part.key, amount.value)"
+              />
+            </label>
           }
         </div>
       } @else if (messiness(); as table) {
@@ -264,11 +289,16 @@ export class SettingEditor {
   protected readonly starts = computed(() =>
     this.field().kind === 'startList' ? (this.value() as number[]) : null,
   );
+  protected readonly burning = computed(() =>
+    this.field().kind === 'burning' ? (this.value() as BurningSettings) : null,
+  );
   protected readonly messinessLevels = MESSINESS;
   protected readonly messinessLimits = MESSINESS_LIMITS;
   protected readonly attackLimits = ATTACK_LIMITS;
   protected readonly points = SCORE_LIMITS.points;
   protected readonly startLimits = HEAD_START_LIMITS;
+  protected readonly burningLimits = BURNING_LIMITS;
+  protected readonly burningParts = BURNING_PARTS;
   protected readonly scoreExtras = SCORE_EXTRAS;
   protected readonly numberOf = numberOf;
   protected readonly choiceLabel = choiceLabel;
@@ -302,6 +332,10 @@ export class SettingEditor {
 
   protected setScore(table: ScoreTable, key: ScoreExtra, text: string): void {
     this.changed.emit({ ...table, [key]: numberOf(text) });
+  }
+
+  protected setBurning(burning: BurningSettings, key: keyof BurningSettings, text: string): void {
+    this.changed.emit({ ...burning, [key]: numberOf(text) });
   }
 
   protected setLevel(

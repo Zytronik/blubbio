@@ -13,6 +13,7 @@ export function readPalette(element: HTMLElement): Palette {
     line: read('border-subtle'),
     aim: read('fg-muted'),
     danger: read('status-error'),
+    burning: read('bubble-burning'),
     text: read('fg-default'),
     font: style.getPropertyValue('--fonts-body').trim(),
   };

@@ -1,13 +1,26 @@
-import { DEFAULT_HANDLING, type GameSettings, SPRINT_SETTINGS, createGame } from '@blubbio/game';
+import {
+  DEFAULT_HANDLING,
+  type GameSettings,
+  type GameState,
+  SPRINT_SETTINGS,
+  VERSUS_SETTINGS,
+  createGame,
+  step,
+} from '@blubbio/game';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { HIGHSCORE_MODE_SETTINGS, SURVIVAL_MODE_SETTINGS } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { type GameDriver, GameStage } from './game-stage';
 
-function still(banner: string | null, settings: GameSettings = SPRINT_SETTINGS, t = 0): GameDriver {
-  const state = createGame(settings, DEFAULT_HANDLING, 1);
+function shown(state: GameState, banner: string | null = null, t = 0): GameDriver {
   return { frame: () => ({ state, t, events: [], banner }) };
 }
+
+function still(banner: string | null, settings: GameSettings = SPRINT_SETTINGS, t = 0): GameDriver {
+  return shown(createGame(settings, DEFAULT_HANDLING, 1), banner, t);
+}
+
+const BURNING = { ...VERSUS_SETTINGS, burning: { ...VERSUS_SETTINGS.burning, perBag: 4 } };
 
 const meta: Meta<GameStage> = {
   title: 'Components/Game stage',
@@ -33,4 +46,11 @@ export const Highscore: Story = {
 // Counts up, with the level but no points
 export const Survival: Story = {
   args: { mode: 'survival', driver: still(null, SURVIVAL_MODE_SETTINGS.settings, 95_000) },
+};
+// Burning bubbles ringed in the launcher, hold and preview; the preview's border has the color of
+// the next one past it.
+export const BurningBubbles: Story = {
+  args: {
+    driver: shown(step(createGame(BURNING, DEFAULT_HANDLING, 3), { t: 0, type: 'hold' }).state),
+  },
 };

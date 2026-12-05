@@ -171,14 +171,17 @@ Clear size is the main source of attack; combo adds a little, capped.
 
 - **By clear size:** 3 → 0, 4 → 1, 5 → 2, 6 → 3, 7 → 4, 8 → 5, 9 → 6, 10 or more → 7 rows.
 - **Combo:** +0 at 0–1, +1 at 2–3, +2 at 4–6, +3 from 7, the bonus only on clears of 4 or more.
-- **Perfect clear:** +6. **Burning:** the total ×2.
+- **Perfect clear:** +6. **Burning:** the total ×2, for a burning bubble's clear off a wall.
 - **Rainbow:** a rainbow clear counts all its color groups as one clear. It can reach 11 bubbles
   (five pairs and the rainbow), so the table goes that far.
 
 ### Burning bubbles
 
-`burning: { perBag, everyBags }` (0: off). Which bubbles burn comes from the bubble RNG, and the
-queue's border shows the color of the next burning one before it reaches the preview.
+Built as v1's idea: a burning bubble multiplies a clear only off a wall (×2 by default), attack
+and points alike, and burns out when it lands. `burning: { perBag, everyBags, multiplier }`
+(`perBag` 0: off). Which bubbles burn comes from the bubble RNG, and the queue's border shows the
+color of the next burning one before it reaches the preview. On in versus, one per bag, to
+playtest. Still open: whether a burning bubble should stay burning on the board, to set up.
 
 ### Rainbow meter
 

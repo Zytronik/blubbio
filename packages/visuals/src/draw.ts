@@ -1,4 +1,4 @@
-import type { Color, Point } from '@blubbio/game';
+import type { Bubble, Color, Point } from '@blubbio/game';
 import type { Graphics } from 'pixi.js';
 import { BUBBLE_SIZE } from './layout';
 import type { Palette } from './palette';
@@ -69,4 +69,19 @@ export function bubble(
     color: palette.rim,
     alpha,
   });
+}
+
+// A bubble from the queue, with a ring when it burns
+export function dealtBubble(
+  draw: Draw,
+  at: Point,
+  { color, burning }: Bubble,
+  alpha = 1,
+  size = BUBBLE_SIZE,
+): void {
+  bubble(draw, at, color, alpha, size);
+  if (!burning) return;
+  draw.graphics
+    .poly(arcPoints(at, size + 0.12, 0, 2 * Math.PI))
+    .stroke({ width: 0.24, color: draw.palette.burning, alpha });
 }

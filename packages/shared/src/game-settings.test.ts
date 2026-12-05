@@ -39,6 +39,10 @@ function modsError(mods: unknown, settings: GameSettings = HIGHSCORE): string | 
   return chosenOptionsError(settings, { mods, headStart: 0 });
 }
 
+function burning(change: object): object {
+  return { ...VERSUS_SETTINGS, burning: { ...VERSUS_SETTINGS.burning, ...change } };
+}
+
 function levelsError(levels: unknown): string | null {
   return gameSettingsError({ ...SPRINT_SETTINGS, levels }, 'sprint');
 }
@@ -101,6 +105,14 @@ describe('game settings', () => {
     expect(gameSettingsError({ ...scored, mods }, 'sprint')).toMatch('rush');
     const { noHold: _, ...fewer } = DEFAULT_MODS;
     expect(gameSettingsError({ ...scored, mods: fewer }, 'sprint')).toMatch('noHold');
+  });
+
+  it('checks the burning bubbles', () => {
+    expect(gameSettingsError(VERSUS_SETTINGS, 'versus')).toBeNull();
+    expect(gameSettingsError(burning({ everyBags: 0 }), 'versus')).toMatch('bags');
+    expect(gameSettingsError(burning({ hot: true }), 'versus')).toMatch('missing');
+    const rules = { ...VERSUS_SETTINGS.rules, bagSize: 3 };
+    expect(gameSettingsError({ ...burning({ perBag: 4 }), rules }, 'versus')).toMatch('bag size');
   });
 
   it('keeps each mode playable', () => {

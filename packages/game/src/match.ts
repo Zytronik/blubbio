@@ -226,6 +226,7 @@ export function hashMatch({ t, boards }: MatchState): number {
       board.current,
       board.hold,
       board.queue,
+      board.bags,
       board.rng.bubbles.state,
       board.rng.garbage.state,
       board.aim.angle,

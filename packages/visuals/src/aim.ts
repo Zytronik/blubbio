@@ -1,5 +1,5 @@
 import { type GameState, aimGuideAt, angleAt, cellCenter, previewShot } from '@blubbio/game';
-import { type Draw, bubble } from './draw';
+import { type Draw, dealtBubble } from './draw';
 import type { Layout } from './layout';
 
 export function drawAim(
@@ -21,7 +21,7 @@ export function drawAim(
     graphics.stroke({ width: 0.08, color: palette.aim, alpha: 0.5 * guide.line });
   }
   if (start !== undefined && guide.landing > 0) {
-    bubble(draw, cellCenter(board, shot.target), state.current, 0.3 * guide.landing);
+    dealtBubble(draw, cellCenter(board, shot.target), state.current, 0.3 * guide.landing);
   }
 
   const launcher = shot.points[0] ?? { x: boardWidth / 2, y: boardHeight - 1 };
@@ -30,5 +30,5 @@ export function drawAim(
     .moveTo(launcher.x, launcher.y)
     .lineTo(launcher.x + Math.cos(angle) * 3, launcher.y - Math.sin(angle) * 3)
     .stroke({ width: 0.25, color: palette.aim });
-  bubble(draw, launcher, state.current);
+  dealtBubble(draw, launcher, state.current);
 }

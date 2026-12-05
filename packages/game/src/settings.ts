@@ -152,6 +152,14 @@ export const DEFAULT_MODS: { readonly [K in ModId]: NonNullable<ModTable[K]> } =
   shortQueue: { multiplier: 105, previewSize: 1 },
 };
 
+// `perBag` bubbles burn in every `everyBags`-th bag (0: none). A burning bubble that clears off a
+// wall multiplies that clear's attack and points by `multiplier` %; it burns out when it lands.
+export interface BurningSettings {
+  perBag: number;
+  everyBags: number;
+  multiplier: number;
+}
+
 export interface GameRules {
   columns: number;
   rows: number;
@@ -192,6 +200,7 @@ export interface GameSettings {
   // null: no points
   score: ScoreTable | null;
   hold: boolean;
+  burning: BurningSettings;
   levelBy: LevelBy;
   // The first from 0, in order
   levels: Level[];
@@ -214,6 +223,7 @@ export const SPRINT_SETTINGS: GameSettings = {
   timeLimit: null,
   score: null,
   hold: true,
+  burning: { perBag: 0, everyBags: 1, multiplier: 200 },
   levelBy: 'time',
   levels: [FIRST_LEVEL],
   mods: NO_MODS,
@@ -227,6 +237,7 @@ export const VERSUS_SETTINGS: GameSettings = {
   floating: 'drop',
   refillRows: 0,
   clearTarget: null,
+  burning: { ...SPRINT_SETTINGS.burning, perBag: 1 },
 };
 
 export interface HandlingSettings {

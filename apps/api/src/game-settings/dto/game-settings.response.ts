@@ -4,6 +4,7 @@ import {
   MESSINESS,
   type AttackRule,
   type AttackTable,
+  type BurningSettings,
   type Floating,
   type GameRules,
   type GameSettings,
@@ -60,6 +61,17 @@ class ScoreTableResponse extends AttackTableResponse implements ScoreTable {
   perBubble: number;
   perDropped: number;
   bounceClear: number;
+}
+
+class BurningResponse implements BurningSettings {
+  @ApiProperty({ description: 'Burning bubbles in a bag that has any; 0: none' })
+  perBag: number;
+
+  @ApiProperty({ description: '1: every bag, 2: every second bag, …' })
+  everyBags: number;
+
+  @ApiProperty({ description: "% of a burning bubble's clear off a wall, its attack and points" })
+  multiplier: number;
 }
 
 class LevelResponse implements Level {
@@ -141,6 +153,7 @@ export class GameSettingsResponse implements GameSettings {
 
   previewSize: number;
   hold: boolean;
+  burning: BurningResponse;
 
   @ApiProperty({ enum: FLOATING })
   floating: Floating;

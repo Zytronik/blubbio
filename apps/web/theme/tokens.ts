@@ -32,6 +32,7 @@ export const tokens = defineTokens({
       magenta: { value: '#ff00ff' },
       white: { value: '#ffffff' },
       shade: { value: '#584b5b' },
+      burning: { value: '#3d7bff' },
     },
     blackAlpha: {
       70: { value: 'rgba(0, 0, 0, 0.7)' },

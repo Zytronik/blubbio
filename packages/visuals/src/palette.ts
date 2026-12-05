@@ -7,6 +7,8 @@ export interface Palette {
   line: string;
   aim: string;
   danger: string;
+  // A burning bubble's ring
+  burning: string;
   text: string;
   font: string;
 }

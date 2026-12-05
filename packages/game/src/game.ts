@@ -34,9 +34,11 @@ export interface GameState {
   status: 'playing' | GameOutcome;
   endedAt: number | null;
   board: Board;
-  current: Color;
-  hold: Color | null;
-  queue: Color[];
+  current: Bubble;
+  hold: Bubble | null;
+  queue: Bubble[];
+  // Bags dealt so far, for which of them burn
+  bags: number;
   rng: { bubbles: Rng; garbage: Rng };
   aim: Aim;
   incoming: IncomingGarbage[];
@@ -47,6 +49,12 @@ export interface GameState {
   // The ms rows are pushed in from: the last push, or when pushing started
   pushFrom: number;
   stats: GameStats;
+}
+
+// Never changed once dealt, so states can share them.
+export interface Bubble {
+  color: Color;
+  burning: boolean;
 }
 
 export interface IncomingGarbage extends GarbageRow {
@@ -80,8 +88,16 @@ export interface RemovedBubble extends CellRef {
 }
 
 export type GameEvent =
-  | { type: 'shot'; color: Color; path: Point[]; target: CellRef; bounces: number }
-  | { type: 'cleared'; bubbles: RemovedBubble[] }
+  | {
+      type: 'shot';
+      color: Color;
+      burning: boolean;
+      path: Point[];
+      target: CellRef;
+      bounces: number;
+    }
+  // `burned`: by a burning bubble off a wall
+  | { type: 'cleared'; bubbles: RemovedBubble[]; burned: boolean }
   | { type: 'dropped'; bubbles: RemovedBubble[] }
   | { type: 'attack'; rows: number }
   | { type: 'garbageQueued'; rows: number }
@@ -106,9 +122,10 @@ export function createGame(
     status: 'playing',
     endedAt: null,
     board: emptyBoard(settings.rules),
-    current: 0,
+    current: { color: 0, burning: false },
     hold: null,
     queue: [],
+    bags: 0,
     rng: seedStreams(seed),
     aim: { angle: STRAIGHT_UP, since: 0, left: false, right: false, toggle: false },
     incoming: [],
@@ -234,17 +251,36 @@ function cloneState(state: GameState): GameState {
 }
 
 function takeNextBubble(state: GameState): void {
-  const { previewSize, rules } = state.settings;
-  const { colors, bagSize } = rules;
-  while (state.queue.length <= previewSize) {
-    let left: Color[] = [];
-    for (let dealt = 0; dealt < bagSize; dealt++) {
-      if (left.length === 0) left = Array.from({ length: colors }, (_, color) => color);
-      state.queue.push(takeRandom(state.rng.bubbles, left));
-    }
-  }
+  const { previewSize, burning } = state.settings;
+  // With burning on, the queue always holds the next burning bubble past the preview.
+  const isShort = (): boolean =>
+    state.queue.length <= previewSize ||
+    (burning.perBag > 0 && !state.queue.slice(previewSize + 1).some((bubble) => bubble.burning));
+  while (isShort()) dealBag(state);
   const next = state.queue.shift();
   if (next !== undefined) state.current = next;
+}
+
+// Burning bubbles are picked after the bag's colors, so with burning off the colors come as
+// they always did.
+function dealBag(state: GameState): void {
+  const { rules, burning } = state.settings;
+  const { colors, bagSize } = rules;
+  const bag: Color[] = [];
+  let left: Color[] = [];
+  for (let dealt = 0; dealt < bagSize; dealt++) {
+    if (left.length === 0) left = Array.from({ length: colors }, (_, color) => color);
+    bag.push(takeRandom(state.rng.bubbles, left));
+  }
+  const burns = new Set<number>();
+  if (burning.perBag > 0 && state.bags % burning.everyBags === 0) {
+    const places = bag.map((_, place) => place);
+    for (let lit = 0; lit < Math.min(burning.perBag, bagSize); lit++) {
+      burns.add(takeRandom(state.rng.bubbles, places));
+    }
+  }
+  state.queue.push(...bag.map((color, place) => ({ color, burning: burns.has(place) })));
+  state.bags++;
 }
 
 function swapHold(state: GameState): void {
@@ -335,6 +371,7 @@ interface Clear {
   perfect: boolean;
 }
 
+// `multiplier`: in % of %, the level's times the burning one's
 function pointsFor(table: ScoreTable, clear: Clear, combo: number, multiplier: number): number {
   const { extra, cleared, dropped, bounced, perfect } = clear;
   const base =
@@ -342,7 +379,7 @@ function pointsFor(table: ScoreTable, clear: Clear, combo: number, multiplier: n
     table.perBubble * cleared +
     table.perDropped * dropped +
     (bounced ? table.bounceClear : 0);
-  return Math.floor((base * multiplier) / 100);
+  return Math.floor((base * multiplier) / 10_000);
 }
 
 function end(state: GameState, status: GameOutcome, at: number, events: GameEvent[]): void {
@@ -355,11 +392,12 @@ function shoot(state: GameState, events: GameEvent[]): void {
   const { settings, board, stats } = state;
   const { rules } = settings;
   const path = traceShot(board, rules, state.aim.angle);
-  const color = state.current;
+  const { color, burning } = state.current;
   setCell(board, path.target, color);
   events.push({
     type: 'shot',
     color,
+    burning,
     path: path.points,
     target: path.target,
     bounces: path.bounces,
@@ -372,7 +410,9 @@ function shoot(state: GameState, events: GameEvent[]): void {
     cleared.length > 0 && settings.floating !== 'stay'
       ? removeBubbles(board, floatingCells(board))
       : [];
-  if (cleared.length > 0) events.push({ type: 'cleared', bubbles: cleared });
+  const burned = burning && path.bounces > 0 && cleared.length > 0;
+  const burnMultiplier = burned ? settings.burning.multiplier : 100;
+  if (cleared.length > 0) events.push({ type: 'cleared', bubbles: cleared, burned });
   if (dropped.length > 0) events.push({ type: 'dropped', bubbles: dropped });
   stats.cleared += cleared.length;
   stats.dropped += dropped.length;
@@ -380,7 +420,9 @@ function shoot(state: GameState, events: GameEvent[]): void {
   if (cleared.length > 0) {
     const perfect = isBoardEmpty(board);
     const extra = cleared.length - rules.clearSize;
-    const attack = attackFor(settings.attack, extra, state.combo, perfect);
+    const attack = Math.floor(
+      (attackFor(settings.attack, extra, state.combo, perfect) * burnMultiplier) / 100,
+    );
     if (settings.score) {
       const clear = {
         extra,
@@ -393,7 +435,7 @@ function shoot(state: GameState, events: GameEvent[]): void {
         settings.score,
         clear,
         state.combo,
-        currentLevel(state).scoreMultiplier,
+        currentLevel(state).scoreMultiplier * burnMultiplier,
       );
     }
     state.combo++;

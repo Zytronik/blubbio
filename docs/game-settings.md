@@ -20,6 +20,12 @@ The game's rules: `columns`, `rows`, `deathRows` (rows past the death line), `co
 - `bagSize`: bubbles per bag of colors.
 - `previewSize`: bubbles shown after the current one.
 - `hold`: whether the hold key works.
+- `burning`: burning bubbles. `perBag` of them burn in every `everyBags`-th bag (`perBag` 0: none,
+  at most the bag size), picked by the bubble RNG after the bag's colors, so with none the colors
+  come as before. A burning bubble that clears off a wall (one bounce or more) multiplies that
+  clear's attack and points by `multiplier` %; a clear without a bounce counts as usual. It burns
+  out when it lands: on the board it's an ordinary bubble. The queue always holds the next one
+  past the preview, and the preview's border takes its color. Versus starts with one per bag.
 
 ## Rows
 
