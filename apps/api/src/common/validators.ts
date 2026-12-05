@@ -3,7 +3,6 @@ import {
   MAX_GAME_INPUTS,
   audioError,
   notificationsError,
-  previewError,
   controlsError,
   handlingError,
   isValidEmail,
@@ -61,7 +60,6 @@ export const IsEmailOrEmpty = sharedRule(
 export const IsHandlingSettings = sharedRule('isHandlingSettings', handlingError);
 export const IsControls = sharedRule('isControls', controlsError);
 export const IsAudioSettings = sharedRule('isAudioSettings', audioError);
-export const IsPreviewSettings = sharedRule('isPreviewSettings', previewError);
 export const IsNotificationSettings = sharedRule('isNotificationSettings', notificationsError);
 
 export const IsPlayerInputs = sharedRule('isPlayerInputs', (value) =>

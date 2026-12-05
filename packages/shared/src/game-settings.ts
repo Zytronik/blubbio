@@ -140,6 +140,13 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
     ...PREVIEW_LIMITS,
   },
   hold: { label: 'Hold', group: 'Bubbles', kind: 'onOff' },
+  aimLength: {
+    label: 'Aim line length (% of the path)',
+    group: 'Bubbles',
+    kind: 'whole',
+    min: 1,
+    max: 100,
+  },
   burning: { label: 'Burning bubbles', group: 'Bubbles', kind: 'burning' },
   rainbow: { label: 'Rainbow meter', group: 'Bubbles', kind: 'rainbow' },
   prefillRows: { label: 'Rows at the start', group: 'Rows', kind: 'whole', min: 0, max: 29 },

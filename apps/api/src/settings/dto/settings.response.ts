@@ -4,7 +4,6 @@ import {
   KEYS_PER_ACTION,
   type AudioSettings,
   type NotificationSettings,
-  type PreviewSettings,
   type Controls,
   type PlayerSettings,
 } from '@blubbio/shared';
@@ -30,12 +29,6 @@ export class AudioSettingsResponse implements AudioSettings {
   sfx: number;
 }
 
-export class PreviewSettingsResponse implements PreviewSettings {
-  aimLine: number;
-
-  landing: boolean;
-}
-
 export class NotificationSettingsResponse implements NotificationSettings {
   friendsOnline: boolean;
 }
@@ -47,8 +40,6 @@ export class SettingsResponse implements PlayerSettings {
   controls: Controls;
 
   audio: AudioSettingsResponse;
-
-  preview: PreviewSettingsResponse;
 
   notifications: NotificationSettingsResponse;
 }

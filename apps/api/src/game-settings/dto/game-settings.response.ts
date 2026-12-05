@@ -177,6 +177,10 @@ export class GameSettingsResponse implements GameSettings {
 
   previewSize: number;
   hold: boolean;
+
+  @ApiProperty({ description: "% of the shot's path the aim line covers; only drawn" })
+  aimLength: number;
+
   burning: BurningResponse;
 
   @ApiProperty({ type: RainbowResponse, nullable: true, description: 'null: no rainbow meter' })

@@ -27,14 +27,14 @@ function pointAlong(points: Point[], distance: number): Point {
   return points.at(-1) as Point;
 }
 
-function drawGuide(draw: Draw, points: Point[], alpha: number): void {
+function drawGuide(draw: Draw, points: Point[], share: number, alpha: number): void {
   let total = 0;
   for (let i = 1; i < points.length; i++) {
     const from = points[i - 1] as Point;
     const to = points[i] as Point;
     total += Math.hypot(to.x - from.x, to.y - from.y);
   }
-  const shown = total * draw.aim.line;
+  const shown = total * share;
   for (let at = 0; at < shown; at += GUIDE_PIECE) {
     const from = pointAlong(points, at);
     const to = pointAlong(points, Math.min(shown, at + GUIDE_PIECE));
@@ -58,9 +58,10 @@ export function drawAim(
   const shot = previewShot(state, t);
   const guide = aimGuideAt(state, t);
   const [start] = shot.points;
-  if (start !== undefined && guide.line > 0 && draw.aim.line > 0)
-    drawGuide(draw, shot.points, 0.5 * guide.line);
-  if (start !== undefined && guide.landing > 0 && draw.aim.landing) {
+  if (start !== undefined && guide.line > 0) {
+    drawGuide(draw, shot.points, settings.aimLength / 100, 0.5 * guide.line);
+  }
+  if (start !== undefined && guide.landing > 0) {
     dealtBubble(draw, cellCenter(board, shot.target), state.current, 0.3 * guide.landing);
   }
 

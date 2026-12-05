@@ -3,17 +3,9 @@ import type { Graphics } from 'pixi.js';
 import { BUBBLE_SIZE } from './layout';
 import type { Palette } from './palette';
 
-// The player's choice for the aim guide: the share of the shot's path its line covers (0–1)
-// and whether the landing shows
-export interface AimView {
-  line: number;
-  landing: boolean;
-}
-
 export interface Draw {
   graphics: Graphics;
   palette: Palette;
-  aim: AimView;
 }
 
 // Pixi splits a circle into segments by its radius in world units, about one bubble: too few
