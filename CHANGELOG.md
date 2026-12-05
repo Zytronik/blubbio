@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.18.0](https://github.com/Zytronik/blubbio/compare/v1.17.0...v1.18.0) (2026-12-05)
+
+
+### Features
+
+* burning bubbles in versus ([#188](https://github.com/Zytronik/blubbio/issues/188)) ([56eb282](https://github.com/Zytronik/blubbio/commit/56eb2822f1d795ab554b80c2ff1db2562d077ab3))
+
+
+### Bug Fixes
+
+* **visuals:** bubbles in the old colors, round, with the old rim, shine and shade ([#187](https://github.com/Zytronik/blubbio/issues/187)) ([68918e9](https://github.com/Zytronik/blubbio/commit/68918e935b782fdc3127e566164ab6203ae4e6eb))
+
 ## [1.17.0](https://github.com/Zytronik/blubbio/compare/v1.16.0...v1.17.0) (2026-12-05)
 
 
