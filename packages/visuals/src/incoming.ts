@@ -1,6 +1,6 @@
 import { type GameState, cellCenter, currentLevel } from '@blubbio/game';
 import type { Text } from 'pixi.js';
-import type { Draw } from './draw';
+import { type Draw, arcPoints } from './draw';
 import { BUBBLE_SIZE, type Layout, TOP } from './layout';
 
 export function drawIncoming(
@@ -19,14 +19,11 @@ export function drawIncoming(
   const pushed = { topRowSmall: !board.topRowSmall, rows: [] };
   next.cells.forEach((color, col) => {
     const { x } = cellCenter(pushed, { row: 0, col });
-    graphics
-      .moveTo(x + BUBBLE_SIZE, -BUBBLE_SIZE)
-      .arc(x, -BUBBLE_SIZE, BUBBLE_SIZE, 0, Math.PI)
-      .stroke({
-        width: 0.25,
-        color: palette.bubbles[color] ?? palette.aim,
-        alpha: Math.min(1, Math.max(0.3, progress)),
-      });
+    graphics.poly(arcPoints({ x, y: -BUBBLE_SIZE }, BUBBLE_SIZE, 0, Math.PI), false).stroke({
+      width: 0.25,
+      color: palette.bubbles[color] ?? palette.aim,
+      alpha: Math.min(1, Math.max(0.3, progress)),
+    });
   });
   count.text = String(incoming.length);
   count.position.set(boardWidth / 2, -TOP / 2 - 0.2);
