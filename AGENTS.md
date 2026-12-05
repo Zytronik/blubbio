@@ -47,9 +47,10 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Tunables (attack table, messiness, delays) live in `GameSettings` as data, never in code:
   every replay carries its settings, so changing them never breaks one. What each does and which
   modes use it: `docs/game-settings.md`. A game's `levels` change its rows, delays, pushed rows,
-  aim guides and points as it goes; mods only ever become settings (`applyMods`).
+  aim guides and points as it goes; a player's options (mods, head start) only ever become
+  settings (`applyOptions`).
 - A mode has one or more variants (`MODE_VARIANTS`, the first is the default): highscore's five
-  prototypes, `standard` for the others. Admins edit every setting of each variant at
+  prototypes, survival's two, `standard` for the others. Admins edit every setting of each variant at
   `/admin/settings` (`packages/shared/src/game-settings.ts`), checked by `gameSettingsError`
   within `SETTING_FIELDS`' limits and what the mode needs. A variant plays its latest
   `mode_settings` row, new only when a save changes it (`GameSettingsService`, in memory). Games
@@ -75,7 +76,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 ## Admin
 
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
-  (`/admin/sprint`, `/admin/highscore`), `/admin/rooms` (every room, private ones too, with its players) and
+  (`/admin/sprint`, `/admin/highscore`, `/admin/survival`), `/admin/rooms` (every room, private ones too, with its players) and
   `/admin/settings` (the game settings). The pages reload every few seconds (`liveResource`, `core/admin/live.ts`).
 - `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
   games) and a password reset link to send. Admins can't demote, ban or delete themselves.
@@ -86,7 +87,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   session with its next refresh (≤ 15 min).
 - Admins watch running solo games (`/admin/<mode>/:playerId`) and room matches
   (`/admin/rooms/:roomId`) live. Protocol in `packages/shared/src/watch.ts`; who may watch is
-  `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, settings id, mods,
+  `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, settings id, options,
   seed, handling; again on restart), `solo:progress` every 250 ms (new inputs and the game time they're
   complete up to) and `solo:end`; `RunningGamesService` keeps it in memory. `SoloWatcher` plays
   it again about 600 ms behind on the shared `<app-game-stage>`. A match's watchers get its
@@ -134,15 +135,18 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - `GameSession` records a game's inputs; `summarizeReplay` (`packages/game`) counts the stats every
   mode shares from the replay. The browser shows them; `POST /api/games` (users only) plays the
   game again with the mode's own settings and stores its own count, never the browser's.
-- Only finished solo games are saved: a sprint that reached its target, a highscore run that
-  lasted its whole time limit. A topped-out run is only offered as a download, and a reset or a
-  run left midway is gone. Each new mode decides this anew (survival ends by dying).
-- Mods are the player's pick before a highscore run, among those the variant offers
-  (`chosenModsError`). `applyMods` makes them plain settings, so the replay keeps the modded
-  ones; `games.mods` keeps the choice for the leaderboard's Mods column.
+- Only finished solo games are saved (`SOLO_FINISH`): a sprint that reached its target, a
+  highscore run that lasted its whole time limit, a survival run that died. A topped-out sprint or
+  highscore run is only offered as a download, and a reset or a run left midway is gone. Each new
+  mode decides this anew. The submission carries the game's end (`duration`), since a run can end
+  after its last input; the server plays to it, at most the time limit or `MAX_SOLO_DURATION_MS`.
+- Options (`SoloOptions`, `packages/game`) are the player's picks before a run, among those the
+  variant offers (`chosenOptionsError`): mods on highscore, a head start (where on the levels to
+  start) on survival. `applyOptions` makes them plain settings, so the replay keeps those;
+  `games.mods` and `games.head_start_ms` keep the choice for the leaderboard's columns.
 - All modes: `games` (one row per finished game, stats as jsonb). Solo modes: `solo_bests`, one
-  row per player and season, indexed by `result` (a sprint's time, a highscore's points; which is
-  better: `SOLO_RANKING`), which the leaderboards read. One page per mode shares the solo parts
+  row per player and season, indexed by `result` (`soloResult`: a sprint's time, a highscore's
+  points, the time a survival run reached; which is better: `SOLO_RANKING`), which the leaderboards read. One page per mode shares the solo parts
   (`SoloRun`, `<app-game-view>`, `<app-solo-results>`, `<app-solo-leaderboard>`).
 - Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global,
   per season: a variant's `mode_settings` row (`solo_bests` and `games.settings_id`;

@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { HIGHSCORE_RESULT, SPRINT_RESULT } from '../../../stories/sample-data';
+import {
+  HIGHSCORE_RESULT,
+  SPRINT_RESULT,
+  SURVIVAL_HEAD_START_RESULT,
+  SURVIVAL_RESULT,
+} from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { SoloResults } from './solo-results';
 
@@ -25,6 +30,14 @@ export const WithNote: Story = {
 // Points, with the level reached
 export const Highscore: Story = {
   args: { result: HIGHSCORE_RESULT, note: "New personal best, 1,210 more points! You're #2." },
+};
+// Saved when it ends by dying: the time survived
+export const Survival: Story = {
+  args: { result: SURVIVAL_RESULT, note: "New personal best, 0:12.400 longer! You're #5." },
+};
+// The time reached on the levels, and where the run started
+export const SurvivalHeadStart: Story = {
+  args: { result: SURVIVAL_HEAD_START_RESULT, note: "Your first survival! You're #3." },
 };
 export const ToppedOut: Story = {
   args: {

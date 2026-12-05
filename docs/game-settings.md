@@ -33,6 +33,7 @@ The game's rules: `columns`, `rows`, `deathRows` (rows past the death line), `co
 ## Levels
 
 A game is one or more levels. Sprint and versus have one, so they play as they always did.
+Survival is all levels: rows pushed ever faster are what ends a run, so its last level must push.
 
 - `levelBy`: what a level's `from` counts, game time (ms) or bubbles cleared and dropped.
 - `levels`: the first starts at 0, each later one after the one before. Each level sets:
@@ -45,6 +46,12 @@ A game is one or more levels. Sprint and versus have one, so they play as they a
   - `aimLine` and `landing`: how much of the aim line and of the landing bubble shows, in %. Levels
     by time fade them towards the next level's values.
   - `scoreMultiplier`: % of the points.
+
+- `headStarts` (survival): where on the levels a player may start a run, in ms, each where a
+  level starts (levels by time only); empty offers none. `applyHeadStart`
+  (`packages/game/src/head-start.ts`) makes the level there the first, at 0, and moves the later
+  ones as much earlier. Like mods, the engine never sees a head start, only the settings it makes;
+  a run ranks by the time it reached: its head start plus how long it lasted.
 
 When several things fall due at once, they happen in this order: the time limit, a row landing, a
 new level, a push.
@@ -59,7 +66,8 @@ new level, a push.
 
 ## Score
 
-Highscore uses these: a run needs a time limit and points.
+Highscore uses these: a run needs a time limit and points. Survival has neither: it ends by
+dying, never on time or bubbles cleared.
 
 - `timeLimit`: ms. When it runs out, the game is won at that time. Versus has none.
 - `score`: points for a clear, or null for none. It has the attack table's shape, in points, plus

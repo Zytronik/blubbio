@@ -196,6 +196,8 @@ export interface GameSettings {
   // The first from 0, in order
   levels: Level[];
   mods: ModTable;
+  // Where on the levels (ms, each a level's start) a player may start a run; empty: only at 0
+  headStarts: number[];
 }
 
 export const SPRINT_SETTINGS: GameSettings = {
@@ -215,6 +217,7 @@ export const SPRINT_SETTINGS: GameSettings = {
   levelBy: 'time',
   levels: [FIRST_LEVEL],
   mods: NO_MODS,
+  headStarts: [],
 };
 
 // A first guess to tune in playtests. The garbage delay hides lag: it must stay above the input grace

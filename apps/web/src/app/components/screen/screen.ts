@@ -13,6 +13,7 @@ export type PageMode =
   | 'config'
   | 'sprint'
   | 'highscore'
+  | 'survival'
   | 'ranked'
   | 'rooms';
 
@@ -70,6 +71,7 @@ export class Screen {
     config: css({ textStyle: 'heading.hero', color: 'mode.config' }),
     sprint: css({ textStyle: 'heading.hero', color: 'mode.sprint' }),
     highscore: css({ textStyle: 'heading.hero', color: 'mode.highscore' }),
+    survival: css({ textStyle: 'heading.hero', color: 'mode.survival' }),
     ranked: css({ textStyle: 'heading.hero', color: 'mode.ranked' }),
     rooms: css({ textStyle: 'heading.hero', color: 'mode.rooms' }),
   };

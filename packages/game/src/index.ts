@@ -49,7 +49,9 @@ export {
   statsAt,
 } from './playback';
 export { GAME_RULES_VERSION, type Replay } from './replay';
+export { applyHeadStart } from './head-start';
 export { applyMods } from './mods';
+export { NO_OPTIONS, type SoloOptions, applyOptions } from './options';
 export { MAX_SEED } from './rng';
 export {
   type AttackRule,

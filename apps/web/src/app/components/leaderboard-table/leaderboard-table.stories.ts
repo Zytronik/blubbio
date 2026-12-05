@@ -5,6 +5,7 @@ import {
   LEADERBOARD,
   LEADERBOARD_WITH_YOU,
   NO_SPRINTS,
+  SURVIVAL_LEADERBOARD,
 } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { LeaderboardTable } from './leaderboard-table';
@@ -17,11 +18,11 @@ const meta: Meta<LeaderboardTable> = {
     mode: 'sprint',
     board: LEADERBOARD,
     empty: 'No times yet. Be the first!',
-    withMods: false,
+    extras: [],
   },
   render: (args) => ({
     props: args,
-    template: `<app-leaderboard-table [mode]="mode" [board]="board" [empty]="empty" [withMods]="withMods" />`,
+    template: `<app-leaderboard-table [mode]="mode" [board]="board" [empty]="empty" [extras]="extras" />`,
   }),
 };
 export default meta;
@@ -32,7 +33,11 @@ type Story = StoryObj<LeaderboardTable>;
 export const Top: Story = {};
 // Points instead of times, and the mods each run was played with
 export const PointsWithMods: Story = {
-  args: { mode: 'highscore', board: HIGHSCORE_LEADERBOARD, withMods: true },
+  args: { mode: 'highscore', board: HIGHSCORE_LEADERBOARD, extras: ['mods'] },
+};
+// The time each run reached, and where it started
+export const SurvivalHeadStarts: Story = {
+  args: { mode: 'survival', board: SURVIVAL_LEADERBOARD, extras: ['headStart'] },
 };
 // Your rank below the top when you're not in it
 export const WithYou: Story = { args: { board: LEADERBOARD_WITH_YOU } };

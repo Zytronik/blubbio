@@ -25,6 +25,7 @@ import { AudioService } from '../../core/audio/audio.service';
 import { formatPoints } from '../../core/game/format-result';
 import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
+import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
 import { readPalette } from '../../core/game/palette';
 
 export interface GameFrame {
@@ -40,15 +41,12 @@ export interface GameDriver {
   frame(now: number): GameFrame;
 }
 
-const MODE_COLORS: Readonly<Record<SoloMode, string>> = {
-  sprint: css({ color: 'mode.sprint' }),
-  highscore: css({ color: 'mode.highscore' }),
-};
-
-// "Level 3 ×1.5", only when there's more than one
+// "Level 3 ×1.5", only when there's more than one; without points, only the level
 function levelLabel(state: GameState): string | null {
   if (state.settings.levels.length < 2) return null;
-  return `${state.level + 1} ×${currentLevel(state).scoreMultiplier / 100}`;
+  const level = String(state.level + 1);
+  if (state.settings.score === null) return level;
+  return `${level} ×${currentLevel(state).scoreMultiplier / 100}`;
 }
 
 @Component({
@@ -91,13 +89,17 @@ export class GameStage {
   private readonly audio = inject(AudioService);
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
 
-  // A time-limited game counts down.
+  // A time-limited game counts down, the others up.
   protected readonly time = signal(formatGameTime(0));
-  protected readonly timeClass = computed(() => cx(this.styles.time, MODE_COLORS[this.mode()]));
+  protected readonly timeClass = computed(() =>
+    cx(this.styles.time, MODE_TEXT_COLORS[this.mode()]),
+  );
   protected readonly remaining = signal<number | null>(null);
   protected readonly points = signal<string | null>(null);
   protected readonly level = signal<string | null>(null);
-  protected readonly bannerClass = computed(() => cx(this.styles.banner, MODE_COLORS[this.mode()]));
+  protected readonly bannerClass = computed(() =>
+    cx(this.styles.banner, MODE_TEXT_COLORS[this.mode()]),
+  );
   protected readonly perSecond = signal('0.00');
   protected readonly banner = signal<string | null>(null);
 

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
+  SOLO_FINISH,
   SOLO_LEADERBOARD_SIZE,
   SOLO_RANKING,
   type LeaderboardScope,
@@ -26,7 +27,7 @@ function toEntry(
   result: number,
   shotsPerSecond: number,
   achievedAt: Date,
-  { id, replayId, mods }: Pick<GameEntity, 'id' | 'replayId' | 'mods'>,
+  { id, replayId, mods, headStartMs }: Pick<GameEntity, 'id' | 'replayId' | 'mods' | 'headStartMs'>,
 ): SoloLeaderboardEntry {
   return {
     rank,
@@ -35,6 +36,7 @@ function toEntry(
     result,
     shotsPerSecond,
     mods,
+    headStart: headStartMs,
     achievedAt: achievedAt.toISOString(),
     replayGameId: replayId === null ? null : id,
   };
@@ -49,9 +51,26 @@ function direction(mode: SoloMode): 'ASC' | 'DESC' {
   return SOLO_RANKING[mode] === 'lowest' ? 'ASC' : 'DESC';
 }
 
-// A game's result in SQL, for the player's own list: a sprint's time or a highscore's points
+// A game's result in SQL, for the player's own list, as `soloResult` counts it
 function gameResult(mode: SoloMode): string {
-  return mode === 'sprint' ? '"game"."duration_ms"' : `("game"."stats"->>'score')::integer`;
+  switch (mode) {
+    case 'sprint':
+      return '"game"."duration_ms"';
+    case 'highscore':
+      return `("game"."stats"->>'score')::integer`;
+    case 'survival':
+      return '("game"."duration_ms" + "game"."head_start_ms")';
+  }
+}
+
+function resultOf(mode: SoloMode, game: GameEntity): number {
+  return soloResult(
+    mode,
+    { duration: game.durationMs, stats: game.stats },
+    {
+      headStart: game.headStartMs,
+    },
+  );
 }
 
 @Injectable()
@@ -70,7 +89,7 @@ export class SoloBestsService {
     settingsId: number,
     country: string | null,
   ): Promise<SoloBest> {
-    const result = soloResult(mode, { duration: game.durationMs, stats: game.stats });
+    const result = resultOf(mode, game);
     const previous = await this.soloBests.findOneBy({ userId: game.userId, settingsId });
     const worse = SOLO_RANKING[mode] === 'lowest' ? '>' : '<';
     // One statement, so two runs finishing at once can't replace a better result.
@@ -120,7 +139,7 @@ export class SoloBestsService {
         shotsPerSecond: true,
         achievedAt: true,
         user: { id: true, username: true, avatarUrl: true },
-        game: { id: true, replayId: true, mods: true },
+        game: { id: true, replayId: true, mods: true, headStartMs: true },
       },
       order: { result: direction(mode), achievedAt: 'ASC' },
       take: SOLO_LEADERBOARD_SIZE,
@@ -136,7 +155,7 @@ export class SoloBestsService {
     return { entries, you: own ? bestEntry(own, await this.rank(mode, own, scope)) : null };
   }
 
-  // The player's own won games of the season, best first: their personal leaderboard.
+  // The player's own finished games of the season, best first: their personal leaderboard.
   async own(player: SessionUser, mode: SoloMode, settingsId: number): Promise<SoloLeaderboard> {
     const games = await this.games
       .createQueryBuilder('game')
@@ -144,7 +163,7 @@ export class SoloBestsService {
       .select(['game', 'user.id', 'user.username', 'user.avatarUrl'])
       .where('game.userId = :userId', { userId: player.id })
       .andWhere('game.mode = :mode', { mode })
-      .andWhere(`game.status = 'won'`)
+      .andWhere('game.status = :finish', { finish: SOLO_FINISH[mode] })
       .andWhere('game.settingsId = :settingsId', { settingsId })
       .orderBy(gameResult(mode), direction(mode))
       .addOrderBy('game.playedAt', 'ASC')
@@ -154,7 +173,7 @@ export class SoloBestsService {
       toEntry(
         index + 1,
         game.user,
-        soloResult(mode, { duration: game.durationMs, stats: game.stats }),
+        resultOf(mode, game),
         game.stats.shotsPerSecond,
         game.playedAt,
         game,

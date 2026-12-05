@@ -21,6 +21,7 @@ import { AudioService } from '../../../core/audio/audio.service';
 import { MenuSound } from '../../../core/audio/menu-sound';
 import { formatGameTime } from '../../../core/game/format-time';
 import { eventSounds } from '../../../core/game/game-sounds';
+import { MODE_TEXT_COLORS } from '../../../core/game/mode-colors';
 import { GAME_MODE_NAMES } from '../../../core/game/mode-names';
 import { readPalette } from '../../../core/game/palette';
 import { type StatRow, statRows } from '../../../core/game/stat-rows';
@@ -321,11 +322,7 @@ export class ReplayView {
       `${formatGameTime(this.t())} / ${formatGameTime(this.player()?.duration ?? this.rounds()[this.round()]?.duration ?? 0)}`,
   );
 
-  protected readonly modeColors = {
-    sprint: css({ color: 'mode.sprint' }),
-    highscore: css({ color: 'mode.highscore' }),
-    versus: css({ color: 'mode.rooms' }),
-  };
+  protected readonly modeColors = MODE_TEXT_COLORS;
   protected readonly styles = {
     root: css({
       display: 'grid',

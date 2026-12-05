@@ -4,6 +4,7 @@ export const GAME_MODE_NAMES: Readonly<Record<GameMode, string>> = {
   sprint: 'Sprint',
   versus: 'Versus',
   highscore: 'Highscore',
+  survival: 'Survival',
 };
 
 export const VARIANT_NAMES: Readonly<Record<Variant, string>> = {
@@ -13,4 +14,6 @@ export const VARIANT_NAMES: Readonly<Record<Variant, string>> = {
   timed: 'Timed',
   fading: 'Fading',
   mods: 'Mods',
+  classic: 'Classic',
+  headStart: 'Head start',
 };

@@ -7,6 +7,7 @@ import {
   type GameRules,
   type GameSettings,
   type ModId,
+  type SoloOptions,
 } from '@blubbio/game';
 import type { GameMode, Variant } from './games';
 import { isOneOf, isRecord, isWholeIn } from './guards';
@@ -58,6 +59,7 @@ export type SettingKind =
   | { kind: 'messiness' }
   | { kind: 'attack' }
   | { kind: 'levels' }
+  | { kind: 'startList' }
   | { kind: 'score' }
   | { kind: 'mods' };
 
@@ -85,6 +87,11 @@ export const LEVEL_LIMITS = {
   // aim line and landing bubble
   shown: { min: 0, max: 100 },
   scoreMultiplier: { min: 0, max: 1000 },
+} as const;
+// `at`: ms into the levels
+export const HEAD_START_LIMITS = {
+  starts: { min: 0, max: 10 },
+  at: { min: 1, max: LEVEL_LIMITS.from.max },
 } as const;
 export const SCORE_LIMITS = { points: { min: 0, max: 100_000 } } as const;
 export const MOD_LIMITS = { multiplier: { min: 0, max: 1000 } } as const;
@@ -145,6 +152,12 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
   },
   levelBy: { label: 'Levels go up by', group: 'Levels', kind: 'choice', options: LEVEL_BY },
   levels: { label: 'Levels', group: 'Levels', kind: 'levels' },
+  headStarts: {
+    label: 'Head starts (ms)',
+    group: 'Levels',
+    kind: 'startList',
+    modes: ['survival'],
+  },
   maxGarbageAtOnce: {
     label: 'Rows landing at once',
     group: 'Garbage',
@@ -321,6 +334,19 @@ function levelsError(value: unknown): string | null {
   return null;
 }
 
+function headStartsError(value: unknown): string | null {
+  const { starts, at } = HEAD_START_LIMITS;
+  if (!Array.isArray(value) || value.length > starts.max) {
+    return `There are at most ${starts.max} head starts.`;
+  }
+  const list: unknown[] = value;
+  if (!list.every((start) => isWholeIn(start, at))) return rangeError('Every head start', at);
+  if (list.some((start, index) => index > 0 && (start as number) <= (list[index - 1] as number))) {
+    return 'Each head start comes after the one before.';
+  }
+  return null;
+}
+
 const isMessiness = (value: unknown): boolean => isOneOf(MESSINESS, value);
 const wholeIn =
   (range: Range) =>
@@ -372,8 +398,15 @@ export const MOD_NAMES: Readonly<Record<ModId, string>> = {
   shortQueue: 'Short queue',
 };
 
-// Null when a player may play with these mods: offered, each once, and none in conflict
-export function chosenModsError(settings: GameSettings, mods: unknown): string | null {
+// Null when a player may play with these options: mods offered, each once and none in conflict,
+// and a head start offered, or none
+export function chosenOptionsError(
+  settings: GameSettings,
+  { mods, headStart }: Record<keyof SoloOptions, unknown>,
+): string | null {
+  if (headStart !== 0 && !settings.headStarts.includes(headStart as number)) {
+    return "This head start isn't offered.";
+  }
   if (!Array.isArray(mods)) return 'The mods are missing.';
   const chosen: unknown[] = mods;
   if (chosen.some((mod) => !isOneOf(MOD_IDS, mod) || settings.mods[mod] === null)) {
@@ -406,6 +439,8 @@ export function settingError(field: SettingField, value: unknown): string | null
       return attackError(value);
     case 'levels':
       return levelsError(value);
+    case 'startList':
+      return headStartsError(value);
     case 'score':
       return scoreError(value);
     case 'mods':
@@ -440,6 +475,18 @@ function playableError(settings: GameSettings, mode: GameMode): string | null {
     return 'A highscore run needs a time limit, or it never ends.';
   }
   if (mode === 'highscore' && settings.score === null) return 'A highscore run needs points.';
+  if (mode === 'survival' && (settings.timeLimit !== null || settings.clearTarget !== null)) {
+    return 'A survival run ends by dying, never on time or bubbles cleared.';
+  }
+  if (mode === 'survival' && settings.levels.at(-1)?.pushEvery === null) {
+    return 'The last level of survival pushes rows, or a run never ends.';
+  }
+  const starts = settings.levels.map((level) => level.from);
+  if (settings.headStarts.length > 0 && settings.levelBy !== 'time') {
+    return 'Head starts need levels by time.';
+  }
+  const between = settings.headStarts.find((at) => !starts.includes(at));
+  if (between !== undefined) return `The head start at ${between} ms doesn't begin a level.`;
   const quick = settings.levels.some((level) => level.garbageDelay < MIN_VERSUS_GARBAGE_DELAY_MS);
   if (mode === 'versus' && quick) {
     return `Versus needs a garbage delay of at least ${MIN_VERSUS_GARBAGE_DELAY_MS} ms for lag.`;

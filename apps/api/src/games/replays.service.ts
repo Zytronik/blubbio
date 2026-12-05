@@ -73,6 +73,7 @@ export class ReplaysService {
         status: true,
         durationMs: true,
         stats: true,
+        headStartMs: true,
         playedAt: true,
         seat: true,
         replay: { id: true, players: true, wins: true },
@@ -94,6 +95,7 @@ export class ReplaysService {
         status: game.status,
         duration: game.durationMs,
         stats: game.stats,
+        headStart: game.headStartMs,
         playedAt: game.playedAt.toISOString(),
         opponents: (game.replay?.players ?? [])
           .filter((_, seat) => seat !== game.seat)

@@ -1,5 +1,10 @@
 import { MAX_SEED, MOD_IDS, type ModId, type PlayerInput } from '@blubbio/game';
-import { SOLO_MODES, type GameSubmission, type SoloMode } from '@blubbio/shared';
+import {
+  MAX_SOLO_DURATION_MS,
+  SOLO_MODES,
+  type GameSubmission,
+  type SoloMode,
+} from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsArray, IsIn, IsInt, Max, Min } from 'class-validator';
 import { IsPlayerInputs, IsHandlingSettings } from '../../common/validators';
@@ -19,6 +24,13 @@ export class GameSubmissionBody implements GameSubmission {
   @IsArray()
   @IsIn(MOD_IDS, { each: true })
   mods: ModId[];
+
+  // Whether the settings offer it is checked with the settings.
+  @ApiProperty({ description: 'Where on the levels the run started (ms); 0 from the start' })
+  @IsInt()
+  @Min(0)
+  @Max(MAX_SOLO_DURATION_MS)
+  headStart: number;
 
   @IsInt()
   rulesVersion: number;
@@ -42,4 +54,12 @@ export class GameSubmissionBody implements GameSubmission {
   })
   @IsPlayerInputs()
   inputs: PlayerInput[];
+
+  @ApiProperty({
+    description: 'When the game ended in the browser (ms); the server plays it to that time',
+  })
+  @IsInt()
+  @Min(0)
+  @Max(MAX_SOLO_DURATION_MS)
+  duration: number;
 }

@@ -115,17 +115,14 @@ Things that may look like bugs or loose ends but are meant that way.
   and no leftover shapes to build around, as in Tetris or Puyo, so something is missing.
 - **Sprint luck.** Depending on the seed, a sprint can be finished in 10 seconds or less: through
   luck, not fast play.
-- **Survival and replays.** Survival ends by dying, so "only finished games are kept" doesn't fit
-  it. Which survival runs are saved, and which are only offered as a download, is still open
-  ([replays](replays.md#open-questions)).
 - **Ranked sets and big lobbies in replays.** A room match is one replay with all its rounds; how
   a ranked set, a free-for-all of 200 and live watching show up there is still open
   ([replays](replays.md#open-questions)).
 
 ## Next
 
-Proposals, each decided in its own plan before it's built; highscore's prototypes are playable to
-compare. The engine already has the levers they
+Proposals, each decided in its own plan before it's built; highscore's and survival's prototypes
+are playable to compare. The engine already has the levers they
 need: levels by time or by bubbles cleared, rows pushed on a timer, fading aim guides, points and
 mods ([game settings](game-settings.md)).
 
@@ -150,6 +147,13 @@ multiplier** (shots that clear nothing lower it, clears raise it back: clean pla
 
 Two rows at the start, no refill, and garbage only from the level timer: `pushEvery` is the
 speed, `pushRows` the amount and `messiness` the mess. It ends by dying and ranks by time survived.
+Two prototypes are playable side by side at `/solo/survival`, each with its own leaderboard:
+
+- **Classic:** everyone starts at 0:00.
+- **Head start:** pick 0:00, 1:00, 2:00 or 3:00 on the curve and rank by the curve time you died
+  at, so experts skip the slow minute.
+
+Every run that ends by dying is saved, with its replay, as in the other modes.
 
 - **Pressure grows geometrically.** Practice follows a power law and clear rates span about 6×
   (0.5–3 shots/s), so both ends need a fair run. First template: a row every 8 s, ×0.85 every 30 s,
@@ -158,11 +162,8 @@ speed, `pushRows` the amount and `messiness` the mess. It ends by dying and rank
 - **Levels from curves.** The admin page generates the level table from a start, an end, the time
   to get there and a shape (linear, slow start, fast start) per lever, sampled every few seconds.
   The engine stays on whole-number levels.
-- **Newcomers and experts.** Either everyone picks where on the curve to start and is ranked by
-  where they died, so experts skip the slow minute; or rows come faster while the board is shallow
-  and slower when it's deep, the same rule for everyone.
-- **Replays:** each player's top 10 per season and the global top 100 are kept; other runs are
-  download only.
+- **Newcomers and experts.** Head start is one answer. Still open: **breathing**, rows coming
+  faster while the board is shallow and slower when it's deep, the same rule for everyone.
 
 ### Attack table v2
 

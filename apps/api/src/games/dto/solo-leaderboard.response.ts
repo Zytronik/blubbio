@@ -7,11 +7,15 @@ class SoloLeaderboardEntryResponse implements SoloLeaderboardEntry {
   username: string;
   @ApiProperty({ type: String, nullable: true })
   avatarUrl: string | null;
-  @ApiProperty({ description: 'ms for a sprint, points for a highscore' })
+  @ApiProperty({
+    description: "ms for a sprint, points for a highscore, the levels' time reached for survival",
+  })
   result: number;
   shotsPerSecond: number;
   @ApiProperty({ enum: MOD_IDS, isArray: true })
   mods: ModId[];
+  @ApiProperty({ description: 'Where on the levels the run started (ms); 0 from the start' })
+  headStart: number;
   achievedAt: string;
   @ApiProperty({
     type: String,

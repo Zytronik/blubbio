@@ -82,6 +82,8 @@ export interface ProfileGame {
   status: GameResult;
   duration: number;
   stats: PlayStats;
+  // ms into the levels a survival run started at
+  headStart: number;
   playedAt: string;
   opponents: ReplayPlayer[];
   // Rounds won, the player's own first, then the opponents'

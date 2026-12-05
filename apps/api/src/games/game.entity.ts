@@ -60,6 +60,10 @@ export class GameEntity {
   @Column({ type: 'text', array: true, default: () => "'{}'" })
   mods: ModId[];
 
+  // Where on the levels a survival run started (ms); 0 for the others
+  @Column({ name: 'head_start_ms', type: 'integer', default: 0 })
+  headStartMs: number;
+
   // The player's seat in the replay
   @Column({ type: 'smallint', nullable: true })
   seat: number | null;

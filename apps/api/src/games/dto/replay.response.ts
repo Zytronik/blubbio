@@ -30,6 +30,9 @@ class ProfileGameResponse implements ProfileGame {
 
   stats: PlayStatsResponse;
 
+  @ApiProperty({ description: 'Where on the levels a survival run started (ms); 0 for the others' })
+  headStart: number;
+
   playedAt: string;
 
   opponents: ReplayPlayerResponse[];

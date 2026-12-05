@@ -8,11 +8,11 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import { type HandlingSettings, applyMods, isPlayerInput } from '@blubbio/game';
+import { type HandlingSettings, applyOptions, isPlayerInput } from '@blubbio/game';
 import {
   MATCH_TICK_MS,
   canWatch,
-  chosenModsError,
+  chosenOptionsError,
   handlingError,
   isRecord,
   parseSoloProgress,
@@ -266,9 +266,9 @@ export class RoomsGateway
   startSolo(@ConnectedSocket() socket: RoomSocket, @MessageBody() body: unknown): void {
     const start = parseSoloStart(body);
     const played = start && this.gameSettings.known(start.settingsId, start.mode);
-    if (!start || !played || chosenModsError(played.settings, start.mods) !== null) return;
+    if (!start || !played || chosenOptionsError(played.settings, start) !== null) return;
     const { user } = socket.data;
-    const settings = applyMods(played.settings, start.mods);
+    const settings = applyOptions(played.settings, start);
     const game = this.runningGames.start(user, start, played, settings);
     this.server.to(soloWatchers(user.id)).emit('watched:solo', game);
   }

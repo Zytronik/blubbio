@@ -6,7 +6,13 @@ import {
   input,
   output,
 } from '@angular/core';
-import { type GameEvent, type ModId, applyMods, summarizeReplay } from '@blubbio/game';
+import {
+  type GameEvent,
+  NO_OPTIONS,
+  type SoloOptions,
+  applyOptions,
+  summarizeReplay,
+} from '@blubbio/game';
 import type { ModeSettings, SoloMode } from '@blubbio/shared';
 import { AudioService } from '../../core/audio/audio.service';
 import { ActiveGameService } from '../../core/game/active-game.service';
@@ -31,8 +37,8 @@ const REPORT_MS = 250;
 export class GameView {
   readonly mode = input.required<SoloMode>();
   readonly settings = input.required<ModeSettings>();
-  // Turned on by the player; the game plays the settings with them on.
-  readonly mods = input<ModId[]>([]);
+  // Picked by the player; the game plays the settings with them applied.
+  readonly options = input<SoloOptions>(NO_OPTIONS);
   readonly finished = output<GameResult>();
   readonly left = output();
 
@@ -100,7 +106,7 @@ export class GameView {
         replay,
         summary: summarizeReplay(replay),
         settingsId: this.settings().id,
-        mods: this.mods(),
+        options: this.options(),
       };
       this.endTimer = setTimeout(() => this.finished.emit(result), END_PAUSE_MS);
     }
@@ -111,7 +117,7 @@ export class GameView {
   // On the first frame, so the countdown starts once the board shows.
   private begin(now: number): GameSession {
     const { handling } = this.settingsStore.settings();
-    const settings = applyMods(this.settings().settings, this.mods());
+    const settings = applyOptions(this.settings().settings, this.options());
     const session = new GameSession(settings, handling, SOLO_COUNTDOWN_MS, now);
     this.session = session;
     this.announce(session);
@@ -129,7 +135,7 @@ export class GameView {
     this.socket.emit('solo:start', {
       mode: this.mode(),
       settingsId: this.settings().id,
-      mods: this.mods(),
+      ...this.options(),
       seed,
       handling,
     });

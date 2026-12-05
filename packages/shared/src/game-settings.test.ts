@@ -1,9 +1,15 @@
-import { DEFAULT_MODS, DEFAULT_SCORE, SPRINT_SETTINGS, VERSUS_SETTINGS } from '@blubbio/game';
+import {
+  DEFAULT_MODS,
+  DEFAULT_SCORE,
+  type GameSettings,
+  SPRINT_SETTINGS,
+  VERSUS_SETTINGS,
+} from '@blubbio/game';
 import { describe, expect, it } from 'vitest';
 import {
   MIN_VERSUS_GARBAGE_DELAY_MS,
   SETTING_FIELDS,
-  chosenModsError,
+  chosenOptionsError,
   gameSettingsError,
   sameSettings,
   settingValue,
@@ -17,6 +23,21 @@ const HIGHSCORE = {
   score: DEFAULT_SCORE,
   mods: DEFAULT_MODS,
 };
+
+const [FIRST] = SPRINT_SETTINGS.levels;
+const SURVIVAL = {
+  ...SPRINT_SETTINGS,
+  clearTarget: null,
+  levels: [
+    { ...FIRST, pushEvery: 8000 },
+    { ...FIRST, from: 60_000, pushEvery: 4000 },
+  ],
+  headStarts: [60_000],
+};
+
+function modsError(mods: unknown, settings: GameSettings = HIGHSCORE): string | null {
+  return chosenOptionsError(settings, { mods, headStart: 0 });
+}
 
 function levelsError(levels: unknown): string | null {
   return gameSettingsError({ ...SPRINT_SETTINGS, levels }, 'sprint');
@@ -99,14 +120,36 @@ describe('game settings', () => {
     expect(gameSettingsError({ ...HIGHSCORE, score: null }, 'highscore')).toMatch('points');
   });
 
+  it('keeps survival ending by dying, with head starts where levels begin', () => {
+    expect(gameSettingsError(SURVIVAL, 'survival')).toBeNull();
+    expect(gameSettingsError({ ...SURVIVAL, timeLimit: 120_000 }, 'survival')).toMatch('dying');
+    expect(gameSettingsError({ ...SURVIVAL, clearTarget: 50 }, 'survival')).toMatch('dying');
+    const calm = { ...SURVIVAL, levels: [FIRST], headStarts: [] };
+    expect(gameSettingsError(calm, 'survival')).toMatch('never ends');
+    const between = { ...SURVIVAL, headStarts: [30_000] };
+    expect(gameSettingsError(between, 'survival')).toMatch("doesn't begin a level");
+    const byBubbles = { ...SURVIVAL, levelBy: 'cleared' };
+    expect(gameSettingsError(byBubbles, 'survival')).toMatch('by time');
+    const backwards = { ...SURVIVAL, headStarts: [60_000, 60_000] };
+    expect(gameSettingsError(backwards, 'survival')).toMatch('after the one before');
+    expect(gameSettingsError({ ...SURVIVAL, headStarts: [0] }, 'survival')).toMatch('head start');
+  });
+
   it('lets players choose only offered mods, once, and none in conflict', () => {
-    expect(chosenModsError(HIGHSCORE, [])).toBeNull();
-    expect(chosenModsError(HIGHSCORE, ['messy', 'noHold'])).toBeNull();
-    expect(chosenModsError(SPRINT_SETTINGS, ['messy'])).toMatch('offered');
-    expect(chosenModsError(HIGHSCORE, ['fast'])).toMatch('offered');
-    expect(chosenModsError(HIGHSCORE, ['messy', 'messy'])).toMatch('once');
-    expect(chosenModsError(HIGHSCORE, ['messy', 'easy'])).toMatch("don't go together");
-    expect(chosenModsError(HIGHSCORE, 'messy')).toMatch('missing');
+    expect(modsError([])).toBeNull();
+    expect(modsError(['messy', 'noHold'])).toBeNull();
+    expect(modsError(['messy'], SPRINT_SETTINGS)).toMatch('offered');
+    expect(modsError(['fast'])).toMatch('offered');
+    expect(modsError(['messy', 'messy'])).toMatch('once');
+    expect(modsError(['messy', 'easy'])).toMatch("don't go together");
+    expect(modsError('messy')).toMatch('missing');
+  });
+
+  it('lets players start only where a head start is offered', () => {
+    expect(chosenOptionsError(SURVIVAL, { mods: [], headStart: 0 })).toBeNull();
+    expect(chosenOptionsError(SURVIVAL, { mods: [], headStart: 60_000 })).toBeNull();
+    expect(chosenOptionsError(SURVIVAL, { mods: [], headStart: 30_000 })).toMatch('offered');
+    expect(chosenOptionsError(SPRINT_SETTINGS, { mods: [], headStart: 60_000 })).toMatch('offered');
   });
 
   it('compares settings whatever the key order', () => {

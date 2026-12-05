@@ -39,6 +39,19 @@ export const HighscoreMods: Story = {
   },
 };
 
+// The head starts it offers, under the levels; survival has no refill, target or time limit.
+export const SurvivalHeadStart: Story = {
+  decorators: loaded,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Survival' }));
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Head start' }));
+    await expect(
+      await canvas.findByRole('button', { name: 'Save survival head start' }),
+    ).toBeDisabled();
+  },
+};
+
 // A sprint change starts a new leaderboard, and saving says so first.
 export const Changed: Story = {
   decorators: loaded,

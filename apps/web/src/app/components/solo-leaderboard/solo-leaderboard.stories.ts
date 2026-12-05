@@ -4,6 +4,8 @@ import {
   HIGHSCORE_SEASONS,
   LEADERBOARD,
   NO_SPRINTS,
+  SURVIVAL_LEADERBOARD,
+  SURVIVAL_SEASONS,
 } from '../../../stories/sample-data';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { SoloLeaderboard } from './solo-leaderboard';
@@ -11,10 +13,10 @@ import { SoloLeaderboard } from './solo-leaderboard';
 const meta: Meta<SoloLeaderboard> = {
   title: 'Components/Solo leaderboard',
   component: SoloLeaderboard,
-  args: { mode: 'sprint', variant: 'standard', withMods: false },
+  args: { mode: 'sprint', variant: 'standard', extras: [] },
   render: (args) => ({
     props: args,
-    template: `<app-solo-leaderboard [mode]="mode" [variant]="variant" [withMods]="withMods" />`,
+    template: `<app-solo-leaderboard [mode]="mode" [variant]="variant" [extras]="extras" />`,
   }),
 };
 export default meta;
@@ -30,12 +32,24 @@ export const Global: Story = {
 };
 // Points, best first, with each run's mods
 export const HighscoreMods: Story = {
-  args: { mode: 'highscore', variant: 'mods', withMods: true },
+  args: { mode: 'highscore', variant: 'mods', extras: ['mods'] },
   decorators: [
     storyApp({
       api: {
         'GET solo/highscore/seasons': HIGHSCORE_SEASONS,
         'GET solo/highscore/leaderboard': HIGHSCORE_LEADERBOARD,
+      },
+    }),
+  ],
+};
+// The time each run reached, with where it started
+export const SurvivalHeadStart: Story = {
+  args: { mode: 'survival', variant: 'headStart', extras: ['headStart'] },
+  decorators: [
+    storyApp({
+      api: {
+        'GET solo/survival/seasons': SURVIVAL_SEASONS,
+        'GET solo/survival/leaderboard': SURVIVAL_LEADERBOARD,
       },
     }),
   ],
