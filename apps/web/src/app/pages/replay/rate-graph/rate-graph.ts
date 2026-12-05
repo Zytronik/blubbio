@@ -14,7 +14,7 @@ import { formatGameTime } from '../../../core/game/format-time';
 const WIDTH = 1000;
 const HEIGHT = 100;
 const SAMPLES = 200;
-export const DEFAULT_WINDOW_MS = 1500;
+const DEFAULT_WINDOW_MS = 1500;
 const WINDOW_STEP_MS = 500;
 const WINDOW_STEPS = 10;
 
@@ -43,7 +43,7 @@ function smoothCurve(ys: number[], step: number): string {
     .join(' ');
 }
 
-export type GraphReading = 'cleared' | 'shots';
+type GraphReading = 'cleared' | 'shots';
 
 const READINGS: Readonly<Record<GraphReading, { label: string; unit: string }>> = {
   cleared: { label: 'Bubbles cleared per second', unit: 'bubbles/s' },

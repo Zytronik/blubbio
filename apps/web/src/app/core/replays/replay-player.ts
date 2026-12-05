@@ -10,12 +10,12 @@ import type { ReplayEngine } from './replay-engines';
 
 // What the speed keys step through, as YouTube's
 export const SPEEDS = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 5, 10];
-export const MIN_SPEED = 0.1;
-export const MAX_SPEED = 10;
+const MIN_SPEED = 0.1;
+const MAX_SPEED = 10;
 // "Previous" while playing skips the stop just passed, as a video player's back button does.
 const PREVIOUS_GRACE_MS = 300;
 
-export interface ReplayFrame {
+interface ReplayFrame {
   t: number;
   // In the order the player was made with
   boards: GameState[];

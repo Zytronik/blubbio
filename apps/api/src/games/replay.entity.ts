@@ -8,7 +8,7 @@ export interface ReplaySeatPlayer {
   username: string;
 }
 
-export interface StoredRound {
+interface StoredRound {
   seed: number;
   duration: number;
   winner: number | null;
