@@ -453,14 +453,14 @@ describe('levels, points and the time limit', () => {
   // up clears three and drops the 5: a perfect clear.
   const PERFECT = { 0: { 3: 1, 4: 1 }, 1: { 2: 5 } };
   const SCORED = { ...EMPTY, floating: 'drop', score: DEFAULT_SCORE } as const;
+  const scoreOf = (settings: GameSettings): number =>
+    step(gameWith(PERFECT, 1, settings), { t: 0, type: 'shoot' }).state.stats.score;
 
   it('scores a clear from the table, the bubbles and the level', () => {
-    const shoot = (settings: GameSettings): number =>
-      step(gameWith(PERFECT, 1, settings), { t: 0, type: 'shoot' }).state.stats.score;
     // 30 for a clear of 3, 1000 for the perfect clear, 3 × 10 cleared and 1 × 20 dropped
-    expect(shoot(SCORED)).toBe(1080);
-    expect(shoot({ ...SCORED, levels: withLevels({ scoreMultiplier: 150 }) })).toBe(1620);
-    expect(shoot(EMPTY)).toBe(0);
+    expect(scoreOf(SCORED)).toBe(1080);
+    expect(scoreOf({ ...SCORED, levels: withLevels({ scoreMultiplier: 150 }) })).toBe(1620);
+    expect(scoreOf(EMPTY)).toBe(0);
   });
 
   it('wins when the time runs out and ignores what comes after', () => {

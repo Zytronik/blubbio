@@ -9,6 +9,10 @@ import {
   withSetting,
 } from './game-settings';
 
+function levelsError(levels: unknown): string | null {
+  return gameSettingsError({ ...SPRINT_SETTINGS, levels }, 'sprint');
+}
+
 describe('game settings', () => {
   it('accepts the settings the game always had', () => {
     expect(gameSettingsError(SPRINT_SETTINGS, 'sprint')).toBeNull();
@@ -49,15 +53,13 @@ describe('game settings', () => {
   it('checks the levels', () => {
     const [first] = SPRINT_SETTINGS.levels;
     const levels = (...from: number[]): unknown => from.map((at) => ({ ...first, from: at }));
-    const error = (value: unknown): string | null =>
-      gameSettingsError({ ...SPRINT_SETTINGS, levels: value }, 'sprint');
-    expect(error(levels(0, 30_000, 60_000))).toBeNull();
-    expect(error(levels())).toMatch('levels');
-    expect(error(levels(5000))).toMatch('starts at 0');
-    expect(error(levels(0, 60_000, 30_000))).toMatch('after the one before');
-    expect(error([{ ...first, pushEvery: 100 }])).toMatch('Pushing rows');
-    expect(error([{ ...first, messiness: 'awful' }])).toMatch('messiness');
-    expect(error([{ ...first, landing: 101 }])).toMatch('landing');
+    expect(levelsError(levels(0, 30_000, 60_000))).toBeNull();
+    expect(levelsError(levels())).toMatch('levels');
+    expect(levelsError(levels(5000))).toMatch('starts at 0');
+    expect(levelsError(levels(0, 60_000, 30_000))).toMatch('after the one before');
+    expect(levelsError([{ ...first, pushEvery: 100 }])).toMatch('Pushing rows');
+    expect(levelsError([{ ...first, messiness: 'awful' }])).toMatch('messiness');
+    expect(levelsError([{ ...first, landing: 101 }])).toMatch('landing');
   });
 
   it('checks the points and the mods', () => {
