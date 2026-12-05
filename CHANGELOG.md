@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.0](https://github.com/Zytronik/blubbio/compare/v1.20.1...v1.21.0) (2026-12-05)
+
+
+### Features
+
+* **visuals:** the aim guide shows half the shot's path, fading out ([#198](https://github.com/Zytronik/blubbio/issues/198)) ([b06030c](https://github.com/Zytronik/blubbio/commit/b06030c3f06199cf371a4855cc178fe8ee6e319f))
+
 ## [1.20.1](https://github.com/Zytronik/blubbio/compare/v1.20.0...v1.20.1) (2026-12-05)
 
 
