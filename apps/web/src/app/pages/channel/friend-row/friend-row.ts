@@ -42,13 +42,8 @@ function activityText(activity: PlayerActivity): string {
         <span [class]="styles.activity">{{ activity() }}</span>
       </div>
     </div>
-    @switch (friend().activity.kind) {
-      @case ('solo') {
-        <a [routerLink]="['/watch', friend().id]" appMenuSound [class]="styles.action">Watch</a>
-      }
-      @case ('room') {
-        <a [routerLink]="roomLink()" appMenuSound [class]="styles.action">Join</a>
-      }
+    @if (action(); as action) {
+      <a [routerLink]="action.link" appMenuSound [class]="styles.action">{{ action.label }}</a>
     }
   `,
 })
@@ -57,9 +52,12 @@ export class FriendRow {
 
   protected readonly online = computed(() => this.friend().activity.kind !== 'offline');
   protected readonly activity = computed(() => activityText(this.friend().activity));
-  protected readonly roomLink = computed(() => {
-    const { activity } = this.friend();
-    return activity.kind === 'room' ? ['/rooms', activity.roomId] : null;
+  // Watch a solo game; join a room, any room, private ones too
+  protected readonly action = computed(() => {
+    const { id, activity } = this.friend();
+    if (activity.kind === 'solo') return { label: 'Watch', link: ['/watch', id] };
+    if (activity.kind === 'room') return { label: 'Join', link: ['/rooms', activity.roomId] };
+    return null;
   });
   protected readonly styles = {
     root: listItem(),
