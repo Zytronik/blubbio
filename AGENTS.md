@@ -110,7 +110,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   solo games): offline, menus, a solo game (watch it at `/watch/:playerId`: `canWatch` lets friends
   watch) or a room (join it, as a watcher while it plays; a private one only by name, no id). The channel reloads it every few seconds.
   A friend coming online (not back from a reload) reaches their friends as `friend:online`;
-  `FriendAlerts` toasts it unless the player is in a game.
+  `FriendAlerts` toasts it unless the player is in a game or turned it off (`notifications`
+  in their settings, on the Profile tab).
 
 ## Rooms
 

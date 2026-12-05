@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   KEYS_PER_ACTION,
   type AudioSettings,
+  type NotificationSettings,
   type Controls,
   type PlayerSettings,
 } from '@blubbio/shared';
@@ -28,6 +29,10 @@ export class AudioSettingsResponse implements AudioSettings {
   sfx: number;
 }
 
+export class NotificationSettingsResponse implements NotificationSettings {
+  friendsOnline: boolean;
+}
+
 export class SettingsResponse implements PlayerSettings {
   handling: HandlingSettingsResponse;
 
@@ -35,4 +40,6 @@ export class SettingsResponse implements PlayerSettings {
   controls: Controls;
 
   audio: AudioSettingsResponse;
+
+  notifications: NotificationSettingsResponse;
 }

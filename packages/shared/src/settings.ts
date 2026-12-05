@@ -35,10 +35,16 @@ export interface AudioSettings {
   sfx: number;
 }
 
+// Toasts; only registered players have friends to hear about
+export interface NotificationSettings {
+  friendsOnline: boolean;
+}
+
 export interface PlayerSettings {
   handling: HandlingSettings;
   controls: Controls;
   audio: AudioSettings;
+  notifications: NotificationSettings;
 }
 
 export const SETTING_LIMITS = {
@@ -61,6 +67,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
     back: ['Escape'],
   },
   audio: { music: 50, sfx: 50 },
+  notifications: { friendsOnline: true },
 };
 
 const KEY_CODE = /^[A-Za-z0-9]{1,32}$/;
@@ -99,6 +106,13 @@ export function audioError(value: unknown): string | null {
   return null;
 }
 
+export function notificationsError(value: unknown): string | null {
+  if (!isRecord(value) || typeof value['friendsOnline'] !== 'boolean') {
+    return 'Notification settings are missing.';
+  }
+  return null;
+}
+
 export function controlsError(value: unknown): string | null {
   if (!isRecord(value)) return 'Controls are missing.';
   const used = new Set<string>();
@@ -117,6 +131,7 @@ export function parseSettings(value: unknown): PlayerSettings {
   const stored = isRecord(value) ? value : {};
   const handling = stored['handling'];
   const audio = stored['audio'];
+  const notifications = stored['notifications'];
   const controls = isRecord(stored['controls']) ? stored['controls'] : {};
 
   const used = new Set<string>();
@@ -141,5 +156,9 @@ export function parseSettings(value: unknown): PlayerSettings {
       isRecord(audio) && audioError(audio) === null
         ? { music: Number(audio['music']), sfx: Number(audio['sfx']) }
         : { ...DEFAULT_SETTINGS.audio },
+    notifications:
+      isRecord(notifications) && notificationsError(notifications) === null
+        ? { friendsOnline: notifications['friendsOnline'] === true }
+        : { ...DEFAULT_SETTINGS.notifications },
   };
 }

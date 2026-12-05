@@ -2,6 +2,7 @@ import {
   ACCOUNT_FIELD_ERRORS,
   MAX_GAME_INPUTS,
   audioError,
+  notificationsError,
   controlsError,
   handlingError,
   isValidEmail,
@@ -59,6 +60,7 @@ export const IsEmailOrEmpty = sharedRule(
 export const IsHandlingSettings = sharedRule('isHandlingSettings', handlingError);
 export const IsControls = sharedRule('isControls', controlsError);
 export const IsAudioSettings = sharedRule('isAudioSettings', audioError);
+export const IsNotificationSettings = sharedRule('isNotificationSettings', notificationsError);
 
 export const IsPlayerInputs = sharedRule('isPlayerInputs', (value) =>
   parseInputs(value, MAX_GAME_INPUTS) === null

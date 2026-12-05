@@ -14,6 +14,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { KeyBindingField } from './key-binding-field/key-binding-field';
 import { SliderField } from '../../components/slider-field/slider-field';
 import { Screen } from '../../components/screen/screen';
+import { CheckboxField } from '../../components/checkbox-field/checkbox-field';
 import { ProfileSettings } from './profile-settings/profile-settings';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { type Tab, Tabs } from '../../components/tabs/tabs';
@@ -39,7 +40,7 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, Tabs, KeyBindingField, SliderField, ProfileSettings, FormButton],
+  imports: [Screen, Tabs, KeyBindingField, SliderField, CheckboxField, ProfileSettings, FormButton],
   template: `
     <app-screen title="Configuration" mode="config" back="/">
       <app-tabs label="Settings" [tabs]="tabs" [(selected)]="tab" />
@@ -112,6 +113,12 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
               </p>
             } @else {
               <app-profile-settings />
+              <app-checkbox-field
+                label="Friends coming online"
+                hint="A notification when one of your friends comes online, unless you're playing."
+                [checked]="settings.notifications.friendsOnline"
+                (checkedChange)="store.update({ notifications: { friendsOnline: $event } })"
+              />
             }
             <div>
               <button type="button" appButton tone="secondary" (click)="logout()">

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { ACCOUNT } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { SettingsPage } from './settings-page';
@@ -17,3 +18,11 @@ export const Registered: Story = {
 };
 // Guests have no profile tab.
 export const Guest: Story = { decorators: [storyApp({ session: 'guest' })] };
+export const RegisteredProfile: Story = {
+  decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Profile' }));
+    await expect(await canvas.findByLabelText('Friends coming online')).toBeChecked();
+  },
+};
