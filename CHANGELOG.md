@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.1](https://github.com/Zytronik/blubbio/compare/v1.19.0...v1.19.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **shared:** replays from before burning bubbles play again ([#192](https://github.com/Zytronik/blubbio/issues/192)) ([1c43359](https://github.com/Zytronik/blubbio/commit/1c43359181decc5032dcefe0656f7b932d4b0f72))
+
 ## [1.19.0](https://github.com/Zytronik/blubbio/compare/v1.18.0...v1.19.0) (2026-12-05)
 
 
