@@ -9,7 +9,8 @@ import {
   encodeInputs,
 } from '@blubbio/game';
 import { GAME_MODES, type GameMode, MAX_GAME_INPUTS } from './games';
-import { isOneOf, isRecord } from './guards';
+import { RAINBOW_LIMITS } from './game-settings';
+import { isOneOf, isRecord, isWholeIn } from './guards';
 import { handlingError } from './settings';
 
 export const REPLAY_FILE_EXTENSION = '.bbr';
@@ -36,6 +37,8 @@ export interface ReplayBoard {
   handling: HandlingSettings;
   // Everything that reached this board: the player's inputs and the garbage sent to them
   inputs: GameInput[];
+  // The rainbow meter it started with, when the round before carried some in
+  rainbow?: number;
 }
 
 export interface ReplayRound {
@@ -129,7 +132,7 @@ export function replayFile(
       seed: boards[0]?.seed ?? 0,
       duration: boards[0]?.duration ?? 0,
       winner,
-      boards: boards.map(({ handling, inputs }) => ({ handling, inputs })),
+      boards: boards.map(({ handling, inputs, rainbow }) => ({ handling, inputs, rainbow })),
     })),
   };
 }
@@ -141,7 +144,8 @@ export function seatReplay(file: ReplayFile, round: number, seat: number): Repla
   if (!played || !board) throw new RangeError(`This replay has no round ${round} seat ${seat}`);
   const { rulesVersion, settings } = file;
   const { seed, duration } = played;
-  return { rulesVersion, settings, handling: board.handling, seed, inputs: board.inputs, duration };
+  const { handling, inputs, rainbow } = board;
+  return { rulesVersion, settings, handling, seed, inputs, duration, rainbow };
 }
 
 // Rounds won, by seat
@@ -214,10 +218,14 @@ function parsePlayer(value: unknown): ReplayPlayer | null {
 
 function parseBoard(value: unknown): ReplayBoard | null {
   if (!isRecord(value)) return null;
-  const { handling, inputs } = value;
+  const { handling, inputs, rainbow } = value;
   if (handlingError(handling) !== null) return null;
+  const meter = { min: 0, max: RAINBOW_LIMITS.full.max };
+  if (rainbow !== undefined && !isWholeIn(rainbow, meter)) return null;
   const decoded = typeof inputs === 'string' ? decodeInputs(inputs, MAX_BOARD_INPUTS) : null;
-  return decoded === null ? null : { handling: handling as HandlingSettings, inputs: decoded };
+  return decoded === null
+    ? null
+    : { handling: handling as HandlingSettings, inputs: decoded, rainbow: rainbow as number };
 }
 
 function parseAll<T>(

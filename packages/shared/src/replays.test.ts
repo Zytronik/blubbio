@@ -36,6 +36,7 @@ const match: MatchReplay = {
     { seat: 1, input: { t: 150, type: 'press', control: 'left' } },
     { seat: 1, input: { t: 400, type: 'release', control: 'left' } },
     { seat: 0, input: { t: 900, type: 'shoot' } },
+    { seat: 1, input: { t: 950, type: 'rainbow' } },
   ],
   duration: 5000,
 };
@@ -48,7 +49,8 @@ const players: ReplayPlayer[] = [
 const file = replayFile('versus', '2026-12-04T09:41:12.000Z', players, [
   { boards: boardReplays(match), winner: 0 },
   { boards: boardReplays({ ...match, seed: 7, duration: 3000 }), winner: 1 },
-  { boards: boardReplays({ ...match, seed: 8 }), winner: 0 },
+  // Carried a rainbow meter over from the round before
+  { boards: boardReplays({ ...match, seed: 8, rainbows: [40, 0] }), winner: 0 },
 ]);
 
 function withFirstPlayer(changes: Partial<ReplayPlayer>): ReplayFile {
@@ -70,6 +72,8 @@ describe('replay files', () => {
     expect(seatReplay(file, 0, 0).inputs).toHaveLength(2);
     expect(seatReplay(file, 1, 0)).toMatchObject({ seed: 7, duration: 3000 });
     expect(roundWins(file)).toEqual([2, 1]);
+    expect(seatReplay(file, 2, 0).rainbow).toBe(40);
+    expect(seatReplay(file, 0, 0).rainbow).toBeUndefined();
   });
 
   it('reads a file from before rounds as one round', async () => {

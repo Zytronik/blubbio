@@ -40,7 +40,7 @@ export interface ClientUpdate {
 export function createMatchClient({ start, inputs }: MatchSnapshot, seat: number): MatchClient {
   const timeline = inputs.reduce(
     (built, input) => insertInput(built, input).timeline,
-    createTimeline(createMatch(start.settings, start.handlings, start.seed)),
+    createTimeline(createMatch(start.settings, start.handlings, start.seed, start.rainbows)),
   );
   return {
     start,

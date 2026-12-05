@@ -164,6 +164,9 @@ export class GamesService {
             winner,
             handlings: boards.map((board) => board.handling),
             inputs: boards.map((board) => encodeInputs(board.inputs)),
+            ...(boards[0]?.rainbow !== undefined && {
+              rainbows: boards.map((board) => board.rainbow ?? 0),
+            }),
           })),
         }),
       );

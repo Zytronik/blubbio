@@ -1,4 +1,4 @@
-import type { Bubble, Color, Point } from '@blubbio/game';
+import { type Bubble, type Color, type Point, RAINBOW } from '@blubbio/game';
 import type { Graphics } from 'pixi.js';
 import { BUBBLE_SIZE } from './layout';
 import type { Palette } from './palette';
@@ -50,12 +50,22 @@ export function bubble(
   alpha = 1,
   size = BUBBLE_SIZE,
 ): void {
-  // Graphics.fill, not Array.fill: the rule can't tell them apart.
-  // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type
-  graphics.poly(arcPoints(at, size, 0, 2 * Math.PI)).fill({
-    color: palette.bubbles[color] ?? palette.aim,
-    alpha,
-  });
+  if (color === RAINBOW) {
+    // A wedge of every bubble color
+    const turn = (2 * Math.PI) / palette.bubbles.length;
+    palette.bubbles.forEach((wedge, index) => {
+      const points = arcPoints(at, size, index * turn, (index + 1) * turn);
+      // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type
+      graphics.poly([at.x, at.y, ...points]).fill({ color: wedge, alpha });
+    });
+  } else {
+    // Graphics.fill, not Array.fill: the rule can't tell them apart.
+    // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type
+    graphics.poly(arcPoints(at, size, 0, 2 * Math.PI)).fill({
+      color: palette.bubbles[color] ?? palette.aim,
+      alpha,
+    });
+  }
   // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type
   graphics.poly(shadePoints(at, size)).fill({ color: palette.shade, alpha: alpha * SHADE.alpha });
   graphics.poly(arcPoints(at, size * SHINE.radius, SHINE.from, SHINE.to), false).stroke({

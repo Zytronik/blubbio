@@ -124,7 +124,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   Events: `MatchClientEvents`, `MatchServerEvents` (`packages/shared/src/match.ts`).
 - Server: `MatchService` (api) runs a `Referee` per room. It times inputs within each player's
   input grace and every `MATCH_TICK_MS` plays what can no longer change, with a hash for clients to
-  check. It records `versus` games for registered players.
+  check. It records `versus` games for registered players. Each round after the first starts
+  every board with the rainbow meter it carried over (`MatchStart.rainbows`, `nextRoundRainbow`).
 - Clients: `MatchClient` rolls back for late inputs and resyncs with `match:sync`. Web, in
   `core/rooms/`: `ClockService` (the server's clock), `MatchService` (the room's match), played
   as a `MatchPlayback`: `MatchSession` for a player, `MatchWatch` for a watcher; the screen is

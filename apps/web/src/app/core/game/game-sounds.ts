@@ -26,7 +26,9 @@ export function eventSounds(events: GameEvent[], before: GameState, after: GameS
       case 'cleared':
         sounds.push(bounced ? 'wallBounce' : 'clear');
         break;
+      // shortcut: the hold sound until the rainbow has its own
       case 'hold':
+      case 'rainbow':
         sounds.push('hold');
         break;
       case 'attack':

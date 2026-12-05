@@ -38,6 +38,8 @@ export interface MatchReplay {
   seed: number;
   inputs: SeatedInput[];
   duration: number;
+  // By seat, as in `Replay.rainbow`
+  rainbows?: number[];
 }
 
 export interface MatchTimeline {
@@ -50,9 +52,22 @@ export function createMatch(
   settings: GameSettings,
   handlings: HandlingSettings[],
   seed: number,
+  rainbows?: number[],
 ): MatchState {
   if (handlings.length < 2) throw new RangeError('A match needs at least two players');
-  return { t: 0, boards: handlings.map((handling) => createGame(settings, handling, seed)) };
+  return {
+    t: 0,
+    boards: handlings.map((handling, seat) =>
+      createGame(settings, handling, seed, rainbows?.[seat]),
+    ),
+  };
+}
+
+// The meter a board starts the next round with, from the one it ended this round with
+export function nextRoundRainbow(settings: GameSettings, meter: number): number {
+  if (!settings.rainbow) return 0;
+  const { full, start, carried } = settings.rainbow;
+  return Math.min(full, start + Math.floor((meter * carried) / 100));
 }
 
 // The match ends with the knockout that leaves at most one board playing.
@@ -123,7 +138,7 @@ function playMatchInput(
 // Each board on its own, as a normal replay: what reached it, in order, until the match ended.
 export function boardReplays(replay: MatchReplay): Replay[] {
   checkRulesVersion(replay);
-  let match = createMatch(replay.settings, replay.handlings, replay.seed);
+  let match = createMatch(replay.settings, replay.handlings, replay.seed, replay.rainbows);
   const applied: GameInput[][] = replay.handlings.map(() => []);
   for (const input of replay.inputs) {
     const played = playMatchInput(match, input);
@@ -139,6 +154,7 @@ export function boardReplays(replay: MatchReplay): Replay[] {
     seed,
     inputs: applied[seat] ?? [],
     duration,
+    rainbow: replay.rainbows?.[seat],
   }));
 }
 
@@ -236,6 +252,7 @@ export function hashMatch({ t, boards }: MatchState): number {
       board.aim.toggle,
       board.incoming.map((row) => [row.landsAt, row.cells]),
       board.combo,
+      board.rainbow,
       Object.values(board.stats),
     ]),
   ]);

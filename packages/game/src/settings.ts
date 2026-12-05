@@ -160,6 +160,30 @@ export interface BurningSettings {
   multiplier: number;
 }
 
+// The rainbow meter, in tenths. A clear fills it by its size and the combo after it (each list's
+// last entry for anything bigger), a rainbow clear by `fromRainbow` % of that, a miss by
+// `perMiss`. Full, it turns the current bubble into a rainbow. A round starts at `start` plus
+// `carried` % of the meter the round before ended with.
+export interface RainbowSettings {
+  full: number;
+  byExtraBubbles: number[];
+  byCombo: number[];
+  perMiss: number;
+  fromRainbow: number;
+  start: number;
+  carried: number;
+}
+
+export const DEFAULT_RAINBOW: RainbowSettings = {
+  full: 200,
+  byExtraBubbles: [10, 20, 30, 40],
+  byCombo: [0, 10, 20, 30, 30, 50],
+  perMiss: 5,
+  fromRainbow: 100,
+  start: 0,
+  carried: 0,
+};
+
 export interface GameRules {
   columns: number;
   rows: number;
@@ -201,6 +225,8 @@ export interface GameSettings {
   score: ScoreTable | null;
   hold: boolean;
   burning: BurningSettings;
+  // null: no rainbow meter
+  rainbow: RainbowSettings | null;
   levelBy: LevelBy;
   // The first from 0, in order
   levels: Level[];
@@ -224,6 +250,7 @@ export const SPRINT_SETTINGS: GameSettings = {
   score: null,
   hold: true,
   burning: { perBag: 0, everyBags: 1, multiplier: 200 },
+  rainbow: null,
   levelBy: 'time',
   levels: [FIRST_LEVEL],
   mods: NO_MODS,
@@ -238,6 +265,7 @@ export const VERSUS_SETTINGS: GameSettings = {
   refillRows: 0,
   clearTarget: null,
   burning: { ...SPRINT_SETTINGS.burning, perBag: 1 },
+  rainbow: DEFAULT_RAINBOW,
 };
 
 export interface HandlingSettings {

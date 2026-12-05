@@ -194,6 +194,8 @@ Combo is its main source.
 - Using it is its own input: the current bubble becomes the rainbow, and hold is off until it's
   shot.
 - Between rounds: a start value, and a % of the meter carried into the next round.
+- Built with these numbers as first guesses, on in versus. A rainbow that clears nothing stays
+  on the board as a joker that matches every color.
 
 ## Ideas we never tried
 

@@ -1,6 +1,8 @@
 import type { GameRules } from './settings';
 
 export type Color = number;
+// A rainbow on the board, which matches every color
+export const RAINBOW: Color = -1;
 export type Cell = Color | null;
 
 export interface Board {
@@ -95,6 +97,33 @@ export function connectedCells(
     }
   }
   return found;
+}
+
+// What a shot of `color` at `target` clears: its group, jokers included, at `clearSize` or more.
+// A rainbow takes every color its jokers touch, each group on its own.
+export function clearedCells(
+  board: Board,
+  target: CellRef,
+  color: Color,
+  clearSize: number,
+): CellRef[] {
+  const groupOf = (of: Color): CellRef[] =>
+    connectedCells(board, [target], (cell) => cell === of || cell === RAINBOW);
+  const colors =
+    color === RAINBOW
+      ? new Set(
+          groupOf(RAINBOW)
+            .flatMap((cell) => neighbors(board, cell).map((next) => cellAt(board, next)))
+            .filter((cell): cell is Color => cell !== null && cell !== RAINBOW),
+        )
+      : [color];
+  const cleared = new Map<string, CellRef>();
+  for (const of of colors) {
+    const group = groupOf(of);
+    if (group.length < clearSize) continue;
+    for (const cell of group) cleared.set(`${cell.row},${cell.col}`, cell);
+  }
+  return [...cleared.values()];
 }
 
 export function allCells(board: Board): CellRef[] {

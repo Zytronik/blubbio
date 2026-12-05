@@ -93,6 +93,7 @@ describe('input encoding', () => {
       ...randomInputs(3, 200),
       { t: 60_000, type: 'garbage', rows: 40 },
       { t: 60_000, type: 'shoot' },
+      { t: 60_001, type: 'rainbow' },
     ];
     const text = encodeInputs(inputs);
     expect(decodeInputs(text, 1000)).toEqual(inputs);

@@ -1,5 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { GAME_RULES_VERSION, MAX_SEED, type PlayerInput, type SeatedInput } from '@blubbio/game';
+import {
+  GAME_RULES_VERSION,
+  MAX_SEED,
+  type PlayerInput,
+  type SeatedInput,
+  nextRoundRainbow,
+} from '@blubbio/game';
 import {
   MATCH_LEAD_MS,
   type MatchEnd,
@@ -31,6 +37,8 @@ interface Match {
 interface PlayedMatch {
   players: RoomPlayer[];
   rounds: MatchRound[];
+  // By seat, each board's rainbow meter when the last round ended
+  rainbows: number[];
 }
 
 // The matches being played, by room. Like rooms, they live in this one API instance's memory.
@@ -53,14 +61,17 @@ export class MatchService {
   // One round of the room's series; players by seat. Every round plays the settings of the
   // first: the match is one replay with one set of settings.
   start(roomId: string, players: RoomPlayer[]): MatchStart {
-    const first = this.played.get(roomId)?.rounds[0];
+    const played = this.played.get(roomId);
+    const first = played?.rounds[0];
+    const settings = first?.replay.settings ?? this.gameSettings.currentFor('versus').settings;
     const start: MatchStart = {
       rulesVersion: GAME_RULES_VERSION,
-      settings: first?.replay.settings ?? this.gameSettings.currentFor('versus').settings,
+      settings,
       seed: randomInt(MAX_SEED + 1),
       playerIds: players.map((player) => player.id),
       handlings: players.map((player) => player.handling),
       startsAt: this.serverTime() + MATCH_LEAD_MS,
+      rainbows: played?.rainbows.map((meter) => nextRoundRainbow(settings, meter)),
     };
     this.matches.set(roomId, { players: [...players], referee: createReferee(start) });
     return start;
@@ -139,8 +150,9 @@ export class MatchService {
   private finish(roomId: string, match: Match, result: Omit<MatchEnd, 'record'>): MatchEnd {
     this.matches.delete(roomId);
     const replay = refereeReplay(match.referee);
-    const played = this.played.get(roomId) ?? { players: match.players, rounds: [] };
+    const played = this.played.get(roomId) ?? { players: match.players, rounds: [], rainbows: [] };
     played.rounds.push({ replay, winner: result.winner });
+    played.rainbows = match.referee.state.boards.map((board) => board.rainbow);
     this.played.set(roomId, played);
     return { ...result, record: recordMatch(replay) };
   }

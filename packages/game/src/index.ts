@@ -1,5 +1,5 @@
 export { type Aim, angleAt } from './aim';
-export { type Color, type Point, ROW_HEIGHT, cellCenter } from './board';
+export { type Color, type Point, RAINBOW, ROW_HEIGHT, cellCenter } from './board';
 export {
   GAME_OUTCOMES,
   type AimControl,
@@ -27,6 +27,7 @@ export {
   advanceMatch,
   boardReplays,
   createMatch,
+  nextRoundRainbow,
   createTimeline,
   hashMatch,
   insertInOrder,
@@ -58,6 +59,7 @@ export {
   type AttackRule,
   type AttackTable,
   type BurningSettings,
+  DEFAULT_RAINBOW,
   DEFAULT_HANDLING,
   DEFAULT_MODS,
   DEFAULT_SCORE,
@@ -74,6 +76,7 @@ export {
   type Messiness,
   type MessinessLevel,
   type MessinessTable,
+  type RainbowSettings,
   MOD_IDS,
   type ModId,
   type ModTable,
