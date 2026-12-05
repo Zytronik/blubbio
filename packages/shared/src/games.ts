@@ -1,53 +1,94 @@
 import {
   type GameOutcome,
+  type GameSummary,
   type HandlingSettings,
+  type ModId,
   type PlayStats,
   type PlayerInput,
 } from '@blubbio/game';
 
-export const GAME_MODES = ['sprint', 'versus'] as const;
+export const GAME_MODES = ['sprint', 'versus', 'highscore'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
 // Played alone and sent in by the player; versus games are recorded by the server.
-export const SOLO_MODES = ['sprint'] as const satisfies readonly GameMode[];
+export const SOLO_MODES = ['sprint', 'highscore'] as const satisfies readonly GameMode[];
 export type SoloMode = (typeof SOLO_MODES)[number];
 
-export const MAX_GAME_INPUTS = 20_000;
-export const SPRINT_LEADERBOARD_SIZE = 50;
+// The ways a mode can be played, each with its own settings and leaderboard; the first is the
+// default. Highscore's are prototypes, played side by side until one wins.
+export const MODE_VARIANTS = {
+  sprint: ['standard'],
+  versus: ['standard'],
+  highscore: ['steady', 'rising', 'timed', 'fading', 'mods'],
+} as const satisfies Readonly<Record<GameMode, readonly string[]>>;
+export type Variant = (typeof MODE_VARIANTS)[GameMode][number];
 
-// `national`: the asking player's country only. A player's own times have their own route.
+export function isVariantOf(mode: GameMode, value: unknown): value is Variant {
+  return (MODE_VARIANTS[mode] as readonly unknown[]).includes(value);
+}
+
+export function defaultVariant(mode: GameMode): Variant {
+  return MODE_VARIANTS[mode][0];
+}
+
+export const MAX_GAME_INPUTS = 20_000;
+export const SOLO_LEADERBOARD_SIZE = 50;
+
+// What a solo leaderboard ranks: a sprint's time (ms, lowest first) or a highscore's points
+// (highest first).
+export const SOLO_RANKING: Readonly<Record<SoloMode, 'lowest' | 'highest'>> = {
+  sprint: 'lowest',
+  highscore: 'highest',
+};
+
+export function soloResult(
+  mode: SoloMode,
+  { duration, stats }: Pick<GameSummary, 'duration' | 'stats'>,
+): number {
+  return mode === 'sprint' ? duration : stats.score;
+}
+
+// Ties go to the earlier one.
+export function isBetterResult(mode: SoloMode, result: number, than: number): boolean {
+  return SOLO_RANKING[mode] === 'lowest' ? result < than : result > than;
+}
+
+// `national`: the asking player's country only. A player's own results have their own route.
 export const LEADERBOARD_SCOPES = ['global', 'national'] as const;
 export type LeaderboardScope = (typeof LEADERBOARD_SCOPES)[number];
 
-// `season`: a `ModeSettings` id of the sprint; the current one when left out.
-export interface SprintLeaderboardQuery {
+// `variant`: the mode's default when left out. `season`: a `ModeSettings` id of that variant; the
+// current one when left out.
+export interface SoloSeasonQuery {
+  variant?: Variant;
+  season?: number;
+}
+
+export interface SoloLeaderboardQuery extends SoloSeasonQuery {
   scope: LeaderboardScope;
-  season?: number;
 }
 
-export interface SprintSeasonQuery {
-  season?: number;
-}
-
-// A sprint leaderboard: the games played with one version of the sprint settings
-export interface SprintSeason {
+// A leaderboard: the games played with one version of a mode's settings
+export interface Season {
   id: number;
   // ISO times; `until` is null for the current one.
   since: string;
   until: string | null;
 }
 
-// `settingsId`: the `ModeSettings` the game was played with
+// `settingsId`: the `ModeSettings` the game was played with, before the `mods` it turned on.
 export interface GameSubmission {
   mode: SoloMode;
   settingsId: number;
+  mods: ModId[];
   rulesVersion: number;
   seed: number;
   handling: HandlingSettings;
   inputs: PlayerInput[];
 }
 
-export interface SprintResult {
-  time: number;
+// `result` and `previousBest`: ms for a sprint, points for a highscore
+export interface SoloBest {
+  result: number;
   previousBest: number | null;
   rank: number;
 }
@@ -58,22 +99,25 @@ export interface GameRecord {
   status: GameOutcome;
   duration: number;
   stats: PlayStats;
+  mods: ModId[];
   playedAt: string;
-  sprint: SprintResult | null;
+  best: SoloBest | null;
 }
 
-export interface SprintLeaderboardEntry {
+export interface SoloLeaderboardEntry {
   rank: number;
   username: string;
   avatarUrl: string | null;
-  time: number;
+  // ms for a sprint, points for a highscore
+  result: number;
   shotsPerSecond: number;
+  mods: ModId[];
   achievedAt: string;
   // The game to watch at `/replays/:gameId`; null when it has no replay or is a guest's own
   replayGameId: string | null;
 }
 
-export interface SprintLeaderboard {
-  entries: SprintLeaderboardEntry[];
-  you: SprintLeaderboardEntry | null;
+export interface SoloLeaderboard {
+  entries: SoloLeaderboardEntry[];
+  you: SoloLeaderboardEntry | null;
 }

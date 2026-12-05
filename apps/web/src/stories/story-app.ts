@@ -32,7 +32,7 @@ export class ApiError {
 }
 
 // Answers by `METHOD path` (`GET profiles/Zytronik`), or with the query
-// (`GET sprint/leaderboard?scope=national`) where it matters.
+// (`GET solo/sprint/leaderboard?scope=national`) where it matters.
 type FakeApi = Record<string, unknown>;
 
 type ClientEvent = keyof (RoomClientEvents & MatchClientEvents & WatchClientEvents);
@@ -92,8 +92,8 @@ export function storyApp({
     'POST auth/logout': {},
     'GET users/me/settings': DEFAULT_SETTINGS,
     'PUT users/me/settings': DEFAULT_SETTINGS,
-    'GET game-settings/sprint': SPRINT_MODE_SETTINGS,
-    'GET sprint/seasons': SPRINT_SEASONS,
+    'GET game-settings/sprint/standard': SPRINT_MODE_SETTINGS,
+    'GET solo/sprint/seasons': SPRINT_SEASONS,
     ...api,
   };
   return applicationConfig({

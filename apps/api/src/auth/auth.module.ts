@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CountryLookup } from '../common/country-lookup';
-import { SprintBestEntity } from '../games/sprint-best.entity';
+import { SoloBestEntity } from '../games/solo-best.entity';
 import { UserEntity } from '../users/user.entity';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -19,7 +19,7 @@ import { TokenService } from './token.service';
       UserEntity,
       RefreshTokenEntity,
       PasswordResetTokenEntity,
-      SprintBestEntity,
+      SoloBestEntity,
     ]),
     JwtModule.registerAsync({
       inject: [ConfigService],

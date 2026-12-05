@@ -1,10 +1,11 @@
 import type { AccountRole } from './auth';
-import type { SoloMode } from './games';
+import type { SoloMode, Variant } from './games';
 import type { PlayerIdentity, Room } from './rooms';
 
 export interface RunningGame {
   player: PlayerIdentity;
   mode: SoloMode;
+  variant: Variant;
   // ISO time
   startedAt: string;
 }

@@ -10,12 +10,18 @@ import {
 import type { GameSettings } from '@blubbio/game';
 import {
   GAME_MODES,
+  MODE_VARIANTS,
   SETTING_FIELDS,
   SETTING_GROUPS,
+  SOLO_MODES,
   type GameMode,
   type ModeSettings,
   type SettingField,
+  type Variant,
+  defaultVariant,
   gameSettingsError,
+  isOneOf,
+  isVariantOf,
   sameSettings,
   settingValue,
   usesSetting,
@@ -28,13 +34,28 @@ import { Screen } from '../../components/screen/screen';
 import { type Tab, Tabs } from '../../components/tabs/tabs';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { errorMessage } from '../../core/api/error-message';
-import { GAME_MODE_NAMES } from '../../core/game/mode-names';
+import { GAME_MODE_NAMES, VARIANT_NAMES } from '../../core/game/mode-names';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { SettingEditor } from './setting-editor/setting-editor';
 
-type Drafts = Readonly<Record<GameMode, GameSettings>>;
+// By `key(mode, variant)`
+type Drafts = Readonly<Record<string, GameSettings>>;
 
 const TABS: Tab[] = GAME_MODES.map((mode) => ({ id: mode, label: GAME_MODE_NAMES[mode] }));
+
+function key(mode: GameMode, variant: Variant): string {
+  return `${mode}:${variant}`;
+}
+
+function variantTabs(mode: GameMode): Tab[] {
+  return MODE_VARIANTS[mode].map((id) => ({ id, label: VARIANT_NAMES[id] }));
+}
+
+// "Highscore rising", or the mode alone when it has one variant
+function nameOf(mode: GameMode, variant: Variant): string {
+  const name = GAME_MODE_NAMES[mode];
+  return MODE_VARIANTS[mode].length > 1 ? `${name} ${VARIANT_NAMES[variant].toLowerCase()}` : name;
+}
 
 // What each mode plays with: the other settings keep their values unseen.
 function groupsOf(mode: GameMode): { name: string; fields: SettingField[] }[] {
@@ -51,13 +72,13 @@ function savedLine({ since, savedBy }: ModeSettings): string {
   return savedBy === null ? `In use since ${when}.` : `Saved ${when} by ${savedBy}.`;
 }
 
-function draftsOf(saved: readonly ModeSettings[]): Drafts | null {
-  const sprint = saved.find((version) => version.mode === 'sprint');
-  const versus = saved.find((version) => version.mode === 'versus');
-  return sprint && versus ? { sprint: sprint.settings, versus: versus.settings } : null;
+function draftsOf(saved: readonly ModeSettings[]): Drafts {
+  return Object.fromEntries(
+    saved.map(({ mode, variant, settings }) => [key(mode, variant), settings]),
+  );
 }
 
-// Every setting each mode plays with. A sprint save that changes them starts a new sprint
+// Every setting each mode and variant plays with. A solo save that changes them starts a new
 // leaderboard.
 @Component({
   selector: 'app-admin-settings-page',
@@ -71,25 +92,30 @@ function draftsOf(saved: readonly ModeSettings[]): Drafts | null {
         <p [class]="styles.muted">{{ errorText(error) }}</p>
       } @else if (drafts(); as drafts) {
         <app-tabs label="Settings of" [tabs]="tabs" [(selected)]="tab" />
-        <div role="tabpanel" [attr.aria-labelledby]="'tab-' + mode()" [class]="styles.groups">
-          @for (group of groups(); track group.name) {
-            <section [class]="styles.group" [attr.aria-label]="group.name">
-              <h2 [class]="styles.heading">{{ group.name }}</h2>
-              @for (field of group.fields; track field.key) {
-                <app-setting-editor
-                  [field]="field"
-                  [value]="valueOf(drafts[mode()], field)"
-                  (changed)="set(field, $event)"
-                />
-              }
-            </section>
-          }
-        </div>
+        @if (variantTabs().length > 1) {
+          <app-tabs label="Variant" [tabs]="variantTabs()" [(selected)]="variantTab" />
+        }
+        @if (draft(); as draft) {
+          <div role="tabpanel" [attr.aria-labelledby]="'tab-' + panelOf()" [class]="styles.groups">
+            @for (group of groups(); track group.name) {
+              <section [class]="styles.group" [attr.aria-label]="group.name">
+                <h2 [class]="styles.heading">{{ group.name }}</h2>
+                @for (field of group.fields; track field.key) {
+                  <app-setting-editor
+                    [field]="field"
+                    [value]="valueOf(draft, field)"
+                    (changed)="set(field, $event)"
+                  />
+                }
+              </section>
+            }
+          </div>
+        }
         <div [class]="styles.footer">
           @if (error(); as error) {
             <p [class]="styles.error" role="alert">{{ error }}</p>
-          } @else if (mode() === 'sprint' && changed()) {
-            <p [class]="styles.muted">Saving starts a new sprint leaderboard.</p>
+          } @else if (isSolo() && changed()) {
+            <p [class]="styles.muted">Saving starts a new {{ name() }} leaderboard.</p>
           }
           <div [class]="styles.actions">
             <button
@@ -97,9 +123,9 @@ function draftsOf(saved: readonly ModeSettings[]): Drafts | null {
               appButton
               [pending]="saving()"
               [disabled]="error() !== null || !changed()"
-              (click)="save(mode(), drafts[mode()])"
+              (click)="save()"
             >
-              Save {{ modeName() }}
+              Save {{ name() }}
             </button>
             <button type="button" appButton tone="ghost" [disabled]="!changed()" (click)="reset()">
               Undo changes
@@ -123,22 +149,39 @@ export class AdminSettingsPage {
     return saved ? draftsOf(saved) : null;
   });
   protected readonly tab = signal<string>('sprint');
-  protected readonly mode = computed((): GameMode =>
-    this.tab() === 'versus' ? 'versus' : 'sprint',
+  protected readonly mode = computed(
+    (): GameMode => GAME_MODES.find((mode) => mode === this.tab()) ?? 'sprint',
   );
-  protected readonly modeName = computed(() => GAME_MODE_NAMES[this.mode()].toLowerCase());
+  protected readonly variantTabs = computed(() => variantTabs(this.mode()));
+  // Each mode opens on its first variant.
+  protected readonly variantTab = linkedSignal<string>(() => defaultVariant(this.mode()));
+  protected readonly variant = computed((): Variant => {
+    const chosen = this.variantTab();
+    return isVariantOf(this.mode(), chosen) ? chosen : defaultVariant(this.mode());
+  });
+  protected readonly panelOf = computed(() =>
+    this.variantTabs().length > 1 ? this.variant() : this.mode(),
+  );
+  protected readonly name = computed(() => nameOf(this.mode(), this.variant()).toLowerCase());
+  protected readonly isSolo = computed(() => isOneOf(SOLO_MODES, this.mode()));
   protected readonly current = computed(
-    () => this.saved.value()?.find((version) => version.mode === this.mode()) ?? null,
+    () =>
+      this.saved
+        .value()
+        ?.find(({ mode, variant }) => mode === this.mode() && variant === this.variant()) ?? null,
+  );
+  protected readonly draft = computed(
+    () => this.drafts()?.[key(this.mode(), this.variant())] ?? null,
   );
   protected readonly saving = signal(false);
   protected readonly error = computed(() => {
-    const draft = this.drafts()?.[this.mode()];
+    const draft = this.draft();
     return draft ? gameSettingsError(draft, this.mode()) : null;
   });
   protected readonly changed = computed(() => {
-    const draft = this.drafts()?.[this.mode()];
+    const draft = this.draft();
     const current = this.current();
-    return draft !== undefined && current !== null && !sameSettings(draft, current.settings);
+    return draft !== null && current !== null && !sameSettings(draft, current.settings);
   });
 
   protected readonly tabs = TABS;
@@ -161,28 +204,32 @@ export class AdminSettingsPage {
   }
 
   protected set(field: SettingField, value: unknown): void {
-    const mode = this.mode();
-    this.drafts.update((drafts) =>
-      drafts ? { ...drafts, [mode]: withSetting(drafts[mode], field.key, value) } : null,
-    );
+    const draft = this.draft();
+    if (draft) this.replaceDraft(this.mode(), this.variant(), withSetting(draft, field.key, value));
   }
 
   protected reset(): void {
     const current = this.current();
-    if (current) this.replaceDraft(current.mode, current.settings);
+    if (current) this.replaceDraft(current.mode, current.variant, current.settings);
   }
 
-  protected async save(mode: GameMode, settings: GameSettings): Promise<void> {
+  protected async save(): Promise<void> {
+    const mode = this.mode();
+    const variant = this.variant();
+    const settings = this.draft();
+    if (!settings) return;
     this.saving.set(true);
     try {
-      const version = await this.api.saveGameSettings(mode, { settings });
-      // Setting the saved list resets the drafts: the other mode's unsaved changes stay.
+      const version = await this.api.saveGameSettings(mode, variant, { settings });
+      // Setting the saved list resets the drafts: the others' unsaved changes stay.
       const drafts = this.drafts();
       this.saved.update((saved) =>
-        saved?.map((current) => (current.mode === mode ? version : current)),
+        saved?.map((current) =>
+          current.mode === mode && current.variant === variant ? version : current,
+        ),
       );
-      if (drafts) this.drafts.set({ ...drafts, [mode]: version.settings });
-      this.toasts.success(`${GAME_MODE_NAMES[mode]} settings saved. New games play with them.`);
+      if (drafts) this.drafts.set({ ...drafts, [key(mode, variant)]: version.settings });
+      this.toasts.success(`${nameOf(mode, variant)} settings saved. New games play with them.`);
     } catch (error: unknown) {
       this.toasts.error(`The settings weren't saved. ${errorMessage(error)}`);
     } finally {
@@ -190,7 +237,7 @@ export class AdminSettingsPage {
     }
   }
 
-  private replaceDraft(mode: GameMode, settings: GameSettings): void {
-    this.drafts.update((drafts) => (drafts ? { ...drafts, [mode]: settings } : null));
+  private replaceDraft(mode: GameMode, variant: Variant, settings: GameSettings): void {
+    this.drafts.update((drafts) => (drafts ? { ...drafts, [key(mode, variant)]: settings } : null));
   }
 }

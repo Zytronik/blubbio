@@ -10,7 +10,7 @@ import { PagePlaceholder, type PageLink } from '../../components/page-placeholde
 export class SoloMenuPage {
   protected readonly links: PageLink[] = [
     { label: 'Sprint', path: '/solo/sprint' },
-    { label: 'Highscore', path: '/solo/score' },
+    { label: 'Highscore', path: '/solo/highscore' },
     { label: 'Back', path: '/', back: true },
   ];
 }

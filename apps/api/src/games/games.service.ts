@@ -2,9 +2,12 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   GAME_RULES_VERSION,
+  type GameSettings,
   type GameSummary,
   type MatchReplay,
+  type ModId,
   type Replay,
+  applyMods,
   boardReplays,
   combineStats,
   encodeInputs,
@@ -16,10 +19,10 @@ import {
   type GameRecord,
   type GameResult,
   type GameSubmission,
-  type ModeSettings,
   type PlayedRound,
   type RoomPlayer,
   type SessionUser,
+  chosenModsError,
   matchDuration,
   replayFile,
   roundWins,
@@ -29,7 +32,7 @@ import { Repository } from 'typeorm';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { GameEntity } from './game.entity';
 import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
-import { SprintBestsService } from './sprint-bests.service';
+import { SoloBestsService } from './solo-bests.service';
 
 // A round of a room's match, as the server played it
 export interface MatchRound {
@@ -42,36 +45,36 @@ export class GamesService {
   constructor(
     @InjectRepository(GameEntity)
     private readonly games: Repository<GameEntity>,
-    private readonly sprintBests: SprintBestsService,
+    private readonly soloBests: SoloBestsService,
     private readonly gameSettings: GameSettingsService,
   ) {}
 
   async submit(player: SessionUser, submission: GameSubmission): Promise<GameRecord> {
-    const played = await this.gameSettings.find(submission.settingsId, submission.mode);
+    const { mode, mods } = submission;
+    const played = await this.gameSettings.find(submission.settingsId, mode);
     if (!played) throw new BadRequestException('These game settings are unknown. Reload the page.');
-    const replay = this.soloReplay(submission, played);
+    const modsError = chosenModsError(played.settings, mods);
+    if (modsError !== null) throw new BadRequestException(modsError);
+    const replay = this.soloReplay(submission, applyMods(played.settings, mods));
     const summary = this.summarize(replay);
     // A solo game that wasn't finished is only offered as a download.
     if (summary.status !== 'won') throw new BadRequestException('Only finished games are saved.');
-    const game = this.newGame(player.id, submission.mode, summary.status, summary, 0, played.id);
+    const game = this.newGame(player.id, mode, summary.status, summary, 0, played.id, mods);
     await this.save(
-      submission.mode,
+      mode,
       [{ userId: player.id, username: player.username }],
       [{ boards: [{ ...replay, duration: summary.duration }], winner: 0 }],
       [game],
     );
-    const sprint =
-      game.mode === 'sprint'
-        ? await this.sprintBests.record(game, played.id, player.country)
-        : null;
     return {
       id: game.id,
       mode: game.mode,
       status: summary.status,
       duration: game.durationMs,
       stats: game.stats,
+      mods,
       playedAt: game.playedAt.toISOString(),
-      sprint,
+      best: await this.soloBests.record(mode, game, played.id, player.country),
     };
   }
 
@@ -109,6 +112,7 @@ export class GamesService {
     { duration, stats }: Pick<GameSummary, 'duration' | 'stats'>,
     seat: number,
     settingsId: number | null,
+    mods: ModId[] = [],
   ): GameEntity {
     return this.games.create({
       id: randomUUID(),
@@ -119,6 +123,7 @@ export class GamesService {
       stats,
       seat,
       settingsId,
+      mods,
     });
   }
 
@@ -159,7 +164,8 @@ export class GamesService {
     });
   }
 
-  private soloReplay(submission: GameSubmission, { settings }: ModeSettings): Replay {
+  // A timed run lasts its whole time, whenever its last input was.
+  private soloReplay(submission: GameSubmission, settings: GameSettings): Replay {
     if (submission.rulesVersion !== GAME_RULES_VERSION) {
       throw new ConflictException('This game was played under older rules. Reload the page.');
     }
@@ -169,7 +175,7 @@ export class GamesService {
       handling: submission.handling,
       seed: submission.seed,
       inputs: submission.inputs,
-      duration: submission.inputs.at(-1)?.t ?? 0,
+      duration: settings.timeLimit ?? submission.inputs.at(-1)?.t ?? 0,
     };
   }
 

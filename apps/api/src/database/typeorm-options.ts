@@ -4,7 +4,7 @@ import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity';
 import { RefreshTokenEntity } from '../auth/refresh-token.entity';
 import { ModeSettingsEntity } from '../game-settings/mode-settings.entity';
 import { GameEntity } from '../games/game.entity';
-import { SprintBestEntity } from '../games/sprint-best.entity';
+import { SoloBestEntity } from '../games/solo-best.entity';
 import { ReplayEntity } from '../games/replay.entity';
 import { UserEntity } from '../users/user.entity';
 
@@ -13,7 +13,7 @@ const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
   RefreshTokenEntity,
   PasswordResetTokenEntity,
   GameEntity,
-  SprintBestEntity,
+  SoloBestEntity,
   ReplayEntity,
   ModeSettingsEntity,
 ];

@@ -3,11 +3,20 @@ import { describe, expect, it } from 'vitest';
 import {
   MIN_VERSUS_GARBAGE_DELAY_MS,
   SETTING_FIELDS,
+  chosenModsError,
   gameSettingsError,
   sameSettings,
   settingValue,
   withSetting,
 } from './game-settings';
+
+const HIGHSCORE = {
+  ...SPRINT_SETTINGS,
+  clearTarget: null,
+  timeLimit: 120_000,
+  score: DEFAULT_SCORE,
+  mods: DEFAULT_MODS,
+};
 
 function levelsError(levels: unknown): string | null {
   return gameSettingsError({ ...SPRINT_SETTINGS, levels }, 'sprint');
@@ -84,6 +93,20 @@ describe('game settings', () => {
     const timed = { ...VERSUS_SETTINGS, timeLimit: 120_000 };
     expect(gameSettingsError(timed, 'versus')).toMatch('on time');
     expect(gameSettingsError({ ...SPRINT_SETTINGS, prefillRows: 15 }, 'sprint')).toMatch('empty');
+    expect(gameSettingsError(HIGHSCORE, 'highscore')).toBeNull();
+    const endless = { ...HIGHSCORE, timeLimit: null };
+    expect(gameSettingsError(endless, 'highscore')).toMatch('never ends');
+    expect(gameSettingsError({ ...HIGHSCORE, score: null }, 'highscore')).toMatch('points');
+  });
+
+  it('lets players choose only offered mods, once, and none in conflict', () => {
+    expect(chosenModsError(HIGHSCORE, [])).toBeNull();
+    expect(chosenModsError(HIGHSCORE, ['messy', 'noHold'])).toBeNull();
+    expect(chosenModsError(SPRINT_SETTINGS, ['messy'])).toMatch('offered');
+    expect(chosenModsError(HIGHSCORE, ['fast'])).toMatch('offered');
+    expect(chosenModsError(HIGHSCORE, ['messy', 'messy'])).toMatch('once');
+    expect(chosenModsError(HIGHSCORE, ['messy', 'easy'])).toMatch("don't go together");
+    expect(chosenModsError(HIGHSCORE, 'messy')).toMatch('missing');
   });
 
   it('compares settings whatever the key order', () => {

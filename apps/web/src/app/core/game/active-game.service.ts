@@ -3,6 +3,7 @@ import type { GameMode } from '@blubbio/shared';
 
 const LOSSES: Readonly<Record<GameMode, string>> = {
   sprint: 'This run will be lost.',
+  highscore: 'This run will be lost.',
   versus: "You'll forfeit the match.",
 };
 

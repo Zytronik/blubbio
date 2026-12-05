@@ -5,17 +5,17 @@ import { leaveGameGuard } from './core/game/leave-game.guard';
 import { AdminPage } from './pages/admin/admin-page';
 import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
 import { AdminSettingsPage } from './pages/admin-settings/admin-settings-page';
-import { AdminSprintsPage } from './pages/admin-sprints/admin-sprints-page';
+import { AdminSoloPage } from './pages/admin-solo/admin-solo-page';
 import { AdminUsersPage } from './pages/admin-users/admin-users-page';
 import { AdminWatchMatchPage } from './pages/admin-watch-match/admin-watch-match-page';
 import { AdminWatchSoloPage } from './pages/admin-watch-solo/admin-watch-solo-page';
+import { HighscorePage } from './pages/highscore/highscore-page';
 import { MultiMenuPage } from './pages/multi-menu/multi-menu-page';
 import { PatchNotesPage } from './pages/patch-notes/patch-notes-page';
 import { ProfilePage } from './pages/profile/profile-page';
 import { RankedPage } from './pages/ranked/ranked-page';
 import { RoomListingPage } from './pages/room-listing/room-listing-page';
 import { RoomPage } from './pages/room/room-page';
-import { ScorePage } from './pages/score/score-page';
 import { SettingsPage } from './pages/settings/settings-page';
 import { SoloMenuPage } from './pages/solo-menu/solo-menu-page';
 import { SprintPage } from './pages/sprint/sprint-page';
@@ -48,7 +48,12 @@ export const routes: Routes = [
         canDeactivate: [leaveGameGuard],
         title: 'Sprint · blubb.io',
       },
-      { path: 'solo/score', component: ScorePage, title: 'Highscore · blubb.io' },
+      {
+        path: 'solo/highscore',
+        component: HighscorePage,
+        canDeactivate: [leaveGameGuard],
+        title: 'Highscore · blubb.io',
+      },
       { path: 'multi', component: MultiMenuPage, title: 'Multiplayer · blubb.io' },
       { path: 'multi/ranked', component: RankedPage, title: 'Ranked · blubb.io' },
       { path: 'multi/rooms', component: RoomListingPage, title: 'Rooms · blubb.io' },
@@ -81,11 +86,29 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     children: [
       { path: '', component: AdminPage, title: 'Admin · blubb.io' },
-      { path: 'sprint', component: AdminSprintsPage, title: 'Running sprints · blubb.io' },
+      {
+        path: 'sprint',
+        component: AdminSoloPage,
+        title: 'Running sprints · blubb.io',
+        data: { mode: 'sprint' },
+      },
       {
         path: 'sprint/:playerId',
         component: AdminWatchSoloPage,
         title: 'Watching a sprint · blubb.io',
+        data: { mode: 'sprint' },
+      },
+      {
+        path: 'highscore',
+        component: AdminSoloPage,
+        title: 'Running highscore runs · blubb.io',
+        data: { mode: 'highscore' },
+      },
+      {
+        path: 'highscore/:playerId',
+        component: AdminWatchSoloPage,
+        title: 'Watching a highscore run · blubb.io',
+        data: { mode: 'highscore' },
       },
       { path: 'rooms', component: AdminRoomsPage, title: 'All rooms · blubb.io' },
       {

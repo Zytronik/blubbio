@@ -8,10 +8,10 @@ const meta: Meta<AdminWatchSoloPage> = {
   title: 'Pages/Admin watch solo',
   component: AdminWatchSoloPage,
   parameters: { layout: 'fullscreen' },
-  args: { playerId: 'user-2' },
+  args: { mode: 'sprint', playerId: 'user-2' },
   render: (args) => ({
     props: args,
-    template: `<app-admin-watch-solo-page [playerId]="playerId" />`,
+    template: `<app-admin-watch-solo-page [mode]="mode" [playerId]="playerId" />`,
   }),
 };
 export default meta;

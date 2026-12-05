@@ -313,7 +313,7 @@ export class VersusView {
           );
     const columns = this.seats().map((shownSeat) => {
       const stats = statsOf(shownSeat);
-      return stats ? statRows(stats, { versus: true }) : [];
+      return stats ? statRows(stats, 'versus') : [];
     });
     return {
       headline: headline(

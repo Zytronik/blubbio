@@ -24,7 +24,7 @@ export const WithLinks: Story = {
     mode: 'singleplayer',
     links: [
       { label: 'Sprint', path: '/solo/sprint' },
-      { label: 'Highscore', path: '/solo/score' },
+      { label: 'Highscore', path: '/solo/highscore' },
       { label: 'Back', path: '/', back: true },
     ],
   },

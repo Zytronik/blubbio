@@ -9,7 +9,14 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { GAME_MODES, type GameMode, type ProfileGame } from '@blubbio/shared';
+import {
+  GAME_MODES,
+  SOLO_MODES,
+  type GameMode,
+  type ProfileGame,
+  isOneOf,
+  soloResult,
+} from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { FormButton } from '../../../components/form-button/form-button';
@@ -17,7 +24,7 @@ import { PlayerName } from '../../../components/player-name/player-name';
 import { SeasonPicker } from '../../../components/season-picker/season-picker';
 import { type Tab, Tabs } from '../../../components/tabs/tabs';
 import { errorMessage } from '../../../core/api/error-message';
-import { formatGameTime } from '../../../core/game/format-time';
+import { formatResult } from '../../../core/game/format-result';
 import { GameSettingsApiService } from '../../../core/game/game-settings-api.service';
 import { GAME_MODE_NAMES } from '../../../core/game/mode-names';
 import { downloadReplay } from '../../../core/replays/replay-bytes';
@@ -34,15 +41,17 @@ function modeOf(tab: string): GameMode | null {
   return GAME_MODES.find((mode) => mode === tab) ?? null;
 }
 
-// Which games the list shows; `season` only for sprints
+// Which games the list shows; `season` only for sprints: highscore's are a variant's each.
 interface Filter {
   mode: GameMode | null;
   season: number | null;
 }
 
 function resultOf(game: ProfileGame): string {
-  if (game.mode === 'sprint')
-    return game.status === 'won' ? formatGameTime(game.duration) : 'Topped out';
+  const { mode } = game;
+  if (isOneOf(SOLO_MODES, mode)) {
+    return game.status === 'won' ? formatResult(mode, soloResult(mode, game)) : 'Topped out';
+  }
   const result = { won: 'Won', lost: 'Lost', ended: 'Ended' }[game.status];
   // A match of one round needs no score.
   const rounds = game.score.reduce((total, won) => total + won, 0);
@@ -148,7 +157,9 @@ export class ProfileGames {
   protected readonly tabs = TABS;
   protected readonly modeName = GAME_MODE_NAMES;
   protected readonly tab = signal('all');
-  protected readonly seasons = resource({ loader: () => this.gameSettings.sprintSeasons() });
+  protected readonly seasons = resource({
+    loader: () => this.gameSettings.seasons('sprint', 'standard'),
+  });
   // null: the current season
   protected readonly season = signal<number | null>(null);
   protected readonly shownSeason = computed(

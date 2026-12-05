@@ -1,7 +1,7 @@
-import { MAX_SEED, type PlayerInput } from '@blubbio/game';
+import { MAX_SEED, MOD_IDS, type ModId, type PlayerInput } from '@blubbio/game';
 import { SOLO_MODES, type GameSubmission, type SoloMode } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsInt, Max, Min } from 'class-validator';
+import { IsArray, IsIn, IsInt, Max, Min } from 'class-validator';
 import { IsPlayerInputs, IsHandlingSettings } from '../../common/validators';
 import { HandlingSettingsResponse } from '../../settings/dto/settings.response';
 
@@ -13,6 +13,12 @@ export class GameSubmissionBody implements GameSubmission {
   @IsInt()
   @Min(1)
   settingsId: number;
+
+  // Which the settings offer, each once and none in conflict, is checked with the settings.
+  @ApiProperty({ enum: MOD_IDS, isArray: true })
+  @IsArray()
+  @IsIn(MOD_IDS, { each: true })
+  mods: ModId[];
 
   @IsInt()
   rulesVersion: number;

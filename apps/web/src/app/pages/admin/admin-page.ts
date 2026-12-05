@@ -65,7 +65,7 @@ export class AdminPage {
       {
         label: 'Game settings',
         path: '/admin/settings',
-        summary: 'General, sprint and versus',
+        summary: 'Every mode and variant',
       },
     ];
   });

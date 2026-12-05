@@ -1,11 +1,12 @@
-import { DEFAULT_HANDLING, SPRINT_SETTINGS, createGame } from '@blubbio/game';
+import { DEFAULT_HANDLING, type GameSettings, SPRINT_SETTINGS, createGame } from '@blubbio/game';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { HIGHSCORE_MODE_SETTINGS } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { type GameDriver, GameStage } from './game-stage';
 
-function still(banner: string | null): GameDriver {
-  const state = createGame(SPRINT_SETTINGS, DEFAULT_HANDLING, 1);
-  return { frame: () => ({ state, t: 0, events: [], banner }) };
+function still(banner: string | null, settings: GameSettings = SPRINT_SETTINGS, t = 0): GameDriver {
+  const state = createGame(settings, DEFAULT_HANDLING, 1);
+  return { frame: () => ({ state, t, events: [], banner }) };
 }
 
 const meta: Meta<GameStage> = {
@@ -13,10 +14,10 @@ const meta: Meta<GameStage> = {
   component: GameStage,
   decorators: [storyApp({ session: null })],
   parameters: { layout: 'fullscreen' },
-  args: { driver: still(null) },
+  args: { mode: 'sprint', driver: still(null) },
   render: (args) => ({
     props: args,
-    template: `<app-game-stage [driver]="driver" />`,
+    template: `<app-game-stage [mode]="mode" [driver]="driver" />`,
   }),
 };
 export default meta;
@@ -25,3 +26,7 @@ type Story = StoryObj<GameStage>;
 
 export const NewGame: Story = {};
 export const WithBanner: Story = { args: { driver: still('Finished!') } };
+// Counts down to the time limit and shows the points.
+export const Highscore: Story = {
+  args: { mode: 'highscore', driver: still(null, HIGHSCORE_MODE_SETTINGS.settings, 45_000) },
+};

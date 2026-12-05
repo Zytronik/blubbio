@@ -1,9 +1,10 @@
 # Game settings
 
-What each setting does and which modes use it. Admins edit them per mode at `/admin/settings`;
-the fields, their limits and the checks are in `packages/shared/src/game-settings.ts`, the values
-in `packages/game/src/settings.ts`. A mode plays its latest version (`mode_settings`); a save that
-changes it starts a new version, which for sprint is a new season.
+What each setting does and which modes use it. Admins edit them per mode and variant at
+`/admin/settings`; the fields, their limits and the checks are in
+`packages/shared/src/game-settings.ts`, the values in `packages/game/src/settings.ts`. A variant
+plays its latest version (`mode_settings`); a save that changes it starts a new version, which
+for a solo mode is a new season of its leaderboard.
 
 The admin page shows a mode only the settings it uses. The others keep their values unseen, so the
 engine always gets every key.
@@ -23,7 +24,7 @@ The game's rules: `columns`, `rows`, `deathRows` (rows past the death line), `co
 ## Rows
 
 - `prefillRows` and `prefillMessiness`: the rows a game starts with.
-- `refillRows` (sprint): rows kept filled. Once a top row has a gap, every row from there down is
+- `refillRows` (sprint, highscore): rows kept filled. Once a top row has a gap, every row from there down is
   filled again.
 - `floating`: what happens to bubbles cut off from the top: they stay, fall, or fall and count
   towards `clearTarget`.
@@ -58,7 +59,7 @@ new level, a push.
 
 ## Score
 
-No mode uses these yet; highscore will.
+Highscore uses these: a run needs a time limit and points.
 
 - `timeLimit`: ms. When it runs out, the game is won at that time. Versus has none.
 - `score`: points for a clear, or null for none. It has the attack table's shape, in points, plus

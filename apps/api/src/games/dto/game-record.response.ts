@@ -1,5 +1,12 @@
-import { GAME_OUTCOMES, type ClearCounts, type GameOutcome, type PlayStats } from '@blubbio/game';
-import { GAME_MODES, type GameMode, type GameRecord, type SprintResult } from '@blubbio/shared';
+import {
+  GAME_OUTCOMES,
+  MOD_IDS,
+  type ClearCounts,
+  type GameOutcome,
+  type ModId,
+  type PlayStats,
+} from '@blubbio/game';
+import { GAME_MODES, type GameMode, type GameRecord, type SoloBest } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 
 class ClearCountsResponse implements ClearCounts {
@@ -28,9 +35,13 @@ export class PlayStatsResponse implements PlayStats {
   level: number;
 }
 
-class SprintResultResponse implements SprintResult {
-  time: number;
+class SoloBestResponse implements SoloBest {
+  @ApiProperty({ description: 'ms for a sprint, points for a highscore' })
+  result: number;
+
+  @ApiProperty({ type: 'integer', nullable: true, description: 'The best before this game' })
   previousBest: number | null;
+
   rank: number;
 }
 
@@ -47,7 +58,11 @@ export class GameRecordResponse implements GameRecord {
 
   stats: PlayStatsResponse;
 
+  @ApiProperty({ enum: MOD_IDS, isArray: true })
+  mods: ModId[];
+
   playedAt: string;
 
-  sprint: SprintResultResponse | null;
+  @ApiProperty({ type: SoloBestResponse, nullable: true })
+  best: SoloBestResponse | null;
 }

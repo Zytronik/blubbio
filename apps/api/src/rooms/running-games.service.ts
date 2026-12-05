@@ -1,8 +1,8 @@
-import type { GameSettings } from '@blubbio/game';
 import { Injectable } from '@nestjs/common';
 import {
   MAX_GAME_INPUTS,
   type LiveSolo,
+  type ModeSettings,
   type RunningGame,
   type SessionUser,
   type SoloProgress,
@@ -17,9 +17,10 @@ export class RunningGamesService {
   private readonly games = new Map<string, LiveSolo>();
 
   all(): RunningGame[] {
-    return [...this.games.values()].map(({ player, mode, startedAt }) => ({
+    return [...this.games.values()].map(({ player, mode, variant, startedAt }) => ({
       player,
       mode,
+      variant,
       startedAt,
     }));
   }
@@ -29,10 +30,17 @@ export class RunningGamesService {
     return game ? { ...game, inputs: [...game.inputs] } : null;
   }
 
-  start(user: SessionUser, start: SoloStart, settings: GameSettings): LiveSolo {
+  // `settings`: with the mods on
+  start(
+    user: SessionUser,
+    start: SoloStart,
+    { variant }: ModeSettings,
+    settings: LiveSolo['settings'],
+  ): LiveSolo {
     const game: LiveSolo = {
       player: playerIdentity(user),
       ...start,
+      variant,
       settings,
       startedAt: new Date().toISOString(),
       t: 0,
