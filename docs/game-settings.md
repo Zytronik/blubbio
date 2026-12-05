@@ -56,6 +56,13 @@ Survival is all levels: rows pushed ever faster are what ends a run, so its last
 When several things fall due at once, they happen in this order: the time limit, a row landing, a
 new level, a push.
 
+The levels table can be generated from curves (`levelsFromCurves`,
+`packages/shared/src/level-curves.ts`): a level every step up to the last, each lever holding its
+first value until its start, then following its shape (linear, slow start, fast start or
+geometric, the same ratio every step) to its last value at its end. Messiness steps up where the
+admin says. Levels equal to the one before merge. The curves aren't stored: the table they write
+is what's saved and played, so it can still be edited by hand.
+
 ## Garbage
 
 - `maxGarbageAtOnce`: rows that land together; the next ones wait another delay.

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { userEvent, within } from 'storybook/test';
 import type { Level } from '@blubbio/game';
 import { LEVEL_LIMITS } from '@blubbio/shared';
 import { LevelsEditor } from './levels-editor';
@@ -47,5 +48,13 @@ export const Full: Story = {
       ...FIRST,
       from: index * 10_000,
     })),
+  },
+};
+// Straight lines through the levels there are, to bend and generate from
+export const CurvesOpen: Story = {
+  args: Rising.args,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Generate from curves' }));
   },
 };

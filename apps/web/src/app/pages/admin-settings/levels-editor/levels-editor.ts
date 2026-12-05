@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { type Level, MESSINESS } from '@blubbio/game';
-import { LEVEL_LIMITS } from '@blubbio/shared';
+import { LEVEL_LIMITS, type LevelCurves, curvesFromLevels } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { input as inputRecipe } from 'styled-system/recipes';
 import { FormButton } from '../../../components/form-button/form-button';
 import { choiceLabel, numberOf } from '../choice-labels';
+import { LevelsCurves } from '../levels-curves/levels-curves';
 
 type NumberPart = 'from' | 'garbageDelay' | 'pushRows' | 'aimLine' | 'landing' | 'scoreMultiplier';
 
@@ -32,7 +33,7 @@ function pushEveryOf(text: string): number | null {
 @Component({
   selector: 'app-levels-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton],
+  imports: [FormButton, LevelsCurves],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.scroll">
@@ -119,12 +120,25 @@ function pushEveryOf(text: string): number | null {
         </tbody>
       </table>
     </div>
-    @if (levels().length < limits.levels.max) {
-      <div>
+    <div [class]="styles.actions">
+      @if (levels().length < limits.levels.max) {
         <button type="button" appButton tone="secondary" size="sm" (click)="add()">
           Add a level
         </button>
-      </div>
+      }
+      @if (curves() === null) {
+        <button type="button" appButton tone="secondary" size="sm" (click)="openCurves()">
+          Generate from curves
+        </button>
+      }
+    </div>
+    @if (curves(); as draft) {
+      <app-levels-curves
+        [curves]="draft"
+        (curvesChange)="curves.set($event)"
+        (generated)="changed.emit($event)"
+        (closed)="curves.set(null)"
+      />
     }
   `,
 })
@@ -139,6 +153,8 @@ export class LevelsEditor {
   protected readonly messinessOptions = MESSINESS;
   protected readonly choiceLabel = choiceLabel;
   protected readonly pushEveryOf = pushEveryOf;
+  // Open while it's not null; kept across generations, to tweak and generate again
+  protected readonly curves = signal<LevelCurves | null>(null);
 
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'field', minW: '0' }),
@@ -148,6 +164,7 @@ export class LevelsEditor {
     number: cx(inputRecipe(), css({ w: 'numberInput' })),
     select: cx(inputRecipe(), css({ w: 'auto' })),
     hidden: css({ srOnly: true }),
+    actions: css({ display: 'flex', flexWrap: 'wrap', gap: 'field' }),
   };
 
   protected set(index: number, change: Partial<Level>): void {
@@ -171,6 +188,11 @@ export class LevelsEditor {
     const last = levels.at(-1);
     if (!last) return;
     this.changed.emit([...levels, { ...last, from: last.from + 1 }]);
+  }
+
+  // Straight lines through the levels there are, to bend from there
+  protected openCurves(): void {
+    this.curves.set(curvesFromLevels(this.levels()));
   }
 
   protected remove(index: number): void {
