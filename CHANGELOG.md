@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.0](https://github.com/Zytronik/blubbio/compare/v1.21.0...v1.22.0) (2026-12-05)
+
+
+### Features
+
+* **game:** admins set how long the aim line is, per game mode ([#201](https://github.com/Zytronik/blubbio/issues/201)) ([427c32d](https://github.com/Zytronik/blubbio/commit/427c32d444318a96a81394a846784ac6b245d715))
+
 ## [1.21.0](https://github.com/Zytronik/blubbio/compare/v1.20.1...v1.21.0) (2026-12-05)
 
 
