@@ -19,7 +19,7 @@ import {
   timeLeft,
 } from '@blubbio/game';
 import type { SoloMode } from '@blubbio/shared';
-import { BoardRenderer } from '@blubbio/visuals';
+import type { BoardRenderer } from '@blubbio/visuals';
 import { css, cx } from 'styled-system/css';
 import { AudioService } from '../../core/audio/audio.service';
 import { formatPoints } from '../../core/game/format-result';
@@ -27,7 +27,6 @@ import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
 import { GameLoader } from '../../core/game/game-loader';
-import { readPalette } from '../../core/game/palette';
 import { GameLoading } from '../game-loading/game-loading';
 
 export interface GameFrame {
@@ -152,8 +151,7 @@ export class GameStage {
     afterNextRender(async () => {
       const stage = this.stage().nativeElement;
       try {
-        await this.loader.load();
-        const renderer = await BoardRenderer.create(stage, readPalette(stage));
+        const renderer = await this.loader.board(stage);
         if (destroyed) {
           renderer.destroy();
           return;

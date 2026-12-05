@@ -27,6 +27,12 @@ export class GameLoader {
     return this.loading;
   }
 
+  // A board on the stage, once everything has loaded
+  async board(stage: HTMLElement): Promise<BoardRenderer> {
+    await this.load();
+    return BoardRenderer.create(stage, readPalette(stage));
+  }
+
   private async loadAll(): Promise<void> {
     const { font } = readPalette(document.documentElement);
     const sounds = Promise.race([
