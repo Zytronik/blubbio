@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.1](https://github.com/Zytronik/blubbio/compare/v1.20.0...v1.20.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **web:** games show a loading screen and start once everything has loaded ([#196](https://github.com/Zytronik/blubbio/issues/196)) ([81aa0b1](https://github.com/Zytronik/blubbio/commit/81aa0b1f518d8a80f455a53d8c6d76e7b9072291))
+
 ## [1.20.0](https://github.com/Zytronik/blubbio/compare/v1.19.1...v1.20.0) (2026-12-05)
 
 
