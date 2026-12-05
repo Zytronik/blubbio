@@ -50,13 +50,12 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   aim guides and points as it goes; a player's options (mods, head start) only ever become
   settings (`applyOptions`).
 - A mode has one or more variants (`MODE_VARIANTS`, the first is the default): highscore's five
-  prototypes, survival's two, `standard` for the others. Admins edit every setting of each variant at
-  `/admin/settings` (`packages/shared/src/game-settings.ts`), checked by `gameSettingsError`
+  prototypes, survival's two, `standard` for the others. Admins edit every setting of each variant
+  at `/admin/settings` (`packages/shared/src/game-settings.ts`), checked by `gameSettingsError`
   within `SETTING_FIELDS`' limits and what the mode needs. A variant plays its latest
   `mode_settings` row, new only when a save changes it (`GameSettingsService`, in memory). Games
   start from `GET /api/game-settings/:mode/:variant` and name it (`settingsId`); a room's match
-  keeps its first round's. `SPRINT_SETTINGS` / `VERSUS_SETTINGS` were only the
-  starting values.
+  keeps its first round's. `SPRINT_SETTINGS` / `VERSUS_SETTINGS` were only the starting values.
 - Raise `GAME_RULES_VERSION` when the same inputs could play out differently; the engine's
   snapshot test fails then. Run `npm run game:freeze` first, so replays of the old rules stay
   watchable (`docs/replays.md`). Engine tests use Vitest.
@@ -76,8 +75,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 ## Admin
 
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
-  (`/admin/sprint`, `/admin/highscore`, `/admin/survival`), `/admin/rooms` (every room, private ones too, with its players) and
-  `/admin/settings` (the game settings). The pages reload every few seconds (`liveResource`, `core/api/live.ts`).
+  (`/admin/sprint`, `/admin/highscore`, `/admin/survival`), `/admin/rooms` (every room, private ones
+  too, with its players) and `/admin/settings` (the game settings). The pages reload every few
+  seconds (`liveResource`, `core/api/live.ts`).
 - `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
   games) and a password reset link to send. Admins can't demote, ban or delete themselves.
 - The levels editor on `/admin/settings` can write the table from curves (`levelsFromCurves`,
@@ -90,11 +90,12 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Admins watch running solo games (`/admin/<mode>/:playerId`) and room matches
   (`/admin/rooms/:roomId`) live. Protocol in `packages/shared/src/watch.ts`; who may watch is
   `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, settings id, options,
-  seed, handling; again on restart), `solo:progress` every 250 ms (new inputs and the game time they're
-  complete up to) and `solo:end`; `RunningGamesService` keeps it in memory. `SoloWatcher` plays
-  it again about 600 ms behind on the shared `<app-game-stage>`. A match's watchers get its
-  inputs, ticks and end as `watched:*` events; `MatchWatch` shows it in `<app-versus-view>` a grace plus a tick behind,
-  so nothing rewinds. A new solo mode streams its games the same way and gets its admin page.
+  seed, handling; again on restart), `solo:progress` every 250 ms (new inputs and the game time
+  they're complete up to) and `solo:end`; `RunningGamesService` keeps it in memory. `SoloWatcher`
+  plays it again about 600 ms behind on the shared `<app-game-stage>`. A match's watchers get its
+  inputs, ticks and end as `watched:*` events; `MatchWatch` shows it in `<app-versus-view>` a grace
+  plus a tick behind, so nothing rewinds. A new solo mode streams its games the same way and gets
+  its admin page.
 
 ## Channel
 
@@ -106,18 +107,18 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   request); users only. `GET /api/friends`, `POST` a username (asks, or accepts their request),
   `DELETE /:username` (ends it, takes back or turns down). `FriendsStore` holds them for the
   channel, profiles (`<app-friend-button>`) and the start menu's count of requests.
-- What friends do is `PlayerActivity` (`PresenceService`, from the sockets, rooms and running
-  solo games): offline, menus, a solo game (watch it at `/watch/:playerId`: `canWatch` lets friends
-  watch) or a room (join it, as a watcher while it plays; a private one only by name, no id). The channel reloads it every few seconds.
-  A friend coming online (not back from a reload) reaches their friends as `friend:online`;
-  `FriendAlerts` toasts it unless the player is in a game or turned it off (`notifications`
-  in their settings, on the Profile tab).
+- What friends do is `PlayerActivity` (`PresenceService`, from the sockets, rooms and running solo
+  games): offline, menus, a solo game (watch it at `/watch/:playerId`: `canWatch` lets friends
+  watch) or a room (join it, as a watcher while it plays; a private one only by name, no id). The
+  channel reloads it every few seconds. A friend coming online (not back from a reload) reaches
+  their friends as `friend:online`; `FriendAlerts` toasts it unless the player is in a game or
+  turned it off (`notifications` in their settings, on the Profile tab).
 
 ## Rooms
 
-- Multiplayer rooms over socket.io (`RoomsGateway`), in memory: one API instance. Events are typed in
-  `packages/shared/src/rooms.ts` (`RoomClientEvents`, `RoomServerEvents`); handlers answer through
-  the ack with a `RoomResult`. Sockets log in with the access token (`auth.token`).
+- Multiplayer rooms over socket.io (`RoomsGateway`), in memory: one API instance. Events are typed
+  in `packages/shared/src/rooms.ts` (`RoomClientEvents`, `RoomServerEvents`); handlers answer
+  through the ack with a `RoomResult`. Sockets log in with the access token (`auth.token`).
 - One room per player; a player's tabs act as one; a dropped connection keeps its seat for 15 s.
   The host edits settings, kicks between games (no way back into that room), hands over the
   room, starts and ends games; when the host leaves, the next player is host. Admins in a room
@@ -164,10 +165,11 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   variant offers (`chosenOptionsError`): mods on highscore, a head start (where on the levels to
   start) on survival. `applyOptions` makes them plain settings, so the replay keeps those;
   `games.mods` and `games.head_start_ms` keep the choice for the leaderboard's columns.
-- All modes: `games` (one row per finished game, stats as jsonb). Solo modes: `solo_bests`, one
-  row per player and season, indexed by `result` (`soloResult`: a sprint's time, a highscore's
-  points, the time a survival run reached; which is better: `SOLO_RANKING`), which the leaderboards read. One page per mode shares the solo parts
-  (`SoloRun`, `<app-game-view>`, `<app-solo-results>`, `<app-solo-leaderboard>`).
+- All modes: `games` (one row per finished game, stats as jsonb). Solo modes: `solo_bests`, one row
+  per player and season, indexed by `result` (`soloResult`: a sprint's time, a highscore's points,
+  the time a survival run reached; which is better: `SOLO_RANKING`), which the leaderboards read.
+  One page per mode shares the solo parts (`SoloRun`, `<app-game-view>`, `<app-solo-results>`,
+  `<app-solo-leaderboard>`).
 - Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global,
   per season: a variant's `mode_settings` row (`solo_bests` and `games.settings_id`;
   `GET /api/solo/:mode/seasons|leaderboard|mine` with `?variant=` or `?season=`). A change to
@@ -194,19 +196,21 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 - One module per feature. Request DTOs `*.body.ts` / `*.query.ts` implement the shared type;
   responses `*.response.ts`.
-- Schema only via migrations (`npm run migration:generate -w api -- src/database/migrations/<Name>`),
-  snake_case names, entities listed in `ENTITIES`. Never point local dev at prod.
+- Schema only via migrations (`npm run migration:generate -w api --
+  src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES`. Never point
+  local dev at prod.
 
 ## Web
 
 - Standalone, `OnPush`, signals, `inject()`, `@if` / `@for`.
 - Panda: styles in the class, bound with `[class]`; static style objects, recipe variants up front.
   Tokens only (semantic for colors), no margins, every `@pandacss/eslint-plugin` rule on.
-- Folders in `src/app`: `pages/<page>/` holds a page and the components and helpers only it
-  uses; `components/<name>/` the components several pages (or the app shell) use; `core/` the
-  services, stores, guards and helpers the whole app uses, one folder per subject (`core/auth/`,
+- Folders in `src/app`: `pages/<page>/` holds a page and the components and helpers only it uses;
+  `components/<name>/` the components several pages (or the app shell) use; `core/` the services,
+  stores, guards and helpers the whole app uses, one folder per subject (`core/auth/`,
   `core/rooms/`, …). A page is `pages/<page>/<page>-page.ts` (`StartMenuPage`), a component
-  `<name>/<name>.ts` with its `*.stories.ts` next to it. When a second page needs a page's component, it moves to `components/`.
+  `<name>/<name>.ts` with its `*.stories.ts` next to it. When a second page needs a page's
+  component, it moves to `components/`.
 - Stories never use the network: `storyApp()` (`src/stories/story-app.ts`) logs in and answers
   the API and the socket with sample data (`src/stories/sample-data.ts`). `npm run test -w web`
   renders every story in Chromium (Storybook's Vitest addon); a story that throws fails CI.
