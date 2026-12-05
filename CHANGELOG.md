@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.0](https://github.com/Zytronik/blubbio/compare/v1.18.0...v1.19.0) (2026-12-05)
+
+
+### Features
+
+* the rainbow meter in versus ([#190](https://github.com/Zytronik/blubbio/issues/190)) ([4b2eaf4](https://github.com/Zytronik/blubbio/commit/4b2eaf4f944a94aac09e34e9e7f21b37e172f13f))
+
 ## [1.18.0](https://github.com/Zytronik/blubbio/compare/v1.17.0...v1.18.0) (2026-12-05)
 
 
