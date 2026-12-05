@@ -59,6 +59,7 @@ const SETTINGS: GameSettings = {
   timeLimit: null,
   score: null,
   hold: true,
+  aimLength: 50,
   burning: { perBag: 0, everyBags: 1, multiplier: 200 },
   rainbow: null,
   levelBy: 'time',

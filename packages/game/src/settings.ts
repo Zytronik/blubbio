@@ -224,6 +224,8 @@ export interface GameSettings {
   // null: no points
   score: ScoreTable | null;
   hold: boolean;
+  // % of the shot's path the aim line covers, fading out along it; only drawn, never played
+  aimLength: number;
   burning: BurningSettings;
   // null: no rainbow meter
   rainbow: RainbowSettings | null;
@@ -249,6 +251,7 @@ export const SPRINT_SETTINGS: GameSettings = {
   timeLimit: null,
   score: null,
   hold: true,
+  aimLength: 50,
   burning: { perBag: 0, everyBags: 1, multiplier: 200 },
   rainbow: null,
   levelBy: 'time',
