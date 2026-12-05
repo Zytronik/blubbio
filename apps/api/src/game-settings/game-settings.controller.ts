@@ -3,7 +3,7 @@ import { ApiBadRequestResponse, ApiTags } from '@nestjs/swagger';
 import type { SessionUser } from '@blubbio/shared';
 import { AdminOnly, SignedIn } from '../auth/access.decorators';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { GameModeParam } from './dto/game-mode.param';
+import { GameModeParam, GameVariantParam } from './dto/game-mode.param';
 import { GameSettingsUpdateBody } from './dto/game-settings-update.body';
 import { ModeSettingsResponse } from './dto/game-settings.response';
 import { GameSettingsService } from './game-settings.service';
@@ -13,11 +13,19 @@ import { GameSettingsService } from './game-settings.service';
 export class GameSettingsController {
   constructor(private readonly settings: GameSettingsService) {}
 
+  // The mode's first variant
   @Get(':mode')
   @SignedIn()
   @ApiBadRequestResponse({ description: 'Unknown mode' })
   current(@Param() { mode }: GameModeParam): ModeSettingsResponse {
     return this.settings.currentFor(mode);
+  }
+
+  @Get(':mode/:variant')
+  @SignedIn()
+  @ApiBadRequestResponse({ description: 'Unknown mode, or a variant of another mode' })
+  currentVariant(@Param() { mode, variant }: GameVariantParam): ModeSettingsResponse {
+    return this.settings.currentFor(mode, variant);
   }
 }
 
@@ -33,15 +41,16 @@ export class AdminGameSettingsController {
   }
 
   // A new version only when they differ from the current ones
-  @Put(':mode')
+  @Put(':mode/:variant')
   @ApiBadRequestResponse({
-    description: 'Unknown mode, settings out of their limits or unplayable',
+    description:
+      'Unknown mode, a variant of another mode, settings out of their limits or unplayable',
   })
   save(
     @CurrentUser() admin: SessionUser,
-    @Param() { mode }: GameModeParam,
+    @Param() { mode, variant }: GameVariantParam,
     @Body() { settings }: GameSettingsUpdateBody,
   ): Promise<ModeSettingsResponse> {
-    return this.settings.save(mode, settings, admin.id);
+    return this.settings.save(mode, variant, settings, admin.id);
   }
 }

@@ -124,14 +124,15 @@ Things that may look like bugs or loose ends but are meant that way.
 
 ## Next
 
-Proposals, each decided in its own plan before it's built. The engine already has the levers they
+Proposals, each decided in its own plan before it's built; highscore's prototypes are playable to
+compare. The engine already has the levers they
 need: levels by time or by bubbles cleared, rows pushed on a timer, fading aim guides, points and
 mods ([game settings](game-settings.md)).
 
 ### Highscore
 
-Two minutes, as many points as possible. Five variants played side by side, each with its own
-leaderboard, to find out which one is fun:
+Two minutes, as many points as possible. Five prototypes are playable side by side at
+`/solo/highscore`, each with its own leaderboard, to find out which one is fun:
 
 - **Steady:** fixed points, no ramp.
 - **Rising:** like tetr.io's blitz, the level goes up with bubbles cleared: messier rows, shorter

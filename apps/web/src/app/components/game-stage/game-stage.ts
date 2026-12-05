@@ -4,15 +4,25 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  computed,
   inject,
   input,
   signal,
   viewChild,
 } from '@angular/core';
-import { type GameEvent, type GameState, bubblesLeft, shotsPerSecond } from '@blubbio/game';
+import {
+  type GameEvent,
+  type GameState,
+  bubblesLeft,
+  currentLevel,
+  shotsPerSecond,
+  timeLeft,
+} from '@blubbio/game';
+import type { SoloMode } from '@blubbio/shared';
 import { BoardRenderer } from '@blubbio/visuals';
-import { css } from 'styled-system/css';
+import { css, cx } from 'styled-system/css';
 import { AudioService } from '../../core/audio/audio.service';
+import { formatPoints } from '../../core/game/format-result';
 import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { readPalette } from '../../core/game/palette';
@@ -30,6 +40,17 @@ export interface GameDriver {
   frame(now: number): GameFrame;
 }
 
+const MODE_COLORS: Readonly<Record<SoloMode, string>> = {
+  sprint: css({ color: 'mode.sprint' }),
+  highscore: css({ color: 'mode.highscore' }),
+};
+
+// "Level 3 ×1.5", only when there's more than one
+function levelLabel(state: GameState): string | null {
+  if (state.settings.levels.length < 2) return null;
+  return `${state.level + 1} ×${currentLevel(state).scoreMultiplier / 100}`;
+}
+
 @Component({
   selector: 'app-game-stage',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,11 +58,19 @@ export interface GameDriver {
     <main [class]="styles.root">
       <aside [class]="styles.hud" aria-label="Stats">
         <ng-content />
-        <span [class]="styles.time">{{ time() }}</span>
+        <span [class]="timeClass()">{{ time() }}</span>
         <dl [class]="styles.stats">
           @if (remaining() !== null) {
             <dt [class]="styles.label">Left</dt>
             <dd [class]="styles.value">{{ remaining() }}</dd>
+          }
+          @if (points() !== null) {
+            <dt [class]="styles.label">Points</dt>
+            <dd [class]="styles.value">{{ points() }}</dd>
+          }
+          @if (level() !== null) {
+            <dt [class]="styles.label">Level</dt>
+            <dd [class]="styles.value">{{ level() }}</dd>
           }
           <dt [class]="styles.label">Per second</dt>
           <dd [class]="styles.value">{{ perSecond() }}</dd>
@@ -49,20 +78,26 @@ export interface GameDriver {
       </aside>
       <div #stage [class]="styles.stage">
         @if (banner(); as text) {
-          <p [class]="styles.banner" role="status">{{ text }}</p>
+          <p [class]="bannerClass()" role="status">{{ text }}</p>
         }
       </div>
     </main>
   `,
 })
 export class GameStage {
+  readonly mode = input.required<SoloMode>();
   readonly driver = input.required<GameDriver>();
 
   private readonly audio = inject(AudioService);
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
 
+  // A time-limited game counts down.
   protected readonly time = signal(formatGameTime(0));
+  protected readonly timeClass = computed(() => cx(this.styles.time, MODE_COLORS[this.mode()]));
   protected readonly remaining = signal<number | null>(null);
+  protected readonly points = signal<string | null>(null);
+  protected readonly level = signal<string | null>(null);
+  protected readonly bannerClass = computed(() => cx(this.styles.banner, MODE_COLORS[this.mode()]));
   protected readonly perSecond = signal('0.00');
   protected readonly banner = signal<string | null>(null);
 
@@ -78,11 +113,7 @@ export class GameStage {
       paddingBlockStart: '64',
     }),
     hud: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
-    time: css({
-      textStyle: 'heading.screen',
-      color: 'mode.sprint',
-      fontVariantNumeric: 'tabular-nums',
-    }),
+    time: css({ textStyle: 'heading.screen', fontVariantNumeric: 'tabular-nums' }),
     stats: css({ display: 'grid', gridTemplateColumns: 'auto auto', gap: 'field' }),
     label: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     value: css({ textStyle: 'body.label', fontVariantNumeric: 'tabular-nums' }),
@@ -94,7 +125,6 @@ export class GameStage {
       alignItems: 'center',
       justifyContent: 'center',
       textStyle: 'heading.hero',
-      color: 'mode.sprint',
       pointerEvents: 'none',
     }),
   };
@@ -130,8 +160,10 @@ export class GameStage {
       if (state.status === 'won') this.audio.stopMusic();
       shown = state;
       renderer?.render(state, t, now, events);
-      this.time.set(formatGameTime(t));
+      this.time.set(formatGameTime(timeLeft(state, t) ?? t));
       this.remaining.set(bubblesLeft(state));
+      this.points.set(state.settings.score ? formatPoints(state.stats.score) : null);
+      this.level.set(levelLabel(state));
       this.perSecond.set(shotsPerSecond(state.stats.shots, t).toFixed(2));
       if (banner !== this.banner()) {
         const sound = countdownSound(banner);

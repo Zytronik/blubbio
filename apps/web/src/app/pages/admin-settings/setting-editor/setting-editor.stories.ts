@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { SPRINT_SETTINGS } from '@blubbio/game';
+import { DEFAULT_MODS, DEFAULT_SCORE, SPRINT_SETTINGS } from '@blubbio/game';
 import { SETTING_FIELDS, type SettingKey, type SettingField } from '@blubbio/shared';
 import { SettingEditor } from './setting-editor';
 
@@ -41,3 +41,5 @@ export const LevelsOutOfOrder: Story = {
     value: [SPRINT_SETTINGS.levels[0], { ...SPRINT_SETTINGS.levels[0], from: 0 }],
   },
 };
+export const ScoreTable: Story = { args: { field: field('score'), value: DEFAULT_SCORE } };
+export const Mods: Story = { args: { field: field('mods'), value: DEFAULT_MODS } };

@@ -323,6 +323,7 @@ export class ReplayView {
 
   protected readonly modeColors = {
     sprint: css({ color: 'mode.sprint' }),
+    highscore: css({ color: 'mode.highscore' }),
     versus: css({ color: 'mode.rooms' }),
   };
   protected readonly styles = {
@@ -668,9 +669,7 @@ export class ReplayView {
         }
         shown = watched;
         shownIndex = index;
-        this.stats.set(
-          statRows(player.stats(watched, t), { versus: this.replay().file.mode === 'versus' }),
-        );
+        this.stats.set(statRows(player.stats(watched, t), this.replay().file.mode));
       }
       this.t.set(t);
       this.playing.set(player.playing);

@@ -1,0 +1,70 @@
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import {
+  HIGHSCORE_LEADERBOARD,
+  HIGHSCORE_SEASONS,
+  LEADERBOARD,
+  NO_SPRINTS,
+} from '../../../stories/sample-data';
+import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
+import { SoloLeaderboard } from './solo-leaderboard';
+
+const meta: Meta<SoloLeaderboard> = {
+  title: 'Components/Solo leaderboard',
+  component: SoloLeaderboard,
+  args: { mode: 'sprint', variant: 'standard', withMods: false },
+  render: (args) => ({
+    props: args,
+    template: `<app-solo-leaderboard [mode]="mode" [variant]="variant" [withMods]="withMods" />`,
+  }),
+};
+export default meta;
+
+type Story = StoryObj<SoloLeaderboard>;
+
+export const Global: Story = {
+  decorators: [
+    storyApp({
+      api: { 'GET solo/sprint/leaderboard': LEADERBOARD, 'GET solo/sprint/mine': LEADERBOARD },
+    }),
+  ],
+};
+// Points, best first, with each run's mods
+export const HighscoreMods: Story = {
+  args: { mode: 'highscore', variant: 'mods', withMods: true },
+  decorators: [
+    storyApp({
+      api: {
+        'GET solo/highscore/seasons': HIGHSCORE_SEASONS,
+        'GET solo/highscore/leaderboard': HIGHSCORE_LEADERBOARD,
+      },
+    }),
+  ],
+};
+// Guests' own times come from this browser.
+export const Guest: Story = {
+  decorators: [storyApp({ session: 'guest', api: { 'GET solo/sprint/leaderboard': LEADERBOARD } })],
+};
+export const NoTimes: Story = {
+  decorators: [storyApp({ api: { 'GET solo/sprint/leaderboard': NO_SPRINTS } })],
+};
+export const NoScores: Story = {
+  args: { mode: 'highscore', variant: 'steady' },
+  decorators: [
+    storyApp({
+      api: {
+        'GET solo/highscore/seasons': HIGHSCORE_SEASONS,
+        'GET solo/highscore/leaderboard': NO_SPRINTS,
+      },
+    }),
+  ],
+};
+export const Loading: Story = {
+  decorators: [storyApp({ api: { 'GET solo/sprint/leaderboard': PENDING } })],
+};
+export const Failed: Story = {
+  decorators: [
+    storyApp({
+      api: { 'GET solo/sprint/leaderboard': new ApiError(500, 'Something went wrong.') },
+    }),
+  ],
+};

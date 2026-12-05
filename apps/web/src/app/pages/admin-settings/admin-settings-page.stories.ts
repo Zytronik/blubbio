@@ -28,6 +28,17 @@ export const Versus: Story = {
   },
 };
 
+// Each variant has its own settings; the mods one offers mods.
+export const HighscoreMods: Story = {
+  decorators: loaded,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Highscore' }));
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Mods' }));
+    await expect(await canvas.findByRole('button', { name: 'Save highscore mods' })).toBeDisabled();
+  },
+};
+
 // A sprint change starts a new leaderboard, and saving says so first.
 export const Changed: Story = {
   decorators: loaded,

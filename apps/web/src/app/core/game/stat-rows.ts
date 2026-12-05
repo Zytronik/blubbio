@@ -1,16 +1,24 @@
 import type { PlayStats } from '@blubbio/game';
+import type { GameMode } from '@blubbio/shared';
+import { formatPoints } from './format-result';
 
 export interface StatRow {
   label: string;
   value: string | number;
 }
 
-// The same rows on the sprint results, the versus results and in replays.
-export function statRows(stats: PlayStats, { versus }: { versus: boolean }): StatRow[] {
+// The same rows on the solo results, the versus results and in replays; each mode adds its own.
+export function statRows(stats: PlayStats, mode: GameMode): StatRow[] {
   const { clears, bounceClears } = stats;
   return [
+    ...(mode === 'highscore'
+      ? [
+          { label: 'Points', value: formatPoints(stats.score) },
+          { label: 'Level reached', value: stats.level },
+        ]
+      : []),
     { label: 'Shots per second', value: stats.shotsPerSecond.toFixed(2) },
-    ...(versus
+    ...(mode === 'versus'
       ? [
           { label: 'Attack', value: stats.attack },
           { label: 'Garbage received', value: stats.garbageReceived },

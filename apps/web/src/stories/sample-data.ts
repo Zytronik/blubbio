@@ -1,16 +1,20 @@
 import {
   DEFAULT_HANDLING,
+  DEFAULT_MODS,
+  DEFAULT_SCORE,
   GAME_RULES_VERSION,
+  type GameSettings,
+  type ModId,
   type PlayerInput,
   SPRINT_SETTINGS,
   VERSUS_SETTINGS,
   boardReplays,
 } from '@blubbio/game';
-import { type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
+import { MODE_VARIANTS, type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
 import type {
   Account,
   ModeSettings,
-  SprintSeason,
+  Season,
   MatchRecord,
   MatchSnapshot,
   ProfileGamesPage,
@@ -23,11 +27,11 @@ import type {
   Room,
   RoomSummary,
   RunningGame,
-  SprintLeaderboard,
-  SprintLeaderboardEntry,
+  SoloLeaderboard,
+  SoloLeaderboardEntry,
 } from '@blubbio/shared';
+import type { GameResult } from '../app/core/game/game-result';
 import type { LoadedReplay } from '../app/core/replays/replays-api.service';
-import type { GameResult } from '../app/pages/sprint/game-view/game-view';
 import { sampleImage } from './sample-image';
 
 export const SESSIONS: Readonly<Record<Role, AuthSession>> = {
@@ -72,19 +76,29 @@ function sprint(
   time: number,
   avatarUrl: string | null = null,
   replayGameId: string | null = `game-${rank}`,
-): SprintLeaderboardEntry {
+): SoloLeaderboardEntry {
   return {
     rank,
     username,
     avatarUrl,
-    time,
+    result: time,
     shotsPerSecond: Math.round(200_000 / time) / 100,
+    mods: [],
     achievedAt: '2026-12-02T18:00:00Z',
     replayGameId,
   };
 }
 
-export const LEADERBOARD: SprintLeaderboard = {
+function highscore(
+  rank: number,
+  username: string,
+  points: number,
+  mods: ModId[],
+): SoloLeaderboardEntry {
+  return { ...sprint(rank, username, 40_000), result: points, shotsPerSecond: 2.1, mods };
+}
+
+export const LEADERBOARD: SoloLeaderboard = {
   entries: [
     sprint(1, 'simitomorrow', 38_412),
     sprint(2, 'Zytronik', 41_087, PROFILE.avatarUrl),
@@ -96,7 +110,7 @@ export const LEADERBOARD: SprintLeaderboard = {
 };
 
 // A guest's own times: kept in the browser, without replays
-export const GUEST_SPRINTS: SprintLeaderboard = {
+export const GUEST_SPRINTS: SoloLeaderboard = {
   entries: LEADERBOARD.entries.map((entry) => ({
     ...entry,
     username: SESSIONS.guest.user.username,
@@ -106,12 +120,23 @@ export const GUEST_SPRINTS: SprintLeaderboard = {
   you: null,
 };
 
-export const LEADERBOARD_WITH_YOU: SprintLeaderboard = {
+export const LEADERBOARD_WITH_YOU: SoloLeaderboard = {
   entries: LEADERBOARD.entries.filter((entry) => entry.username !== 'Zytronik'),
   you: sprint(87, 'Zytronik', 71_560),
 };
 
-export const NO_SPRINTS: SprintLeaderboard = { entries: [], you: null };
+export const NO_SPRINTS: SoloLeaderboard = { entries: [], you: null };
+
+// The mods variant's, with each run's mods
+export const HIGHSCORE_LEADERBOARD: SoloLeaderboard = {
+  entries: [
+    highscore(1, 'Zytronik', 48_210, ['noAimLine', 'messy', 'noHold']),
+    highscore(2, 'simitomorrow', 41_930, ['pressure']),
+    highscore(3, 'bubblequeen', 30_455, []),
+    highscore(4, 'popcorn', 12_880, ['easy']),
+  ],
+  you: null,
+};
 
 export const ROOMS: RoomSummary[] = [
   {
@@ -207,7 +232,9 @@ export const MATCH_RECORD: MatchRecord = recordMatch({
 });
 
 export const SPRINT_RESULT: GameResult = {
+  mode: 'sprint',
   settingsId: 2,
+  mods: [],
   replay: {
     rulesVersion: GAME_RULES_VERSION,
     settings: SPRINT_SETTINGS,
@@ -243,12 +270,20 @@ export const RUNNING_GAMES: RunningGame[] = [
   {
     player: { id: 'user-2', username: 'simitomorrow', isGuest: false },
     mode: 'sprint',
+    variant: 'standard',
     startedAt: minutesAgo(0.4),
   },
   {
     player: { id: 'guest-3', username: 'Guest-q1w2e3', isGuest: true },
     mode: 'sprint',
+    variant: 'standard',
     startedAt: minutesAgo(1.2),
+  },
+  {
+    player: { id: 'user-4', username: 'popcorn', isGuest: false },
+    mode: 'highscore',
+    variant: 'rising',
+    startedAt: minutesAgo(0.9),
   },
 ];
 
@@ -460,23 +495,73 @@ export const PROFILE_GAMES: ProfileGamesPage = {
 export const SPRINT_MODE_SETTINGS: ModeSettings = {
   id: 2,
   mode: 'sprint',
+  variant: 'standard',
   settings: SPRINT_SETTINGS,
   since: minutesAgo(60 * 24 * 3),
   savedBy: 'Zytronik',
 };
 
 // The current one first
-export const SPRINT_SEASONS: SprintSeason[] = [
+export const SPRINT_SEASONS: Season[] = [
   { id: 2, since: SPRINT_MODE_SETTINGS.since, until: null },
   { id: 1, since: minutesAgo(60 * 24 * 40), until: SPRINT_MODE_SETTINGS.since },
 ];
 
+// Highscore's mods variant as the migration wrote it: two minutes, every mod offered
+const HIGHSCORE_SETTINGS: GameSettings = {
+  ...SPRINT_SETTINGS,
+  clearTarget: null,
+  timeLimit: 120_000,
+  score: DEFAULT_SCORE,
+  mods: DEFAULT_MODS,
+};
+
+export const HIGHSCORE_MODE_SETTINGS: ModeSettings = {
+  id: 7,
+  mode: 'highscore',
+  variant: 'mods',
+  settings: HIGHSCORE_SETTINGS,
+  since: minutesAgo(60 * 24),
+  savedBy: null,
+};
+
+export const HIGHSCORE_SEASONS: Season[] = [
+  { id: HIGHSCORE_MODE_SETTINGS.id, since: HIGHSCORE_MODE_SETTINGS.since, until: null },
+];
+
+// A full two minutes with mods
+export const HIGHSCORE_RESULT: GameResult = {
+  mode: 'highscore',
+  settingsId: HIGHSCORE_MODE_SETTINGS.id,
+  mods: ['noAimLine', 'pressure'],
+  replay: { ...SPRINT_RESULT.replay, settings: HIGHSCORE_SETTINGS, duration: 120_000 },
+  summary: {
+    ...SPRINT_RESULT.summary,
+    duration: 120_000,
+    stats: { ...SPRINT_RESULT.summary.stats, score: 41_930, level: 4 },
+  },
+};
+
+// Every highscore variant; only the mods one offers mods.
+const HIGHSCORE_VARIANTS: ModeSettings[] = MODE_VARIANTS.highscore.map((variant, index) =>
+  variant === 'mods'
+    ? HIGHSCORE_MODE_SETTINGS
+    : {
+        ...HIGHSCORE_MODE_SETTINGS,
+        id: 3 + index,
+        variant,
+        settings: { ...HIGHSCORE_SETTINGS, mods: SPRINT_SETTINGS.mods },
+      },
+);
+
 // Versus as the migration wrote it
 export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
   SPRINT_MODE_SETTINGS,
+  ...HIGHSCORE_VARIANTS,
   {
     id: 1,
     mode: 'versus',
+    variant: 'standard',
     settings: VERSUS_SETTINGS,
     since: minutesAgo(60 * 24 * 40),
     savedBy: null,
@@ -487,7 +572,9 @@ export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
 export const LIVE_SOLO: LiveSolo = {
   player: { id: 'user-2', username: 'simitomorrow', isGuest: false },
   mode: 'sprint',
+  variant: 'standard',
   settingsId: SPRINT_MODE_SETTINGS.id,
+  mods: [],
   settings: SPRINT_SETTINGS,
   startedAt: minutesAgo(0.4),
   seed: 1,

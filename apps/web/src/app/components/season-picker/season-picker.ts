@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
-import type { SprintSeason } from '@blubbio/shared';
+import type { Season } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { input as inputRecipe } from 'styled-system/recipes';
 
 const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
 // The newest is the current one.
-function seasonLabel({ since, until }: SprintSeason): string {
+function seasonLabel({ since, until }: Season): string {
   if (until === null) return `This season (since ${DATE.format(new Date(since))})`;
   return DATE.formatRange(new Date(since), new Date(until));
 }
@@ -30,7 +30,7 @@ function seasonLabel({ since, until }: SprintSeason): string {
 })
 export class SeasonPicker {
   // Newest first
-  readonly seasons = input.required<SprintSeason[]>();
+  readonly seasons = input.required<Season[]>();
   readonly selected = model.required<number | null>();
 
   protected readonly label = seasonLabel;

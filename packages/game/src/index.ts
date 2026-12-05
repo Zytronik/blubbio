@@ -66,6 +66,7 @@ export {
   type Level,
   type LevelBy,
   MESSINESS,
+  MOD_CONFLICTS,
   type Messiness,
   type MessinessLevel,
   type MessinessTable,

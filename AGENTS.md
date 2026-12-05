@@ -48,11 +48,13 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   every replay carries its settings, so changing them never breaks one. What each does and which
   modes use it: `docs/game-settings.md`. A game's `levels` change its rows, delays, pushed rows,
   aim guides and points as it goes; mods only ever become settings (`applyMods`).
-- Admins edit every setting of each mode at `/admin/settings` (`packages/shared/src/game-settings.ts`),
-  checked by `gameSettingsError` within `SETTING_FIELDS`' limits and what the mode needs. A mode
-  plays its latest `mode_settings` row, new only when a save changes it (`GameSettingsService`,
-  in memory). Games start from `GET /api/game-settings/:mode` and name it (`settingsId`); a
-  room's match keeps its first round's. `SPRINT_SETTINGS` / `VERSUS_SETTINGS` were only the
+- A mode has one or more variants (`MODE_VARIANTS`, the first is the default): highscore's five
+  prototypes, `standard` for the others. Admins edit every setting of each variant at
+  `/admin/settings` (`packages/shared/src/game-settings.ts`), checked by `gameSettingsError`
+  within `SETTING_FIELDS`' limits and what the mode needs. A variant plays its latest
+  `mode_settings` row, new only when a save changes it (`GameSettingsService`, in memory). Games
+  start from `GET /api/game-settings/:mode/:variant` and name it (`settingsId`); a room's match
+  keeps its first round's. `SPRINT_SETTINGS` / `VERSUS_SETTINGS` were only the
   starting values.
 - Raise `GAME_RULES_VERSION` when the same inputs could play out differently; the engine's
   snapshot test fails then. Run `npm run game:freeze` first, so replays of the old rules stay
@@ -73,19 +75,19 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 ## Admin
 
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
-  (`/admin/sprint`), `/admin/rooms` (every room, private ones too, with its players) and
+  (`/admin/sprint`, `/admin/highscore`), `/admin/rooms` (every room, private ones too, with its players) and
   `/admin/settings` (the game settings). The pages reload every few seconds (`liveResource`, `core/admin/live.ts`).
 - `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
   games) and a password reset link to send. Admins can't demote, ban or delete themselves.
 - API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`), `games` (`RunningGame`),
-  `game-settings` (`ModeSettings` per mode, `PUT /:mode`) and `users` (`AdminUser`,
+  `game-settings` (`ModeSettings` per variant, `PUT /:mode/:variant`) and `users` (`AdminUser`,
   `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
   blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
   session with its next refresh (≤ 15 min).
-- Admins watch running solo games (`/admin/sprint/:playerId`) and room matches
+- Admins watch running solo games (`/admin/<mode>/:playerId`) and room matches
   (`/admin/rooms/:roomId`) live. Protocol in `packages/shared/src/watch.ts`; who may watch is
-  `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, settings id, seed,
-  handling; again on restart), `solo:progress` every 250 ms (new inputs and the game time they're
+  `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, settings id, mods,
+  seed, handling; again on restart), `solo:progress` every 250 ms (new inputs and the game time they're
   complete up to) and `solo:end`; `RunningGamesService` keeps it in memory. `SoloWatcher` plays
   it again about 600 ms behind on the shared `<app-game-stage>`. A match's watchers get its
   inputs, ticks and end as `watched:*` events; `MatchWatch` shows it in `<app-versus-view>` a grace plus a tick behind,
@@ -132,17 +134,24 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - `GameSession` records a game's inputs; `summarizeReplay` (`packages/game`) counts the stats every
   mode shares from the replay. The browser shows them; `POST /api/games` (users only) plays the
   game again with the mode's own settings and stores its own count, never the browser's.
-- Only finished solo games are saved: a topped-out sprint is only offered as a download, and a
-  reset or a run left midway is gone. Each new mode decides this anew (survival ends by dying).
-- All modes: `games` (one row per finished game, stats as jsonb). Per mode: its own table, e.g.
-  `sprint_bests`, one row per player and indexed by time, which the leaderboard reads.
+- Only finished solo games are saved: a sprint that reached its target, a highscore run that
+  lasted its whole time limit. A topped-out run is only offered as a download, and a reset or a
+  run left midway is gone. Each new mode decides this anew (survival ends by dying).
+- Mods are the player's pick before a highscore run, among those the variant offers
+  (`chosenModsError`). `applyMods` makes them plain settings, so the replay keeps the modded
+  ones; `games.mods` keeps the choice for the leaderboard's Mods column.
+- All modes: `games` (one row per finished game, stats as jsonb). Solo modes: `solo_bests`, one
+  row per player and season, indexed by `result` (a sprint's time, a highscore's points; which is
+  better: `SOLO_RANKING`), which the leaderboards read. One page per mode shares the solo parts
+  (`SoloRun`, `<app-game-view>`, `<app-solo-results>`, `<app-solo-leaderboard>`).
 - Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global,
-  per season: a sprint `mode_settings` row (`sprint_bests` and `games.settings_id`; `?season=`,
-  `GET /api/sprint/seasons`). A change to what sprint plays starts a new one. Leaderboards and
-  profiles pick one with `<app-season-picker>`.
+  per season: a variant's `mode_settings` row (`solo_bests` and `games.settings_id`;
+  `GET /api/solo/:mode/seasons|leaderboard|mine` with `?variant=` or `?season=`). A change to
+  what a variant plays starts a new one. Leaderboards and profiles pick one with
+  `<app-season-picker>`.
   Only registered players' games reach the database. A player's country (ISO code in the session)
   is looked up from the IP (`CountryLookup`, `do-connecting-ip`) at registration, on login when
-  missing, and when a guest starts; `sprint_bests.country` copies it for an indexed national board.
+  missing, and when a guest starts; `solo_bests.country` copies it for an indexed national board.
 
 ## Replays
 
@@ -186,7 +195,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   with a preview card on hover (`GET /api/profiles/:username`); guests' are plain text.
 - Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`;
   menu links and buttons get `appMenuSound` (`back` for the way back).
-- Leaving a running sprint or versus match asks first (`ActiveGameService`, `leaveGameGuard`;
+- Leaving a running solo game or versus match asks first (`ActiveGameService`, `leaveGameGuard`;
   closing the tab gets the browser's own dialog). Watching a game or a replay isn't playing.
 - The back key (the `back` control, Escape by default) leaves a game and, on every `<app-screen>`,
   goes where its Back link goes (`backKey` where the way back is elsewhere). Dialogs and key

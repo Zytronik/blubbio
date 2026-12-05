@@ -23,7 +23,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { uniqueOrConflict } from '../common/database-errors';
 import { isLiveToken, parseSecretToken } from '../common/secret-token';
-import { SprintBestEntity } from '../games/sprint-best.entity';
+import { SoloBestEntity } from '../games/solo-best.entity';
 import { UserEntity } from '../users/user.entity';
 import { PasswordResetTokenEntity } from './password-reset-token.entity';
 import { TokenService } from './token.service';
@@ -50,8 +50,8 @@ export class AuthService {
     private readonly users: Repository<UserEntity>,
     @InjectRepository(PasswordResetTokenEntity)
     private readonly resetTokens: Repository<PasswordResetTokenEntity>,
-    @InjectRepository(SprintBestEntity)
-    private readonly sprintBests: Repository<SprintBestEntity>,
+    @InjectRepository(SoloBestEntity)
+    private readonly soloBests: Repository<SoloBestEntity>,
     private readonly tokens: TokenService,
   ) {}
 
@@ -142,7 +142,7 @@ export class AuthService {
 
   private async setCountry(userId: string, country: string): Promise<void> {
     await this.users.update(userId, { country });
-    await this.sprintBests.update({ userId }, { country });
+    await this.soloBests.update({ userId }, { country });
   }
 
   private async userSession(user: UserEntity): Promise<IssuedSession> {

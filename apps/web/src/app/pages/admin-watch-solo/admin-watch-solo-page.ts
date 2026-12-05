@@ -2,12 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   input,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { LiveSolo, SoloProgress } from '@blubbio/shared';
+import type { LiveSolo, SoloMode, SoloProgress } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { link, spinner } from 'styled-system/recipes';
 import { GameStage } from '../../components/game-stage/game-stage';
@@ -21,9 +22,7 @@ import { SoloWatcher } from './solo-watcher';
 type Watch =
   | { status: 'joining' }
   | { status: 'failed'; error: string }
-  | { status: 'watching'; player: string; watcher: SoloWatcher };
-
-const BACK = '/admin/sprint';
+  | { status: 'watching'; player: string; mode: SoloMode; watcher: SoloWatcher };
 
 @Component({
   selector: 'app-admin-watch-solo-page',
@@ -32,18 +31,18 @@ const BACK = '/admin/sprint';
   template: `
     @let current = watch();
     @if (current.status === 'watching') {
-      <app-game-stage [driver]="current.watcher">
+      <app-game-stage [mode]="current.mode" [driver]="current.watcher">
         <div [class]="styles.watching">
           <span [class]="styles.muted">Watching</span>
           <app-player-name [username]="current.player" [class]="styles.player" />
           @if (ended()) {
             <span [class]="styles.muted" role="status">Stopped playing.</span>
           }
-          <a [routerLink]="back" appMenuSound="back" [class]="styles.back">Back</a>
+          <a [routerLink]="back()" appMenuSound="back" [class]="styles.back">Back</a>
         </div>
       </app-game-stage>
     } @else {
-      <app-screen title="Watch" mode="sprint" [back]="back">
+      <app-screen title="Watch" [mode]="mode()" [back]="back()">
         @if (current.status === 'failed') {
           <p [class]="styles.muted">{{ current.error }}</p>
         } @else {
@@ -54,13 +53,15 @@ const BACK = '/admin/sprint';
   `,
 })
 export class AdminWatchSoloPage {
+  // From the route: the admin page it was opened from
+  readonly mode = input.required<SoloMode>();
   readonly playerId = input.required<string>();
 
   private readonly socket = inject(SocketService).socket;
 
   protected readonly watch = signal<Watch>({ status: 'joining' });
   protected readonly ended = signal(false);
-  protected readonly back = BACK;
+  protected readonly back = computed(() => `/admin/${this.mode()}`);
   protected readonly loading = spinner();
   protected readonly styles = {
     watching: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
@@ -107,6 +108,7 @@ export class AdminWatchSoloPage {
       this.watch.set({
         status: 'watching',
         player: result.game.player.username,
+        mode: result.game.mode,
         watcher: new SoloWatcher(result.game, performance.now()),
       });
     } catch {

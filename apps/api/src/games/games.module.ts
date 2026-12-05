@@ -8,17 +8,17 @@ import { GamesService } from './games.service';
 import { ReplayEntity } from './replay.entity';
 import { ReplaysController } from './replays.controller';
 import { ReplaysService } from './replays.service';
-import { SprintBestsService } from './sprint-bests.service';
-import { SprintController } from './sprint.controller';
-import { SprintBestEntity } from './sprint-best.entity';
+import { SoloBestEntity } from './solo-best.entity';
+import { SoloBestsService } from './solo-bests.service';
+import { SoloController } from './solo.controller';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([GameEntity, SprintBestEntity, ReplayEntity, UserEntity]),
+    TypeOrmModule.forFeature([GameEntity, SoloBestEntity, ReplayEntity, UserEntity]),
     GameSettingsModule,
   ],
-  controllers: [GamesController, SprintController, ReplaysController],
-  providers: [GamesService, SprintBestsService, ReplaysService],
+  controllers: [GamesController, SoloController, ReplaysController],
+  providers: [GamesService, SoloBestsService, ReplaysService],
   exports: [GamesService, ReplaysService],
 })
 export class GamesModule {}

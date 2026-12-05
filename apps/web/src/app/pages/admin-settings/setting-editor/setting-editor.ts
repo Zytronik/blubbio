@@ -1,35 +1,42 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
+  DEFAULT_SCORE,
   MESSINESS,
-  type AttackRule,
   type AttackTable,
   type Level,
   type Messiness,
   type MessinessTable,
+  type ModTable,
+  type ScoreTable,
 } from '@blubbio/game';
-import { ATTACK_LIMITS, MESSINESS_LIMITS, type SettingField, settingError } from '@blubbio/shared';
+import {
+  ATTACK_LIMITS,
+  MESSINESS_LIMITS,
+  SCORE_LIMITS,
+  type SettingField,
+  settingError,
+} from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { input as inputRecipe, setting } from 'styled-system/recipes';
-import { FormButton } from '../../../components/form-button/form-button';
 import { choiceLabel, numberOf } from '../choice-labels';
 import { LevelsEditor } from '../levels-editor/levels-editor';
+import { ModsEditor } from '../mods-editor/mods-editor';
+import { RulesEditor } from '../rules-editor/rules-editor';
 
-const ATTACK_PARTS = [
-  'flat',
-  'perCombo',
-  'perHalfCombo',
-] as const satisfies readonly (keyof AttackRule)[];
-const ATTACK_PART_LABELS: Readonly<Record<keyof AttackRule, string>> = {
-  flat: 'Rows',
-  perCombo: '× combo',
-  perHalfCombo: '× ⌊combo / 2⌋',
-};
+// The points a score table gives besides its rules
+type ScoreExtra = 'perBubble' | 'perDropped' | 'bounceClear';
+
+const SCORE_EXTRAS: readonly { key: ScoreExtra; label: string }[] = [
+  { key: 'perBubble', label: 'Per bubble cleared' },
+  { key: 'perDropped', label: 'Per bubble dropped' },
+  { key: 'bounceClear', label: 'Clear off a wall' },
+];
 
 // One game setting of a mode, with its own check.
 @Component({
   selector: 'app-setting-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, LevelsEditor],
+  imports: [LevelsEditor, RulesEditor, ModsEditor],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.text">
@@ -137,74 +144,43 @@ const ATTACK_PART_LABELS: Readonly<Record<keyof AttackRule, string>> = {
           </tbody>
         </table>
       } @else if (attack(); as table) {
-        <div [class]="styles.attack">
-          <table [class]="styles.table" [attr.aria-labelledby]="labelId()">
-            <thead>
-              <tr>
-                <th [class]="styles.cell" scope="col">Clear</th>
-                @for (part of attackParts; track part) {
-                  <th [class]="styles.cell" scope="col">{{ attackPartLabels[part] }}</th>
-                }
-                <th [class]="styles.cell" scope="col">
-                  <span [class]="styles.hidden">Remove</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (rule of table.byExtraBubbles; track $index; let index = $index, last = $last) {
-                <tr>
-                  <th [class]="styles.cell" scope="row">{{ extraLabel(index, last) }}</th>
-                  @for (part of attackParts; track part) {
-                    <td [class]="styles.cell">
-                      <input
-                        #rows
-                        type="number"
-                        [class]="styles.number"
-                        [attr.aria-label]="extraLabel(index, last) + ' ' + attackPartLabels[part]"
-                        [min]="attackLimits.rows.min"
-                        [max]="attackLimits.rows.max"
-                        [value]="rule[part]"
-                        (input)="setRule(table, index, part, rows.value)"
-                      />
-                    </td>
-                  }
-                  <td [class]="styles.cell">
-                    @if (table.byExtraBubbles.length > attackLimits.rules.min) {
-                      <button
-                        type="button"
-                        appButton
-                        tone="ghost"
-                        size="sm"
-                        (click)="removeRule(table, index)"
-                      >
-                        Remove
-                      </button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          <div [class]="styles.attackFooter">
-            @if (table.byExtraBubbles.length < attackLimits.rules.max) {
-              <button type="button" appButton tone="secondary" size="sm" (click)="addRule(table)">
-                Add a row
-              </button>
+        <app-rules-editor
+          [table]="table"
+          unit="Rows"
+          [values]="attackLimits.rows"
+          [perfectClear]="attackLimits.perfectClear"
+          [labelledBy]="labelId()"
+          (changed)="changed.emit($event)"
+        />
+      } @else if (score(); as table) {
+        <div [class]="styles.score">
+          <app-rules-editor
+            [table]="table"
+            unit="Points"
+            [values]="points"
+            [perfectClear]="points"
+            [labelledBy]="labelId()"
+            (changed)="changed.emit($event)"
+          />
+          <div [class]="styles.extras">
+            @for (extra of scoreExtras; track extra.key) {
+              <label [class]="styles.check">
+                {{ extra.label }}
+                <input
+                  #amount
+                  type="number"
+                  [class]="styles.number"
+                  [min]="points.min"
+                  [max]="points.max"
+                  [value]="table[extra.key]"
+                  (input)="setScore(table, extra.key, amount.value)"
+                />
+              </label>
             }
-            <label [class]="styles.check">
-              Perfect clear
-              <input
-                #perfect
-                type="number"
-                [class]="styles.number"
-                [min]="attackLimits.perfectClear.min"
-                [max]="attackLimits.perfectClear.max"
-                [value]="table.perfectClear"
-                (input)="changed.emit({ ...table, perfectClear: numberOf(perfect.value) })"
-              />
-            </label>
           </div>
         </div>
+      } @else if (mods(); as mods) {
+        <app-mods-editor [mods]="mods" [labelledBy]="labelId()" (changed)="changed.emit($event)" />
       }
     </div>
   `,
@@ -240,11 +216,18 @@ export class SettingEditor {
   protected readonly levels = computed(() =>
     this.field().kind === 'levels' ? (this.value() as Level[]) : null,
   );
+  // Points can't be off in a mode that shows them: no table edits from the default one.
+  protected readonly score = computed(() =>
+    this.field().kind === 'score' ? ((this.value() as ScoreTable | null) ?? DEFAULT_SCORE) : null,
+  );
+  protected readonly mods = computed(() =>
+    this.field().kind === 'mods' ? (this.value() as ModTable) : null,
+  );
   protected readonly messinessLevels = MESSINESS;
   protected readonly messinessLimits = MESSINESS_LIMITS;
   protected readonly attackLimits = ATTACK_LIMITS;
-  protected readonly attackParts = ATTACK_PARTS;
-  protected readonly attackPartLabels = ATTACK_PART_LABELS;
+  protected readonly points = SCORE_LIMITS.points;
+  protected readonly scoreExtras = SCORE_EXTRAS;
   protected readonly numberOf = numberOf;
   protected readonly choiceLabel = choiceLabel;
 
@@ -257,14 +240,12 @@ export class SettingEditor {
     select: cx(inputRecipe(), css({ w: 'auto' })),
     table: css({ borderCollapse: 'collapse' }),
     cell: css({ px: '4', py: '2', textStyle: 'body.small', textAlign: 'start' }),
-    attack: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
-    attackFooter: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'stack' }),
-    hidden: css({ srOnly: true }),
+    score: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
+    extras: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
   };
 
-  // The last row counts for every bigger clear too.
-  protected extraLabel(index: number, last: boolean): string {
-    return `+${index}${last ? ' or more' : ''}`;
+  protected setScore(table: ScoreTable, key: ScoreExtra, text: string): void {
+    this.changed.emit({ ...table, [key]: numberOf(text) });
   }
 
   protected setLevel(
@@ -274,22 +255,5 @@ export class SettingEditor {
     text: string,
   ): void {
     this.changed.emit({ ...table, [level]: { ...table[level], [part]: numberOf(text) } });
-  }
-
-  protected setRule(table: AttackTable, index: number, part: keyof AttackRule, text: string): void {
-    const byExtraBubbles = table.byExtraBubbles.map((rule, at) =>
-      at === index ? { ...rule, [part]: numberOf(text) } : rule,
-    );
-    this.changed.emit({ ...table, byExtraBubbles });
-  }
-
-  protected addRule(table: AttackTable): void {
-    const last = table.byExtraBubbles.at(-1) ?? { flat: 0, perCombo: 0, perHalfCombo: 0 };
-    this.changed.emit({ ...table, byExtraBubbles: [...table.byExtraBubbles, { ...last }] });
-  }
-
-  protected removeRule(table: AttackTable, index: number): void {
-    const byExtraBubbles = table.byExtraBubbles.filter((_, at) => at !== index);
-    this.changed.emit({ ...table, byExtraBubbles });
   }
 }

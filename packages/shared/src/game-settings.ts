@@ -2,12 +2,13 @@ import {
   FLOATING,
   LEVEL_BY,
   MESSINESS,
+  MOD_CONFLICTS,
   MOD_IDS,
   type GameRules,
   type GameSettings,
   type ModId,
 } from '@blubbio/game';
-import type { GameMode } from './games';
+import type { GameMode, Variant } from './games';
 import { isOneOf, isRecord, isWholeIn } from './guards';
 import { INPUT_GRACE_MS } from './match';
 
@@ -15,11 +16,13 @@ import { INPUT_GRACE_MS } from './match';
 // names.
 export type SettingKey = keyof GameRules | Exclude<keyof GameSettings, 'rules'>;
 
-// One version of a mode's settings, which admins edit. A save that changes them starts a new one;
-// a sprint leaderboard is one version's, a season. `savedBy`: a username, null for the first.
+// One version of a mode variant's settings, which admins edit. A save that changes them starts a
+// new one; a solo leaderboard is one version's, a season. `savedBy`: a username, null for the
+// first.
 export interface ModeSettings {
   id: number;
   mode: GameMode;
+  variant: Variant;
   settings: GameSettings;
   since: string;
   savedBy: string | null;
@@ -83,9 +86,9 @@ export const LEVEL_LIMITS = {
   shown: { min: 0, max: 100 },
   scoreMultiplier: { min: 0, max: 1000 },
 } as const;
-const SCORE_LIMITS = { points: { min: 0, max: 100_000 } } as const;
-const MOD_LIMITS = { multiplier: { min: 0, max: 1000 } } as const;
-const PREVIEW_LIMITS = { min: 0, max: 8 } as const;
+export const SCORE_LIMITS = { points: { min: 0, max: 100_000 } } as const;
+export const MOD_LIMITS = { multiplier: { min: 0, max: 1000 } } as const;
+export const PREVIEW_LIMITS = { min: 0, max: 8 } as const;
 // Garbage must land later than a late input can still arrive, plus some of the player's lag.
 export const MIN_VERSUS_GARBAGE_DELAY_MS = INPUT_GRACE_MS.max + 300;
 
@@ -128,7 +131,7 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
     kind: 'whole',
     min: 0,
     max: 30,
-    modes: ['sprint'],
+    modes: ['sprint', 'highscore'],
   },
   floating: { label: 'Dropped bubbles', group: 'Rows', kind: 'choice', options: FLOATING },
   clearTarget: {
@@ -151,7 +154,6 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
   },
   messiness: { label: 'Messiness levels', group: 'Garbage', kind: 'messiness' },
   attack: { label: 'Attack', group: 'Garbage', kind: 'attack' },
-  // No mode plays with these yet: highscore comes next.
   timeLimit: {
     label: 'Time limit (ms)',
     group: 'Score',
@@ -159,10 +161,10 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
     none: 'No time limit',
     min: 5_000,
     max: 3_600_000,
-    modes: [],
+    modes: ['highscore'],
   },
-  score: { label: 'Points', group: 'Score', kind: 'score', modes: [] },
-  mods: { label: 'Mods', group: 'Mods', kind: 'mods', modes: [] },
+  score: { label: 'Points', group: 'Score', kind: 'score', modes: ['highscore'] },
+  mods: { label: 'Mods', group: 'Mods', kind: 'mods', modes: ['highscore'] },
 };
 
 export const SETTING_FIELDS: readonly SettingField[] = Object.entries(FIELDS).map(
@@ -359,6 +361,31 @@ function modsError(value: unknown): string | null {
   return null;
 }
 
+export const MOD_NAMES: Readonly<Record<ModId, string>> = {
+  noLanding: 'No landing',
+  noAimLine: 'No aim line',
+  messy: 'Messy',
+  easy: 'Easy',
+  rush: 'Rush',
+  pressure: 'Pressure',
+  noHold: 'No hold',
+  shortQueue: 'Short queue',
+};
+
+// Null when a player may play with these mods: offered, each once, and none in conflict
+export function chosenModsError(settings: GameSettings, mods: unknown): string | null {
+  if (!Array.isArray(mods)) return 'The mods are missing.';
+  const chosen: unknown[] = mods;
+  if (chosen.some((mod) => !isOneOf(MOD_IDS, mod) || settings.mods[mod] === null)) {
+    return "One of these mods isn't offered.";
+  }
+  if (new Set(chosen).size !== chosen.length) return 'Each mod counts once.';
+  const conflict = MOD_CONFLICTS.find(([a, b]) => chosen.includes(a) && chosen.includes(b));
+  return conflict
+    ? `${MOD_NAMES[conflict[0]]} and ${MOD_NAMES[conflict[1]]} don't go together.`
+    : null;
+}
+
 export function settingError(field: SettingField, value: unknown): string | null {
   switch (field.kind) {
     case 'whole':
@@ -409,6 +436,10 @@ function playableError(settings: GameSettings, mode: GameMode): string | null {
   if (mode === 'sprint' && settings.clearTarget === null) {
     return 'A sprint needs bubbles to win, or it never ends.';
   }
+  if (mode === 'highscore' && settings.timeLimit === null) {
+    return 'A highscore run needs a time limit, or it never ends.';
+  }
+  if (mode === 'highscore' && settings.score === null) return 'A highscore run needs points.';
   const quick = settings.levels.some((level) => level.garbageDelay < MIN_VERSUS_GARBAGE_DELAY_MS);
   if (mode === 'versus' && quick) {
     return `Versus needs a garbage delay of at least ${MIN_VERSUS_GARBAGE_DELAY_MS} ms for lag.`;
