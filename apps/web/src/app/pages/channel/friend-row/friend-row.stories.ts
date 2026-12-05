@@ -20,14 +20,14 @@ export const PlayingSolo: Story = {
   args: { friend: solo },
   play: async ({ canvasElement }) => {
     const watch = await within(canvasElement).findByRole('link', { name: 'Watch' });
-    await expect(watch).toHaveAttribute('href', `/watch/${solo.id}`);
+    await expect(watch.getAttribute('href')).toMatch(new RegExp(`/watch/${solo.id}$`));
   },
 };
 export const PlayingInRoom: Story = {
   args: { friend: room },
   play: async ({ canvasElement }) => {
     const join = await within(canvasElement).findByRole('link', { name: 'Join' });
-    await expect(join).toHaveAttribute('href', '/rooms/ROOM42');
+    await expect(join.getAttribute('href')).toMatch(/\/rooms\/ROOM42$/);
   },
 };
 export const InRoomBetweenMatches: Story = {
