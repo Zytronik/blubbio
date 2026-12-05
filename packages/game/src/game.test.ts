@@ -57,6 +57,7 @@ const SETTINGS: GameSettings = {
   timeLimit: null,
   score: null,
   hold: true,
+  burning: { perBag: 0, everyBags: 1, multiplier: 200 },
   levelBy: 'time',
   levels: [
     {
@@ -88,8 +89,17 @@ function withRules(rules: Partial<GameRules>): GameSettings {
   return { ...EMPTY, rules: { ...EMPTY.rules, ...rules } };
 }
 
-function gameWith(bubbles: Bubbles, current: number, settings = EMPTY): GameState {
-  return withBubbles(createGame(settings, DEFAULT_HANDLING, 1), bubbles, current);
+function gameWith(bubbles: Bubbles, current: number, settings = EMPTY, burning = false): GameState {
+  return withBubbles(createGame(settings, DEFAULT_HANDLING, 1), bubbles, current, burning);
+}
+
+function isBurning(bubbles: { burning: boolean }[]): number {
+  return bubbles.filter(({ burning }) => burning).length;
+}
+
+// The first bag's colors
+function firstColors(state: GameState): number[] {
+  return [state.current, ...state.queue].slice(0, 10).map(({ color }) => color);
 }
 
 function run(state: GameState, inputs: GameInput[]): GameState {
@@ -341,7 +351,7 @@ describe('bubbles', () => {
   it('deals every color once per bag before repeating', () => {
     const settings = { ...withRules({ bagSize: 7 }), previewSize: 13 };
     const state = createGame(settings, DEFAULT_HANDLING, 7);
-    const firstBag = [state.current, ...state.queue.slice(0, 6)];
+    const firstBag = [state.current, ...state.queue.slice(0, 6)].map(({ color }) => color);
     expect(firstBag.toSorted()).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 
@@ -352,6 +362,62 @@ describe('bubbles', () => {
     expect(held.current).toBe(start.queue[0]);
     const swapped = step(held, { t: 0, type: 'hold' }).state;
     expect([swapped.current, swapped.hold]).toEqual([held.hold, held.current]);
+  });
+});
+
+describe('burning bubbles', () => {
+  const BURNING = { ...EMPTY, burning: { perBag: 2, everyBags: 2, multiplier: 200 } };
+
+  it("deals each bag's colors as they come with burning off", () => {
+    const off = createGame(EMPTY, DEFAULT_HANDLING, 5);
+    const on = createGame(BURNING, DEFAULT_HANDLING, 5);
+    expect(firstColors(on)).toEqual(firstColors(off));
+    expect(isBurning([off.current, ...off.queue])).toBe(0);
+  });
+
+  it('burns perBag bubbles in every everyBags-th bag', () => {
+    const state = createGame({ ...BURNING, previewSize: 39 }, DEFAULT_HANDLING, 9);
+    const bubbles = [state.current, ...state.queue];
+    const bags = [0, 1, 2, 3].map((bag) => isBurning(bubbles.slice(bag * 10, bag * 10 + 10)));
+    expect(bags).toEqual([2, 0, 2, 0]);
+  });
+
+  it('always has the next burning bubble queued past the preview', () => {
+    const settings = { ...EMPTY, burning: { perBag: 1, everyBags: 3, multiplier: 200 } };
+    let state = createGame(settings, DEFAULT_HANDLING, 2);
+    for (let shot = 0; shot < 12 && state.status === 'playing'; shot++) {
+      expect(isBurning(state.queue.slice(settings.previewSize))).toBeGreaterThan(0);
+      state = step(state, { t: shot, type: 'shoot' }).state;
+    }
+  });
+
+  it('keeps burning while held', () => {
+    const held = step(gameWith({}, 2, EMPTY, true), { t: 0, type: 'hold' }).state;
+    expect(held.hold).toEqual({ color: 2, burning: true });
+  });
+
+  // Row 0 all one color: a shot of it that lands under it clears the lot, a perfect clear.
+  const FULL_ROW = { 0: Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((col) => [col, 1])) };
+  const SCORED = { ...BURNING, score: DEFAULT_SCORE };
+  const shootAt = (angle: number, burning: boolean): GameState => {
+    const state = gameWith(FULL_ROW, 1, SCORED, burning);
+    return step({ ...state, aim: { ...state.aim, angle } }, { t: 0, type: 'shoot' }).state;
+  };
+
+  it('multiplies the attack and points of a clear off a wall', () => {
+    const bounced = gameWith(FULL_ROW, 1, SCORED);
+    expect(
+      previewShot({ ...bounced, aim: { ...bounced.aim, angle: 20_000 } }, 0).bounces,
+    ).toBeGreaterThan(0);
+    const plain = shootAt(20_000, false).stats;
+    const burned = shootAt(20_000, true).stats;
+    expect(plain.cleared).toBe(9);
+    expect(burned.attack).toBe(plain.attack * 2);
+    expect(burned.score).toBe(plain.score * 2);
+  });
+
+  it("does nothing more for a burning clear that didn't bounce", () => {
+    expect(shootAt(STRAIGHT_UP, true).stats).toEqual(shootAt(STRAIGHT_UP, false).stats);
   });
 });
 
@@ -530,7 +596,7 @@ describe('levels, points and the time limit', () => {
       type: 'hold',
     });
     expect(events).toEqual([]);
-    expect(state).toMatchObject({ hold: null, current: 3 });
+    expect(state).toMatchObject({ hold: null, current: { color: 3 } });
   });
 
   it('turns mods into settings, each scaling the points', () => {

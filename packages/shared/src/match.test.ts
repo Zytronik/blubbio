@@ -234,7 +234,7 @@ describe('online play', () => {
     ['far players', [120, 250], false],
     ['lag spikes', [40, 60], true],
   ] as const)('stays in sync between %s and the server', (_, lag, spikes) => {
-    const { referee, clients, desyncs, end } = playOnline(7, [...lag], spikes);
+    const { referee, clients, desyncs, end } = playOnline(8, [...lag], spikes);
     expect(desyncs).toBe(0);
 
     const { start, inputs } = refereeSnapshot(referee);

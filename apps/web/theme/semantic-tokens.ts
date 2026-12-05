@@ -42,6 +42,8 @@ export const semanticTokens = defineSemanticTokens({
       cyan: { value: '{colors.tint.cyan}' },
       blue: { value: '{colors.tint.blue}' },
       magenta: { value: '{colors.tint.magenta}' },
+      // The ring of a burning bubble
+      burning: { value: '{colors.gray.50}' },
     },
     border: {
       subtle: { value: '{colors.gray.800}' },

@@ -3,6 +3,7 @@ export { type Color, type Point, ROW_HEIGHT, cellCenter } from './board';
 export {
   GAME_OUTCOMES,
   type AimControl,
+  type Bubble,
   type GameEvent,
   type GameInput,
   type GameOutcome,
@@ -56,6 +57,7 @@ export { MAX_SEED } from './rng';
 export {
   type AttackRule,
   type AttackTable,
+  type BurningSettings,
   DEFAULT_HANDLING,
   DEFAULT_MODS,
   DEFAULT_SCORE,

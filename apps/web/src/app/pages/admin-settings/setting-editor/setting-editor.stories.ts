@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { DEFAULT_MODS, DEFAULT_SCORE, SPRINT_SETTINGS } from '@blubbio/game';
+import { DEFAULT_MODS, DEFAULT_SCORE, SPRINT_SETTINGS, VERSUS_SETTINGS } from '@blubbio/game';
 import { SETTING_FIELDS, type SettingKey, type SettingField } from '@blubbio/shared';
 import { SettingEditor } from './setting-editor';
 
@@ -32,6 +32,15 @@ export const MessinessTable: Story = {
 };
 export const AttackTable: Story = {
   args: { field: field('attack'), value: SPRINT_SETTINGS.attack },
+};
+export const Burning: Story = {
+  args: { field: field('burning'), value: VERSUS_SETTINGS.burning },
+};
+export const BurningOff: Story = {
+  args: { field: field('burning'), value: SPRINT_SETTINGS.burning },
+};
+export const BurningOutOfRange: Story = {
+  args: { field: field('burning'), value: { ...VERSUS_SETTINGS.burning, everyBags: 0 } },
 };
 export const OnOff: Story = { args: { field: field('hold'), value: true } };
 export const Levels: Story = { args: { field: field('levels'), value: SPRINT_SETTINGS.levels } };

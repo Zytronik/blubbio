@@ -60,6 +60,7 @@ export type SettingKind =
   | { kind: 'attack' }
   | { kind: 'levels' }
   | { kind: 'startList' }
+  | { kind: 'burning' }
   | { kind: 'score' }
   | { kind: 'mods' };
 
@@ -93,6 +94,12 @@ export const HEAD_START_LIMITS = {
   starts: { min: 0, max: 10 },
   at: { min: 1, max: LEVEL_LIMITS.from.max },
 } as const;
+// `multiplier`: % of a burning clear's attack and points
+export const BURNING_LIMITS = {
+  perBag: { min: 0, max: 10 },
+  everyBags: { min: 1, max: 20 },
+  multiplier: { min: 0, max: 1000 },
+} as const;
 export const SCORE_LIMITS = { points: { min: 0, max: 100_000 } } as const;
 export const MOD_LIMITS = { multiplier: { min: 0, max: 1000 } } as const;
 export const PREVIEW_LIMITS = { min: 0, max: 8 } as const;
@@ -125,6 +132,7 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
     ...PREVIEW_LIMITS,
   },
   hold: { label: 'Hold', group: 'Bubbles', kind: 'onOff' },
+  burning: { label: 'Burning bubbles', group: 'Bubbles', kind: 'burning' },
   prefillRows: { label: 'Rows at the start', group: 'Rows', kind: 'whole', min: 0, max: 29 },
   prefillMessiness: {
     label: 'Messiness at the start',
@@ -347,6 +355,19 @@ function headStartsError(value: unknown): string | null {
   return null;
 }
 
+const BURNING_NAMES: Readonly<Record<keyof typeof BURNING_LIMITS, string>> = {
+  perBag: 'Burning bubbles per bag',
+  everyBags: 'The bags from one burning bag to the next',
+  multiplier: "A burning bubble's multiplier",
+};
+
+function burningError(value: unknown): string | null {
+  const keys = Object.keys(BURNING_LIMITS) as (keyof typeof BURNING_LIMITS)[];
+  if (!isRecord(value) || !hasOnlyKeys(value, keys)) return 'The burning bubbles are missing.';
+  const wrong = keys.find((key) => !isWholeIn(value[key], BURNING_LIMITS[key]));
+  return wrong === undefined ? null : rangeError(BURNING_NAMES[wrong], BURNING_LIMITS[wrong]);
+}
+
 const isMessiness = (value: unknown): boolean => isOneOf(MESSINESS, value);
 const wholeIn =
   (range: Range) =>
@@ -441,6 +462,8 @@ export function settingError(field: SettingField, value: unknown): string | null
       return levelsError(value);
     case 'startList':
       return headStartsError(value);
+    case 'burning':
+      return burningError(value);
     case 'score':
       return scoreError(value);
     case 'mods':
@@ -466,6 +489,9 @@ function playableError(settings: GameSettings, mode: GameMode): string | null {
   const { rules } = settings;
   if (settings.prefillRows >= rules.rows) return 'Rows at the start must leave a row empty.';
   if (settings.refillRows > rules.rows) return 'Rows kept filled can be at most the rows.';
+  if (settings.burning.perBag > rules.bagSize) {
+    return 'Burning bubbles per bag can be at most the bag size.';
+  }
   const tooColorful = MESSINESS.find((level) => settings.messiness[level].colors > rules.colors);
   if (tooColorful) return `Messiness "${tooColorful}" uses more colors than the game has.`;
   if (mode === 'sprint' && settings.clearTarget === null) {
