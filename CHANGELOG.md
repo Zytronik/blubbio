@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.14.0](https://github.com/Zytronik/blubbio/compare/v1.13.1...v1.14.0) (2026-12-04)
+
+
+### Features
+
+* **web:** watch the replay of any time on the sprint leaderboards ([#177](https://github.com/Zytronik/blubbio/issues/177)) ([838b01c](https://github.com/Zytronik/blubbio/commit/838b01cc349fa10a4faa43ca9bf83d1c4e431680))
+
+
+### Bug Fixes
+
+* **web:** leaving a replay goes back to where you opened it ([#178](https://github.com/Zytronik/blubbio/issues/178)) ([4adcf26](https://github.com/Zytronik/blubbio/commit/4adcf264cd54e04f0f1ec8dd0ef020e84f5bb471))
+
 ## [1.13.1](https://github.com/Zytronik/blubbio/compare/v1.13.0...v1.13.1) (2026-12-04)
 
 
