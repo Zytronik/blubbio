@@ -34,6 +34,7 @@ import { ActiveGameService } from '../../core/game/active-game.service';
 import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
+import { aimView } from '../../core/game/aim-view';
 import { GameLoader } from '../../core/game/game-loader';
 import { readPalette } from '../../core/game/palette';
 import { statRows } from '../../core/game/stat-rows';
@@ -448,10 +449,11 @@ export class VersusView {
     // The room's Ready waits for the loader, so this is quick, well within the countdown.
     afterNextRender(async () => {
       const stages = this.stages().map((stage) => stage.nativeElement);
+      const aim = aimView(this.settingsStore.settings().preview);
       try {
         await this.loader.load();
         const renderers = await Promise.all(
-          stages.map((stage) => BoardRenderer.create(stage, readPalette(stage))),
+          stages.map((stage) => BoardRenderer.create(stage, readPalette(stage), aim)),
         );
         if (destroyed) {
           for (const renderer of renderers) renderer.destroy();

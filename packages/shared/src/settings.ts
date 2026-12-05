@@ -35,6 +35,13 @@ export interface AudioSettings {
   sfx: number;
 }
 
+// What the aim shows where a level has aim guides: how much of the shot's path (%), and where
+// it lands
+export interface PreviewSettings {
+  aimLine: number;
+  landing: boolean;
+}
+
 // Toasts; only registered players have friends to hear about
 export interface NotificationSettings {
   friendsOnline: boolean;
@@ -44,12 +51,14 @@ export interface PlayerSettings {
   handling: HandlingSettings;
   controls: Controls;
   audio: AudioSettings;
+  preview: PreviewSettings;
   notifications: NotificationSettings;
 }
 
 export const SETTING_LIMITS = {
   aimSpeed: { min: 1, max: 240 },
   volume: { min: 0, max: 100 },
+  aimLine: { min: 0, max: 100 },
 } as const;
 
 export const DEFAULT_SETTINGS: PlayerSettings = {
@@ -67,6 +76,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
     back: ['Escape'],
   },
   audio: { music: 50, sfx: 50 },
+  preview: { aimLine: 50, landing: true },
   notifications: { friendsOnline: true },
 };
 
@@ -106,6 +116,15 @@ export function audioError(value: unknown): string | null {
   return null;
 }
 
+export function previewError(value: unknown): string | null {
+  if (!isRecord(value)) return 'Preview settings are missing.';
+  if (!isWholeIn(value['aimLine'], SETTING_LIMITS.aimLine)) {
+    return rangeMessage('Aim line', SETTING_LIMITS.aimLine);
+  }
+  if (typeof value['landing'] !== 'boolean') return 'Choose whether the landing shows.';
+  return null;
+}
+
 export function notificationsError(value: unknown): string | null {
   if (!isRecord(value) || typeof value['friendsOnline'] !== 'boolean') {
     return 'Notification settings are missing.';
@@ -131,6 +150,7 @@ export function parseSettings(value: unknown): PlayerSettings {
   const stored = isRecord(value) ? value : {};
   const handling = stored['handling'];
   const audio = stored['audio'];
+  const preview = stored['preview'];
   const notifications = stored['notifications'];
   const controls = isRecord(stored['controls']) ? stored['controls'] : {};
 
@@ -156,6 +176,10 @@ export function parseSettings(value: unknown): PlayerSettings {
       isRecord(audio) && audioError(audio) === null
         ? { music: Number(audio['music']), sfx: Number(audio['sfx']) }
         : { ...DEFAULT_SETTINGS.audio },
+    preview:
+      isRecord(preview) && previewError(preview) === null
+        ? { aimLine: Number(preview['aimLine']), landing: preview['landing'] === true }
+        : { ...DEFAULT_SETTINGS.preview },
     notifications:
       isRecord(notifications) && notificationsError(notifications) === null
         ? { friendsOnline: notifications['friendsOnline'] === true }

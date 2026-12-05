@@ -5,6 +5,7 @@ import {
   SETTING_LIMITS,
   type AudioSettings,
   type ControlAction,
+  type PreviewSettings,
 } from '@blubbio/shared';
 import type { HandlingSettings } from '@blubbio/game';
 import { Router } from '@angular/router';
@@ -83,6 +84,22 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
               [value]="settings.handling.toggleAimSpeed"
               (valueChange)="setHandling('toggleAimSpeed', $event)"
             />
+            <app-slider-field
+              label="Aim line"
+              hint="How much of the shot's path the aim guide shows, fading out, on levels that have one."
+              unit=" %"
+              [min]="limits.aimLine.min"
+              [max]="limits.aimLine.max"
+              [defaultValue]="defaults.preview.aimLine"
+              [value]="settings.preview.aimLine"
+              (valueChange)="setPreview({ aimLine: $event })"
+            />
+            <app-checkbox-field
+              label="Landing preview"
+              hint="Where the bubble will land, on levels that show it."
+              [checked]="settings.preview.landing"
+              (checkedChange)="setPreview({ landing: $event })"
+            />
           }
           @case ('audio') {
             <app-slider-field
@@ -157,6 +174,10 @@ export class SettingsPage {
 
   protected setHandling(key: keyof HandlingSettings, value: number): void {
     this.store.update({ handling: { ...this.store.settings().handling, [key]: value } });
+  }
+
+  protected setPreview(change: Partial<PreviewSettings>): void {
+    this.store.update({ preview: { ...this.store.settings().preview, ...change } });
   }
 
   protected async logout(): Promise<void> {
