@@ -1,14 +1,19 @@
 import {
   FLOATING,
+  LEVEL_BY,
   MESSINESS,
   type AttackRule,
   type AttackTable,
   type Floating,
   type GameRules,
   type GameSettings,
+  type Level,
+  type LevelBy,
   type Messiness,
   type MessinessLevel,
   type MessinessTable,
+  type ModTable,
+  type ScoreTable,
 } from '@blubbio/game';
 import { GAME_MODES, type GameMode, type ModeSettings } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
@@ -50,10 +55,91 @@ class AttackTableResponse implements AttackTable {
   perfectClear: number;
 }
 
+class ScoreTableResponse extends AttackTableResponse implements ScoreTable {
+  perBubble: number;
+  perDropped: number;
+  bounceClear: number;
+}
+
+class LevelResponse implements Level {
+  @ApiProperty({ description: 'ms, or bubbles cleared and dropped, per levelBy' })
+  from: number;
+
+  @ApiProperty({ enum: MESSINESS })
+  messiness: Messiness;
+
+  garbageDelay: number;
+
+  @ApiProperty({ type: 'integer', nullable: true, description: 'ms; null: no rows pushed' })
+  pushEvery: number | null;
+
+  pushRows: number;
+
+  @ApiProperty({ description: '%' })
+  aimLine: number;
+
+  @ApiProperty({ description: '%' })
+  landing: number;
+
+  @ApiProperty({ description: '%' })
+  scoreMultiplier: number;
+}
+
+class ModResponse {
+  @ApiProperty({ description: '% of the points' })
+  multiplier: number;
+}
+
+class MessinessModResponse extends ModResponse {
+  @ApiProperty({ enum: MESSINESS })
+  messiness: Messiness;
+}
+
+class RushModResponse extends ModResponse {
+  garbageDelay: number;
+}
+
+class PressureModResponse extends ModResponse {
+  pushEvery: number;
+  pushRows: number;
+}
+
+class ShortQueueModResponse extends ModResponse {
+  previewSize: number;
+}
+
+// null: not offered
+class ModTableResponse implements ModTable {
+  @ApiProperty({ type: ModResponse, nullable: true })
+  noLanding: ModResponse | null;
+
+  @ApiProperty({ type: ModResponse, nullable: true })
+  noAimLine: ModResponse | null;
+
+  @ApiProperty({ type: MessinessModResponse, nullable: true })
+  messy: MessinessModResponse | null;
+
+  @ApiProperty({ type: MessinessModResponse, nullable: true })
+  easy: MessinessModResponse | null;
+
+  @ApiProperty({ type: RushModResponse, nullable: true })
+  rush: RushModResponse | null;
+
+  @ApiProperty({ type: PressureModResponse, nullable: true })
+  pressure: PressureModResponse | null;
+
+  @ApiProperty({ type: ModResponse, nullable: true })
+  noHold: ModResponse | null;
+
+  @ApiProperty({ type: ShortQueueModResponse, nullable: true })
+  shortQueue: ShortQueueModResponse | null;
+}
+
 export class GameSettingsResponse implements GameSettings {
   rules: GameRulesResponse;
 
   previewSize: number;
+  hold: boolean;
 
   @ApiProperty({ enum: FLOATING })
   floating: Floating;
@@ -64,20 +150,24 @@ export class GameSettingsResponse implements GameSettings {
   prefillMessiness: Messiness;
 
   refillRows: number;
-
-  @ApiProperty({ enum: MESSINESS })
-  refillMessiness: Messiness;
-
-  @ApiProperty({ enum: MESSINESS })
-  garbageMessiness: Messiness;
-
   messiness: MessinessTableResponse;
   attack: AttackTableResponse;
-  garbageDelay: number;
   maxGarbageAtOnce: number;
 
   @ApiProperty({ type: 'integer', nullable: true })
   clearTarget: number | null;
+
+  @ApiProperty({ type: 'integer', nullable: true, description: 'ms; null: none' })
+  timeLimit: number | null;
+
+  @ApiProperty({ type: ScoreTableResponse, nullable: true, description: 'null: no points' })
+  score: ScoreTableResponse | null;
+
+  @ApiProperty({ enum: LEVEL_BY })
+  levelBy: LevelBy;
+
+  levels: LevelResponse[];
+  mods: ModTableResponse;
 }
 
 export class ModeSettingsResponse implements ModeSettings {

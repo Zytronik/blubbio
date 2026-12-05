@@ -3,6 +3,7 @@ import {
   MESSINESS,
   type AttackRule,
   type AttackTable,
+  type Level,
   type Messiness,
   type MessinessTable,
 } from '@blubbio/game';
@@ -10,18 +11,8 @@ import { ATTACK_LIMITS, MESSINESS_LIMITS, type SettingField, settingError } from
 import { css, cx } from 'styled-system/css';
 import { input as inputRecipe, setting } from 'styled-system/recipes';
 import { FormButton } from '../../../components/form-button/form-button';
-
-const CHOICE_LABELS: Readonly<Record<string, string>> = {
-  copyClean: 'Copy clean',
-  clean: 'Clean',
-  regular: 'Regular',
-  bad: 'Bad',
-  worst: 'Worst',
-  v1: 'v1',
-  stay: 'Stay on the board',
-  drop: 'Fall, not counted',
-  count: 'Fall and count',
-};
+import { choiceLabel, numberOf } from '../choice-labels';
+import { LevelsEditor } from '../levels-editor/levels-editor';
 
 const ATTACK_PARTS = [
   'flat',
@@ -34,16 +25,11 @@ const ATTACK_PART_LABELS: Readonly<Record<keyof AttackRule, string>> = {
   perHalfCombo: '× ⌊combo / 2⌋',
 };
 
-// What the number inputs hand on: NaN when empty, which the checks then refuse.
-function numberOf(text: string): number {
-  return text.trim() === '' ? Number.NaN : Number(text);
-}
-
 // One game setting of a mode, with its own check.
 @Component({
   selector: 'app-setting-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton],
+  imports: [FormButton, LevelsEditor],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.text">
@@ -91,6 +77,24 @@ function numberOf(text: string): number {
             </option>
           }
         </select>
+      } @else if (field().kind === 'onOff') {
+        <label [class]="styles.check">
+          <input
+            #onOff
+            type="checkbox"
+            [class]="styles.box"
+            [attr.aria-labelledby]="labelId()"
+            [checked]="value() === true"
+            (change)="changed.emit(onOff.checked)"
+          />
+          On
+        </label>
+      } @else if (levels(); as levels) {
+        <app-levels-editor
+          [levels]="levels"
+          [labelledBy]="labelId()"
+          (changed)="changed.emit($event)"
+        />
       } @else if (messiness(); as table) {
         <table [class]="styles.table" [attr.aria-labelledby]="labelId()">
           <thead>
@@ -101,7 +105,7 @@ function numberOf(text: string): number {
             </tr>
           </thead>
           <tbody>
-            @for (level of levels; track level) {
+            @for (level of messinessLevels; track level) {
               <tr>
                 <th [class]="styles.cell" scope="row">{{ choiceLabel(level) }}</th>
                 <td [class]="styles.cell">
@@ -233,12 +237,16 @@ export class SettingEditor {
   protected readonly attack = computed(() =>
     this.field().kind === 'attack' ? (this.value() as AttackTable) : null,
   );
-  protected readonly levels = MESSINESS;
+  protected readonly levels = computed(() =>
+    this.field().kind === 'levels' ? (this.value() as Level[]) : null,
+  );
+  protected readonly messinessLevels = MESSINESS;
   protected readonly messinessLimits = MESSINESS_LIMITS;
   protected readonly attackLimits = ATTACK_LIMITS;
   protected readonly attackParts = ATTACK_PARTS;
   protected readonly attackPartLabels = ATTACK_PART_LABELS;
   protected readonly numberOf = numberOf;
+  protected readonly choiceLabel = choiceLabel;
 
   protected readonly styles = {
     ...setting(),
@@ -253,10 +261,6 @@ export class SettingEditor {
     attackFooter: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'stack' }),
     hidden: css({ srOnly: true }),
   };
-
-  protected choiceLabel(option: string): string {
-    return CHOICE_LABELS[option] ?? option;
-  }
 
   // The last row counts for every bigger clear too.
   protected extraLabel(index: number, last: boolean): string {

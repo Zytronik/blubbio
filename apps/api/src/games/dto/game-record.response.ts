@@ -22,6 +22,10 @@ export class PlayStatsResponse implements PlayStats {
   largestClear: number;
   clears: ClearCountsResponse;
   bounceClears: ClearCountsResponse;
+  score: number;
+
+  @ApiProperty({ description: 'The highest level reached, from 1' })
+  level: number;
 }
 
 class SprintResultResponse implements SprintResult {

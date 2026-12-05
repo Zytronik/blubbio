@@ -1,0 +1,112 @@
+# Game settings
+
+What each setting does and which modes use it. Admins edit them per mode at `/admin/settings`;
+the fields, their limits and the checks are in `packages/shared/src/game-settings.ts`, the values
+in `packages/game/src/settings.ts`. A mode plays its latest version (`mode_settings`); a save that
+changes it starts a new version, which for sprint is a new season.
+
+The admin page shows a mode only the settings it uses. The others keep their values unseen, so the
+engine always gets every key.
+
+## Board
+
+The game's rules: `columns`, `rows`, `deathRows` (rows past the death line), `colors`,
+`clearSize` (bubbles of one color that clear), `minAngle` / `maxAngle` (aim limits, degrees) and
+`flightHitbox` (bubbles). Every mode.
+
+## Bubbles
+
+- `bagSize`: bubbles per bag of colors.
+- `previewSize`: bubbles shown after the current one.
+- `hold`: whether the hold key works.
+
+## Rows
+
+- `prefillRows` and `prefillMessiness`: the rows a game starts with.
+- `refillRows` (sprint): rows kept filled. Once a top row has a gap, every row from there down is
+  filled again.
+- `floating`: what happens to bubbles cut off from the top: they stay, fall, or fall and count
+  towards `clearTarget`.
+- `clearTarget` (sprint): bubbles to clear to win. A sprint needs one.
+
+## Levels
+
+A game is one or more levels. Sprint and versus have one, so they play as they always did.
+
+- `levelBy`: what a level's `from` counts, game time (ms) or bubbles cleared and dropped.
+- `levels`: the first starts at 0, each later one after the one before. Each level sets:
+  - `messiness`: of every row that comes in while it lasts (refills, pushed rows, garbage).
+  - `garbageDelay`: ms before such a row lands. Versus needs at least
+    `MIN_VERSUS_GARBAGE_DELAY_MS` on every level, for lag.
+  - `pushEvery` and `pushRows`: rows pushed in on a timer, a bubble shooter's falling speed;
+    `pushEvery` null pushes none. A level that starts pushing pushes first `pushEvery` after it
+    starts; one that keeps pushing carries on from the last push at its own pace.
+  - `aimLine` and `landing`: how much of the aim line and of the landing bubble shows, in %. Levels
+    by time fade them towards the next level's values.
+  - `scoreMultiplier`: % of the points.
+
+When several things fall due at once, they happen in this order: the time limit, a row landing, a
+new level, a push.
+
+## Garbage
+
+- `maxGarbageAtOnce`: rows that land together; the next ones wait another delay.
+- `messiness`: what each messiness level means, in colors and pairs per row.
+- `attack`: rows sent for a clear, by bubbles past `clearSize`: `flat`, plus `perCombo` × combo,
+  plus `perHalfCombo` × ⌊combo / 2⌋; the last row counts for every bigger clear. Plus
+  `perfectClear` for an empty board.
+
+## Score
+
+No mode uses these yet; highscore will.
+
+- `timeLimit`: ms. When it runs out, the game is won at that time. Versus has none.
+- `score`: points for a clear, or null for none. It has the attack table's shape, in points, plus
+  `perBubble` (each bubble cleared), `perDropped` (each bubble that falls) and `bounceClear` (a
+  clear off a wall). A clear scores ⌊(table + bubbles + dropped + bounce) × level % ÷ 100⌋.
+
+## Mods
+
+`mods`: the mods a mode offers players before a game, each with its own % of the points, or null
+when not offered. `applyMods` (`packages/game/src/mods.ts`) turns the chosen ones into plain
+settings, so the engine, replays and watchers never see mods.
+
+| Mod          | Does                                      | Its values              |
+| ------------ | ----------------------------------------- | ----------------------- |
+| `noLanding`  | Hides the landing bubble                  |                         |
+| `noAimLine`  | Hides the aim line                        |                         |
+| `messy`      | Every level's messiness                   | `messiness`             |
+| `easy`       | Every level's messiness; not with `messy` | `messiness`             |
+| `rush`       | Every level's garbage delay               | `garbageDelay`          |
+| `pressure`   | Pushes rows on every level                | `pushEvery`, `pushRows` |
+| `noHold`     | Turns hold off                            |                         |
+| `shortQueue` | A shorter preview, never a longer one     | `previewSize`           |
+
+Each mod scales every level's `scoreMultiplier` in turn, in `MOD_IDS` order, so the same mods
+always give the same total.
+
+## To review after playtests
+
+Notes for the settings page review, collected while the levels came in:
+
+- **Units.** Times are entered in ms (delays, push timer, time limit, levels by time). Seconds
+  would read better; the stored values can stay ms.
+- **A level's start.** Its unit depends on `levelBy`, which the levels table doesn't know, so its
+  column says "ms or bubbles". Pass `levelBy` in, or edit the two together.
+- **Adding a level** copies the last one, starting 1 after it; a step that fits `levelBy` (30 s, or
+  50 bubbles) would need less typing.
+- **Hidden settings** keep whatever value they had: versus' `refillRows`, for one. A mode could
+  reset them to the defaults on save, or the page could show them folded away.
+- **Points reuse the attack table's shape** (`flat`, `perCombo`, `perHalfCombo`). Fine for a first
+  table; a points table may want its own combo curve.
+- **`maxGarbageAtOnce` also holds back pushed rows:** two rows pushed at once land one delay apart
+  when it's 1. Decide whether pushes should skip it.
+- **Levels in versus** run on each board's own clock or count. By bubbles cleared, the better player
+  gets the harder level. Worth deciding before ranked uses levels.
+- **Mod conflicts** are fixed in code (`MOD_CONFLICTS`); an admin can only stop offering a mod.
+- **How faded the guides start** (the aim line at 50 %, the landing bubble at 30 %) is in the
+  renderer, not the settings.
+- **The incoming-garbage meter** fills over the current level's delay, also for rows queued in the
+  level before.
+- **The messiness levels** `copyClean` and `v1` exist to compare against; prune them once the new
+  attack table is in.

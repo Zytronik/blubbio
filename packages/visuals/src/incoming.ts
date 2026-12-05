@@ -1,4 +1,4 @@
-import { type GameState, cellCenter } from '@blubbio/game';
+import { type GameState, cellCenter, currentLevel } from '@blubbio/game';
 import type { Text } from 'pixi.js';
 import type { Draw } from './draw';
 import { BUBBLE_SIZE, type Layout, TOP } from './layout';
@@ -10,12 +10,12 @@ export function drawIncoming(
   { boardWidth }: Layout,
   t: number,
 ): void {
-  const { board, settings, incoming } = state;
+  const { board, incoming } = state;
   const next = incoming[0];
   count.visible = next !== undefined;
   if (next === undefined) return;
 
-  const progress = 1 - (next.landsAt - t) / settings.garbageDelay;
+  const progress = 1 - (next.landsAt - t) / Math.max(1, currentLevel(state).garbageDelay);
   const pushed = { topRowSmall: !board.topRowSmall, rows: [] };
   next.cells.forEach((color, col) => {
     const { x } = cellCenter(pushed, { row: 0, col });

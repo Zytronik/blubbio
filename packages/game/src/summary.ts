@@ -3,6 +3,7 @@ import {
   type GameState,
   type GameStats,
   type PlayerInput,
+  advance,
   createGame,
   step,
 } from './game';
@@ -92,6 +93,8 @@ export function summarizeReplay(replay: Replay): GameSummary {
     state = result.state;
     countShots(counts, result.events);
   }
+  // A game with a time limit ends when it runs out, after the last input.
+  state = advance(state, Math.max(state.t, replay.duration)).state;
   return summarize(state, state.endedAt ?? replay.duration, counts);
 }
 
@@ -133,6 +136,8 @@ export function combineStats(games: PlayStats[], duration: number): PlayStats {
       maxCombo: Math.max(sum.maxCombo, stats.maxCombo),
       attack: sum.attack + stats.attack,
       garbageReceived: sum.garbageReceived + stats.garbageReceived,
+      score: sum.score + stats.score,
+      level: Math.max(sum.level, stats.level),
       shotsPerSecond: 0,
       wallBounces: sum.wallBounces + stats.wallBounces,
       largestClear: Math.max(sum.largestClear, stats.largestClear),
@@ -148,6 +153,8 @@ export function combineStats(games: PlayStats[], duration: number): PlayStats {
       maxCombo: 0,
       attack: 0,
       garbageReceived: 0,
+      score: 0,
+      level: 1,
       shotsPerSecond: 0,
       ...emptyShotCounts(),
     },

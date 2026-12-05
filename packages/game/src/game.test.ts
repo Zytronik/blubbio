@@ -6,11 +6,14 @@ import {
   type GameInput,
   type GameState,
   advance,
+  aimGuideAt,
   bubblesLeft,
   createGame,
   previewShot,
   step,
+  timeLeft,
 } from './game';
+import { applyMods } from './mods';
 import { GAME_RULES_VERSION, type Replay, replayStates } from './replay';
 import { randomInt } from './rng';
 import {
@@ -19,8 +22,13 @@ import {
   type GameSettings,
   DEFAULT_ATTACK,
   DEFAULT_MESSINESS,
+  DEFAULT_MODS,
+  DEFAULT_SCORE,
+  type Level,
   type Messiness,
+  SPRINT_SETTINGS,
 } from './settings';
+import { summarizeReplay } from './summary';
 import { type Bubbles, withBubbles } from './testing';
 
 const SETTINGS: GameSettings = {
@@ -40,16 +48,38 @@ const SETTINGS: GameSettings = {
   prefillRows: 0,
   prefillMessiness: 'worst',
   refillRows: 6,
-  refillMessiness: 'worst',
-  garbageMessiness: 'regular',
   messiness: DEFAULT_MESSINESS,
   attack: DEFAULT_ATTACK,
-  garbageDelay: 4000,
   maxGarbageAtOnce: 3,
   clearTarget: 100,
+  timeLimit: null,
+  score: null,
+  hold: true,
+  levelBy: 'time',
+  levels: [
+    {
+      from: 0,
+      messiness: 'worst',
+      garbageDelay: 4000,
+      pushEvery: null,
+      pushRows: 1,
+      aimLine: 100,
+      landing: 100,
+      scoreMultiplier: 100,
+    },
+  ],
+  mods: SPRINT_SETTINGS.mods,
 };
 
 const EMPTY: GameSettings = { ...SETTINGS, refillRows: 0 };
+
+const [FIRST] = SETTINGS.levels as [Level];
+
+// The first level changed, then each later one changed again from the one before
+function withLevels(...changes: Partial<Level>[]): Level[] {
+  let level = FIRST;
+  return changes.map((change) => (level = { ...level, ...change }));
+}
 
 function withRules(rules: Partial<GameRules>): GameSettings {
   return { ...EMPTY, rules: { ...EMPTY.rules, ...rules } };
@@ -415,6 +445,102 @@ describe('garbage', () => {
     const { state: after, events } = advance(queued, 10_000);
     expect(events.at(-1)).toEqual({ type: 'ended', status: 'lost' });
     expect(after).toMatchObject({ status: 'lost', endedAt: 4000 });
+  });
+});
+
+describe('levels, points and the time limit', () => {
+  // Row 1 is small: its column 3 sits under columns 3 and 4 of row 0. Shooting color 1 straight
+  // up clears three and drops the 5: a perfect clear.
+  const PERFECT = { 0: { 3: 1, 4: 1 }, 1: { 2: 5 } };
+  const SCORED = { ...EMPTY, floating: 'drop', score: DEFAULT_SCORE } as const;
+  const scoreOf = (settings: GameSettings): number =>
+    step(gameWith(PERFECT, 1, settings), { t: 0, type: 'shoot' }).state.stats.score;
+
+  it('scores a clear from the table, the bubbles and the level', () => {
+    // 30 for a clear of 3, 1000 for the perfect clear, 3 × 10 cleared and 1 × 20 dropped
+    expect(scoreOf(SCORED)).toBe(1080);
+    expect(scoreOf({ ...SCORED, levels: withLevels({ scoreMultiplier: 150 }) })).toBe(1620);
+    expect(scoreOf(EMPTY)).toBe(0);
+  });
+
+  it('wins when the time runs out and ignores what comes after', () => {
+    const state = createGame({ ...EMPTY, timeLimit: 2000 }, DEFAULT_HANDLING, 1);
+    expect(advance(state, 1999).state.status).toBe('playing');
+    expect(timeLeft(state, 500)).toBe(1500);
+    const late = step(state, { t: 2500, type: 'shoot' }).state;
+    expect(late).toMatchObject({ status: 'won', endedAt: 2000 });
+    expect(late.stats.shots).toBe(0);
+    expect(timeLeft(late, 2500)).toBe(0);
+  });
+
+  it('plays a replay on to its duration, so a time limit ends it', () => {
+    const settings = { ...EMPTY, timeLimit: 120_000 };
+    const replay: Replay = {
+      rulesVersion: GAME_RULES_VERSION,
+      settings,
+      handling: DEFAULT_HANDLING,
+      seed: 1,
+      inputs: [{ t: 300, type: 'shoot' }],
+      duration: 120_000,
+    };
+    expect(summarizeReplay(replay)).toMatchObject({ status: 'won', duration: 120_000 });
+  });
+
+  it('goes up a level by time, fading the aim towards the next', () => {
+    const settings: GameSettings = {
+      ...EMPTY,
+      levels: withLevels({}, { from: 1000, aimLine: 0, landing: 50, scoreMultiplier: 200 }),
+    };
+    const state = createGame(settings, DEFAULT_HANDLING, 1);
+    expect(aimGuideAt(state, 500)).toEqual({ line: 0.5, landing: 0.75 });
+    const later = advance(state, 1000).state;
+    expect(later).toMatchObject({ level: 1, levelFrom: 1000, stats: { level: 2 } });
+    expect(aimGuideAt(later, 5000)).toEqual({ line: 0, landing: 0.5 });
+  });
+
+  it('goes up a level by bubbles cleared, after scoring the clear', () => {
+    const settings: GameSettings = {
+      ...SCORED,
+      levelBy: 'cleared',
+      levels: withLevels({}, { from: 4, scoreMultiplier: 200 }),
+    };
+    const after = step(gameWith(PERFECT, 1, settings), { t: 70, type: 'shoot' }).state;
+    expect(after).toMatchObject({ level: 1, levelFrom: 70, stats: { score: 1080, level: 2 } });
+  });
+
+  it('pushes rows in on a timer, from the level that starts it', () => {
+    const settings: GameSettings = {
+      ...EMPTY,
+      levels: withLevels({ garbageDelay: 500 }, { from: 3000, pushEvery: 1000, pushRows: 2 }),
+    };
+    const state = createGame(settings, DEFAULT_HANDLING, 1);
+    expect(advance(state, 3999).state.incoming).toHaveLength(0);
+    const { state: pushed, events } = advance(state, 4000);
+    expect(events).toContainEqual({ type: 'garbageQueued', rows: 2 });
+    expect(pushed.incoming.map((row) => row.landsAt)).toEqual([4500, 4500]);
+    expect(advance(pushed, 5000).state.incoming.map((row) => row.landsAt)).toEqual([5500, 5500]);
+  });
+
+  it("doesn't hold when hold is off", () => {
+    const { state, events } = step(gameWith({}, 3, { ...EMPTY, hold: false }), {
+      t: 0,
+      type: 'hold',
+    });
+    expect(events).toEqual([]);
+    expect(state).toMatchObject({ hold: null, current: 3 });
+  });
+
+  it('turns mods into settings, each scaling the points', () => {
+    const offered = { ...EMPTY, mods: { ...EMPTY.mods, ...DEFAULT_MODS } };
+    const modded = applyMods(offered, ['messy', 'noAimLine', 'noHold']);
+    expect(modded.hold).toBe(false);
+    // In MOD_IDS order: 100 → 112 (no aim line) → 128 (messy) → 138 (no hold)
+    expect(modded.levels).toEqual(
+      withLevels({ messiness: 'worst', aimLine: 0, scoreMultiplier: 138 }),
+    );
+    expect(applyMods(offered, ['noHold', 'messy', 'noAimLine'])).toEqual(modded);
+    expect(() => applyMods(EMPTY, ['noHold'])).toThrow(RangeError);
+    expect(() => applyMods(offered, ['messy', 'easy'])).toThrow(RangeError);
   });
 });
 

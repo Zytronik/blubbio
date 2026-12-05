@@ -44,6 +44,114 @@ export const DEFAULT_ATTACK: AttackTable = {
   perfectClear: 7,
 };
 
+// Points for a clear: the attack table's rules in points, plus points per bubble cleared and
+// dropped, and for a clear made off a wall.
+export interface ScoreTable extends AttackTable {
+  perBubble: number;
+  perDropped: number;
+  bounceClear: number;
+}
+
+export const DEFAULT_SCORE: ScoreTable = {
+  byExtraBubbles: [
+    { flat: 30, perCombo: 10, perHalfCombo: 0 },
+    { flat: 100, perCombo: 20, perHalfCombo: 0 },
+    { flat: 250, perCombo: 30, perHalfCombo: 0 },
+  ],
+  perfectClear: 1000,
+  perBubble: 10,
+  perDropped: 20,
+  bounceClear: 50,
+};
+
+export const LEVEL_BY = ['time', 'cleared'] as const;
+export type LevelBy = (typeof LEVEL_BY)[number];
+
+// A stretch of the game, from `from` (ms of game time, or bubbles cleared and dropped, per
+// `levelBy`) until the next level starts.
+export interface Level {
+  from: number;
+  // Of every row that comes in: refills, pushed rows and garbage
+  messiness: Messiness;
+  // ms before such a row lands
+  garbageDelay: number;
+  // `pushRows` rows pushed in every `pushEvery` ms; null: none
+  pushEvery: number | null;
+  pushRows: number;
+  // How much of the aim line and of the landing bubble shows, in %. Levels by time fade them
+  // towards the next level's.
+  aimLine: number;
+  landing: number;
+  // % of the score table's points
+  scoreMultiplier: number;
+}
+
+const FIRST_LEVEL: Level = {
+  from: 0,
+  messiness: 'v1',
+  garbageDelay: 1000,
+  pushEvery: null,
+  pushRows: 1,
+  aimLine: 100,
+  landing: 100,
+  scoreMultiplier: 100,
+};
+
+// Mods a player may turn on before a game, each worth `multiplier` % of the points.
+export const MOD_IDS = [
+  'noLanding',
+  'noAimLine',
+  'messy',
+  'easy',
+  'rush',
+  'pressure',
+  'noHold',
+  'shortQueue',
+] as const;
+export type ModId = (typeof MOD_IDS)[number];
+
+interface Mod {
+  multiplier: number;
+}
+
+// The mods a mode offers; null: not offered
+export interface ModTable {
+  noLanding: Mod | null;
+  noAimLine: Mod | null;
+  messy: (Mod & { messiness: Messiness }) | null;
+  easy: (Mod & { messiness: Messiness }) | null;
+  rush: (Mod & { garbageDelay: number }) | null;
+  pressure: (Mod & { pushEvery: number; pushRows: number }) | null;
+  noHold: Mod | null;
+  shortQueue: (Mod & { previewSize: number }) | null;
+}
+
+// Mods that can't be on together
+export const MOD_CONFLICTS: readonly (readonly [ModId, ModId])[] = [['messy', 'easy']];
+
+const NO_MODS: ModTable = {
+  noLanding: null,
+  noAimLine: null,
+  messy: null,
+  easy: null,
+  rush: null,
+  pressure: null,
+  noHold: null,
+  shortQueue: null,
+};
+
+// What a mod does once offered, before admins tune it
+export const DEFAULT_MODS: { readonly [K in ModId]: NonNullable<ModTable[K]> } = {
+  noLanding: { multiplier: 106 },
+  noAimLine: { multiplier: 112 },
+  messy: { multiplier: 115, messiness: 'worst' },
+  easy: { multiplier: 60, messiness: 'clean' },
+  rush: { multiplier: 110, garbageDelay: 500 },
+  pressure: { multiplier: 120, pushEvery: 10_000, pushRows: 1 },
+  noHold: { multiplier: 108 },
+  shortQueue: { multiplier: 105, previewSize: 1 },
+};
+
 export interface GameRules {
   columns: number;
   rows: number;
@@ -75,13 +183,19 @@ export interface GameSettings {
   prefillRows: number;
   prefillMessiness: Messiness;
   refillRows: number;
-  refillMessiness: Messiness;
-  garbageMessiness: Messiness;
   messiness: MessinessTable;
   attack: AttackTable;
-  garbageDelay: number;
   maxGarbageAtOnce: number;
   clearTarget: number | null;
+  // ms; the game is won when it runs out
+  timeLimit: number | null;
+  // null: no points
+  score: ScoreTable | null;
+  hold: boolean;
+  levelBy: LevelBy;
+  // The first from 0, in order
+  levels: Level[];
+  mods: ModTable;
 }
 
 export const SPRINT_SETTINGS: GameSettings = {
@@ -91,16 +205,19 @@ export const SPRINT_SETTINGS: GameSettings = {
   prefillRows: 7,
   prefillMessiness: 'v1',
   refillRows: 2,
-  refillMessiness: 'v1',
-  garbageMessiness: 'v1',
   messiness: DEFAULT_MESSINESS,
   attack: DEFAULT_ATTACK,
-  garbageDelay: 1000,
   maxGarbageAtOnce: 3,
   clearTarget: 100,
+  timeLimit: null,
+  score: null,
+  hold: true,
+  levelBy: 'time',
+  levels: [FIRST_LEVEL],
+  mods: NO_MODS,
 };
 
-// A first guess to tune in playtests. garbageDelay hides lag: it must stay above the input grace
+// A first guess to tune in playtests. The garbage delay hides lag: it must stay above the input grace
 // plus a player's lag, or late inputs start moving bubbles that already landed.
 export const VERSUS_SETTINGS: GameSettings = {
   ...SPRINT_SETTINGS,

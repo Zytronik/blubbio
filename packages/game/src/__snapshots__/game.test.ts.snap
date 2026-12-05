@@ -3,11 +3,11 @@
 exports[`replays > keep the engine stable: raise GAME_RULES_VERSION when this changes 1`] = `
 {
   "board": [
-    "00425460",
-    "5504135",
-    "10633620",
-    "3514241",
-    "50304135",
+    "35104262",
+    "2046135",
+    "35204216",
+    "1645302",
+    "60231245",
     "4152630",
     "02460153",
     "1532460",
@@ -28,8 +28,10 @@ exports[`replays > keep the engine stable: raise GAME_RULES_VERSION when this ch
     "cleared": 18,
     "dropped": 0,
     "garbageReceived": 5,
+    "level": 1,
     "maxCombo": 2,
     "perfectClears": 0,
+    "score": 0,
     "shots": 33,
     "wallBounceClears": 2,
   },
