@@ -69,9 +69,7 @@ function resultOf(mode: SoloMode, game: GameEntity): number {
   return soloResult(
     mode,
     { duration: game.durationMs, stats: game.stats },
-    {
-      headStart: game.headStartMs,
-    },
+    { headStart: game.headStartMs },
   );
 }
 

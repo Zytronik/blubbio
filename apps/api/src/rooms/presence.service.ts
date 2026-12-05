@@ -39,6 +39,10 @@ export class PresenceService {
     }
   }
 
+  isOnline(playerId: string): boolean {
+    return this.tabs.has(playerId);
+  }
+
   onlineCount(): number {
     return this.tabs.size;
   }
@@ -48,7 +52,7 @@ export class PresenceService {
   }
 
   activity(playerId: string): PlayerActivity {
-    if (!this.tabs.has(playerId)) return { kind: 'offline' };
+    if (!this.isOnline(playerId)) return { kind: 'offline' };
     const room = this.rooms.roomFor(playerId);
     if (room) {
       const playing =

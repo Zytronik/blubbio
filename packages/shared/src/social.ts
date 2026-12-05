@@ -1,6 +1,5 @@
-import { USERNAME_MAX_LENGTH } from './auth';
+import { usernameKey } from './auth';
 import type { SoloMode, Variant } from './games';
-import { isRecord } from './guards';
 
 // What a player is doing right now, as their friends see it. In a public room they can be joined
 // (as a watcher while it plays); a private room's id is its invite, so friends don't get it. A
@@ -75,15 +74,9 @@ export interface NewsItem {
 export const NEWS_RANK = 10;
 export const NEWS_SIZE = 20;
 
-export function friendRequestError(value: unknown): string | null {
-  if (!isRecord(value) || typeof value['username'] !== 'string') return 'No player given.';
-  const { username } = value;
-  return username.length === 0 || username.length > USERNAME_MAX_LENGTH ? 'No such player.' : null;
-}
-
 export function relationTo(overview: FriendsOverview, username: string): FriendRelation {
   const same = (player: PlayerCard): boolean =>
-    player.username.toLowerCase() === username.toLowerCase();
+    usernameKey(player.username) === usernameKey(username);
   if (overview.friends.some(same)) return 'friends';
   if (overview.outgoing.some(same)) return 'requested';
   return overview.incoming.some(same) ? 'requestedYou' : 'none';

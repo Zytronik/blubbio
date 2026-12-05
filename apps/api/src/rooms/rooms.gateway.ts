@@ -141,10 +141,10 @@ export class RoomsGateway
     }
   }
 
-  async handleDisconnect(socket: RoomSocket): Promise<void> {
+  handleDisconnect(socket: RoomSocket): void {
     const { id } = socket.data.user;
     this.presence.disconnected(id);
-    if (await this.isOnline(id)) return;
+    if (this.presence.isOnline(id)) return;
     this.endSolo(id);
     const room = this.rooms.setConnected(id, false);
     if (!room) return;
@@ -153,9 +153,7 @@ export class RoomsGateway
       id,
       setTimeout(() => {
         this.leaveTimers.delete(id);
-        void this.isOnline(id).then((online) => {
-          if (!online) this.leaveRoom(id);
-        });
+        if (!this.presence.isOnline(id)) this.leaveRoom(id);
       }, RECONNECT_GRACE_MS),
     );
   }
@@ -437,10 +435,6 @@ export class RoomsGateway
   private cancelNextRound(roomId: string): void {
     clearTimeout(this.roundTimers.get(roomId));
     this.roundTimers.delete(roomId);
-  }
-
-  private async isOnline(playerId: string): Promise<boolean> {
-    return (await this.server.in(playerChannel(playerId)).fetchSockets()).length > 0;
   }
 
   private enter(playerId: string, room: Room): void {

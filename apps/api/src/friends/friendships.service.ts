@@ -15,13 +15,11 @@ export function toPlayerCard({ id, username, avatarUrl, country }: UserEntity): 
 }
 
 // A player's friends and requests, before their activity is known
-export interface FriendRows {
+interface FriendRows {
   friends: PlayerCard[];
   incoming: PlayerCard[];
   outgoing: PlayerCard[];
 }
-
-const byName = (a: PlayerCard, b: PlayerCard): number => a.username.localeCompare(b.username);
 
 @Injectable()
 export class FriendshipsService {
@@ -54,21 +52,15 @@ export class FriendshipsService {
         ),
       )
       .getMany();
-    const other = (row: FriendshipEntity): PlayerCard =>
-      toPlayerCard(row.requesterId === userId ? row.addressee : row.requester);
+    const others = (keep: (row: FriendshipEntity) => boolean): PlayerCard[] =>
+      rows
+        .filter(keep)
+        .map((row) => toPlayerCard(row.requesterId === userId ? row.addressee : row.requester))
+        .toSorted((a, b) => a.username.localeCompare(b.username));
     return {
-      friends: rows
-        .filter((row) => row.acceptedAt !== null)
-        .map(other)
-        .toSorted(byName),
-      incoming: rows
-        .filter((row) => row.acceptedAt === null && row.addresseeId === userId)
-        .map(other)
-        .toSorted(byName),
-      outgoing: rows
-        .filter((row) => row.acceptedAt === null && row.requesterId === userId)
-        .map(other)
-        .toSorted(byName),
+      friends: others((row) => row.acceptedAt !== null),
+      incoming: others((row) => row.acceptedAt === null && row.addresseeId === userId),
+      outgoing: others((row) => row.acceptedAt === null && row.requesterId === userId),
     };
   }
 

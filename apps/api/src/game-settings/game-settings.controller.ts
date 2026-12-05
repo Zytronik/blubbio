@@ -3,7 +3,7 @@ import { ApiBadRequestResponse, ApiTags } from '@nestjs/swagger';
 import type { SessionUser } from '@blubbio/shared';
 import { AdminOnly, SignedIn } from '../auth/access.decorators';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { GameModeParam, GameVariantParam } from './dto/game-mode.param';
+import { GameVariantParam } from './dto/game-mode.param';
 import { GameSettingsUpdateBody } from './dto/game-settings-update.body';
 import { ModeSettingsResponse } from './dto/game-settings.response';
 import { GameSettingsService } from './game-settings.service';
@@ -12,14 +12,6 @@ import { GameSettingsService } from './game-settings.service';
 @Controller('game-settings')
 export class GameSettingsController {
   constructor(private readonly settings: GameSettingsService) {}
-
-  // The mode's first variant
-  @Get(':mode')
-  @SignedIn()
-  @ApiBadRequestResponse({ description: 'Unknown mode' })
-  current(@Param() { mode }: GameModeParam): ModeSettingsResponse {
-    return this.settings.currentFor(mode);
-  }
 
   @Get(':mode/:variant')
   @SignedIn()
