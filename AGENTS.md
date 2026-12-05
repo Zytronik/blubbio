@@ -96,6 +96,20 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   inputs, ticks and end as `watched:*` events; `MatchWatch` shows it in `<app-versus-view>` a grace plus a tick behind,
   so nothing rewinds. A new solo mode streams its games the same way and gets its admin page.
 
+## Channel
+
+- `/channel` (web): stats (`GET /api/channel/stats`: online, playing, registered players, games
+  and playtime, a match once), news (`news` rows, written when a new best reaches the global top
+  `NEWS_RANK`), player search (`GET /api/players/search`) and friends. Types:
+  `packages/shared/src/social.ts`.
+- Friends ask and accept (`friendships`, one row per pair, `accepted_at` null while it's a
+  request); users only. `GET /api/friends`, `POST` a username (asks, or accepts their request),
+  `DELETE /:username` (ends it, takes back or turns down). `FriendsStore` holds them for the
+  channel, profiles (`<app-friend-button>`) and the start menu's count of requests.
+- What friends do is `PlayerActivity` (`PresenceService`, from the sockets, rooms and running
+  solo games): offline, menus, a solo game (watch it at `/watch/:playerId`: `canWatch` lets friends
+  watch) or a room (join it, as a watcher while it plays). The channel reloads it every few seconds.
+
 ## Rooms
 
 - Multiplayer rooms over socket.io (`RoomsGateway`), in memory: one API instance. Events are typed in
