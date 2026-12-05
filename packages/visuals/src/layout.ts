@@ -1,6 +1,7 @@
 import { type GameState, ROW_HEIGHT } from '@blubbio/game';
 
-export const BUBBLE_SIZE = 0.92;
+// A cell's radius: neighbours touch, as in v1.
+export const BUBBLE_SIZE = 1;
 export const SIDE = 4;
 export const GAP = 1;
 export const TOP = 2;
