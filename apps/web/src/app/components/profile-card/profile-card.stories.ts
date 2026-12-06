@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { sampleImage } from '../../../stories/sample-image';
+import { STANDING } from '../../../stories/sample-data';
 import { ProfileCard } from './profile-card';
 
 const meta: Meta<ProfileCard> = {
@@ -32,6 +33,17 @@ export const WithoutImages: Story = {
       bannerUrl: null,
       joinedAt: '2026-12-02T10:00:00Z',
       ranked: null,
+    },
+  },
+};
+export const Ranked: Story = {
+  args: {
+    profile: {
+      username: 'Zytronik',
+      avatarUrl: null,
+      bannerUrl: null,
+      joinedAt: '2026-12-01T10:00:00Z',
+      ranked: STANDING,
     },
   },
 };

@@ -32,9 +32,14 @@ import { ProfileGames } from './profile-games/profile-games';
         @if (canBefriend(found.username)) {
           <div><app-friend-button [username]="found.username" /></div>
         }
-        @if (found.ranked; as standing) {
-          <app-ranked-standing [standing]="standing" />
-        }
+        <section [class]="section" aria-labelledby="profile-ranked">
+          <h2 id="profile-ranked" [class]="heading">Ranked</h2>
+          @if (found.ranked; as standing) {
+            <app-ranked-standing [standing]="standing" />
+          } @else {
+            <p [class]="message">No ranked matches yet.</p>
+          }
+        </section>
         <app-profile-games [username]="found.username" />
       } @else {
         <p [class]="message">There's no player called {{ username() }}.</p>
@@ -54,6 +59,8 @@ export class ProfilePage {
   });
   protected readonly loading = spinner();
   protected readonly message = css({ textStyle: 'body.default', layerStyle: 'muted' });
+  protected readonly section = css({ display: 'flex', flexDir: 'column', gap: 'stack' });
+  protected readonly heading = css({ textStyle: 'heading.sub' });
   protected readonly errorText = errorMessage;
 
   // Users only, and not themselves

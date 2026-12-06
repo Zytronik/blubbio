@@ -4,6 +4,7 @@ import type { RankedMatchFound, RankedQueueStatus, RankedResult } from '@blubbio
 import { ActiveGameService } from '../game/active-game.service';
 import { formatClock } from '../game/format-time';
 import { GAME_NOT_LOADED, GameLoader } from '../game/game-loader';
+import { ProfileService } from '../profiles/profile.service';
 import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from '../rooms/socket.service';
 import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
@@ -20,6 +21,7 @@ export class RankedStore {
   private readonly loader = inject(GameLoader);
   private readonly activeGame = inject(ActiveGameService);
   private readonly router = inject(Router);
+  private readonly profiles = inject(ProfileService);
 
   // `performance.now()` when the player joined the queue; null while they're not in it
   private readonly queuedAt = signal<number | null>(null);
@@ -47,7 +49,11 @@ export class RankedStore {
       this.activeGame.stop();
       void this.router.navigateByUrl('/multi/ranked');
     });
-    this.socket.on('ranked:result', (result) => this.result.set(result));
+    this.socket.on('ranked:result', (result) => {
+      this.result.set(result);
+      // Both profiles show the ratings that just moved.
+      for (const player of this.found()?.players ?? []) this.profiles.forget(player.username);
+    });
     const ticker = setInterval(() => {
       if (this.queuedAt() !== null) this.now.set(performance.now());
     }, TICK_MS);
