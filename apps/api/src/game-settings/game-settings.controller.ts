@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiTags } from '@nestjs/swagger';
 import type { SessionUser } from '@blubbio/shared';
-import { AdminOnly, SignedIn } from '../auth/access.decorators';
+import { AdminOnly } from '../auth/access.decorators';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { GameVariantParam } from './dto/game-mode.param';
 import { GameSettingsUpdateBody } from './dto/game-settings-update.body';
@@ -13,8 +13,8 @@ import { GameSettingsService } from './game-settings.service';
 export class GameSettingsController {
   constructor(private readonly settings: GameSettingsService) {}
 
+  // Open to everyone: the wiki shows them, and every replay carries its own anyway.
   @Get(':mode/:variant')
-  @SignedIn()
   @ApiBadRequestResponse({ description: 'Unknown mode, or a variant of another mode' })
   currentVariant(@Param() { mode, variant }: GameVariantParam): ModeSettingsResponse {
     return this.settings.currentFor(mode, variant);
