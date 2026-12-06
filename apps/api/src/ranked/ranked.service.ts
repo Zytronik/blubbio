@@ -158,16 +158,20 @@ export class RankedService implements OnModuleInit {
       order: { playedAt: 'DESC' },
       take: limit,
     });
-    // `where: []` would find every game.
     if (mine.length === 0) return [];
-    const opponents = await this.gameRows.find({
-      where: mine.flatMap(({ replayId, id }) =>
-        replayId === null ? [] : [{ replayId, id: Not(id) }],
-      ),
-      relations: { user: true },
-    });
+    // Only games with a replay know their opponent. `where: []` would find every game.
+    const shared = mine.flatMap(({ replayId, id }) =>
+      replayId === null ? [] : [{ replayId, id: Not(id) }],
+    );
+    const opponents =
+      shared.length === 0
+        ? []
+        : await this.gameRows.find({ where: shared, relations: { user: true } });
     return mine.map((game) => {
-      const opponent = opponents.find((other) => other.replayId === game.replayId);
+      const opponent =
+        game.replayId === null
+          ? undefined
+          : opponents.find((other) => other.replayId === game.replayId);
       const wins = game.replay?.wins ?? [];
       const seat = game.seat ?? 0;
       return {
