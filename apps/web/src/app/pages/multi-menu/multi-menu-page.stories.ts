@@ -3,7 +3,7 @@ import { storyApp } from '../../../stories/story-app';
 import { MultiMenuPage } from './multi-menu-page';
 
 const meta: Meta<MultiMenuPage> = {
-  title: 'Pages/Multi menu',
+  title: 'Pages/Multi menu/Page',
   component: MultiMenuPage,
   decorators: [storyApp()],
   parameters: { layout: 'fullscreen' },

@@ -3,7 +3,7 @@ import { storyApp } from '../../../stories/story-app';
 import { StartMenuPage } from './start-menu-page';
 
 const meta: Meta<StartMenuPage> = {
-  title: 'Pages/Start menu',
+  title: 'Pages/Start menu/Page',
   component: StartMenuPage,
   parameters: { layout: 'fullscreen' },
 };

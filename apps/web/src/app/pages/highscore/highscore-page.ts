@@ -10,18 +10,18 @@ import type { ModId } from '@blubbio/game';
 import { MODE_VARIANTS } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { FormButton } from '../../components/form-button/form-button';
-import { GameView } from '../../components/game-view/game-view';
-import { Screen } from '../../components/screen/screen';
-import type { LeaderboardExtra } from '../../components/leaderboard-table/leaderboard-table';
-import { SoloLeaderboard } from '../../components/solo-leaderboard/solo-leaderboard';
-import { SoloResults } from '../../components/solo-results/solo-results';
-import { type Tab, Tabs } from '../../components/tabs/tabs';
+import { FormButton } from '../../ui/form-button/form-button';
+import { GameView } from '../../features/game-view/game-view';
+import { Screen } from '../../ui/screen/screen';
+import type { LeaderboardExtra } from '../../features/leaderboard-table/leaderboard-table';
+import { SoloLeaderboard } from '../../features/solo-leaderboard/solo-leaderboard';
+import { SoloResults } from '../../features/solo-results/solo-results';
+import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { toastLoadErrors } from '../../core/api/toast-load-errors';
 import { GameSettingsApiService } from '../../core/game/game-settings-api.service';
 import { variantTabs } from '../../core/game/mode-names';
 import { SoloRun } from '../../core/game/solo-run';
-import { ModPicker } from './mod-picker/mod-picker';
+import { ModPicker } from './features/mod-picker/mod-picker';
 
 type HighscoreVariant = (typeof MODE_VARIANTS.highscore)[number];
 

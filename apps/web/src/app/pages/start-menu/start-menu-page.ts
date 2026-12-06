@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { PagePlaceholder, type PageLink } from '../../components/page-placeholder/page-placeholder';
+import { PagePlaceholder, type PageLink } from '../../features/page-placeholder/page-placeholder';
 import { AuthStore } from '../../core/auth/auth.store';
 import { FriendsStore } from '../../core/channel/friends.store';
 

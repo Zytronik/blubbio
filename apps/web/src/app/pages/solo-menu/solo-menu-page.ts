@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { PagePlaceholder, type PageLink } from '../../components/page-placeholder/page-placeholder';
+import { PagePlaceholder, type PageLink } from '../../features/page-placeholder/page-placeholder';
 
 @Component({
   selector: 'app-solo-menu-page',
