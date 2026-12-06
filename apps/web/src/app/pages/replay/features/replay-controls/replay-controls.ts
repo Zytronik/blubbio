@@ -151,6 +151,7 @@ function formatSpeed(speed: number): string {
     </ng-template>
     <div [class]="styles.speed" title="Slower or faster (&lt; / &gt;)">
       <app-slider-field
+        [inline]="true"
         label="Speed"
         [min]="-speedSteps"
         [max]="speedSteps"

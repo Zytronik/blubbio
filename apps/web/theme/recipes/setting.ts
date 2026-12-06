@@ -20,4 +20,15 @@ export const setting = defineSlotRecipe({
     hint: { textStyle: 'body.small', layerStyle: 'muted' },
     control: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'field' },
   },
+  variants: {
+    inline: {
+      false: {},
+      // In a toolbar or menu: no row of its own.
+      true: {
+        root: { justifyContent: 'flex-start', gap: 'field', py: '0', borderBlockEndWidth: '0' },
+        text: { flex: 'none' },
+      },
+    },
+  },
+  defaultVariants: { inline: false },
 });
