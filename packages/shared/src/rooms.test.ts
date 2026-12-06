@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   type Room,
   type RoomPlayer,
+  type RoomSeries,
+  afterLeaving,
+  afterRound,
   canStartGame,
   defaultRoomSettings,
   roomSettingsError,
@@ -74,5 +77,62 @@ describe('rooms', () => {
   it('ends the series at the first to reach the rounds', () => {
     expect(seriesWinner([2, 1], 3)).toBeNull();
     expect(seriesWinner([3, 1], 3)).toBe(0);
+  });
+
+  describe('series', () => {
+    const series: RoomSeries = { playerIds: ['a', 'b'], wins: [1, 0], round: 2 };
+    const knockout = (winner: number | null) => ({ winner, reason: 'knockout' as const });
+
+    it('counts a knockout and plays on until someone has won firstTo', () => {
+      expect(afterRound(series, 3, knockout(1))).toEqual({
+        over: false,
+        series: { playerIds: ['a', 'b'], wins: [1, 1], round: 3 },
+      });
+      expect(afterRound({ ...series, wins: [2, 0] }, 3, knockout(0))).toEqual({
+        over: true,
+        series: { playerIds: ['a', 'b'], wins: [3, 0], round: 2 },
+        winner: 0,
+      });
+    });
+
+    it('counts a draw for no one', () => {
+      expect(afterRound(series, 3, knockout(null))).toEqual({
+        over: false,
+        series: { ...series, round: 3 },
+      });
+    });
+
+    it('ends for the other player when one leaves, and for no one when the host ends it', () => {
+      expect(afterRound(series, 3, { winner: 1, reason: 'left' })).toEqual({
+        over: true,
+        series,
+        winner: 1,
+      });
+      expect(afterRound(series, 3, { winner: null, reason: 'host' })).toEqual({
+        over: true,
+        series,
+        winner: null,
+      });
+    });
+
+    it('gives the series to the other player when one leaves between rounds', () => {
+      expect(afterLeaving(series, 3, 'a', null)).toEqual({ over: true, series, winner: 1 });
+    });
+
+    it('counts the knockout of the round a player leaves, then the other wins', () => {
+      expect(afterLeaving(series, 3, 'b', knockout(1))).toEqual({
+        over: true,
+        series: { playerIds: ['a', 'b'], wins: [1, 1], round: 3 },
+        winner: 0,
+      });
+    });
+
+    it('keeps a series the leaving round already decided', () => {
+      expect(afterLeaving({ ...series, wins: [2, 0] }, 3, 'a', knockout(0))).toEqual({
+        over: true,
+        series: { playerIds: ['a', 'b'], wins: [3, 0], round: 2 },
+        winner: 0,
+      });
+    });
   });
 });

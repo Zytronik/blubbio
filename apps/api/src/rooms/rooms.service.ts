@@ -5,20 +5,36 @@ import {
   ROOM_LIMITS,
   canManageRoom,
   canStartGame,
+  afterLeaving,
+  afterRound,
   seatedPlayers,
-  seriesWinner,
   type AdminRoom,
+  type MatchEnd,
   type Room,
   type RoomPlayer,
   type RoomResult,
+  type RoomSeries,
   type RoomSettings,
   type RoomSummary,
+  type SeriesNext,
   type SessionUser,
 } from '@blubbio/shared';
 import { randomInt } from 'node:crypto';
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_LENGTH = 6;
+
+type RoundEnd = Pick<MatchEnd, 'winner' | 'reason'>;
+
+// A room and what only the server and the admin pages know about it
+interface Entry {
+  room: Room;
+  // Players who can't come back
+  kicked: Set<string>;
+  createdAt: Date;
+  // While a match is on: when its current round began
+  gameStartedAt: Date | null;
+}
 
 function fail(error: string): RoomResult {
   return { ok: false, error };
@@ -30,23 +46,20 @@ function succeed(room: Room): RoomResult {
 
 @Injectable()
 export class RoomsService {
-  private readonly rooms = new Map<string, Room>();
+  private readonly entries = new Map<string, Entry>();
   private readonly roomOf = new Map<string, string>();
-  private readonly kicked = new Map<string, Set<string>>();
-  private readonly createdAt = new Map<string, Date>();
-  private readonly gameStartedAt = new Map<string, Date>();
 
   get(roomId: string): Room | null {
-    return this.rooms.get(roomId) ?? null;
+    return this.entries.get(roomId)?.room ?? null;
   }
 
   roomFor(playerId: string): Room | null {
     const roomId = this.roomOf.get(playerId);
-    return roomId === undefined ? null : (this.rooms.get(roomId) ?? null);
+    return roomId === undefined ? null : this.get(roomId);
   }
 
   publicRooms(): RoomSummary[] {
-    return [...this.rooms.values()]
+    return this.allRooms()
       .filter((room) => !room.settings.isPrivate)
       .map((room) => ({
         id: room.id,
@@ -60,18 +73,18 @@ export class RoomsService {
 
   // Seated in a match that's on; only ranked ones when asked
   playersInMatches(rankedOnly = false): number {
-    return [...this.rooms.values()]
+    return this.allRooms()
       .filter((room) => room.status === 'playing' && (room.ranked || !rankedOnly))
       .reduce((count, room) => count + seatedPlayers(room).length, 0);
   }
 
   // Every room, private ones too.
   adminRooms(): AdminRoom[] {
-    return [...this.rooms.values()].map((room) => ({
+    return [...this.entries.values()].map(({ room, createdAt, gameStartedAt, kicked }) => ({
       ...room,
-      createdAt: (this.createdAt.get(room.id) ?? new Date()).toISOString(),
-      gameStartedAt: this.gameStartedAt.get(room.id)?.toISOString() ?? null,
-      kicked: this.kicked.get(room.id)?.size ?? 0,
+      createdAt: createdAt.toISOString(),
+      gameStartedAt: gameStartedAt?.toISOString() ?? null,
+      kicked: kicked.size,
     }));
   }
 
@@ -102,16 +115,16 @@ export class RoomsService {
       ranked: true,
       series: { playerIds, wins: [0, 0], round: 1 },
     };
-    this.add(room);
-    this.gameStartedAt.set(room.id, new Date());
+    this.add(room).gameStartedAt = new Date();
     return room;
   }
 
   join(player: RoomPlayer, roomId: string): RoomResult {
-    const room = this.rooms.get(roomId.toUpperCase());
-    if (!room) return fail("This room doesn't exist anymore.");
+    const entry = this.entries.get(roomId.toUpperCase());
+    if (!entry) return fail("This room doesn't exist anymore.");
+    const { room } = entry;
     if (room.ranked) return fail('Ranked matches are only for their two players.');
-    if (this.kicked.get(room.id)?.has(player.id)) return fail('You were kicked from this room.');
+    if (entry.kicked.has(player.id)) return fail('You were kicked from this room.');
     if (room.players.length >= room.settings.maxPlayers) return fail('This room is full.');
     // A free seat is taken; otherwise, or while a match is on, the new player watches.
     const seatFree = seatedPlayers(room).length < ROOM_LIMITS.seats;
@@ -127,10 +140,7 @@ export class RoomsService {
     room.players = room.players.filter((player) => player.id !== playerId);
     const [first] = room.players;
     if (!first) {
-      this.rooms.delete(room.id);
-      this.kicked.delete(room.id);
-      this.createdAt.delete(room.id);
-      this.gameStartedAt.delete(room.id);
+      this.entries.delete(room.id);
       return { roomId: room.id, room: null };
     }
     if (room.hostId === playerId) room.hostId = first.id;
@@ -169,7 +179,7 @@ export class RoomsService {
     if (room.status !== 'waiting') return fail('Players can only be kicked between games.');
     if (playerId === actor.id) return fail("You can't kick yourself; leave the room instead.");
     if (!room.players.some((player) => player.id === playerId)) return fail('That player left.');
-    this.kicked.get(room.id)?.add(playerId);
+    this.entries.get(room.id)?.kicked.add(playerId);
     this.leave(playerId);
     return succeed(room);
   }
@@ -213,46 +223,29 @@ export class RoomsService {
     const playerIds = seatedPlayers(room).map((player) => player.id);
     room.status = 'playing';
     room.series = { playerIds, wins: playerIds.map(() => 0), round: 1 };
-    this.gameStartedAt.set(room.id, new Date());
+    this.startedRound(room.id);
     return succeed(room);
   }
 
   // The players of the series' next round, by seat; null when one of them is gone.
   seriesPlayers(roomId: string): RoomPlayer[] | null {
-    const room = this.rooms.get(roomId);
+    const room = this.get(roomId);
     const ids = room?.status === 'playing' ? room.series?.playerIds : undefined;
     if (!room || !ids) return null;
     const players = ids.map((id) => room.players.find((player) => player.id === id));
     return players.every((player) => player !== undefined) ? players : null;
   }
 
-  // The seat that has won the series, if any
-  seriesWinner(roomId: string): number | null {
-    const room = this.rooms.get(roomId);
-    return room?.series ? seriesWinner(room.series.wins, room.settings.firstTo) : null;
+  // The series after its round ended; null when none is on
+  roundEnded(roomId: string, end: RoundEnd): SeriesNext | null {
+    return this.advance(roomId, (series, firstTo) => afterRound(series, firstTo, end));
   }
 
-  // The seat of the player the series was against, for when this one leaves it
-  opponentSeat(roomId: string, playerId: string): number | null {
-    const seat = this.rooms.get(roomId)?.series?.playerIds.findIndex((id) => id !== playerId);
-    return seat === undefined || seat === -1 ? null : seat;
-  }
-
-  // Counts a round; returns whether the series goes on.
-  recordRound(roomId: string, winner: number | null): boolean {
-    const room = this.rooms.get(roomId);
-    const series = room?.series;
-    if (!room || !series || room.status !== 'playing') return false;
-    if (winner !== null) series.wins[winner] = (series.wins[winner] ?? 0) + 1;
-    if (seriesWinner(series.wins, room.settings.firstTo) !== null) return false;
-    series.round++;
-    this.gameStartedAt.set(room.id, new Date());
-    return true;
-  }
-
-  isInSeries(roomId: string, playerId: string): boolean {
-    const room = this.rooms.get(roomId);
-    return room?.status === 'playing' && (room.series?.playerIds.includes(playerId) ?? false);
+  // The series after one of its players left, mid-round (`end`) or between rounds; null when
+  // they aren't playing one
+  seriesLeft(roomId: string, playerId: string, end: RoundEnd | null): SeriesNext | null {
+    if (!this.get(roomId)?.series?.playerIds.includes(playerId)) return null;
+    return this.advance(roomId, (series, firstTo) => afterLeaving(series, firstTo, playerId, end));
   }
 
   // Ended by the host: the series has no result.
@@ -266,21 +259,43 @@ export class RoomsService {
 
   // The series is over: back to the lobby, its score kept for the room to show.
   finish(roomId: string): Room | null {
-    const room = this.rooms.get(roomId);
+    const room = this.get(roomId);
     if (room) this.stopGame(room);
     return room ?? null;
   }
 
-  private add(room: Room): void {
-    this.rooms.set(room.id, room);
-    this.kicked.set(room.id, new Set());
-    this.createdAt.set(room.id, new Date());
+  private advance(
+    roomId: string,
+    step: (series: RoomSeries, firstTo: number) => SeriesNext,
+  ): SeriesNext | null {
+    const room = this.get(roomId);
+    if (!room?.series || room.status !== 'playing') return null;
+    const next = step(room.series, room.settings.firstTo);
+    room.series = next.series;
+    if (!next.over) this.startedRound(room.id);
+    return next;
+  }
+
+  private allRooms(): Room[] {
+    return [...this.entries.values()].map((entry) => entry.room);
+  }
+
+  private startedRound(roomId: string): void {
+    const entry = this.entries.get(roomId);
+    if (entry) entry.gameStartedAt = new Date();
+  }
+
+  private add(room: Room): Entry {
+    const entry: Entry = { room, kicked: new Set(), createdAt: new Date(), gameStartedAt: null };
+    this.entries.set(room.id, entry);
     for (const player of room.players) this.roomOf.set(player.id, room.id);
+    return entry;
   }
 
   private stopGame(room: Room): void {
     room.status = 'waiting';
-    this.gameStartedAt.delete(room.id);
+    const entry = this.entries.get(room.id);
+    if (entry) entry.gameStartedAt = null;
     for (const player of room.players) player.ready = false;
   }
 
@@ -301,7 +316,7 @@ export class RoomsService {
         { length: ROOM_CODE_LENGTH },
         () => ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)],
       ).join('');
-      if (!this.rooms.has(id)) return id;
+      if (!this.entries.has(id)) return id;
     }
   }
 }
