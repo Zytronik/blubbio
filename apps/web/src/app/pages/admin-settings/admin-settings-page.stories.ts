@@ -69,9 +69,9 @@ export const Changed: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const columns = await canvas.findByRole('spinbutton', { name: 'Columns' });
-    await userEvent.clear(columns);
-    await userEvent.type(columns, '10');
+    const bag = await canvas.findByRole('spinbutton', { name: 'Bag size' });
+    await userEvent.clear(bag);
+    await userEvent.type(bag, '12');
     await expect(
       await canvas.findByText('Saving starts a new season on every solo leaderboard.'),
     ).toBeInTheDocument();
@@ -82,9 +82,9 @@ export const OutOfRange: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const columns = await canvas.findByRole('spinbutton', { name: 'Columns' });
-    await userEvent.clear(columns);
-    await userEvent.type(columns, '99');
+    const bag = await canvas.findByRole('spinbutton', { name: 'Bag size' });
+    await userEvent.clear(bag);
+    await userEvent.type(bag, '99');
     await expect(await canvas.findAllByRole('alert')).not.toHaveLength(0);
     await expect(canvas.getByRole('button', { name: 'Save global' })).toBeDisabled();
   },
