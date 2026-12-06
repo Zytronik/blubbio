@@ -26,6 +26,17 @@ export const semanticTokens = defineSemanticTokens({
       ranked: { value: '{colors.crimson.700}' },
       rooms: { value: '{colors.plum.700}' },
     },
+    // Each letter of the ranks, E (worst) to P (best)
+    rank: {
+      e: { value: '{colors.gray.500}' },
+      d: { value: '{colors.green.500}' },
+      c: { value: '{colors.teal.500}' },
+      b: { value: '{colors.yellow.400}' },
+      a: { value: '{colors.orange.500}' },
+      s: { value: '{colors.red.400}' },
+      w: { value: '{colors.magenta.500}' },
+      p: { value: '{colors.tint.cyan}' },
+    },
     accent: {
       default: { value: '{colors.teal.500}' },
     },

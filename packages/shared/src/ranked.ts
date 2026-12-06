@@ -2,25 +2,25 @@ import type { HandlingSettings } from '@blubbio/game';
 import type { LeaderboardScope } from './games';
 import type { PlayerCard } from './social';
 
-// Ranks from worst to best. `top`: the share of ranked players (%) a rank starts at, counted
-// from the best, as in v1.
+// Ranks from worst to best, with v1's letters. `top`: the share of ranked players (%) a rank
+// starts at, counted from the best, as in v1.
 export const RANKS = [
-  { id: 'e_minus', name: 'E-', top: 100 },
-  { id: 'e_plus', name: 'E+', top: 95 },
-  { id: 'd_minus', name: 'D-', top: 90 },
-  { id: 'd_plus', name: 'D+', top: 84 },
-  { id: 'c_minus', name: 'C-', top: 78 },
-  { id: 'c_plus', name: 'C+', top: 70 },
-  { id: 'b_minus', name: 'B-', top: 62 },
-  { id: 'b_plus', name: 'B+', top: 54 },
-  { id: 'a_minus', name: 'A-', top: 46 },
-  { id: 'a_plus', name: 'A+', top: 38 },
-  { id: 's_minus', name: 'S-', top: 30 },
-  { id: 's_plus', name: 'S+', top: 23 },
-  { id: 'w_minus', name: 'W-', top: 17 },
-  { id: 'w_plus', name: 'W+', top: 11 },
-  { id: 'p_minus', name: 'P-', top: 5 },
-  { id: 'p_plus', name: 'P+', top: 1 },
+  { id: 'e_minus', glyph: 'ε', name: 'E-', top: 100 },
+  { id: 'e_plus', glyph: 'Ε', name: 'E+', top: 95 },
+  { id: 'd_minus', glyph: 'δ', name: 'D-', top: 90 },
+  { id: 'd_plus', glyph: 'Δ', name: 'D+', top: 84 },
+  { id: 'c_minus', glyph: 'γ', name: 'C-', top: 78 },
+  { id: 'c_plus', glyph: 'Γ', name: 'C+', top: 70 },
+  { id: 'b_minus', glyph: 'β', name: 'B-', top: 62 },
+  { id: 'b_plus', glyph: 'Β', name: 'B+', top: 54 },
+  { id: 'a_minus', glyph: 'α', name: 'A-', top: 46 },
+  { id: 'a_plus', glyph: 'Α', name: 'A+', top: 38 },
+  { id: 's_minus', glyph: 'σ', name: 'S-', top: 30 },
+  { id: 's_plus', glyph: 'Σ', name: 'S+', top: 23 },
+  { id: 'w_minus', glyph: 'ω', name: 'W-', top: 17 },
+  { id: 'w_plus', glyph: 'Ω', name: 'W+', top: 11 },
+  { id: 'p_minus', glyph: 'π', name: 'P-', top: 5 },
+  { id: 'p_plus', glyph: 'Π', name: 'P+', top: 1 },
 ] as const;
 export type RankId = (typeof RANKS)[number]['id'];
 
@@ -115,8 +115,8 @@ export function rankProgress({ rating, rankAt, next }: RankedStanding): number {
   return Math.min(1, Math.max(0, (rating - rankAt) / (next.at - rankAt)));
 }
 
-export function rankName(rank: RankId): string {
-  return RANKS.find(({ id }) => id === rank)?.name ?? rank;
+export function rankOf(rank: RankId): (typeof RANKS)[number] {
+  return RANKS.find(({ id }) => id === rank) ?? RANKS[0];
 }
 
 // Someone in a ranked match, as the screen before it shows them
