@@ -11,14 +11,14 @@ import { Router } from '@angular/router';
 import { css } from 'styled-system/css';
 import { AudioService } from '../../core/audio/audio.service';
 import { AuthStore } from '../../core/auth/auth.store';
-import { KeyBindingField } from './key-binding-field/key-binding-field';
-import { SliderField } from '../../components/slider-field/slider-field';
-import { Screen } from '../../components/screen/screen';
-import { CheckboxField } from '../../components/checkbox-field/checkbox-field';
-import { ProfileSettings } from './profile-settings/profile-settings';
+import { KeyBindingField } from './features/key-binding-field/key-binding-field';
+import { SliderField } from '../../features/slider-field/slider-field';
+import { Screen } from '../../ui/screen/screen';
+import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
+import { ProfileSettings } from './features/profile-settings/profile-settings';
 import { SettingsStore } from '../../core/settings/settings.store';
-import { type Tab, Tabs } from '../../components/tabs/tabs';
-import { FormButton } from '../../components/form-button/form-button';
+import { type Tab, Tabs } from '../../ui/tabs/tabs';
+import { FormButton } from '../../ui/form-button/form-button';
 import { ToastStore } from '../../core/toasts/toast.store';
 
 const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>> = {

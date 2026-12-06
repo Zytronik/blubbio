@@ -6,7 +6,7 @@
     "dev": "panda codegen && ng serve",
     "build": "panda codegen && ng build",
     "typecheck": "panda codegen && tsc -p tsconfig.app.json --noEmit && tsc -p .storybook/tsconfig.json --noEmit",
-    "lint": "oxlint --threads 1",
+    "lint": "oxlint --threads 1 && node scripts/check-structure.mjs",
     "lint:fix": "oxlint --threads 1 --fix",
     "clean": "rm -rf dist .angular .turbo styled-system storybook-static",
     "storybook": "turbo run build --filter=@blubbio/shared --output-logs=errors-only && panda codegen && storybook dev -p 6006",

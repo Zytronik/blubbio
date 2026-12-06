@@ -9,10 +9,10 @@ import {
 import type { NewsItem } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, link, listItem, spinner } from 'styled-system/recipes';
-import { Avatar } from '../../components/avatar/avatar';
-import { FriendButton } from '../../components/friend-button/friend-button';
-import { PlayerName } from '../../components/player-name/player-name';
-import { Screen } from '../../components/screen/screen';
+import { Avatar } from '../../ui/avatar/avatar';
+import { FriendButton } from '../../features/friend-button/friend-button';
+import { PlayerName } from '../../features/player-name/player-name';
+import { Screen } from '../../ui/screen/screen';
 import { keepFresh, liveResource } from '../../core/api/live';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ChannelApiService } from '../../core/channel/channel-api.service';
@@ -20,7 +20,7 @@ import { FriendsStore } from '../../core/channel/friends.store';
 import { formatResult } from '../../core/game/format-result';
 import { boardName } from '../../core/game/mode-names';
 import { timeAgo } from '../../core/dates/time-ago';
-import { FriendRow } from './friend-row/friend-row';
+import { FriendRow } from './features/friend-row/friend-row';
 import { Delay } from '../../core/time/timers';
 
 const SEARCH_DELAY_MS = 300;

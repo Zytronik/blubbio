@@ -4,7 +4,7 @@ import { storyApp } from '../../../stories/story-app';
 import { RoomListingPage } from './room-listing-page';
 
 const meta: Meta<RoomListingPage> = {
-  title: 'Pages/Room listing',
+  title: 'Pages/Room listing/Page',
   component: RoomListingPage,
   parameters: { layout: 'fullscreen' },
 };

@@ -100,14 +100,17 @@ const noImports = {
   },
 };
 
-// apps/web/src/app: core/ is below components/, which are below pages/; a page keeps its parts.
+// apps/web/src/app: core/ < ui/ < features/ < pages/. A page keeps its features and UI, and a
+// feature its UI (scripts/check-structure.mjs puts each component in its place).
 function layerOf(file) {
   const parts = file.split(path.sep);
   const app = parts.lastIndexOf('app');
   if (app === -1 || parts[app - 1] !== 'src') return null;
   const [kind, name] = parts.slice(app + 1);
-  return ['core', 'components', 'pages'].includes(kind) ? { kind, name } : null;
+  return ['core', 'ui', 'features', 'pages'].includes(kind) ? { kind, name } : null;
 }
+
+const RANK = { core: 0, ui: 1, features: 2, pages: 3 };
 
 const layers = {
   meta: { type: 'problem' },
@@ -122,13 +125,15 @@ const layers = {
         const to = layerOf(path.resolve(path.dirname(file), source));
         if (!to) return;
         let message = null;
-        if (from.kind === 'core' && to.kind !== 'core') {
-          message = `core/ serves the whole app and can't import from ${to.kind}/: move what it needs into core/.`;
-        } else if (from.kind === 'components' && to.kind === 'pages') {
-          message =
-            "A shared component can't import from a page: move what it needs to components/ or core/.";
-        } else if (from.kind === 'pages' && to.kind === 'pages' && from.name !== to.name) {
-          message = `Page ${from.name} can't import from page ${to.name}: a part two pages use moves to components/.`;
+        if (RANK[to.kind] > RANK[from.kind]) {
+          message = `${from.kind}/ can't import from ${to.kind}/: move what it needs down to ${from.kind === 'core' ? 'core/' : 'core/ or ui/'}.`;
+        } else if (to.kind === 'pages' && from.name !== to.name) {
+          message = `Page ${from.name} can't import from page ${to.name}: a part two pages use moves to features/ or ui/.`;
+        } else if (to.kind === 'features' && from.kind === 'features' && from.name !== to.name) {
+          const inner = path.resolve(path.dirname(file), source).split(path.sep);
+          if (inner.includes('ui') && inner.indexOf('ui') > inner.lastIndexOf('features')) {
+            message = `The UI inside feature ${to.name} is only for it: move it to ui/ once another uses it.`;
+          }
         }
         if (message) context.report({ node, message });
       },
@@ -152,7 +157,7 @@ const noRawTimers = {
         if (callee.type === 'MemberExpression' && callee.object.name !== 'window') return;
         context.report({
           node,
-          message: `No ${name} in components and pages: use frameLoop, repeat, ticker, Delay or afterOtherListeners (core/time/timers.ts), which stop with their component. A workaround timer usually patches over a missing signal or input: fix that instead.`,
+          message: `No ${name} in ui, features and pages: use frameLoop, repeat, ticker, Delay or afterOtherListeners (core/time/timers.ts), which stop with their component. A workaround timer usually patches over a missing signal or input: fix that instead.`,
         });
       },
     };

@@ -8,7 +8,9 @@ The building blocks of the game's screens: menus, game mode pages, the leaderboa
 controls they share. Every component gets its stories here, next to it in its own folder.
 
 - **Foundations**: the colors, typography and layout tokens everything is styled with (`theme/`)
-- **Components**: the ones several pages share (`src/app/components/`), one story per state
+- **Pages**: each page (`Pages/<Page>/Page`), with the features and UI only it uses
+- **Features**: components built from others that several pages share (`src/app/features/`)
+- **UI**: components that render no others, shared by several places (`src/app/ui/`); one story per state everywhere
 - **Pages**: each page and the components only it uses (`src/app/pages/`), with a fake API and
   sample data
 

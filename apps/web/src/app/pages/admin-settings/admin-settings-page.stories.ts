@@ -5,7 +5,7 @@ import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { AdminSettingsPage } from './admin-settings-page';
 
 const meta: Meta<AdminSettingsPage> = {
-  title: 'Pages/Admin settings',
+  title: 'Pages/Admin settings/Page',
   component: AdminSettingsPage,
   parameters: { layout: 'fullscreen' },
 };

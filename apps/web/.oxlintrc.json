@@ -46,7 +46,7 @@
   },
   "overrides": [
     {
-      "files": ["src/app/components/**/*.ts", "src/app/pages/**/*.ts"],
+      "files": ["src/app/ui/**/*.ts", "src/app/features/**/*.ts", "src/app/pages/**/*.ts"],
       "rules": {
         "blubbio/no-raw-timers": "error"
       }

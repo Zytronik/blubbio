@@ -16,11 +16,11 @@ import {
 import { AuthApiService } from '../../core/auth/auth-api.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/api/error-message';
-import { FormButton } from '../../components/form-button/form-button';
-import { FieldControl, FormField } from '../../components/form-field/form-field';
+import { FormButton } from '../../ui/form-button/form-button';
+import { FieldControl, FormField } from '../../ui/form-field/form-field';
 import { checkForm, required, rule, ruleWithMessage } from '../../core/forms/validators';
 import { ToastStore } from '../../core/toasts/toast.store';
-import { AUTH_STYLES, AuthPanel } from '../../components/auth-panel/auth-panel';
+import { AUTH_STYLES, AuthPanel } from '../../ui/auth-panel/auth-panel';
 import { newPasswordControls } from '../../core/forms/new-password';
 
 type Step = 'username' | 'login' | 'register' | 'forgot';

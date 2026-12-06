@@ -231,12 +231,14 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
 - Standalone, `OnPush`, signals, `inject()`, `@if` / `@for`.
 - Panda: styles in the class, bound with `[class]`; static style objects, recipe variants up front.
   Tokens only (semantic for colors), no margins, every `@pandacss/eslint-plugin` rule on.
-- Folders in `src/app`: `pages/<page>/` holds a page and the components and helpers only it uses;
-  `components/<name>/` the components several pages (or the app shell) use; `core/` the services,
-  stores, guards and helpers the whole app uses, one folder per subject (`core/auth/`,
-  `core/rooms/`, …). A page is `pages/<page>/<page>-page.ts` (`StartMenuPage`), a component
-  `<name>/<name>.ts` with its `*.stories.ts` next to it. When a second page needs a page's
-  component, it moves to `components/`.
+- Folders in `src/app`, mirrored by Storybook's sidebar: `pages/<page>/` (the page, its story
+  `Pages/<Page>/Page`, and `features/` and `ui/` only it uses), `features/<name>/` (feature
+  components two or more pages or the app shell use, with `ui/` only that feature uses), `ui/<name>/`
+  (UI components two or more places use) and `core/` (services, stores, guards and helpers, one
+  folder per subject). A feature component renders other components, a UI component none.
+  `scripts/check-structure.mjs` (part of `lint`) says where each one belongs and checks its stories'
+  titles. A page is `pages/<page>/<page>-page.ts` (`StartMenuPage`), a component `<name>/<name>.ts`
+  with its `*.stories.ts` next to it.
 - Stories never use the network: `storyApp()` (`src/stories/story-app.ts`) logs in and answers
   the API and the socket with sample data (`src/stories/sample-data.ts`). `npm run test -w web`
   renders every story in Chromium (Storybook's Vitest addon); a story that throws fails CI.
