@@ -6,6 +6,8 @@ What each setting does and which modes use it. Admins edit them per mode and var
 plays its latest version (`mode_settings`); a save that changes it starts a new version, which
 for a solo mode is a new season of its leaderboard.
 
+What each term means for players: [the glossary](../wiki/glossary.md).
+
 The admin page shows a mode only the settings it uses. The others keep their values unseen, so the
 engine always gets every key.
 

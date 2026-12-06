@@ -29,3 +29,14 @@ export const WithLinks: Story = {
     ],
   },
 };
+export const WithWikiHints: Story = {
+  args: {
+    title: 'Singleplayer',
+    mode: 'singleplayer',
+    links: [
+      { label: 'Sprint', path: '/solo/sprint', wiki: 'sprint' },
+      { label: 'Survival', path: '/solo/survival', wiki: 'survival' },
+      { label: 'Back', path: '/', back: true },
+    ],
+  },
+};

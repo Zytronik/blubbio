@@ -60,10 +60,21 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   snapshot test fails then. Run `npm run game:freeze` first, so replays of the old rules stay
   watchable (`docs/replays.md`). Engine tests use Vitest.
 
+## Wiki
+
+- `wiki/*.md` (repo root) is the players' wiki, in the game at `/wiki` (open to everyone), listed
+  in `core/wiki/wiki-pages.ts`. A page: `# Title`, a first paragraph that is its short form
+  (hovers, the index), then the rest, ending in `## Game design`: Simon's own notes, never
+  rewritten as rules. Links between pages are `page.md#heading`, as on GitHub.
+- `wiki/glossary.md` holds the game's terms; every game setting has one entry naming its key
+  (`` `bagSize` ``). The shared wiki test checks that and every link.
+- `<app-wiki-hint>` is the **?** for a page (`page`) or a setting (`setting`): the short form on
+  hover or focus, the page on click.
+
 ## Accounts
 
 - Roles `guest`, `user` and `admin` (`users.role`; an admin is a user with the admin pages), no
-  spectators: every screen but `/welcome`, `/reset-password` and `/patch-notes` needs a session.
+  spectators: every screen but `/welcome`, `/reset-password`, `/patch-notes` and `/wiki` needs a session.
   "Has an account" is `isRegistered()`, never `role === 'user'`.
 - Users: 15-min access JWT in memory, rotating refresh token in the httpOnly cookie
   `blubbio_refresh`. Guests: 12-h JWT, nothing stored, kept in `sessionStorage`.

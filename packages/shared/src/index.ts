@@ -19,3 +19,4 @@ export * from './settings';
 export * from './social';
 export * from './version';
 export * from './watch';
+export * from './wiki';
