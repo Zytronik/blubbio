@@ -10,10 +10,12 @@ import {
   levelCurvesError,
   levelsFromCurves,
 } from '@blubbio/shared';
-import { css, cx } from 'styled-system/css';
-import { input as inputRecipe } from 'styled-system/recipes';
+import { css } from 'styled-system/css';
+import { checkbox, input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { choiceLabel, numberOf } from '../../choice-labels';
+
+const COMPACT = tableRecipe({ density: 'compact' });
 
 type CurveNumber = 'from' | 'to' | 'start' | 'end';
 
@@ -230,12 +232,12 @@ export class LevelsCurves {
     field: css({ display: 'flex', alignItems: 'center', gap: 'field', textStyle: 'body.small' }),
     label: css({ textStyle: 'body.small' }),
     scroll: css({ overflowX: 'auto' }),
-    table: css({ borderCollapse: 'collapse' }),
-    cell: css({ px: '4', py: '2', textStyle: 'body.small', textAlign: 'start' }),
+    table: COMPACT.root,
+    cell: COMPACT.cell,
     check: css({ display: 'flex', alignItems: 'center', gap: 'field', textStyle: 'body.small' }),
-    box: css({ w: 'spinner', h: 'spinner', accentColor: 'accent.default', cursor: 'pointer' }),
-    number: cx(inputRecipe(), css({ w: 'numberInput' })),
-    select: cx(inputRecipe(), css({ w: 'auto' })),
+    box: checkbox(),
+    number: inputRecipe({ width: 'number' }),
+    select: inputRecipe({ width: 'auto' }),
     steps: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
     error: css({ textStyle: 'body.small', color: 'status.error' }),
   };

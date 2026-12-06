@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { AttackRule, AttackTable } from '@blubbio/game';
 import { ATTACK_LIMITS } from '@blubbio/shared';
-import { css, cx } from 'styled-system/css';
-import { input as inputRecipe } from 'styled-system/recipes';
+import { css } from 'styled-system/css';
+import { input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { numberOf } from '../../choice-labels';
+
+const COMPACT = tableRecipe({ density: 'compact' });
 
 interface Range {
   min: number;
@@ -102,9 +104,9 @@ export class RulesEditor {
   protected readonly numberOf = numberOf;
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
-    table: css({ borderCollapse: 'collapse' }),
-    cell: css({ px: '4', py: '2', textStyle: 'body.small', textAlign: 'start' }),
-    number: cx(inputRecipe(), css({ w: 'numberInput' })),
+    table: COMPACT.root,
+    cell: COMPACT.cell,
+    number: inputRecipe({ width: 'number' }),
     footer: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'stack' }),
     check: css({ display: 'flex', alignItems: 'center', gap: 'field', textStyle: 'body.small' }),
     hidden: css({ srOnly: true }),

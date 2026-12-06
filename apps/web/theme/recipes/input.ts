@@ -22,4 +22,9 @@ export const input = defineRecipe({
     // Set by `FieldControl` once the field was touched; not `:invalid`, which applies at once.
     '&[aria-invalid=true]': { borderColor: 'status.error' },
   },
+  variants: {
+    // `number`: a number in a table or a row of settings; `auto`: as wide as its content
+    width: { full: {}, number: { w: 'numberInput' }, auto: { w: 'auto' } },
+  },
+  defaultVariants: { width: 'full' },
 });

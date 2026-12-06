@@ -4,12 +4,15 @@ import { RouterLink } from '@angular/router';
 import type { ModId } from '@blubbio/game';
 import { MOD_NAMES, type SoloLeaderboard, type SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
+import { table as tableRecipe } from 'styled-system/recipes';
 import { formatResult } from '../../core/game/format-result';
 import { formatClock } from '../../core/game/format-time';
 import { Avatar } from '../../ui/avatar/avatar';
 import { FormButton } from '../../ui/form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
 import { timeAgo } from '../../core/dates/time-ago';
+
+const TABLE = tableRecipe();
 
 const RESULT_HEADS: Readonly<Record<SoloMode, string>> = {
   sprint: 'Time',
@@ -99,10 +102,10 @@ export class LeaderboardTable {
 
   protected readonly styles = {
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
-    table: css({ w: 'full', borderCollapse: 'collapse' }),
-    head: css({ py: '8', textAlign: 'start', textStyle: 'body.small', layerStyle: 'muted' }),
-    numberHead: css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
-    cell: css({ py: '8', textStyle: 'body.default' }),
+    table: TABLE.root,
+    head: TABLE.head,
+    numberHead: TABLE.numberHead,
+    cell: TABLE.cell,
     modsHead: css({
       py: '8',
       ps: 'stack',
@@ -116,12 +119,7 @@ export class LeaderboardTable {
     hidden: css({ srOnly: true }),
     replay: css({ py: '8', ps: 'stack', textAlign: 'end' }),
     noReplay: css({ textStyle: 'body.small', layerStyle: 'muted', whiteSpace: 'nowrap' }),
-    number: css({
-      py: '8',
-      textAlign: 'end',
-      textStyle: 'body.default',
-      fontVariantNumeric: 'tabular-nums',
-    }),
+    number: TABLE.number,
     you: css({
       borderBlockStartWidth: 'thin',
       borderBlockStartStyle: 'solid',

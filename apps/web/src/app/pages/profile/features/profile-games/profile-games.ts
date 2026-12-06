@@ -19,7 +19,7 @@ import {
   soloResult,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { spinner } from 'styled-system/recipes';
+import { spinner, table as tableRecipe } from 'styled-system/recipes';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { SeasonPicker } from '../../../../ui/season-picker/season-picker';
@@ -32,6 +32,8 @@ import { downloadReplay } from '../../../../core/replays/replay-bytes';
 import { ReplayFileStore } from '../../../../core/replays/replay-file.store';
 import { ReplaysApiService } from '../../../../core/replays/replays-api.service';
 import { ToastStore } from '../../../../core/toasts/toast.store';
+
+const TABLE = tableRecipe();
 
 const TABS: Tab[] = [
   { id: 'all', label: 'All' },
@@ -197,11 +199,11 @@ export class ProfileGames {
     spinner: spinner(),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     hidden: css({ srOnly: true }),
-    table: css({ w: 'full', textStyle: 'body.default', borderCollapse: 'collapse' }),
-    head: css({ textAlign: 'start', textStyle: 'body.small', layerStyle: 'muted', py: '8' }),
+    table: TABLE.root,
+    head: TABLE.head,
     row: css({ borderBlockStartWidth: 'thin', borderBlockStartColor: 'border.subtle' }),
-    cell: css({ py: '8', pe: 'stack' }),
-    number: css({ py: '8', pe: 'stack', fontVariantNumeric: 'tabular-nums' }),
+    cell: TABLE.cell,
+    number: TABLE.number,
     actions: css({ display: 'flex', justifyContent: 'flex-end', gap: 'field', py: '8' }),
   };
 

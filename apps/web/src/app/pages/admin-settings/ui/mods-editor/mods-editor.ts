@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DEFAULT_MODS, MESSINESS, MOD_IDS, type ModId, type ModTable } from '@blubbio/game';
 import { LEVEL_LIMITS, MOD_LIMITS, MOD_NAMES, PREVIEW_LIMITS } from '@blubbio/shared';
-import { css, cx } from 'styled-system/css';
-import { input as inputRecipe } from 'styled-system/recipes';
+import { css } from 'styled-system/css';
+import { checkbox, input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
 import { choiceLabel, numberOf } from '../../choice-labels';
+
+const COMPACT = tableRecipe({ density: 'compact' });
 
 // What a mod sets besides its points
 type Param =
@@ -137,11 +139,11 @@ export class ModsEditor {
   protected readonly choiceLabel = choiceLabel;
   protected readonly styles = {
     root: css({ display: 'block', overflowX: 'auto', minW: '0' }),
-    table: css({ borderCollapse: 'collapse' }),
-    cell: css({ px: '4', py: '2', textStyle: 'body.small', textAlign: 'start' }),
-    box: css({ w: 'spinner', h: 'spinner', accentColor: 'accent.default', cursor: 'pointer' }),
-    number: cx(inputRecipe(), css({ w: 'numberInput' })),
-    select: cx(inputRecipe(), css({ w: 'auto' })),
+    table: COMPACT.root,
+    cell: COMPACT.cell,
+    box: checkbox(),
+    number: inputRecipe({ width: 'number' }),
+    select: inputRecipe({ width: 'auto' }),
     params: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
     param: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
   };
