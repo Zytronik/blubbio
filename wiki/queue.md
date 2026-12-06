@@ -17,7 +17,8 @@ shot: after a swap, the next one waits until you shoot. The no hold mod turns it
 
 The colors come in [bags](glossary.md#bag) (`bagSize`): each bag of {sprint.bagSize} bubbles, out of
 {sprint.colors} colors, deals every color once before any repeats, shuffled. So you never wait long for a color.
-Everyone in a match gets the same bubbles in the same order: it all comes from one seed.
+Everyone in a match gets the same bubbles in the same order: it all comes from one seed. A line in
+the queue marks where the next bag starts.
 
 ## Game design
 

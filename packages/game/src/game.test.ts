@@ -8,6 +8,7 @@ import {
   advance,
   aimGuideAt,
   bubblesLeft,
+  burningAfterThisBag,
   createGame,
   previewShot,
   step,
@@ -414,11 +415,11 @@ describe('burning bubbles', () => {
     expect(bags).toEqual([0, 2, 0, 2]);
   });
 
-  it('always has the next burning bubble queued past the preview', () => {
+  it('always has the next burning bubble queued in a bag after the current one', () => {
     const settings = { ...EMPTY, burning: { perBag: 1, everyBags: 3, fromBag: 1 } };
     let state = createGame(settings, DEFAULT_HANDLING, 2);
     for (let shot = 0; shot < 12 && state.status === 'playing'; shot++) {
-      expect(isBurning(state.queue.slice(settings.previewSize))).toBeGreaterThan(0);
+      expect(burningAfterThisBag(state)?.burning).toBe(true);
       state = step(state, { t: shot, type: 'shoot' }).state;
     }
   });

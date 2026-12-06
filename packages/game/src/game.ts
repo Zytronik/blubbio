@@ -271,13 +271,17 @@ function cloneState(state: GameState): GameState {
 
 function takeNextBubble(state: GameState): void {
   const { previewSize, burning } = state.settings;
-  // With burning on, the queue always holds the next burning bubble past the preview.
-  const isShort = (): boolean =>
-    state.queue.length <= previewSize ||
-    (burning.perBag > 0 && !state.queue.slice(previewSize + 1).some((bubble) => bubble.burning));
-  while (isShort()) dealBag(state);
+  while (state.queue.length <= previewSize) dealBag(state);
   const next = state.queue.shift();
   if (next !== undefined) state.current = next;
+  // With burning on, the queue always holds the next burning bubble in a bag after the current
+  // one, so the queue's border can show it a whole bag ahead.
+  while (burning.perBag > 0 && burningAfterThisBag(state) === undefined) dealBag(state);
+}
+
+// The first burning bubble in the bags after the current bubble's; the queue ends with a whole bag.
+export function burningAfterThisBag({ queue, settings }: GameState): Bubble | undefined {
+  return queue.slice(queue.length % settings.rules.bagSize).find(({ burning }) => burning);
 }
 
 // Burning bubbles are picked after the bag's colors, so with burning off the colors come as

@@ -1,4 +1,4 @@
-import type { GameState } from '@blubbio/game';
+import { type GameState, burningAfterThisBag } from '@blubbio/game';
 import { type Draw, dealtBubble } from './draw';
 import { GAP, type Layout, SIDE } from './layout';
 
@@ -12,7 +12,6 @@ export function drawHold(draw: Draw, state: GameState): void {
   }
 }
 
-// The border takes the color of the next burning bubble still to come.
 const METER = { width: 1.4, height: 10 };
 
 // Under the hold box, filling up from the bottom: faint until full
@@ -38,12 +37,13 @@ export function drawRainbowMeter(draw: Draw, { settings, rainbow }: GameState): 
     .stroke({ width: 0.1, color: palette.line });
 }
 
+// The border takes the color of the next burning bubble in a bag after the current one.
 export function drawQueue(draw: Draw, state: GameState, { boardWidth }: Layout): void {
   const left = boardWidth + GAP;
-  const { previewSize } = state.settings;
-  const { palette } = draw;
-  const coming = state.queue.slice(previewSize).find(({ burning }) => burning);
-  draw.graphics
+  const { previewSize, rules } = state.settings;
+  const { graphics, palette } = draw;
+  const coming = burningAfterThisBag(state);
+  graphics
     .roundRect(left, 0, SIDE, previewSize * 2.6 + 0.6, 0.5)
     .stroke(
       coming
@@ -52,5 +52,13 @@ export function drawQueue(draw: Draw, state: GameState, { boardWidth }: Layout):
     );
   state.queue.slice(0, previewSize).forEach((queued, index) => {
     dealtBubble(draw, { x: left + SIDE / 2, y: 1.6 + index * 2.6 }, queued, 1, 1.1);
+    // A line before the first bubble of each bag; the queue ends with a whole bag.
+    if (index > 0 && (state.queue.length - index) % rules.bagSize === 0) {
+      const y = 0.3 + index * 2.6;
+      graphics
+        .moveTo(left + 0.5, y)
+        .lineTo(left + SIDE - 0.5, y)
+        .stroke({ width: 0.12, color: palette.text, alpha: 0.5 });
+    }
   });
 }
