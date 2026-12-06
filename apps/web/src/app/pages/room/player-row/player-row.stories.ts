@@ -14,7 +14,6 @@ const meta: Meta<Args> = {
     guest: false,
     you: false,
     connected: true,
-    reconnectBy: null,
     seat: 'playing',
     withActions: false,
   },
