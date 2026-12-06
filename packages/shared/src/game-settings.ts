@@ -232,6 +232,14 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<Setti
       min: 1,
       max: 100,
     },
+    landingBubble: {
+      label: 'Landing bubble shown (%)',
+      group: 'Bubbles',
+      scope: 'lobby',
+      kind: 'whole',
+      min: 0,
+      max: 100,
+    },
     burning: { label: 'Burning bubbles', group: 'Bubbles', scope: 'global', kind: 'burning' },
     rainbow: { label: 'Rainbow meter', group: 'Bubbles', scope: 'global', kind: 'rainbow' },
     prefillRows: {

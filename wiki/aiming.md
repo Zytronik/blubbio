@@ -19,7 +19,8 @@ played with.
 
 - **The aim line** follows the shot's path, off the walls too, fading out along the way. How much of
   the path it covers is `aimLength`.
-- **The landing bubble** shows where the shot will stick.
+- **The landing bubble** shows where the shot will stick. It's off, but a room's host can turn it on
+  (`landingBubble`).
 
 Some modes fade the guides out as a game goes on, and some [mods](highscore.md#mods) turn them off.
 

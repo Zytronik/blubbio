@@ -62,6 +62,7 @@ const SETTINGS: GameSettings = {
   score: null,
   hold: 'infinite',
   aimLength: 50,
+  landingBubble: 0,
   burning: { perBag: 0, everyBags: 1, fromBag: 1 },
   rainbow: null,
   levelBy: 'time',

@@ -240,6 +240,8 @@ export interface GameSettings {
   hold: Hold;
   // % of the shot's path the aim line covers, fading out along it; only drawn, never played
   aimLength: number;
+  // How much of the landing bubble shows, in % of what the level shows; only drawn, never played
+  landingBubble: number;
   burning: BurningSettings;
   // null: no rainbow meter
   rainbow: RainbowSettings | null;
@@ -266,6 +268,7 @@ export const SPRINT_SETTINGS: GameSettings = {
   score: null,
   hold: 'once',
   aimLength: 50,
+  landingBubble: 0,
   burning: { perBag: 1, everyBags: 1, fromBag: 1 },
   rainbow: DEFAULT_RAINBOW,
   levelBy: 'time',

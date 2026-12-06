@@ -36,13 +36,15 @@ bubble may pass others, in bubbles). `minAngle` / `maxAngle` (aim limits, degree
 
 ## Bubbles
 
-All global.
+All global, but `landingBubble`.
 
 - `bagSize`: bubbles per bag of colors.
 - `previewSize`: bubbles shown after the current one.
 - `hold`: `off`, `once` (a swap waits for the next shot) or `infinite`.
 - `aimLength`: how much of the shot's path the aim line covers, in %, fading out along it. Only
   drawn, never played, so changing it changes no game.
+- `landingBubble` (lobby only, 0 elsewhere): how much of the landing bubble shows, in % of what
+  the level shows. Only drawn, like `aimLength`.
 - `burning`: burning bubbles. `perBag` of them burn in bag `fromBag` (from 1) and every
   `everyBags`-th bag after it (`perBag` 0: none, at most the bag size), picked by the bubble RNG
   after the bag's colors, so with none the colors come as before. A burning bubble that clears off
@@ -88,7 +90,7 @@ Survival is all levels: rows pushed ever faster are what ends a run, so its last
     starts; one that keeps pushing carries on from the last push at its own pace.
   - `aimLine` and `landing`: how much of the aim line and of the landing bubble shows, in %. Levels
     by time fade them towards the next level's values.
-    How far the line reaches is `aimLength`.
+    How far the line reaches is `aimLength`, and the landing bubble is scaled by `landingBubble`.
   - `scoreMultiplier`: % of the points.
 
 - `headStarts` (survival): where on the levels a player may start a run, in ms, each where a

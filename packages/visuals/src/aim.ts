@@ -61,8 +61,9 @@ export function drawAim(
   if (start !== undefined && guide.line > 0) {
     drawGuide(draw, shot.points, settings.aimLength / 100, 0.5 * guide.line);
   }
-  if (start !== undefined && guide.landing > 0) {
-    dealtBubble(draw, cellCenter(board, shot.target), state.current, 0.3 * guide.landing);
+  const landing = guide.landing * (settings.landingBubble / 100);
+  if (start !== undefined && landing > 0) {
+    dealtBubble(draw, cellCenter(board, shot.target), state.current, 0.3 * landing);
   }
 
   const launcher = shot.points[0] ?? { x: boardWidth / 2, y: boardHeight - 1 };

@@ -125,7 +125,8 @@ A rainbow left on the board after a shot that cleared nothing. It matches every 
 
 ### Landing bubble
 
-The faint bubble where your shot will stick. Levels can fade it out.
+The faint bubble where your shot will stick: `landingBubble`, in % of what the level shows. Off in
+every mode; only a room's host can turn it on. Levels can fade it out.
 
 ### Level
 
