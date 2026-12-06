@@ -8,7 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { css } from 'styled-system/css';
-import { link } from 'styled-system/recipes';
+import { input as inputRecipe, link } from 'styled-system/recipes';
+import { CheckboxField } from '../../../../ui/checkbox-field/checkbox-field';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { formatGameTime } from '../../../../core/game/format-time';
 import { ToastStore } from '../../../../core/toasts/toast.store';
@@ -32,7 +33,7 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
 @Component({
   selector: 'app-share-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton],
+  imports: [CheckboxField, FormButton],
   host: { '[class]': 'styles.root', '(document:keydown.escape)': 'close($event)' },
   template: `
     <button
@@ -48,15 +49,7 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
     </button>
     @if (open()) {
       <div [class]="styles.menu" role="group" aria-label="Share this replay">
-        <label [class]="styles.check">
-          <input
-            type="checkbox"
-            [class]="styles.box"
-            [checked]="fromNow()"
-            (change)="fromNow.set(!fromNow())"
-          />
-          Start at {{ startText() }}
-        </label>
+        <app-checkbox-field [label]="'Start at ' + startText()" [(checked)]="fromNow" />
         <input [class]="styles.url" readonly [value]="url()" aria-label="Link" />
         <div [class]="styles.actions">
           @if (canShare) {
@@ -125,18 +118,7 @@ export class ShareMenu {
       bg: 'bg.raised',
       rounded: 'md',
     }),
-    check: css({ display: 'flex', alignItems: 'center', gap: 'field', textStyle: 'body.default' }),
-    box: css({ w: 'spinner', h: 'spinner', accentColor: 'accent.default', cursor: 'pointer' }),
-    url: css({
-      w: 'full',
-      px: '8',
-      py: '4',
-      bg: 'bg.input',
-      color: 'fg.muted',
-      border: 'none',
-      rounded: 'sm',
-      textStyle: 'body.small',
-    }),
+    url: inputRecipe(),
     actions: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'stack' }),
     link: link(),
   };

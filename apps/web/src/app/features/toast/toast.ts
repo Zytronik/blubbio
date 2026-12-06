@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { toast as toastRecipe } from 'styled-system/recipes';
-import type { Toast } from '../../../../core/toasts/toast.store';
+import type { Toast } from '../../core/toasts/toast.store';
+import { FormButton } from '../../ui/form-button/form-button';
 
 @Component({
   selector: 'app-toast',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormButton],
   template: `
     <div
       [class]="styles[toast().status].root"
@@ -13,7 +15,9 @@ import type { Toast } from '../../../../core/toasts/toast.store';
       <p [class]="styles[toast().status].text">{{ toast().text }}</p>
       <button
         type="button"
-        [class]="styles[toast().status].close"
+        appButton
+        tone="ghost"
+        size="sm"
         aria-label="Dismiss"
         (click)="dismissed.emit()"
       >

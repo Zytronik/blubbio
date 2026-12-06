@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { ToastMessage } from './toast';
 
 const meta: Meta<ToastMessage> = {
-  title: 'Features/Toaster/UI/Toast',
+  title: 'Features/Toast',
   component: ToastMessage,
   args: { toast: { id: 1, status: 'success', text: 'Password changed. Log in with the new one.' } },
 };

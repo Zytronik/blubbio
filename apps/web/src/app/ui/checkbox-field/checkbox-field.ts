@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
-import { css } from 'styled-system/css';
-import { setting } from 'styled-system/recipes';
+import { checkbox, setting } from 'styled-system/recipes';
 
 let nextCheckboxId = 0;
 
@@ -35,13 +34,7 @@ export class CheckboxField {
 
   protected readonly id = `checkbox-${nextCheckboxId++}`;
   protected readonly styles = setting();
-  protected readonly box = css({
-    w: 'spinner',
-    h: 'spinner',
-    accentColor: 'accent.default',
-    cursor: 'pointer',
-    _disabled: { cursor: 'not-allowed' },
-  });
+  protected readonly box = checkbox();
 
   protected toggle(event: Event): void {
     if (event.target instanceof HTMLInputElement) this.checked.set(event.target.checked);

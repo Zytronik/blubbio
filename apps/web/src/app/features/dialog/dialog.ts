@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { modal } from 'styled-system/recipes';
+import { FormButton } from '../../ui/form-button/form-button';
 
 let nextDialogId = 0;
 
 @Component({
   selector: 'app-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormButton],
   host: { '(document:keydown.escape)': 'close($event)' },
   template: `
     @if (open()) {
@@ -19,7 +21,14 @@ let nextDialogId = 0;
         >
           <div [class]="styles.header">
             <h2 [id]="titleId" [class]="styles.title">{{ title() }}</h2>
-            <button type="button" [class]="styles.close" aria-label="Close" (click)="closed.emit()">
+            <button
+              type="button"
+              appButton
+              tone="ghost"
+              size="sm"
+              aria-label="Close"
+              (click)="closed.emit()"
+            >
               &times;
             </button>
           </div>

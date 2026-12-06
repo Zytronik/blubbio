@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, input, resource, signal } from '@angular/core';
 import { css } from 'styled-system/css';
-import { spinner } from 'styled-system/recipes';
+import { spinner, table as tableRecipe } from 'styled-system/recipes';
 import { Avatar } from '../../../../ui/avatar/avatar';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 import { type Tab, Tabs } from '../../../../ui/tabs/tabs';
 import { toastLoadErrors } from '../../../../core/api/toast-load-errors';
 import { RankedApiService } from '../../../../core/ranked/ranked-api.service';
+
+const TABLE = tableRecipe();
 
 const SCOPES: Tab[] = [
   { id: 'global', label: 'Global' },
@@ -89,16 +91,11 @@ export class RankedLeaderboard {
     root: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
     panel: css({ display: 'flex', flexDir: 'column' }),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
-    table: css({ w: 'full', borderCollapse: 'collapse' }),
-    head: css({ py: '8', textAlign: 'start', textStyle: 'body.small', layerStyle: 'muted' }),
-    numberHead: css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
-    cell: css({ py: '8', textStyle: 'body.default' }),
-    number: css({
-      py: '8',
-      textAlign: 'end',
-      textStyle: 'body.default',
-      fontVariantNumeric: 'tabular-nums',
-    }),
+    table: TABLE.root,
+    head: TABLE.head,
+    numberHead: TABLE.numberHead,
+    cell: TABLE.cell,
+    number: TABLE.number,
     player: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
   };
 }

@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 import type { Friend, PlayerActivity } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { link, listItem } from 'styled-system/recipes';
+import { listItem } from 'styled-system/recipes';
 import { Avatar } from '../../../../ui/avatar/avatar';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { MenuSound } from '../../../../core/audio/menu-sound';
 import { GAME_MODE_NAMES } from '../../../../core/game/mode-names';
+import { FormButton } from '../../../../ui/form-button/form-button';
 
 function activityText(activity: PlayerActivity): string {
   switch (activity.kind) {
@@ -27,7 +28,7 @@ function activityText(activity: PlayerActivity): string {
 @Component({
   selector: 'app-friend-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, PlayerName, RouterLink, MenuSound],
+  imports: [Avatar, PlayerName, RouterLink, MenuSound, FormButton],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.who">
@@ -43,7 +44,7 @@ function activityText(activity: PlayerActivity): string {
       </div>
     </div>
     @if (action(); as action) {
-      <a [routerLink]="action.link" appMenuSound [class]="styles.action">{{ action.label }}</a>
+      <a appButton size="sm" appMenuSound [routerLink]="action.link">{{ action.label }}</a>
     }
   `,
 })
@@ -69,6 +70,5 @@ export class FriendRow {
     text: css({ display: 'flex', flexDir: 'column' }),
     name: css({ textStyle: 'body.label' }),
     activity: css({ textStyle: 'body.small', layerStyle: 'muted' }),
-    action: link(),
   };
 }

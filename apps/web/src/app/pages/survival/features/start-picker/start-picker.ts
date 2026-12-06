@@ -1,16 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import type { GameSettings, Level } from '@blubbio/game';
 import { css } from 'styled-system/css';
-import { FormButton } from '../../../../ui/form-button/form-button';
+import { type ToggleOption, ToggleGroup } from '../../../../features/toggle-group/toggle-group';
 import { formatClock } from '../../../../core/game/format-time';
 
 const SECONDS = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
-
-interface StartChoice {
-  at: number;
-  label: string;
-  on: boolean;
-}
 
 // What a run starting there plays first: "2 rows every 3 s, worst rows."
 function describe(level: Level): string {
@@ -26,24 +20,15 @@ function describe(level: Level): string {
 @Component({
   selector: 'app-start-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton],
+  imports: [ToggleGroup],
   template: `
     <section [class]="styles.root" aria-labelledby="start-picker">
       <h2 id="start-picker" [class]="styles.heading">Start at</h2>
-      <div [class]="styles.list">
-        @for (start of choices(); track start.at) {
-          <button
-            type="button"
-            appButton
-            size="sm"
-            [tone]="start.on ? 'primary' : 'secondary'"
-            [attr.aria-pressed]="start.on"
-            (click)="selected.set(start.at)"
-          >
-            {{ start.label }}
-          </button>
-        }
-      </div>
+      <app-toggle-group
+        labelledBy="start-picker"
+        [options]="choices()"
+        (toggled)="selected.set($event)"
+      />
       <p [class]="styles.about" aria-live="polite">{{ about() }}</p>
     </section>
   `,
@@ -54,11 +39,12 @@ export class StartPicker {
   // ms into the levels
   readonly selected = model(0);
 
-  protected readonly choices = computed((): StartChoice[] =>
+  protected readonly choices = computed((): ToggleOption<number>[] =>
     [0, ...this.settings().headStarts].map((at) => ({
-      at,
+      id: at,
       label: formatClock(at),
       on: at === this.selected(),
+      disabled: false,
     })),
   );
   protected readonly about = computed(() => {
@@ -70,7 +56,6 @@ export class StartPicker {
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
     heading: css({ textStyle: 'heading.sub' }),
-    list: css({ display: 'flex', flexWrap: 'wrap', gap: 'field' }),
     about: css({ textStyle: 'body.default', layerStyle: 'muted' }),
   };
 }

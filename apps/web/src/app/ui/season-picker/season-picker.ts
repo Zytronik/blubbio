@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import type { Season } from '@blubbio/shared';
-import { css, cx } from 'styled-system/css';
 import { input as inputRecipe } from 'styled-system/recipes';
 
 const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
@@ -34,5 +33,5 @@ export class SeasonPicker {
   readonly selected = model.required<number | null>();
 
   protected readonly label = seasonLabel;
-  protected readonly styles = cx(inputRecipe(), css({ w: 'auto' }));
+  protected readonly styles = inputRecipe({ width: 'auto' });
 }

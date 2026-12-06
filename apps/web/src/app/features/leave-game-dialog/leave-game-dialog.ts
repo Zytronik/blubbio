@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { css } from 'styled-system/css';
 import { ActiveGameService } from '../../core/game/active-game.service';
-import { Dialog } from '../../ui/dialog/dialog';
+import { Dialog } from '../dialog/dialog';
 import { FormButton } from '../../ui/form-button/form-button';
 
 @Component({

@@ -10,6 +10,8 @@ import {
 import { rateAt, rateGraph } from '@blubbio/game';
 import { css } from 'styled-system/css';
 import { formatGameTime } from '../../../../core/game/format-time';
+import { SliderField } from '../../../../features/slider-field/slider-field';
+import { FormButton } from '../../../../ui/form-button/form-button';
 import { readText, writeText } from '../../../../core/storage/storage';
 
 const WIDTH = 1000;
@@ -64,6 +66,7 @@ function readReading(): GraphReading {
 @Component({
   selector: 'app-rate-graph',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormButton, SliderField],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.track">
@@ -163,7 +166,9 @@ function readReading(): GraphReading {
     <div [class]="styles.legend">
       <button
         type="button"
-        [class]="styles.toggle"
+        appButton
+        tone="ghost"
+        size="sm"
         [title]="'Switch to ' + readings[other()].label.toLowerCase()"
         (click)="flip()"
       >
@@ -195,20 +200,16 @@ function readReading(): GraphReading {
           Knocked out
         </span>
       }
-      <label
-        [class]="styles.window"
-        title="Each point counts what happened this far before and after it. Wider is smoother."
-      >
-        Smoothing ±{{ (window() / 1000).toFixed(1) }} s
-        <input
-          type="range"
-          [class]="styles.slider"
-          min="1"
-          [max]="windowSteps"
-          [value]="window() / windowStep"
-          (input)="setWindow($event)"
-        />
-      </label>
+      <app-slider-field
+        label="Smoothing"
+        hint="Each point counts what happened this far before and after it. Wider is smoother."
+        [min]="1"
+        [max]="windowSteps"
+        [defaultValue]="defaultWindowSteps"
+        [format]="windowText"
+        [value]="window() / windowStep"
+        (valueChange)="window.set($event * windowStep)"
+      />
     </div>
   `,
 })
@@ -231,6 +232,9 @@ export class RateGraph {
   protected readonly viewBox = `0 0 ${WIDTH} ${HEIGHT}`;
   protected readonly windowStep = WINDOW_STEP_MS;
   protected readonly windowSteps = WINDOW_STEPS;
+  protected readonly defaultWindowSteps = DEFAULT_WINDOW_MS / WINDOW_STEP_MS;
+  protected readonly windowText = (steps: number): string =>
+    `±${((steps * WINDOW_STEP_MS) / 1000).toFixed(1)} s`;
   protected readonly digits = DIGITS;
   protected readonly readings = READINGS;
   protected readonly markXs = DIGITS.map((digit) => (digit * WIDTH) / 10);
@@ -391,30 +395,8 @@ export class RateGraph {
       layerStyle: 'muted',
     }),
     item: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
-    toggle: css({
-      display: 'flex',
-      alignItems: 'center',
-      gap: 'field',
-      p: '0',
-      bg: 'bg.clear',
-      border: 'none',
-      color: 'fg.default',
-      textStyle: 'body.small',
-      cursor: 'pointer',
-      _hover: { opacity: 'muted' },
-      _focusVisible: { layerStyle: 'focusRing' },
-    }),
     squares: css({ pos: 'relative', w: 'icon', h: 'icon', flexShrink: '0' }),
     swatch: css({ w: 'spinner', h: 'spinner', flexShrink: '0' }),
-    window: css({
-      flex: '1',
-      display: 'flex',
-      justifyContent: 'flex-end',
-      alignItems: 'center',
-      gap: 'field',
-      whiteSpace: 'nowrap',
-    }),
-    slider: css({ w: 'slider', accentColor: 'accent.default', cursor: 'pointer' }),
   };
 
   protected press(event: PointerEvent): void {
@@ -432,12 +414,6 @@ export class RateGraph {
   protected flip(): void {
     this.reading.set(this.other());
     writeText(READING_KEY, this.reading());
-  }
-
-  protected setWindow(event: Event): void {
-    if (event.target instanceof HTMLInputElement) {
-      this.window.set(Number(event.target.value) * WINDOW_STEP_MS);
-    }
   }
 
   private seekTo(event: PointerEvent): void {

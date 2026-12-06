@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { APP_VERSION } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { FormButton } from '../../ui/form-button/form-button';
-import { Dialog } from '../../ui/dialog/dialog';
+import { Dialog } from '../dialog/dialog';
 import { PatchNoteView } from '../../ui/patch-note/patch-note';
 import { PATCH_NOTES } from '../../core/patch-notes/patch-notes';
 import { readText, writeText } from '../../core/storage/storage';

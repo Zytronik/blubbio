@@ -20,13 +20,20 @@ import {
   type SettingField,
   settingError,
 } from '@blubbio/shared';
-import { css, cx } from 'styled-system/css';
-import { input as inputRecipe, setting } from 'styled-system/recipes';
+import { css } from 'styled-system/css';
+import {
+  checkbox,
+  input as inputRecipe,
+  setting,
+  table as tableRecipe,
+} from 'styled-system/recipes';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { choiceLabel, numberOf } from '../../choice-labels';
 import { LevelsEditor } from '../levels-editor/levels-editor';
 import { ModsEditor } from '../../ui/mods-editor/mods-editor';
 import { RulesEditor } from '../rules-editor/rules-editor';
+
+const COMPACT = tableRecipe({ density: 'compact' });
 
 // The points a score table gives besides its rules
 type ScoreExtra = 'perBubble' | 'perDropped' | 'bounceClear';
@@ -409,11 +416,11 @@ export class SettingEditor {
     ...setting(),
     error: css({ textStyle: 'body.small', color: 'status.error' }),
     check: css({ display: 'flex', alignItems: 'center', gap: 'field', textStyle: 'body.small' }),
-    box: css({ w: 'spinner', h: 'spinner', accentColor: 'accent.default', cursor: 'pointer' }),
-    number: cx(inputRecipe(), css({ w: 'numberInput' })),
-    select: cx(inputRecipe(), css({ w: 'auto' })),
-    table: css({ borderCollapse: 'collapse' }),
-    cell: css({ px: '4', py: '2', textStyle: 'body.small', textAlign: 'start' }),
+    box: checkbox(),
+    number: inputRecipe({ width: 'number' }),
+    select: inputRecipe({ width: 'auto' }),
+    table: COMPACT.root,
+    cell: COMPACT.cell,
     score: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
     extras: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
     starts: css({ display: 'flex', flexDir: 'column', gap: 'field' }),

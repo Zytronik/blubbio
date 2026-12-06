@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { Dialog } from './dialog';
 
 const meta: Meta<Dialog> = {
-  title: 'UI/Dialog',
+  title: 'Features/Dialog',
   component: Dialog,
   args: { open: true, title: "What's new" },
   render: (args) => ({

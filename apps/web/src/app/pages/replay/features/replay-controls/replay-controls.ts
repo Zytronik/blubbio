@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { css } from 'styled-system/css';
 import { FormButton } from '../../../../ui/form-button/form-button';
-import { SpeedSlider } from '../../ui/speed-slider/speed-slider';
+import { SliderField } from '../../../../features/slider-field/slider-field';
 
 export type ReplayCommand = 'back' | 'previous' | 'toggle' | 'next' | 'forward';
 
@@ -64,12 +64,26 @@ const NEXT_ROUND: RoundControl = {
 // A list with a play mark: on to what comes next
 const AUTOPLAY_ICON = 'M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z';
 
+// The speed slider runs from -SPEED_STEPS to SPEED_STEPS: speed = 10^(position / SPEED_STEPS), so
+// 0.1× to 10× with 1× in the middle, where it snaps from SPEED_SNAP steps away.
+const SPEED_STEPS = 100;
+const SPEED_SNAP = 6;
+
+function speedAt(position: number): number {
+  const snapped = Math.abs(position) < SPEED_SNAP ? 0 : position;
+  return Math.round(10 ** (snapped / SPEED_STEPS) * 100) / 100;
+}
+
+function formatSpeed(speed: number): string {
+  return `${speed < 1 ? speed.toFixed(2) : speed.toFixed(speed % 1 === 0 ? 0 : 2)}×`;
+}
+
 // The replay's transport bar: the time, the buttons in the middle, the speed on the right. Each
 // button's hover text names its key.
 @Component({
   selector: 'app-replay-controls',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, FormButton, SpeedSlider],
+  imports: [NgTemplateOutlet, FormButton, SliderField],
   host: { '[class]': 'styles.root' },
   template: `
     <span [class]="styles.time">{{ time() }}</span>
@@ -136,7 +150,15 @@ const AUTOPLAY_ICON = 'M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z';
       </button>
     </ng-template>
     <div [class]="styles.speed" title="Slower or faster (&lt; / &gt;)">
-      <app-speed-slider [(speed)]="speed" />
+      <app-slider-field
+        label="Speed"
+        [min]="-speedSteps"
+        [max]="speedSteps"
+        [defaultValue]="0"
+        [format]="speedText"
+        [value]="speedPosition()"
+        (valueChange)="setSpeed($event)"
+      />
     </div>
   `,
 })
@@ -146,6 +168,12 @@ export class ReplayControls {
   // "0:12.345 / 0:45.000"
   readonly time = input.required<string>();
   readonly speed = model(1);
+
+  protected readonly speedSteps = SPEED_STEPS;
+  protected readonly speedPosition = computed(() =>
+    Math.round(Math.log10(this.speed()) * SPEED_STEPS),
+  );
+  protected readonly speedText = (position: number): string => formatSpeed(speedAt(position));
   // Null for a game of one round: no round buttons
   readonly rounds = input<RoundSteps | null>(null);
   // Whether a round played to its end goes on into the next
@@ -185,4 +213,8 @@ export class ReplayControls {
     apart: css({ display: 'flex', ps: 'stack' }),
     speed: css({ gridArea: 'speed', justifySelf: 'end' }),
   };
+
+  protected setSpeed(position: number): void {
+    this.speed.set(speedAt(position));
+  }
 }

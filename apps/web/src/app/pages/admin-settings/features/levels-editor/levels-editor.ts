@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { type Level, MESSINESS } from '@blubbio/game';
 import { LEVEL_LIMITS, type LevelCurves, curvesFromLevels } from '@blubbio/shared';
-import { css, cx } from 'styled-system/css';
-import { input as inputRecipe } from 'styled-system/recipes';
+import { css } from 'styled-system/css';
+import { input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { choiceLabel, numberOf } from '../../choice-labels';
 import { LevelsCurves } from '../levels-curves/levels-curves';
+
+const COMPACT = tableRecipe({ density: 'compact' });
 
 type NumberPart = 'from' | 'garbageDelay' | 'pushRows' | 'aimLine' | 'landing' | 'scoreMultiplier';
 
@@ -159,10 +161,10 @@ export class LevelsEditor {
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'field', minW: '0' }),
     scroll: css({ overflowX: 'auto' }),
-    table: css({ borderCollapse: 'collapse' }),
-    cell: css({ px: '4', py: '2', textStyle: 'body.small', textAlign: 'start' }),
-    number: cx(inputRecipe(), css({ w: 'numberInput' })),
-    select: cx(inputRecipe(), css({ w: 'auto' })),
+    table: COMPACT.root,
+    cell: COMPACT.cell,
+    number: inputRecipe({ width: 'number' }),
+    select: inputRecipe({ width: 'auto' }),
     hidden: css({ srOnly: true }),
     actions: css({ display: 'flex', flexWrap: 'wrap', gap: 'field' }),
   };

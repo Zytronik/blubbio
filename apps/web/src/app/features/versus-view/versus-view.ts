@@ -24,6 +24,7 @@ import {
 } from '@blubbio/shared';
 import type { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
+import { table as tableRecipe } from 'styled-system/recipes';
 import { GameLoading } from '../../ui/game-loading/game-loading';
 import { FormButton } from '../../ui/form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
@@ -45,6 +46,8 @@ import type { FinishedRound } from '../../core/rooms/match.service';
 import { MatchSession } from '../../core/rooms/match-session';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { repeat } from '../../core/time/timers';
+
+const TABLE = tableRecipe();
 
 const COUNTDOWN_STEP_MS = 1000;
 const GO_MS = 500;
@@ -405,9 +408,9 @@ export class VersusView {
     headline: css({ textStyle: 'heading.screen', color: 'mode.rooms' }),
     score: css({ textStyle: 'body.label' }),
     bigScore: css({ textStyle: 'heading.hero', fontVariantNumeric: 'tabular-nums' }),
-    table: css({ textStyle: 'body.default' }),
-    label: css({ textAlign: 'start', fontWeight: 'normal', layerStyle: 'muted', pe: 'stack' }),
-    cell: css({ textAlign: 'end', fontVariantNumeric: 'tabular-nums', px: 'field' }),
+    table: TABLE.root,
+    label: TABLE.head,
+    cell: TABLE.number,
   };
 
   constructor() {

@@ -5,12 +5,13 @@ import { css } from 'styled-system/css';
 import { Avatar } from '../../../../ui/avatar/avatar';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { timeAgo } from '../../../../core/dates/time-ago';
+import { FormButton } from '../../../../ui/form-button/form-button';
 
 // The player's latest ranked matches, each with its replay
 @Component({
   selector: 'app-ranked-games',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Avatar, PlayerName],
+  imports: [RouterLink, Avatar, PlayerName, FormButton],
   template: `
     @if (games().length === 0) {
       <p [class]="styles.muted">No ranked matches yet.</p>
@@ -34,7 +35,7 @@ import { timeAgo } from '../../../../core/dates/time-ago';
               {{ game.change >= 0 ? '+' : '' }}{{ game.change }}
             </span>
             <span [class]="styles.muted">{{ ago(game.playedAt) }}</span>
-            <a [routerLink]="['/replays', game.gameId]" [class]="styles.replay">Replay</a>
+            <a appButton size="sm" [routerLink]="['/replays', game.gameId]">Watch</a>
           </li>
         }
       </ul>
@@ -55,6 +56,5 @@ export class RankedGames {
     opponent: css({ display: 'flex', alignItems: 'center', gap: 'field', flex: '1', minW: '0' }),
     won: css({ textStyle: 'body.label', color: 'status.success' }),
     lost: css({ textStyle: 'body.label', color: 'status.error' }),
-    replay: css({ textStyle: 'body.small', color: 'accent.default' }),
   };
 }

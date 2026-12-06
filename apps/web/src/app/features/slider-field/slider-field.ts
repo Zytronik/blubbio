@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { css } from 'styled-system/css';
 import { setting } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
@@ -26,11 +26,12 @@ let nextSliderId = 0;
         [max]="max()"
         step="1"
         [value]="value()"
+        [attr.aria-valuetext]="text()"
         [disabled]="disabled()"
         (input)="set($event)"
         (change)="committed.emit(value())"
       />
-      <output [for]="id" [class]="number">{{ value() }}{{ unit() }}</output>
+      <output [for]="id" [class]="number">{{ text() }}</output>
       <button
         type="button"
         appButton
@@ -51,11 +52,17 @@ export class SliderField {
   readonly max = input.required<number>();
   readonly defaultValue = input.required<number>();
   readonly unit = input('');
+  // How the value reads, when the slider's steps aren't what it stands for (a speed, seconds)
+  readonly format = input<(value: number) => string>();
   readonly disabled = input(false);
   readonly value = model.required<number>();
   readonly committed = output<number>();
 
   protected readonly id = `slider-${nextSliderId++}`;
+  protected readonly text = computed(() => {
+    const format = this.format();
+    return format ? format(this.value()) : `${this.value()}${this.unit()}`;
+  });
   protected readonly styles = setting();
   protected readonly slider = css({
     w: 'slider',

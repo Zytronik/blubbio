@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { css } from 'styled-system/css';
-import { ToastMessage } from './ui/toast/toast';
+import { ToastMessage } from '../toast/toast';
 import { ToastStore } from '../../core/toasts/toast.store';
 
 @Component({

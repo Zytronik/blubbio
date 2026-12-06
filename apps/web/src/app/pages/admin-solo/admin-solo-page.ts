@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import type { SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { link, listItem, spinner } from 'styled-system/recipes';
+import { listItem, spinner } from 'styled-system/recipes';
 import { PlayerName } from '../../features/player-name/player-name';
 import { Screen } from '../../ui/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
@@ -13,11 +13,12 @@ import { errorMessage } from '../../core/api/error-message';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { GAME_MODE_NAMES, VARIANT_NAMES } from '../../core/game/mode-names';
+import { FormButton } from '../../ui/form-button/form-button';
 
 @Component({
   selector: 'app-admin-solo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, PlayerName, DatePipe, RouterLink, MenuSound],
+  imports: [Screen, PlayerName, DatePipe, RouterLink, MenuSound, FormButton],
   template: `
     <app-screen [title]="title()" [mode]="mode()" back="/admin">
       @if (games.status() === 'loading') {
@@ -41,7 +42,7 @@ import { GAME_MODE_NAMES, VARIANT_NAMES } from '../../core/game/mode-names';
               </div>
               <div [class]="styles.side">
                 <span [class]="styles.time">{{ since(game.startedAt) }}</span>
-                <a [routerLink]="game.player.id" appMenuSound [class]="styles.watch">Watch</a>
+                <a appButton size="sm" appMenuSound [routerLink]="game.player.id">Watch</a>
               </div>
             </li>
           } @empty {
@@ -78,7 +79,6 @@ export class AdminSoloPage {
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     side: css({ display: 'flex', alignItems: 'center', gap: 'stack' }),
     time: css({ textStyle: 'body.default', fontVariantNumeric: 'tabular-nums' }),
-    watch: link(),
   };
 
   protected since(iso: string): string {

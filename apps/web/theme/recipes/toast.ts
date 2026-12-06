@@ -2,7 +2,7 @@ import { defineSlotRecipe } from '@pandacss/dev';
 
 export const toast = defineSlotRecipe({
   className: 'toast',
-  slots: ['root', 'text', 'close'],
+  slots: ['root', 'text'],
   base: {
     root: {
       display: 'flex',
@@ -17,14 +17,6 @@ export const toast = defineSlotRecipe({
       animation: 'slideIn',
     },
     text: { flex: '1', minW: '0', overflowWrap: 'anywhere' },
-    close: {
-      bg: 'bg.clear',
-      border: 'none',
-      color: 'inherit',
-      textStyle: 'heading.sub',
-      cursor: 'pointer',
-      _hover: { opacity: 'muted' },
-    },
   },
   variants: {
     status: {
