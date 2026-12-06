@@ -28,8 +28,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 - Explicit return types; no `any` (use `unknown` and narrow); no `oxlint-disable` without a reason.
 - Our own lint rules (`tools/lint/blubbio.mjs`, oxlint `jsPlugins`) check what used to be prose
-  here: deterministic `packages/game`, framework-free packages, web layers (`core/` <
-  `components/` < `pages/`, a page keeps its parts), no raw timers in components and pages
+  here: deterministic `packages/game`, framework-free packages, web layers (`core/` < `ui/` <
+  `features/` < `pages/`, a page keeps its parts), no raw timers in ui, features and pages
   (`core/time/timers.ts`), `isRegistered()`, no JSDoc. When an agent needs correcting, prefer a
   rule there (with a message that says what to do instead) over a line here.
 - Prettier-formatted (`npm run format`).
