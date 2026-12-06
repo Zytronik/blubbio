@@ -2,17 +2,18 @@ import { ChangeDetectionStrategy, Component, computed, inject, resource } from '
 import { RouterLink } from '@angular/router';
 import { SOLO_MODES } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { link, listItem } from 'styled-system/recipes';
+import { listItem } from 'styled-system/recipes';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { Screen } from '../../ui/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { liveResource } from '../../core/api/live';
 import { MenuSound } from '../../core/audio/menu-sound';
+import { FormButton } from '../../ui/form-button/form-button';
 
 @Component({
   selector: 'app-admin-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, RouterLink, MenuSound],
+  imports: [Screen, RouterLink, MenuSound, FormButton],
   template: `
     <app-screen title="Admin" back="/">
       <ul [class]="styles.list" aria-label="Admin sections">
@@ -22,7 +23,7 @@ import { MenuSound } from '../../core/audio/menu-sound';
               <span [class]="styles.name">{{ mode.label }}</span>
               <span [class]="styles.meta">{{ mode.summary }}</span>
             </div>
-            <a [routerLink]="mode.path" appMenuSound [class]="styles.open">Open</a>
+            <a appButton size="sm" appMenuSound [routerLink]="mode.path">Open</a>
           </li>
         }
       </ul>
@@ -76,6 +77,5 @@ export class AdminPage {
     text: css({ display: 'flex', flexDir: 'column', minW: '0' }),
     name: css({ textStyle: 'body.default', fontWeight: 'bold' }),
     meta: css({ textStyle: 'body.small', layerStyle: 'muted' }),
-    open: link(),
   };
 }

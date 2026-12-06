@@ -14,7 +14,7 @@ import { ADMIN_USERS_PAGE_SIZE, passwordResetPath, type AdminUser } from '@blubb
 import { debounceTime, map } from 'rxjs';
 import { css } from 'styled-system/css';
 import { listItem, spinner } from 'styled-system/recipes';
-import { Dialog } from '../../ui/dialog/dialog';
+import { Dialog } from '../../features/dialog/dialog';
 import { FormButton } from '../../ui/form-button/form-button';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
 import { PlayerName } from '../../features/player-name/player-name';

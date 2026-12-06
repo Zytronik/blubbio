@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import type { NewsItem } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { input as inputRecipe, link, listItem, spinner } from 'styled-system/recipes';
+import { input as inputRecipe, listItem, spinner } from 'styled-system/recipes';
 import { Avatar } from '../../ui/avatar/avatar';
 import { FriendButton } from '../../features/friend-button/friend-button';
 import { PlayerName } from '../../features/player-name/player-name';
@@ -22,6 +22,7 @@ import { boardName } from '../../core/game/mode-names';
 import { timeAgo } from '../../core/dates/time-ago';
 import { FriendRow } from './features/friend-row/friend-row';
 import { Delay } from '../../core/time/timers';
+import { FormButton } from '../../ui/form-button/form-button';
 
 const SEARCH_DELAY_MS = 300;
 const COUNT = new Intl.NumberFormat('en');
@@ -39,7 +40,7 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
 @Component({
   selector: 'app-channel-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, Avatar, FriendButton, FriendRow, PlayerName],
+  imports: [Screen, Avatar, FriendButton, FriendRow, PlayerName, FormButton],
   template: `
     <app-screen title="Channel" back="/">
       <section aria-label="Stats" [class]="styles.stats">
@@ -72,7 +73,9 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
                   <app-friend-button [username]="request.username" />
                   <button
                     type="button"
-                    [class]="styles.textButton"
+                    appButton
+                    tone="ghost"
+                    size="sm"
                     (click)="decline(request.username)"
                   >
                     Decline
@@ -207,7 +210,6 @@ export class ChannelPage {
     actions: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
     name: css({ textStyle: 'body.label' }),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
-    textButton: link(),
     search: inputRecipe(),
   };
 

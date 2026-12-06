@@ -15,6 +15,7 @@ import { Router, RouterLink, type UrlTree } from '@angular/router';
 import type { GameState } from '@blubbio/game';
 import { roundWins, seatReplay } from '@blubbio/shared';
 import { css } from 'styled-system/css';
+import { link } from 'styled-system/recipes';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { AudioService } from '../../../../core/audio/audio.service';
@@ -103,7 +104,7 @@ function bannerOf(board: GameState): string | null {
               [title]="shareTitle()"
             />
           }
-          <a appButton tone="ghost" size="sm" appMenuSound="back" [routerLink]="exit()"> Exit </a>
+          <a appMenuSound="back" [routerLink]="exit()" [class]="styles.back">Back</a>
         </div>
       </header>
 
@@ -116,7 +117,10 @@ function bannerOf(board: GameState): string | null {
                 <li>
                   <button
                     type="button"
-                    [class]="$index === round() ? styles.current : styles.game"
+                    appButton
+                    size="sm"
+                    [block]="true"
+                    [tone]="$index === round() ? 'primary' : 'ghost'"
                     [attr.aria-current]="$index === round() ? 'true' : null"
                     (click)="playRound($index)"
                   >
@@ -294,6 +298,7 @@ export class ReplayView {
 
   protected readonly modeColors = MODE_TEXT_COLORS;
   protected readonly styles = {
+    back: link(),
     root: css({
       display: 'grid',
       // Narrow screens scroll, with the boards a screen high and the sides below.
@@ -347,8 +352,6 @@ export class ReplayView {
     panel: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
     heading: css({ textStyle: 'body.label' }),
     games: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
-    game: css({ textStyle: 'body.default', color: 'fg.muted', _hover: { color: 'fg.default' } }),
-    current: css({ textStyle: 'body.label', color: 'fg.default' }),
     grid: css({
       display: 'grid',
       gridTemplateColumns: 'auto auto',

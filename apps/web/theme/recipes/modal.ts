@@ -2,7 +2,7 @@ import { defineSlotRecipe } from '@pandacss/dev';
 
 export const modal = defineSlotRecipe({
   className: 'modal',
-  slots: ['backdrop', 'content', 'header', 'title', 'close', 'body'],
+  slots: ['backdrop', 'content', 'header', 'title', 'body'],
   base: {
     backdrop: {
       pos: 'fixed',
@@ -34,14 +34,6 @@ export const modal = defineSlotRecipe({
       px: 'section',
     },
     title: { textStyle: 'heading.sub' },
-    close: {
-      bg: 'bg.clear',
-      border: 'none',
-      color: 'inherit',
-      textStyle: 'heading.sub',
-      cursor: 'pointer',
-      _hover: { opacity: 'muted' },
-    },
     body: {
       display: 'flex',
       flexDir: 'column',
