@@ -96,7 +96,7 @@ describe('game settings', () => {
   it('takes every global setting from another mode and nothing else', () => {
     const from = withSetting(withSetting(VERSUS_SETTINGS, 'rows', 20), 'hold', 'off');
     const merged = withGlobalSettings(SPRINT_SETTINGS, from);
-    expect([merged.rules.rows, merged.hold]).toEqual([20, 'off']);
+    expect([merged.rules.rows, merged.hold]).toEqual([SPRINT_SETTINGS.rules.rows, 'off']);
     expect(merged.clearTarget).toBe(SPRINT_SETTINGS.clearTarget);
   });
 

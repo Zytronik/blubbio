@@ -71,7 +71,7 @@ How many bubble colors a game uses: `colors`. Only a room's host can change it.
 
 ### Columns
 
-Bubbles across a full row: `columns`. A small row has one less.
+Bubbles across a full row: `columns`. A small row has one less. Only a room's host can change it.
 
 ### Combo
 
@@ -84,7 +84,7 @@ The line near the bottom of the board. Rows below it are the death rows.
 ### Death rows
 
 Rows past the death line: `deathRows`. A shot landing there that clears nothing tops you out, and
-so does garbage pushing a bubble there.
+so does garbage pushing a bubble there. Only a room's host can change it.
 
 ### Dropped bubbles
 
@@ -94,7 +94,7 @@ or fall and count towards a sprint's goal: `floating`.
 ### Flight hitbox
 
 How close a flying shot may pass a bubble without sticking to it, in bubbles: `flightHitbox`.
-Smaller lets shots squeeze through narrower gaps.
+Smaller lets shots squeeze through narrower gaps. Only a room's host can change it.
 
 ### Garbage
 
@@ -156,7 +156,7 @@ What a highscore run scores: `score`, the points table. See [highscore](highscor
 
 ### Prefilled rows
 
-The rows a game starts with, the same in every mode: `prefillRows`.
+The rows a game starts with, each mode its own: `prefillRows`.
 
 ### Preview
 
@@ -174,7 +174,7 @@ there down fills again.
 
 ### Rows
 
-Rows down to the death line: `rows`.
+Rows down to the death line: `rows`. Only a room's host can change it.
 
 ### Rows landing at once
 

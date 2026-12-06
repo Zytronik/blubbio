@@ -30,15 +30,14 @@ always gets every key.
 
 ## Board
 
-The game's rules: `columns`, `rows`, `deathRows` (rows past the death line) and `prefillRows`
-(the rows a game starts with), all global; `colors` and `clearSize` (bubbles of one color that
-clear), lobby only; `minAngle` / `maxAngle` (aim limits, degrees), fixed.
+The game's rules, lobby only: `columns`, `rows`, `deathRows` (rows past the death line),
+`colors`, `clearSize` (bubbles of one color that clear) and `flightHitbox` (how close a flying
+bubble may pass others, in bubbles). `minAngle` / `maxAngle` (aim limits, degrees) are fixed.
 
 ## Bubbles
 
 All global.
 
-- `flightHitbox`: how close a flying bubble may pass others, in bubbles.
 - `bagSize`: bubbles per bag of colors.
 - `previewSize`: bubbles shown after the current one.
 - `hold`: `off`, `once` (a swap waits for the next shot) or `infinite`.
@@ -65,7 +64,8 @@ All global.
 
 Each mode's own.
 
-- `prefillMessiness`: the messiness of the rows a game starts with.
+- `prefillRows`: the rows a game starts with.
+- `prefillMessiness`: their messiness.
 - `refillRows` (sprint, highscore): rows kept filled. Once a top row has a gap, every row from there down is
   filled again.
 - `floating`: what happens to bubbles cut off from the top: they stay, fall, or fall and count

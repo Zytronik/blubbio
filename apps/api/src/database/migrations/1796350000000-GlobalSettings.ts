@@ -7,8 +7,19 @@ type Settings = Record<string, unknown> & {
   score: Record<string, unknown> | null;
 };
 
-const GLOBAL_RULES = ['columns', 'rows', 'deathRows', 'flightHitbox', 'bagSize'];
-const GLOBAL = ['prefillRows', 'previewSize', 'aimLength', 'rainbow'];
+const GLOBAL_RULES = ['bagSize'];
+const GLOBAL = ['previewSize', 'aimLength', 'rainbow'];
+// Only lobbies change these, and the aim angles never change: admins save them as they are here.
+const LOBBY_RULES = {
+  columns: 8,
+  rows: 15,
+  deathRows: 3,
+  flightHitbox: 0.35,
+  colors: 7,
+  clearSize: 3,
+  minAngle: 12,
+  maxAngle: 168,
+};
 
 // Rules version 3: hold once per shot, burning from a chosen bag, and a burning clear's multiplier
 // in the attack and points tables. Every variant gets a new version whose global settings are
@@ -32,6 +43,7 @@ export class GlobalSettings1796350000000 implements MigrationInterface {
         rules: {
           ...settings.rules,
           ...Object.fromEntries(GLOBAL_RULES.map((key) => [key, from.rules[key]])),
+          ...LOBBY_RULES,
         },
         hold: 'once',
         burning: { perBag: from.burning.perBag, everyBags: from.burning.everyBags, fromBag: 1 },

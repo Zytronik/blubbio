@@ -161,23 +161,15 @@ export const MIN_VERSUS_GARBAGE_DELAY_MS = INPUT_GRACE_MS.max + 300;
 // engine in shapes they draw and play well: 7 colors is the palette.
 const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<SettingValueOf<K>> } } =
   {
-    columns: { label: 'Columns', group: 'Board', scope: 'global', kind: 'whole', min: 4, max: 16 },
-    rows: { label: 'Rows', group: 'Board', scope: 'global', kind: 'whole', min: 8, max: 30 },
+    columns: { label: 'Columns', group: 'Board', scope: 'lobby', kind: 'whole', min: 4, max: 16 },
+    rows: { label: 'Rows', group: 'Board', scope: 'lobby', kind: 'whole', min: 8, max: 30 },
     deathRows: {
       label: 'Rows past the death line',
       group: 'Board',
-      scope: 'global',
+      scope: 'lobby',
       kind: 'whole',
       min: 1,
       max: 6,
-    },
-    prefillRows: {
-      label: 'Prefilled rows',
-      group: 'Board',
-      scope: 'global',
-      kind: 'whole',
-      min: 0,
-      max: 29,
     },
     colors: { label: 'Colors', group: 'Board', scope: 'lobby', kind: 'whole', min: 3, max: 7 },
     clearSize: {
@@ -207,7 +199,7 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<Setti
     flightHitbox: {
       label: 'Flight hitbox (bubbles)',
       group: 'Bubbles',
-      scope: 'global',
+      scope: 'lobby',
       kind: 'decimal',
       step: 0.05,
       min: 0.05,
@@ -239,6 +231,14 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<Setti
     },
     burning: { label: 'Burning bubbles', group: 'Bubbles', scope: 'global', kind: 'burning' },
     rainbow: { label: 'Rainbow meter', group: 'Bubbles', scope: 'global', kind: 'rainbow' },
+    prefillRows: {
+      label: 'Prefilled rows',
+      group: 'Rows',
+      scope: 'mode',
+      kind: 'whole',
+      min: 0,
+      max: 29,
+    },
     prefillMessiness: {
       label: 'Messiness at the start',
       group: 'Rows',
