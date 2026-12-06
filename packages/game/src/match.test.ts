@@ -175,6 +175,27 @@ describe('matches', () => {
     expect(matchResult(advanceMatch(match, 5000).state)).toEqual({ winner: null, endedAt: 1000 });
   });
 
+  it('end a race with the first board to win, by points when both win at once', () => {
+    const [a, b] = createMatch(EMPTY, HANDLINGS, 1).boards;
+    if (!a || !b) throw new Error('two boards');
+    const ended = (board: GameState, status: 'won' | 'lost', at: number, score = 0): GameState => ({
+      ...board,
+      status,
+      endedAt: at,
+      stats: { ...board.stats, score },
+    });
+    expect(matchResult({ t: 900, boards: [a, ended(b, 'won', 900)] })).toEqual({
+      winner: 1,
+      endedAt: 900,
+    });
+    const timeUp = [ended(a, 'won', 900, 300), ended(b, 'won', 900, 200)];
+    expect(matchResult({ t: 900, boards: timeUp })?.winner).toBe(0);
+    const tied = [ended(a, 'won', 900, 300), ended(b, 'won', 900, 300)];
+    expect(matchResult({ t: 900, boards: tied })?.winner).toBeNull();
+    const knockedOut = [ended(a, 'lost', 500), ended(b, 'won', 900)];
+    expect(matchResult({ t: 900, boards: knockedOut })).toEqual({ winner: 1, endedAt: 500 });
+  });
+
   it('count every player their own stats from the replay', () => {
     const inputs = randomMatchInputs(11);
     const match = play(createMatch(BUSY, HANDLINGS, 11), inputs);

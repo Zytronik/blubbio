@@ -1,5 +1,6 @@
 import {
   FLOATING,
+  HOLD,
   LEVEL_BY,
   MESSINESS,
   type AttackRule,
@@ -8,6 +9,7 @@ import {
   type Floating,
   type GameRules,
   type GameSettings,
+  type Hold,
   type Level,
   type LevelBy,
   type Messiness,
@@ -56,6 +58,9 @@ class AttackRuleResponse implements AttackRule {
 class AttackTableResponse implements AttackTable {
   byExtraBubbles: AttackRuleResponse[];
   perfectClear: number;
+
+  @ApiProperty({ description: '% of a clear (rows, or points) a burning bubble makes off a wall' })
+  burningClear: number;
 }
 
 class ScoreTableResponse extends AttackTableResponse implements ScoreTable {
@@ -71,8 +76,8 @@ class BurningResponse implements BurningSettings {
   @ApiProperty({ description: '1: every bag, 2: every second bag, …' })
   everyBags: number;
 
-  @ApiProperty({ description: "% of a burning bubble's clear off a wall, its attack and points" })
-  multiplier: number;
+  @ApiProperty({ description: 'The first bag (from 1) with burning bubbles' })
+  fromBag: number;
 }
 
 // In tenths of the meter
@@ -176,7 +181,9 @@ export class GameSettingsResponse implements GameSettings {
   rules: GameRulesResponse;
 
   previewSize: number;
-  hold: boolean;
+
+  @ApiProperty({ enum: HOLD, description: 'Holding before the next shot: never, once or always' })
+  hold: Hold;
 
   @ApiProperty({ description: "% of the shot's path the aim line covers; only drawn" })
   aimLength: number;

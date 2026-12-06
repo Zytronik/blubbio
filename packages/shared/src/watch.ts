@@ -42,8 +42,7 @@ export interface LiveSolo extends RunningGame, SoloStart, SoloProgress {
 export type WatchSoloResult = { ok: true; game: LiveSolo } | { ok: false; error: string };
 
 export type WatchMatchResult =
-  | { ok: true; snapshot: MatchSnapshot; usernames: string[] }
-  | { ok: false; error: string };
+  { ok: true; snapshot: MatchSnapshot; usernames: string[] } | { ok: false; error: string };
 
 export interface WatchClientEvents {
   'solo:start': (start: SoloStart) => void;

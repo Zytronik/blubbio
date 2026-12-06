@@ -1,6 +1,8 @@
-import type { HandlingSettings } from '@blubbio/game';
+import type { GameSettings, HandlingSettings } from '@blubbio/game';
 import { isAdmin, isRegistered, type SessionUser } from './auth';
-import { isRecord, isWholeIn, parserFrom } from './guards';
+import { gameSettingsError } from './game-settings';
+import type { GameMode } from './games';
+import { isOneOf, isRecord, isWholeIn, parserFrom } from './guards';
 import type { MatchEnd } from './match';
 
 export const ROOM_LIMITS = {
@@ -18,6 +20,39 @@ export interface RoomSettings {
   maxPlayers: number;
   isPrivate: boolean;
   firstTo: number;
+}
+
+// What a room plays: `standard` is versus, starting from ranked's settings; the others are races
+// on one seed, from that mode's settings, where nobody sends garbage.
+export const LOBBY_MODES = ['standard', 'sprint', 'highscore', 'survival'] as const;
+export type LobbyMode = (typeof LOBBY_MODES)[number];
+
+export function lobbyGameMode(mode: LobbyMode): GameMode {
+  return mode === 'standard' ? 'versus' : mode;
+}
+
+// The host may change any setting the engine plays, lobby-only ones too.
+export interface RoomGame {
+  mode: LobbyMode;
+  settings: GameSettings;
+}
+
+export function roomGameError(value: unknown): string | null {
+  if (!isRecord(value) || !isOneOf(LOBBY_MODES, value['mode'])) return 'Choose a game mode.';
+  return gameSettingsError(value['settings'], lobbyGameMode(value['mode']), 'lobby');
+}
+
+export const parseRoomGame = parserFrom<RoomGame>(roomGameError);
+
+// What a round plays: in a race every attack is silenced.
+export function roundSettings({ mode, settings }: RoomGame): GameSettings {
+  if (mode === 'standard') return settings;
+  const { attack } = settings;
+  const silent = { flat: 0, perCombo: 0, perHalfCombo: 0 };
+  return {
+    ...settings,
+    attack: { ...attack, byExtraBubbles: attack.byExtraBubbles.map(() => silent), perfectClear: 0 },
+  };
 }
 
 export interface RoomPlayer {
@@ -56,6 +91,7 @@ export interface RoomSeries {
 export interface Room {
   id: string;
   settings: RoomSettings;
+  game: RoomGame;
   hostId: string;
   players: RoomPlayer[];
   status: RoomStatus;
@@ -94,6 +130,9 @@ export interface RoomClientEvents {
   'room:join': (request: RoomJoinRequest, ack: RoomAck) => void;
   'room:leave': () => void;
   'room:settings': (settings: RoomSettings, ack: RoomAck) => void;
+  // A mode starts from its own settings; then the host changes them.
+  'room:mode': (mode: LobbyMode, ack: RoomAck) => void;
+  'room:game': (game: RoomGame, ack: RoomAck) => void;
   'room:kick': (playerId: string, ack: RoomAck) => void;
   'room:host': (playerId: string, ack: RoomAck) => void;
   'room:start': (ack: RoomAck) => void;
@@ -149,8 +188,7 @@ export function seriesWinner(wins: readonly number[], firstTo: number): number |
 
 // Another round, or the end with its winner: a seat, or null when the host ended it
 export type SeriesNext =
-  | { over: false; series: RoomSeries }
-  | { over: true; series: RoomSeries; winner: number | null };
+  { over: false; series: RoomSeries } | { over: true; series: RoomSeries; winner: number | null };
 
 // A knockout counts for its winner (a draw for no one) and ends the series once someone has won
 // `firstTo`; a player leaving ends it for the other, the host ending it for no one.

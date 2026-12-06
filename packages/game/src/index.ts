@@ -64,6 +64,8 @@ export {
   DEFAULT_MODS,
   DEFAULT_SCORE,
   FLOATING,
+  HOLD,
+  type Hold,
   type Floating,
   type GameRules,
   type GameSettings,

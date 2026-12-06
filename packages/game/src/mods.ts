@@ -29,7 +29,7 @@ function withEffect(settings: GameSettings, offered: ModTable, id: ModId): GameS
         ? withLevels(settings, { pushEvery: pressure.pushEvery, pushRows: pressure.pushRows })
         : settings;
     case 'noHold':
-      return { ...settings, hold: false };
+      return { ...settings, hold: 'off' };
     case 'shortQueue':
       return shortQueue
         ? { ...settings, previewSize: Math.min(settings.previewSize, shortQueue.previewSize) }

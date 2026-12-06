@@ -1,5 +1,6 @@
 import {
   FLOATING,
+  HOLD,
   LEVEL_BY,
   MESSINESS,
   MOD_CONFLICTS,
@@ -15,6 +16,7 @@ import {
   type RainbowSettings,
   type ScoreTable,
   type SoloOptions,
+  SPRINT_SETTINGS,
 } from '@blubbio/game';
 import type { GameMode, Variant } from './games';
 import { isOneOf, isRecord, isWholeIn } from './guards';
@@ -101,10 +103,16 @@ type KindsFor<V> = SettingEntry extends infer E
     : never
   : never;
 
+// Where a setting is set: once for every mode (`global`), per mode variant (`mode`), only in
+// lobbies (`lobby`, admin modes play the default) or nowhere (`fixed`).
+export const SETTING_SCOPES = ['global', 'mode', 'lobby', 'fixed'] as const;
+export type SettingScope = (typeof SETTING_SCOPES)[number];
+
 // `modes`: the only modes that use it, and whose admin page shows it; every mode when left out
 type FieldSpec = SettingKind & {
   label: string;
   group: SettingGroup;
+  scope: SettingScope;
   modes?: readonly GameMode[];
 };
 export type SettingField = FieldSpec & { key: SettingKey };
@@ -114,6 +122,8 @@ export const ATTACK_LIMITS = {
   rules: { min: 1, max: 6 },
   rows: { min: 0, max: 20 },
   perfectClear: { min: 0, max: 30 },
+  // %, also of points
+  burningClear: { min: 0, max: 1000 },
 } as const;
 export const LEVEL_LIMITS = {
   levels: { min: 1, max: 100 },
@@ -131,11 +141,10 @@ export const HEAD_START_LIMITS = {
   starts: { min: 0, max: 10 },
   at: { min: 1, max: LEVEL_LIMITS.from.max },
 } as const;
-// `multiplier`: % of a burning clear's attack and points
 export const BURNING_LIMITS = {
   perBag: { min: 0, max: 10 },
   everyBags: { min: 1, max: 20 },
-  multiplier: { min: 0, max: 1000 },
+  fromBag: { min: 1, max: 100 },
 } as const;
 // In tenths of the meter; `start` also at most `full`
 export const RAINBOW_LIMITS = {
@@ -154,91 +163,155 @@ export const MIN_VERSUS_GARBAGE_DELAY_MS = INPUT_GRACE_MS.max + 300;
 // engine in shapes they draw and play well: 7 colors is the palette.
 const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<SettingValueOf<K>> } } =
   {
-    columns: { label: 'Columns', group: 'Board', kind: 'whole', min: 4, max: 16 },
-    rows: { label: 'Rows', group: 'Board', kind: 'whole', min: 8, max: 30 },
-    deathRows: { label: 'Rows past the death line', group: 'Board', kind: 'whole', min: 1, max: 6 },
-    colors: { label: 'Colors', group: 'Board', kind: 'whole', min: 3, max: 7 },
-    clearSize: { label: 'Bubbles to clear', group: 'Board', kind: 'whole', min: 3, max: 6 },
-    minAngle: { label: 'Lowest aim (°)', group: 'Board', kind: 'whole', min: 1, max: 89 },
-    maxAngle: { label: 'Highest aim (°)', group: 'Board', kind: 'whole', min: 91, max: 179 },
+    columns: { label: 'Columns', group: 'Board', scope: 'global', kind: 'whole', min: 4, max: 16 },
+    rows: { label: 'Rows', group: 'Board', scope: 'global', kind: 'whole', min: 8, max: 30 },
+    deathRows: {
+      label: 'Rows past the death line',
+      group: 'Board',
+      scope: 'global',
+      kind: 'whole',
+      min: 1,
+      max: 6,
+    },
+    prefillRows: {
+      label: 'Prefilled rows',
+      group: 'Board',
+      scope: 'global',
+      kind: 'whole',
+      min: 0,
+      max: 29,
+    },
+    colors: { label: 'Colors', group: 'Board', scope: 'lobby', kind: 'whole', min: 3, max: 7 },
+    clearSize: {
+      label: 'Bubbles to clear',
+      group: 'Board',
+      scope: 'lobby',
+      kind: 'whole',
+      min: 3,
+      max: 6,
+    },
+    minAngle: {
+      label: 'Lowest aim (°)',
+      group: 'Board',
+      scope: 'fixed',
+      kind: 'whole',
+      min: 1,
+      max: 89,
+    },
+    maxAngle: {
+      label: 'Highest aim (°)',
+      group: 'Board',
+      scope: 'fixed',
+      kind: 'whole',
+      min: 91,
+      max: 179,
+    },
     flightHitbox: {
       label: 'Flight hitbox (bubbles)',
-      group: 'Board',
+      group: 'Bubbles',
+      scope: 'global',
       kind: 'decimal',
       step: 0.05,
       min: 0.05,
       max: 1,
     },
-    bagSize: { label: 'Bag size', group: 'Bubbles', kind: 'whole', min: 1, max: 50 },
+    bagSize: {
+      label: 'Bag size',
+      group: 'Bubbles',
+      scope: 'global',
+      kind: 'whole',
+      min: 1,
+      max: 50,
+    },
     previewSize: {
       label: 'Bubbles in the preview',
       group: 'Bubbles',
+      scope: 'global',
       kind: 'whole',
       ...PREVIEW_LIMITS,
     },
-    hold: { label: 'Hold', group: 'Bubbles', kind: 'onOff' },
+    hold: { label: 'Hold', group: 'Bubbles', scope: 'global', kind: 'choice', options: HOLD },
     aimLength: {
       label: 'Aim line length (% of the path)',
       group: 'Bubbles',
+      scope: 'global',
       kind: 'whole',
       min: 1,
       max: 100,
     },
-    burning: { label: 'Burning bubbles', group: 'Bubbles', kind: 'burning' },
-    rainbow: { label: 'Rainbow meter', group: 'Bubbles', kind: 'rainbow' },
-    prefillRows: { label: 'Rows at the start', group: 'Rows', kind: 'whole', min: 0, max: 29 },
+    burning: { label: 'Burning bubbles', group: 'Bubbles', scope: 'global', kind: 'burning' },
+    rainbow: { label: 'Rainbow meter', group: 'Bubbles', scope: 'global', kind: 'rainbow' },
     prefillMessiness: {
       label: 'Messiness at the start',
       group: 'Rows',
+      scope: 'mode',
       kind: 'choice',
       options: MESSINESS,
     },
     refillRows: {
       label: 'Rows kept filled',
       group: 'Rows',
+      scope: 'mode',
       kind: 'whole',
       min: 0,
       max: 30,
       modes: ['sprint', 'highscore'],
     },
-    floating: { label: 'Dropped bubbles', group: 'Rows', kind: 'choice', options: FLOATING },
+    floating: {
+      label: 'Dropped bubbles',
+      group: 'Rows',
+      scope: 'mode',
+      kind: 'choice',
+      options: FLOATING,
+    },
     clearTarget: {
       label: 'Bubbles to win',
       group: 'Rows',
+      scope: 'mode',
       kind: 'wholeOrNone',
       none: 'No target',
       min: 1,
       max: 1000,
       modes: ['sprint'],
     },
-    levelBy: { label: 'Levels go up by', group: 'Levels', kind: 'choice', options: LEVEL_BY },
-    levels: { label: 'Levels', group: 'Levels', kind: 'levels' },
+    levelBy: {
+      label: 'Levels go up by',
+      group: 'Levels',
+      scope: 'mode',
+      kind: 'choice',
+      options: LEVEL_BY,
+    },
+    levels: { label: 'Levels', group: 'Levels', scope: 'mode', kind: 'levels' },
     headStarts: {
       label: 'Head starts (ms)',
       group: 'Levels',
+      scope: 'mode',
       kind: 'startList',
       modes: ['survival'],
     },
     maxGarbageAtOnce: {
       label: 'Rows landing at once',
       group: 'Garbage',
+      scope: 'mode',
       kind: 'whole',
       min: 1,
       max: 10,
+      modes: ['versus'],
     },
-    messiness: { label: 'Messiness levels', group: 'Garbage', kind: 'messiness' },
-    attack: { label: 'Attack', group: 'Garbage', kind: 'attack' },
+    messiness: { label: 'Messiness levels', group: 'Garbage', scope: 'fixed', kind: 'messiness' },
+    attack: { label: 'Attack', group: 'Garbage', scope: 'global', kind: 'attack' },
     timeLimit: {
       label: 'Time limit (ms)',
       group: 'Score',
+      scope: 'mode',
       kind: 'wholeOrNone',
       none: 'No time limit',
       min: 5_000,
       max: 3_600_000,
       modes: ['highscore'],
     },
-    score: { label: 'Points', group: 'Score', kind: 'score', modes: ['highscore'] },
-    mods: { label: 'Mods', group: 'Mods', kind: 'mods', modes: ['highscore'] },
+    score: { label: 'Points', group: 'Score', scope: 'mode', kind: 'score', modes: ['highscore'] },
+    mods: { label: 'Mods', group: 'Mods', scope: 'mode', kind: 'mods', modes: ['highscore'] },
   };
 
 export const SETTING_FIELDS: readonly SettingField[] = Object.entries(FIELDS).map(
@@ -324,17 +397,27 @@ function rulesError(
   if (!isWholeIn(value['perfectClear'], perfectClear)) {
     return rangeError(`The ${name} for a perfect clear`, perfectClear);
   }
+  if (!isWholeIn(value['burningClear'], ATTACK_LIMITS.burningClear)) {
+    return rangeError(`The ${name} % of a burning clear off a wall`, ATTACK_LIMITS.burningClear);
+  }
   return null;
 }
 
 function attackError(value: unknown): string | null {
-  if (!isRecord(value) || !hasOnlyKeys(value, ['byExtraBubbles', 'perfectClear'])) {
+  if (!isRecord(value) || !hasOnlyKeys(value, ['byExtraBubbles', 'perfectClear', 'burningClear'])) {
     return 'The attack table is missing.';
   }
   return rulesError(value, 'attack', ATTACK_LIMITS.rows, ATTACK_LIMITS.perfectClear);
 }
 
-const SCORE_KEYS = ['byExtraBubbles', 'perfectClear', 'perBubble', 'perDropped', 'bounceClear'];
+const SCORE_KEYS = [
+  'byExtraBubbles',
+  'perfectClear',
+  'burningClear',
+  'perBubble',
+  'perDropped',
+  'bounceClear',
+];
 
 function scoreError(value: unknown): string | null {
   if (value === null) return null;
@@ -416,7 +499,7 @@ function headStartsError(value: unknown): string | null {
 const BURNING_NAMES: Readonly<Record<keyof typeof BURNING_LIMITS, string>> = {
   perBag: 'Burning bubbles per bag',
   everyBags: 'The bags from one burning bag to the next',
-  multiplier: "A burning bubble's multiplier",
+  fromBag: 'The first burning bag',
 };
 
 function burningError(value: unknown): string | null {
@@ -586,8 +669,6 @@ function playableError(settings: GameSettings, mode: GameMode): string | null {
   if (settings.burning.perBag > rules.bagSize) {
     return 'Burning bubbles per bag can be at most the bag size.';
   }
-  const tooColorful = MESSINESS.find((level) => settings.messiness[level].colors > rules.colors);
-  if (tooColorful) return `Messiness "${tooColorful}" uses more colors than the game has.`;
   if (mode === 'sprint' && settings.clearTarget === null) {
     return 'A sprint needs bubbles to win, or it never ends.';
   }
@@ -617,15 +698,42 @@ function playableError(settings: GameSettings, mode: GameMode): string | null {
   return null;
 }
 
-export function gameSettingsError(value: unknown, mode: GameMode): string | null {
+// Fixed settings, and in admin modes the lobby-only ones, keep their default.
+function scopeError(settings: GameSettings, place: SettingsPlace): string | null {
+  const kept = SETTING_FIELDS.find(
+    (field) =>
+      (field.scope === 'fixed' || (field.scope === 'lobby' && place === 'admin')) &&
+      canonical(settingValue(settings, field.key)) !==
+        canonical(settingValue(SPRINT_SETTINGS, field.key)),
+  );
+  if (!kept) return null;
+  return kept.scope === 'fixed'
+    ? `${kept.label} can't be changed.`
+    : `${kept.label} is only changed in lobbies.`;
+}
+
+// Admins tune the modes; a lobby's host may also change the lobby-only settings.
+export type SettingsPlace = 'admin' | 'lobby';
+
+export function gameSettingsError(
+  value: unknown,
+  mode: GameMode,
+  place: SettingsPlace = 'admin',
+): string | null {
   if (!isRecord(value) || !isRecord(value['rules'])) return 'The settings are missing.';
   const { rules, ...rest } = value;
   const flat = { ...rules, ...rest };
-  return (
-    unknownKeyError(flat) ??
-    (Object.keys(flat).length === SETTING_FIELDS.length ? null : 'Some settings are missing.') ??
-    fieldsError(flat) ??
-    playableError(value as unknown as GameSettings, mode)
+  if (unknownKeyError(flat) !== null) return unknownKeyError(flat);
+  if (Object.keys(flat).length !== SETTING_FIELDS.length) return 'Some settings are missing.';
+  const settings = value as unknown as GameSettings;
+  return fieldsError(flat) ?? scopeError(settings, place) ?? playableError(settings, mode);
+}
+
+// `settings` with every global setting taken from `from`
+export function withGlobalSettings(settings: GameSettings, from: GameSettings): GameSettings {
+  return SETTING_FIELDS.filter((field) => field.scope === 'global').reduce(
+    (merged, field) => withSetting(merged, field.key, settingValue(from, field.key)),
+    settings,
   );
 }
 

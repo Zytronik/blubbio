@@ -58,9 +58,9 @@ const SETTINGS: GameSettings = {
   clearTarget: 100,
   timeLimit: null,
   score: null,
-  hold: true,
+  hold: 'infinite',
   aimLength: 50,
-  burning: { perBag: 0, everyBags: 1, multiplier: 200 },
+  burning: { perBag: 0, everyBags: 1, fromBag: 1 },
   rainbow: null,
   levelBy: 'time',
   levels: [
@@ -378,7 +378,7 @@ describe('bubbles', () => {
 });
 
 describe('burning bubbles', () => {
-  const BURNING = { ...EMPTY, burning: { perBag: 2, everyBags: 2, multiplier: 200 } };
+  const BURNING = { ...EMPTY, burning: { perBag: 2, everyBags: 2, fromBag: 1 } };
 
   it("deals each bag's colors as they come with burning off", () => {
     const off = createGame(EMPTY, DEFAULT_HANDLING, 5);
@@ -394,8 +394,16 @@ describe('burning bubbles', () => {
     expect(bags).toEqual([2, 0, 2, 0]);
   });
 
+  it('starts burning at fromBag', () => {
+    const settings = { ...BURNING, burning: { ...BURNING.burning, fromBag: 2 }, previewSize: 39 };
+    const state = createGame(settings, DEFAULT_HANDLING, 9);
+    const bubbles = [state.current, ...state.queue];
+    const bags = [0, 1, 2, 3].map((bag) => isBurning(bubbles.slice(bag * 10, bag * 10 + 10)));
+    expect(bags).toEqual([0, 2, 0, 2]);
+  });
+
   it('always has the next burning bubble queued past the preview', () => {
-    const settings = { ...EMPTY, burning: { perBag: 1, everyBags: 3, multiplier: 200 } };
+    const settings = { ...EMPTY, burning: { perBag: 1, everyBags: 3, fromBag: 1 } };
     let state = createGame(settings, DEFAULT_HANDLING, 2);
     for (let shot = 0; shot < 12 && state.status === 'playing'; shot++) {
       expect(isBurning(state.queue.slice(settings.previewSize))).toBeGreaterThan(0);
@@ -658,8 +666,18 @@ describe('levels, points and the time limit', () => {
     expect(advance(pushed, 5000).state.incoming.map((row) => row.landsAt)).toEqual([5500, 5500]);
   });
 
+  it('holds once per shot when hold is once', () => {
+    const start = gameWith({}, 3, { ...EMPTY, hold: 'once' });
+    const held = step(start, { t: 0, type: 'hold' }).state;
+    const again = step(held, { t: 0, type: 'hold' });
+    expect(again.events).toEqual([]);
+    expect(again.state.hold).toBe(held.hold);
+    const shot = step(held, { t: 0, type: 'shoot' }).state;
+    expect(step(shot, { t: 0, type: 'hold' }).events).toEqual([{ type: 'hold' }]);
+  });
+
   it("doesn't hold when hold is off", () => {
-    const { state, events } = step(gameWith({}, 3, { ...EMPTY, hold: false }), {
+    const { state, events } = step(gameWith({}, 3, { ...EMPTY, hold: 'off' }), {
       t: 0,
       type: 'hold',
     });
@@ -670,7 +688,7 @@ describe('levels, points and the time limit', () => {
   it('turns mods into settings, each scaling the points', () => {
     const offered = { ...EMPTY, mods: { ...EMPTY.mods, ...DEFAULT_MODS } };
     const modded = applyMods(offered, ['messy', 'noAimLine', 'noHold']);
-    expect(modded.hold).toBe(false);
+    expect(modded.hold).toBe('off');
     // In MOD_IDS order: 100 → 112 (no aim line) → 128 (messy) → 138 (no hold)
     expect(modded.levels).toEqual(
       withLevels({ messiness: 'worst', aimLine: 0, scoreMultiplier: 138 }),

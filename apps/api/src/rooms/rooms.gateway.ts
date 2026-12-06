@@ -15,7 +15,14 @@ import {
   canWatch,
   isRegistered,
   chosenOptionsError,
+  LOBBY_MODES,
+  isOneOf,
   isRecord,
+  lobbyGameMode,
+  parseRoomGame,
+  roundSettings,
+  type LobbyMode,
+  type RoomGame,
   parseHandling,
   parseRoomSettings,
   parseSoloProgress,
@@ -213,7 +220,7 @@ export class RoomsGateway
     const player = toPlayer(socket.data.user, handling.value);
     this.leaveQueue(player.id);
     this.leaveRoom(player.id);
-    const room = this.rooms.create(player, settings.value);
+    const room = this.rooms.create(player, settings.value, this.startingGame('standard'));
     this.enter(player.id, room);
     return { ok: true, room };
   }
@@ -270,6 +277,19 @@ export class RoomsGateway
     const parsed = parseRoomSettings(settings);
     if (!parsed.ok) return parsed;
     return this.changed(this.rooms.updateSettings(socket.data.user, parsed.value));
+  }
+
+  @SubscribeMessage('room:mode')
+  changeMode(@ConnectedSocket() socket: RoomSocket, @MessageBody() mode: unknown): RoomResult {
+    if (!isOneOf(LOBBY_MODES, mode)) return { ok: false, error: 'Choose a game mode.' };
+    return this.changed(this.rooms.updateGame(socket.data.user, this.startingGame(mode)));
+  }
+
+  @SubscribeMessage('room:game')
+  updateGame(@ConnectedSocket() socket: RoomSocket, @MessageBody() game: unknown): RoomResult {
+    const parsed = parseRoomGame(game);
+    if (!parsed.ok) return parsed;
+    return this.changed(this.rooms.updateGame(socket.data.user, parsed.value));
   }
 
   @SubscribeMessage('room:kick')
@@ -460,11 +480,17 @@ export class RoomsGateway
     await Promise.all(channels.map((channel) => socket.leave(channel)));
   }
 
+  // A mode's default variant: ranked's for versus
+  private startingGame(mode: LobbyMode): RoomGame {
+    return { mode, settings: this.gameSettings.currentFor(lobbyGameMode(mode)).settings };
+  }
+
   private startRound(roomId: string): void {
     const players = this.rooms.seriesPlayers(roomId);
     if (!players) return;
-    const variant = this.rooms.get(roomId)?.ranked ? 'ranked' : 'standard';
-    const start = this.matches.start(roomId, players, variant);
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+    const start = this.matches.start(roomId, players, roundSettings(room.game));
     this.server.to(roomChannel(roomId)).emit('match:start', start);
     this.server
       .to(matchWatchers(roomId))
@@ -538,7 +564,7 @@ export class RoomsGateway
       (id) => this.presence.isOnline(id) && this.rooms.roomFor(id) === null,
     );
     for (const players of pairs) {
-      const room = this.rooms.createRanked(players);
+      const room = this.rooms.createRanked(players, this.startingGame('standard'));
       for (const { id } of players) {
         this.server.in(playerChannel(id)).socketsJoin(roomChannel(room.id));
       }

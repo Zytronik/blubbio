@@ -171,7 +171,9 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       const current = await settingsOf(api(), boss.token, 'survival', 'classic');
       await call(api(), 'PUT', '/admin/game-settings/survival/classic', {
         token: boss.token,
-        body: { settings: { ...current.settings, hold: !current.settings.hold } },
+        body: {
+          settings: { ...current.settings, hold: current.settings.hold === 'off' ? 'once' : 'off' },
+        },
       });
       const second = await call<Season[]>(api(), 'GET', '/solo/survival/seasons?variant=classic', {
         token: boss.token,
@@ -248,7 +250,9 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       const current = await settingsOf(api(), boss.token, 'survival', 'classic');
       await call(api(), 'PUT', '/admin/game-settings/survival/classic', {
         token: boss.token,
-        body: { settings: { ...current.settings, hold: !current.settings.hold } },
+        body: {
+          settings: { ...current.settings, hold: current.settings.hold === 'off' ? 'once' : 'off' },
+        },
       });
       const now = await call<SoloLeaderboard>(
         api(),

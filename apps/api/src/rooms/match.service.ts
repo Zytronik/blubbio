@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   GAME_RULES_VERSION,
   MAX_SEED,
+  type GameSettings,
   type PlayerInput,
   type SeatedInput,
   nextRoundRainbow,
@@ -14,7 +15,6 @@ import {
   type MatchTick,
   type Referee,
   type RoomPlayer,
-  type Variant,
   acceptInput,
   createReferee,
   recordMatch,
@@ -25,7 +25,6 @@ import {
 } from '@blubbio/shared';
 import { randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
-import { GameSettingsService } from '../game-settings/game-settings.service';
 import { GamesService } from '../games/games.service';
 import type { MatchRound } from '../games/games.service';
 
@@ -51,10 +50,7 @@ export class MatchService {
   private readonly logger = new Logger(MatchService.name);
   private readonly series = new Map<string, Series>();
 
-  constructor(
-    private readonly games: GamesService,
-    private readonly gameSettings: GameSettingsService,
-  ) {}
+  constructor(private readonly games: GamesService) {}
 
   // Never jumps, unlike the wall clock: players only need their offset to it.
   serverTime(): number {
@@ -63,11 +59,9 @@ export class MatchService {
 
   // One round of the room's series; players by seat. Every round plays the settings of the
   // first: the match is one replay with one set of settings.
-  start(roomId: string, players: RoomPlayer[], variant: Variant): MatchStart {
+  start(roomId: string, players: RoomPlayer[], first: GameSettings): MatchStart {
     const series = this.series.get(roomId);
-    const settings =
-      series?.rounds[0]?.replay.settings ??
-      this.gameSettings.currentFor('versus', variant).settings;
+    const settings = series?.rounds[0]?.replay.settings ?? first;
     const start: MatchStart = {
       rulesVersion: GAME_RULES_VERSION,
       settings,

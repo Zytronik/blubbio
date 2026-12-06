@@ -259,9 +259,9 @@ function parseHeader(
   }
   if (!isWhole(rulesVersion, 1)) return null;
   // Burning bubbles and the rainbow meter came within rules version 2; games before them had both
-  // off. The aim line's length came later and is only drawn.
+  // off, in that version's shape. The aim line's length came later and is only drawn.
   const added = {
-    burning: SPRINT_SETTINGS.burning,
+    burning: { perBag: 0, everyBags: 1, multiplier: 200 },
     rainbow: null,
     aimLength: SPRINT_SETTINGS.aimLength,
   };
