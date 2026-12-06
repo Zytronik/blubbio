@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.0](https://github.com/Zytronik/blubbio/compare/v1.23.1...v1.24.0) (2026-12-06)
+
+
+### Features
+
+* **web:** a wiki of the game's modes, mechanics and terms ([#213](https://github.com/Zytronik/blubbio/issues/213)) ([517235c](https://github.com/Zytronik/blubbio/commit/517235c114be6ba154532ec0d8bda82340cb130e))
+
 ## [1.23.1](https://github.com/Zytronik/blubbio/compare/v1.23.0...v1.23.1) (2026-12-06)
 
 
