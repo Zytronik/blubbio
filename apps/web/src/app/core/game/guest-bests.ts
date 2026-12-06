@@ -7,6 +7,7 @@ import {
   isOneOf,
   isRecord,
 } from '@blubbio/shared';
+import { readJson, writeJson } from '../storage/storage';
 
 // A guest's finished runs stay in this browser only: they never reach the leaderboards.
 const KEYS: Readonly<Record<SoloMode, string>> = {
@@ -40,12 +41,8 @@ function parse(value: unknown): GuestBest | null {
 }
 
 function loadAll(mode: SoloMode): GuestBest[] {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(KEYS[mode]) ?? '[]');
-    return Array.isArray(parsed) ? parsed.flatMap((value) => parse(value) ?? []) : [];
-  } catch {
-    return [];
-  }
+  const stored = readJson(KEYS[mode]);
+  return Array.isArray(stored) ? stored.flatMap((value) => parse(value) ?? []) : [];
 }
 
 // Best first
@@ -67,10 +64,6 @@ export function saveGuestBest(mode: SoloMode, best: Required<GuestBest>): number
     .toSorted((a, b) => (a.result - b.result) * order)
     .slice(0, SOLO_LEADERBOARD_SIZE);
   const others = all.filter((saved) => saved.settingsId !== best.settingsId);
-  try {
-    localStorage.setItem(KEYS[mode], JSON.stringify([...others, ...kept]));
-  } catch {
-    // Storage off: the result shows, nothing more.
-  }
+  writeJson(KEYS[mode], [...others, ...kept]);
   return previousBest;
 }

@@ -38,7 +38,7 @@ import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
 import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { awayOpponent } from '../../core/rooms/away-opponent';
-import { seriesScore } from '../../core/rooms/series-score';
+import { scoreLine, seriesScore } from '../../core/rooms/series-score';
 import { copyText } from '../../core/toasts/copy-text';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
@@ -280,7 +280,7 @@ export class RoomPage implements OnInit {
     const { playerIds, wins } = room.series;
     const nameOf = (id: string): string =>
       room.players.find((player) => player.id === id)?.username ?? 'a player who left';
-    return playerIds.map((id, seat) => `${nameOf(id)} ${wins[seat] ?? 0}`).join(' – ');
+    return scoreLine(playerIds.map((id, seat) => `${nameOf(id)} ${wins[seat] ?? 0}`));
   });
   protected readonly starting = signal(false);
   private readonly joined = signal(false);

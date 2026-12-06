@@ -1,7 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { NEW_RATING, idle, rate, winChance } from './glicko';
+import { NEW_RATING, idle, idleDeviationSql, rate, winChance } from './glicko';
+
+// The SQL as JavaScript: it only uses LEAST, SQRT, POWER and arithmetic.
+function evaluateSql(sql: string): unknown {
+  const js = sql
+    .replaceAll('LEAST', 'Math.min')
+    .replaceAll('SQRT', 'Math.sqrt')
+    .replaceAll('POWER', 'Math.pow');
+  return Function(`return ${js};`)();
+}
 
 describe('glicko-2', () => {
+  it('grows the deviation in SQL as idle does', () => {
+    for (const rating of [NEW_RATING, { rating: 1800, deviation: 60, volatility: 0.059 }]) {
+      for (const days of [0, 1, 30, 400]) {
+        const sql = idleDeviationSql(
+          String(rating.deviation),
+          String(rating.volatility),
+          String(days),
+        );
+        expect(evaluateSql(sql)).toBeCloseTo(idle(rating, days).deviation, 9);
+      }
+    }
+  });
+
   it("matches Glickman's example", () => {
     const player = { rating: 1500, deviation: 200, volatility: 0.06 };
     const rated = rate(player, [

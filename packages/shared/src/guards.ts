@@ -17,3 +17,16 @@ export function isOneOf<T extends string | number>(
 ): value is T {
   return (options as readonly unknown[]).includes(value);
 }
+
+export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
+
+// A parser from the check that says what's wrong with a value: the check vouches for the type,
+// so it's declared next to it.
+export function parserFrom<T>(
+  error: (value: unknown) => string | null,
+): (value: unknown) => Parsed<T> {
+  return (value: unknown): Parsed<T> => {
+    const found = error(value);
+    return found === null ? { ok: true, value: value as T } : { ok: false, error: found };
+  };
+}

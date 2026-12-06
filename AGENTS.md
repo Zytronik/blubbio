@@ -30,7 +30,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Our own lint rules (`tools/lint/blubbio.mjs`, oxlint `jsPlugins`) check what used to be prose
   here: deterministic `packages/game`, framework-free packages, web layers (`core/` < `ui/` <
   `features/` < `pages/`, a page keeps its parts), no raw timers or socket listeners in ui, features
-  and pages (`core/time/timers.ts`, `keepWatching`), `isRegistered()`, no JSDoc and no
+  and pages (`core/time/timers.ts`, `keepWatching`), browser storage only through
+  `core/storage/storage.ts`, `isRegistered()`, no JSDoc and no
   lint-disable comments (a rule that never fits a package is off in its `.oxlintrc.json`). When an agent needs correcting, prefer a
   rule there (with a message that says what to do instead) over a line here.
 - Prettier-formatted (`npm run format`).
@@ -38,6 +39,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   on rules already in this file, and never a justification for a workaround: fix the cause.
 - Everything crossing the network has a shared type in `packages/shared` (game data in
   `packages/game`); change it first.
+- Data from outside is parsed into its type, never checked and then cast: a shared `…Error`
+  check becomes a parser next to its type with `parserFrom` (`Parsed<T>`).
 - No dead code or unused exports. Logic used twice becomes one helper (rules in `packages/shared`,
   API helpers in `common/`, web helpers in `core/`). Prefer the simplest code that reads well.
 - With every change, keep Swagger and Storybook current: each route documents its error responses
@@ -149,7 +152,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - A match is rounds until one player has won `settings.firstTo` (1–100, as in v1's ranked). The
   room keeps `series` (players by seat, wins, round); the gateway starts the next round after
   `ROUND_PAUSE_MS` with the score on screen, and a player leaving ends the series (and loses
-  it). `MatchService` keeps the finished rounds and records the whole match as one `versus` game
+  it). What a round's end or a player leaving does to the series is `afterRound` /
+  `afterLeaving` (`packages/shared/src/rooms.ts`); the gateway only acts on it. `MatchService` keeps the finished rounds and records the whole match as one `versus` game
   when it ends; if the host ends it, its finished rounds are kept with no winner (`ended`).
 - Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
 
@@ -269,8 +273,10 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
 - Leaving a running solo game or versus match asks first (`ActiveGameService`, `leaveGameGuard`;
   closing the tab gets the browser's own dialog). Watching a game or a replay isn't playing.
 - The back key (the `back` control, Escape by default) leaves a game and, on every `<app-screen>`,
-  goes where its Back link goes (`backKey` where the way back is elsewhere). Dialogs and key
-  binding take the key first.
+  goes where its Back link goes (`backKey` where the way back is elsewhere), through `BackKey`
+  (`core/navigation/back-key.ts`). Dialogs and key binding take the key first.
+- Screens that show boards draw them with `drawBoards` (`core/game/boards.ts`): they say each
+  frame which boards, times and events to show and whose sounds to play.
 
 ## Git & releases
 
