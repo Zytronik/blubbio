@@ -1,14 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { css } from 'styled-system/css';
 import type { AwayPlayer } from '../../core/rooms/away-opponent';
+import { ticker } from '../../core/time/timers';
 
 const TICK_MS = 250;
 
@@ -33,15 +26,10 @@ const TICK_MS = 250;
 export class ReconnectNotice {
   readonly away = input.required<AwayPlayer>();
 
-  private readonly now = signal(performance.now());
+  private readonly now = ticker(TICK_MS);
   protected readonly seconds = computed(() =>
     Math.max(0, Math.ceil((this.away().leavesAt - this.now()) / 1000)),
   );
-
-  constructor() {
-    const ticker = setInterval(() => this.now.set(performance.now()), TICK_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(ticker));
-  }
 
   protected readonly styles = {
     // Across the top, so the box can sit in the middle without margins

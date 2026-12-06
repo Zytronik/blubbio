@@ -21,6 +21,7 @@ import { formatResult } from '../../core/game/format-result';
 import { boardName } from '../../core/game/mode-names';
 import { timeAgo } from '../../core/dates/time-ago';
 import { FriendRow } from './friend-row/friend-row';
+import { Delay } from '../../core/time/timers';
 
 const SEARCH_DELAY_MS = 300;
 const COUNT = new Intl.NumberFormat('en');
@@ -216,11 +217,10 @@ export class ChannelPage {
     keepFresh(() => void friends.load());
   }
 
-  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly searchDelay = new Delay();
 
   protected search(text: string): void {
-    clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.query.set(text.trim()), SEARCH_DELAY_MS);
+    this.searchDelay.run(SEARCH_DELAY_MS, () => this.query.set(text.trim()));
   }
 
   protected decline(username: string): void {

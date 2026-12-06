@@ -1,18 +1,11 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { isGuestName, type PublicProfile } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { ProfileCard } from '../profile-card/profile-card';
 import { ProfileService } from '../../core/profiles/profile.service';
+import { Delay } from '../../core/time/timers';
 
 const HOVER_DELAY_MS = 300;
 
@@ -47,7 +40,7 @@ export class PlayerName {
   private readonly profiles = inject(ProfileService);
   protected readonly guest = computed(() => this.plain() || isGuestName(this.username()));
   protected readonly preview = signal<PublicProfile | null>(null);
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly hover = new Delay();
 
   protected readonly styles = {
     root: css({ pos: 'relative', display: 'inline-block' }),
@@ -58,19 +51,13 @@ export class PlayerName {
     end: css({ pos: 'absolute', end: '0', zIndex: 'overlay', w: 'panel' }),
   };
 
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-  }
-
   protected showSoon(): void {
     if (this.guest()) return;
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.show(), HOVER_DELAY_MS);
+    this.hover.run(HOVER_DELAY_MS, () => void this.show());
   }
 
   protected hide(): void {
-    clearTimeout(this.timer);
-    this.timer = undefined;
+    this.hover.cancel();
     this.preview.set(null);
   }
 

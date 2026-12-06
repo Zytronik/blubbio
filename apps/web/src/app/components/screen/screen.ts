@@ -5,6 +5,7 @@ import { link } from 'styled-system/recipes';
 import { AudioService } from '../../core/audio/audio.service';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { SettingsStore } from '../../core/settings/settings.store';
+import { afterOtherListeners } from '../../core/time/timers';
 
 export type PageMode =
   | 'menu'
@@ -84,8 +85,8 @@ export class Screen {
     if (target === null || !bound || event.repeat) return;
     const typing = event.key.length === 1 && isTextField(event.target);
     if (typing || document.querySelector('[aria-modal="true"]') !== null) return;
-    // After the other listeners: a key being bound takes the key for itself.
-    setTimeout(() => {
+    // A key being bound takes the key for itself.
+    afterOtherListeners(() => {
       if (event.defaultPrevented) return;
       this.audio.play('menuBack');
       void this.router.navigateByUrl(target);

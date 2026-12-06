@@ -33,6 +33,7 @@ import { SettingsStore } from '../../../core/settings/settings.store';
 import { RateGraph } from '../rate-graph/rate-graph';
 import { ReplayControls, type ReplayCommand } from '../replay-controls/replay-controls';
 import { ShareMenu } from '../share-menu/share-menu';
+import { Delay, afterOtherListeners, frameLoop } from '../../../core/time/timers';
 
 // The watched board and the next ones; bigger lobbies get a grid of small boards with free-for-all.
 const MAX_BOARDS = 4;
@@ -264,7 +265,7 @@ export class ReplayView {
   protected readonly playing = signal(false);
   protected readonly speed = signal(1);
   protected readonly marks = signal(false);
-  private marksTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly marksDelay = new Delay();
   protected readonly stats = signal<StatRow[]>([]);
   protected readonly banners = signal<readonly (string | null)[]>([], { equal: sameItems });
 
@@ -465,7 +466,6 @@ export class ReplayView {
     let destroyed = false;
     inject(DestroyRef).onDestroy(() => {
       destroyed = true;
-      clearTimeout(this.marksTimer);
       this.stopFrames?.();
       for (const renderer of this.parts?.renderers ?? []) renderer.destroy();
     });
@@ -499,9 +499,8 @@ export class ReplayView {
   }
 
   private showMarks(): void {
-    clearTimeout(this.marksTimer);
     this.marks.set(true);
-    this.marksTimer = setTimeout(() => this.marks.set(false), MARKS_MS);
+    this.marksDelay.run(MARKS_MS, () => this.marks.set(false));
   }
 
   protected nameOf(seat: number): string {
@@ -588,8 +587,8 @@ export class ReplayView {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
     if (isTyping(event.target) || document.querySelector('[aria-modal="true"]') !== null) return;
     if (this.settingsStore.settings().controls.back.includes(event.code)) {
-      // After the other listeners: an open menu takes the key for itself.
-      setTimeout(() => {
+      // An open menu takes the key for itself.
+      afterOtherListeners(() => {
         if (event.defaultPrevented) return;
         this.audio.play('menuBack');
         void this.router.navigateByUrl(this.exit());
@@ -630,7 +629,6 @@ export class ReplayView {
 
   private run(player: ReplayPlayer, renderers: Renderer[]): () => void {
     this.player.set(player);
-    let frame = 0;
     let shown: GameState | undefined;
     let shownIndex = -1;
     // When the next round plays, after a round played to its end
@@ -672,9 +670,7 @@ export class ReplayView {
       this.playing.set(player.playing);
       this.speed.set(player.speed);
       this.banners.set(boards.map(bannerOf));
-      frame = requestAnimationFrame(draw);
     };
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    return frameLoop(draw);
   }
 }

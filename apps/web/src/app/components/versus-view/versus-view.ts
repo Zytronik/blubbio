@@ -43,6 +43,7 @@ import type { MatchPlayback } from '../../core/rooms/match-playback';
 import type { FinishedRound } from '../../core/rooms/match.service';
 import { MatchSession } from '../../core/rooms/match-session';
 import { SettingsStore } from '../../core/settings/settings.store';
+import { frameLoop, repeat } from '../../core/time/timers';
 
 const COUNTDOWN_STEP_MS = 1000;
 const GO_MS = 500;
@@ -496,9 +497,8 @@ export class VersusView {
     };
     const stopKeyboard = readKeyboard(this.settingsStore.settings().controls, onAction);
     void this.clock.measure();
-    const pinging = setInterval(() => void this.clock.measure(), PING_EVERY_MS);
+    const stopPinging = repeat(PING_EVERY_MS, () => void this.clock.measure());
 
-    let frame = 0;
     let shown = this.session().state;
     const draw = (now: number): void => {
       const session = this.session();
@@ -523,13 +523,12 @@ export class VersusView {
         shown = session.state;
         this.show(session, t, seats);
       }
-      frame = requestAnimationFrame(draw);
     };
-    frame = requestAnimationFrame(draw);
+    const stopFrames = frameLoop(draw);
 
     return () => {
-      cancelAnimationFrame(frame);
-      clearInterval(pinging);
+      stopFrames();
+      stopPinging();
       stopKeyboard();
       for (const renderer of renderers) renderer.destroy();
     };

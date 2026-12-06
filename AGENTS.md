@@ -27,9 +27,14 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 ## Code
 
 - Explicit return types; no `any` (use `unknown` and narrow); no `oxlint-disable` without a reason.
+- Our own lint rules (`tools/lint/blubbio.mjs`, oxlint `jsPlugins`) check what used to be prose
+  here: deterministic `packages/game`, framework-free packages, web layers (`core/` <
+  `components/` < `pages/`, a page keeps its parts), no raw timers in components and pages
+  (`core/time/timers.ts`), `isRegistered()`, no JSDoc. When an agent needs correcting, prefer a
+  rule there (with a message that says what to do instead) over a line here.
 - Prettier-formatted (`npm run format`).
-- No JSDoc (`/** */`). Other comments only for what code can't say (why, constraints, units): no
-  restating names, no notes on rules already in this file.
+- Comments only for what code can't say (why, constraints, units): no restating names, no notes
+  on rules already in this file, and never a justification for a workaround: fix the cause.
 - Everything crossing the network has a shared type in `packages/shared` (game data in
   `packages/game`); change it first.
 - No dead code or unused exports. Logic used twice becomes one helper (rules in `packages/shared`,

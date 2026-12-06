@@ -23,6 +23,7 @@ import { SocketService } from '../../core/rooms/socket.service';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { type GameDriver, type GameFrame, GameStage } from '../game-stage/game-stage';
 import { GameSession } from './game-session';
+import { Delay, repeat } from '../../core/time/timers';
 
 const END_PAUSE_MS = 1500;
 // How often admins watching get the new inputs
@@ -50,7 +51,7 @@ export class GameView {
   private session: GameSession | null = null;
   private pending: GameEvent[] = [];
   private reported = false;
-  private endTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly endDelay = new Delay();
   // What watchers already have
   private sentInputs = 0;
   private sentTime = -1;
@@ -61,12 +62,11 @@ export class GameView {
     const stopKeyboard = readKeyboard(this.settingsStore.settings().controls, (event) =>
       this.onAction(event),
     );
-    const reporting = setInterval(() => this.report(), REPORT_MS);
+    const stopReporting = repeat(REPORT_MS, () => this.report());
     inject(DestroyRef).onDestroy(() => {
       this.activeGame.stop();
       stopKeyboard();
-      clearInterval(reporting);
-      clearTimeout(this.endTimer);
+      stopReporting();
       if (this.session) {
         this.report();
         this.socket.emit('solo:end');
@@ -81,7 +81,7 @@ export class GameView {
     } else if (!session) {
       return;
     } else if (event.pressed && event.action === 'restart') {
-      clearTimeout(this.endTimer);
+      this.endDelay.cancel();
       this.reported = false;
       session.restart(performance.now());
       this.audio.playMusic('game');
@@ -108,7 +108,7 @@ export class GameView {
         settingsId: this.settings().id,
         options: this.options(),
       };
-      this.endTimer = setTimeout(() => this.finished.emit(result), END_PAUSE_MS);
+      this.endDelay.run(END_PAUSE_MS, () => this.finished.emit(result));
     }
     const banner = soloBanner(state.status, session.countdownLeft(now), t);
     return { state, t, events, banner };

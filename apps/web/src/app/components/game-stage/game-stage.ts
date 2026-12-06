@@ -28,6 +28,7 @@ import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
 import { GameLoader } from '../../core/game/game-loader';
 import { GameLoading } from '../game-loading/game-loading';
+import { frameLoop } from '../../core/time/timers';
 
 export interface GameFrame {
   state: GameState;
@@ -166,7 +167,6 @@ export class GameStage {
 
   // The game asks its driver for the first frame only now, so its countdown starts with the board.
   private run(renderer: BoardRenderer): () => void {
-    let frame = 0;
     let shown: GameState | null = null;
     const draw = (now: number): void => {
       const { state, t, events, banner } = this.driver().frame(now);
@@ -186,11 +186,10 @@ export class GameStage {
         if (sound !== null) this.audio.play(sound);
         this.banner.set(banner);
       }
-      frame = requestAnimationFrame(draw);
     };
-    frame = requestAnimationFrame(draw);
+    const stop = frameLoop(draw);
     return () => {
-      cancelAnimationFrame(frame);
+      stop();
       renderer.destroy();
     };
   }

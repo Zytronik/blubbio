@@ -3,5 +3,10 @@
   "extends": ["../../.oxlintrc.json"],
   "env": {
     "node": true
+  },
+  "jsPlugins": ["../../tools/lint/blubbio.mjs"],
+  "rules": {
+    "blubbio/is-registered": "error",
+    "blubbio/no-jsdoc": "error"
   }
 }
