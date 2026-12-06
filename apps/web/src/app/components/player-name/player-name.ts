@@ -41,6 +41,7 @@ export class PlayerName {
   protected readonly guest = computed(() => this.plain() || isGuestName(this.username()));
   protected readonly preview = signal<PublicProfile | null>(null);
   private readonly hover = new Delay();
+  private hovering = false;
 
   protected readonly styles = {
     root: css({ pos: 'relative', display: 'inline-block' }),
@@ -53,10 +54,12 @@ export class PlayerName {
 
   protected showSoon(): void {
     if (this.guest()) return;
+    this.hovering = true;
     this.hover.run(HOVER_DELAY_MS, () => void this.show());
   }
 
   protected hide(): void {
+    this.hovering = false;
     this.hover.cancel();
     this.preview.set(null);
   }
@@ -66,7 +69,7 @@ export class PlayerName {
     try {
       const profile = await this.profiles.get(username);
       // Still hovering the same name: the mouse may have left while it loaded.
-      if (this.timer !== undefined && username === this.username()) this.preview.set(profile);
+      if (this.hovering && username === this.username()) this.preview.set(profile);
     } catch {
       // No card then; the link still works.
     }

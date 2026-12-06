@@ -73,7 +73,19 @@ const deterministic = {
 
 // Options: [{ forbidden: ['^@angular/', ...], reason: '…' }]
 const noImports = {
-  meta: { type: 'problem' },
+  meta: {
+    type: 'problem',
+    schema: [
+      {
+        type: 'object',
+        properties: {
+          forbidden: { type: 'array', items: { type: 'string' } },
+          reason: { type: 'string' },
+        },
+        additionalProperties: false,
+      },
+    ],
+  },
   create(context) {
     const { forbidden = [], reason = '' } = context.options[0] ?? {};
     const patterns = forbidden.map((pattern) => new RegExp(pattern));
