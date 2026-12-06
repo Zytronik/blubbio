@@ -1,6 +1,7 @@
 import type { HandlingSettings } from '@blubbio/game';
 import { isAdmin, isRegistered, type SessionUser } from './auth';
 import { isRecord, isWholeIn } from './guards';
+import type { MatchEnd } from './match';
 
 export const ROOM_LIMITS = {
   name: { max: 30 },
@@ -142,6 +143,40 @@ export function seatedPlayers(room: Room): RoomPlayer[] {
 export function seriesWinner(wins: readonly number[], firstTo: number): number | null {
   const winner = wins.findIndex((won) => won >= firstTo);
   return winner === -1 ? null : winner;
+}
+
+// Another round, or the end with its winner: a seat, or null when the host ended it
+export type SeriesNext =
+  | { over: false; series: RoomSeries }
+  | { over: true; series: RoomSeries; winner: number | null };
+
+// A knockout counts for its winner (a draw for no one) and ends the series once someone has won
+// `firstTo`; a player leaving ends it for the other, the host ending it for no one.
+export function afterRound(
+  series: RoomSeries,
+  firstTo: number,
+  { winner, reason }: Pick<MatchEnd, 'winner' | 'reason'>,
+): SeriesNext {
+  if (reason !== 'knockout') return { over: true, series, winner };
+  const wins = series.wins.map((won, seat) => (seat === winner ? won + 1 : won));
+  const counted = { ...series, wins };
+  const champion = seriesWinner(wins, firstTo);
+  if (champion !== null) return { over: true, series: counted, winner: champion };
+  return { over: false, series: { ...counted, round: series.round + 1 } };
+}
+
+// A player leaves the series, mid-round (`end`) or between rounds: the round's knockout still
+// counts, and unless it decided the series, the other player wins it.
+export function afterLeaving(
+  series: RoomSeries,
+  firstTo: number,
+  playerId: string,
+  end: Pick<MatchEnd, 'winner' | 'reason'> | null,
+): SeriesNext {
+  const next = end ? afterRound(series, firstTo, end) : null;
+  if (next?.over) return next;
+  const opponent = series.playerIds.findIndex((id) => id !== playerId);
+  return { over: true, series: next?.series ?? series, winner: opponent === -1 ? null : opponent };
 }
 
 type RoomActor = Pick<SessionUser, 'id' | 'role'>;
