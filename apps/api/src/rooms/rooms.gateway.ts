@@ -99,6 +99,7 @@ function toPlayer(user: SessionUser, handling: HandlingSettings): RoomPlayer {
   return {
     ...playerIdentity(user),
     connected: true,
+    reconnectBy: null,
     handling,
     playing: false,
     ready: false,
@@ -156,7 +157,7 @@ export class RoomsGateway
     if (cameOnline && isRegistered(user)) await this.announceOnline(user);
     clearTimeout(this.leaveTimers.get(id));
     this.leaveTimers.delete(id);
-    const room = this.rooms.setConnected(id, true);
+    const room = this.rooms.setConnected(id, null);
     if (room) {
       await socket.join(roomChannel(room.id));
       this.broadcast(room);
@@ -168,7 +169,7 @@ export class RoomsGateway
     this.presence.disconnected(id);
     if (this.presence.isOnline(id)) return;
     this.endSolo(id);
-    const room = this.rooms.setConnected(id, false);
+    const room = this.rooms.setConnected(id, this.matches.serverTime() + RECONNECT_GRACE_MS);
     if (room) this.broadcast(room);
     if (!room && !this.matchmaking.has(id)) return;
     this.leaveTimers.set(

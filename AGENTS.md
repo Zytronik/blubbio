@@ -119,7 +119,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Multiplayer rooms over socket.io (`RoomsGateway`), in memory: one API instance. Events are typed
   in `packages/shared/src/rooms.ts` (`RoomClientEvents`, `RoomServerEvents`); handlers answer
   through the ack with a `RoomResult`. Sockets log in with the access token (`auth.token`).
-- One room per player; a player's tabs act as one; a dropped connection keeps its seat for 15 s.
+- One room per player; a player's tabs act as one; a dropped connection keeps its seat for 15 s
+  (`RoomPlayer.reconnectBy`, server time; `<app-reconnect-notice>` counts it down in a match).
   The host edits settings, kicks between games (no way back into that room), hands over the
   room, starts and ends games; when the host leaves, the next player is host. Admins in a room
   may do all of that too (`canManageRoom`).

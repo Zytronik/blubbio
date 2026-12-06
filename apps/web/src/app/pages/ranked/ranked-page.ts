@@ -12,6 +12,7 @@ import {
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { FormButton } from '../../components/form-button/form-button';
+import { ReconnectNotice } from '../../components/reconnect-notice/reconnect-notice';
 import { RankedStanding } from '../../components/ranked-standing/ranked-standing';
 import { Screen } from '../../components/screen/screen';
 import { VersusView } from '../../components/versus-view/versus-view';
@@ -21,6 +22,7 @@ import { RankedApiService } from '../../core/ranked/ranked-api.service';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
+import { awayOpponent } from '../../core/rooms/away-opponent';
 import { seriesScore } from '../../core/rooms/series-score';
 import { RankedGames } from './ranked-games/ranked-games';
 import { RankedLeaderboard } from './ranked-leaderboard/ranked-leaderboard';
@@ -37,6 +39,7 @@ import { VsScreen } from './vs-screen/vs-screen';
     RankedGames,
     RankedLeaderboard,
     RankedResult,
+    ReconnectNotice,
     VersusView,
     VsScreen,
   ],
@@ -51,6 +54,9 @@ import { VsScreen } from './vs-screen/vs-screen';
         (left)="forfeit()"
         (closed)="closeMatch()"
       />
+      @if (away(); as gone) {
+        <app-reconnect-notice [away]="gone" />
+      }
     } @else if (vs(); as found) {
       <app-vs-screen [found]="found" />
     } @else if (inMatch()) {
@@ -129,6 +135,7 @@ export class RankedPage {
     this.ranked.result() === null ? this.ranked.found() : null,
   );
   protected readonly score = computed(() => seriesScore(this.room()));
+  protected readonly away = awayOpponent(this.room);
 
   protected readonly loading = spinner();
   protected readonly styles = {

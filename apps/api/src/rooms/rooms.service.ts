@@ -137,9 +137,12 @@ export class RoomsService {
     return { roomId: room.id, room };
   }
 
-  setConnected(playerId: string, connected: boolean): Room | null {
+  setConnected(playerId: string, reconnectBy: number | null): Room | null {
     const membership = this.member(playerId);
-    if (membership) membership.player.connected = connected;
+    if (membership) {
+      membership.player.connected = reconnectBy === null;
+      membership.player.reconnectBy = reconnectBy;
+    }
     return membership?.room ?? null;
   }
 

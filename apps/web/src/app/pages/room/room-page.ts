@@ -27,6 +27,7 @@ import { spinner } from 'styled-system/recipes';
 import { FormButton } from '../../components/form-button/form-button';
 import { FieldControl, FormField } from '../../components/form-field/form-field';
 import { PlayerName } from '../../components/player-name/player-name';
+import { ReconnectNotice } from '../../components/reconnect-notice/reconnect-notice';
 import { Screen } from '../../components/screen/screen';
 import { SliderField } from '../../components/slider-field/slider-field';
 import { VersusView } from '../../components/versus-view/versus-view';
@@ -36,6 +37,7 @@ import { ruleWithMessage } from '../../core/forms/validators';
 import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
 import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
+import { awayOpponent } from '../../core/rooms/away-opponent';
 import { seriesScore } from '../../core/rooms/series-score';
 import { copyText } from '../../core/toasts/copy-text';
 import { ToastStore } from '../../core/toasts/toast.store';
@@ -55,6 +57,7 @@ import { PlayerRow } from './player-row/player-row';
     PlayerRow,
     PlayerName,
     SliderField,
+    ReconnectNotice,
     VersusView,
     MenuSound,
   ],
@@ -72,6 +75,9 @@ import { PlayerRow } from './player-row/player-row';
           (ended)="rooms.end()"
           (closed)="matches.close()"
         />
+        @if (away(); as gone) {
+          <app-reconnect-notice [away]="gone" />
+        }
       } @else if (room.status === 'playing') {
         <span [class]="loading" role="status" aria-label="Joining the game"></span>
       } @else {
@@ -267,6 +273,7 @@ export class RoomPage implements OnInit {
   });
   // The match's rounds so far; over once the room is back to waiting
   protected readonly score = computed(() => seriesScore(this.rooms.room()));
+  protected readonly away = awayOpponent(this.rooms.room);
   protected readonly lastMatch = computed(() => {
     const room = this.rooms.room();
     if (room?.status !== 'waiting' || !room.series) return null;

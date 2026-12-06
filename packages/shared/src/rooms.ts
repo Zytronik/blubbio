@@ -24,6 +24,9 @@ export interface RoomPlayer {
   username: string;
   isGuest: boolean;
   connected: boolean;
+  // While disconnected: the server time (ms) they must be back by, or they leave the room and
+  // lose a match they're in.
+  reconnectBy: number | null;
   // Aim speeds are part of the game, so everyone plays every board with its own.
   handling: HandlingSettings;
   // Plays the next match; otherwise watches it
