@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.25.0](https://github.com/Zytronik/blubbio/compare/v1.24.0...v1.25.0) (2026-12-06)
+
+
+### Features
+
+* **web:** global settings tab, and rooms that pick their mode and settings ([#217](https://github.com/Zytronik/blubbio/issues/217)) ([49836dd](https://github.com/Zytronik/blubbio/commit/49836dd902913f52e6be84e4b793d36f2936bf49))
+
 ## [1.24.0](https://github.com/Zytronik/blubbio/compare/v1.23.1...v1.24.0) (2026-12-06)
 
 
