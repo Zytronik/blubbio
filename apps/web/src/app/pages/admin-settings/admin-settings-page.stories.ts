@@ -40,27 +40,25 @@ export const Sprint: Story = {
   },
 };
 
-// Each variant has its own settings; the mods one offers mods.
-export const HighscoreMods: Story = {
+// Highscore's own: its points and the mods it offers.
+export const Highscore: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Highscore' }));
-    await userEvent.click(await canvas.findByRole('tab', { name: 'Mods' }));
-    await expect(await canvas.findByRole('button', { name: 'Save highscore mods' })).toBeDisabled();
+    await expect(await canvas.findByRole('region', { name: 'Mods' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Save highscore' })).toBeDisabled();
   },
 };
 
-// The head starts it offers, under the levels; survival has no refill, target or time limit.
-export const SurvivalHeadStart: Story = {
+// The head starts it may offer, under the levels; survival has no refill, target or time limit.
+export const Survival: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Survival' }));
-    await userEvent.click(await canvas.findByRole('tab', { name: 'Head start' }));
-    await expect(
-      await canvas.findByRole('button', { name: 'Save survival head start' }),
-    ).toBeDisabled();
+    await expect(await canvas.findByText('Head starts (ms)')).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Save survival' })).toBeDisabled();
   },
 };
 
