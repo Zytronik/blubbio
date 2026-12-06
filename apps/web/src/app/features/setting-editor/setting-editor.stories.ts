@@ -65,7 +65,7 @@ export const MessinessWeights: Story = {
   args: shown('prefillMessiness', SPRINT_SETTINGS.prefillMessiness),
 };
 export const MessinessWeightsNot100: Story = {
-  args: shown('prefillMessiness', { ...SPRINT_SETTINGS.prefillMessiness, copyClean: 50 }),
+  args: shown('prefillMessiness', { ...SPRINT_SETTINGS.prefillMessiness, v1: 90 }),
 };
 export const Hold: Story = { args: shown('hold', 'once') };
 export const Levels: Story = { args: shown('levels', SPRINT_SETTINGS.levels) };

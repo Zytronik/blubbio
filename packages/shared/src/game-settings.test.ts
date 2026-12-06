@@ -101,7 +101,7 @@ describe('game settings', () => {
   });
 
   it('wants the messiness at the start to add up to 100%', () => {
-    const prefillMessiness = { ...SPRINT_SETTINGS.prefillMessiness, copyClean: 50 };
+    const prefillMessiness = { ...SPRINT_SETTINGS.prefillMessiness, v1: 90 };
     expect(gameSettingsError({ ...SPRINT_SETTINGS, prefillMessiness }, 'sprint')).toMatch('90%');
     expect(gameSettingsError(SPRINT_SETTINGS, 'sprint')).toBeNull();
   });
