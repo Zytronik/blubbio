@@ -34,7 +34,7 @@ import { ActiveGameService } from '../../core/game/active-game.service';
 import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
-import type { MatchScore } from '../../core/rooms/series-score';
+import { type MatchScore, scoreLine } from '../../core/rooms/series-score';
 import { GameLoader } from '../../core/game/game-loader';
 import { statRows } from '../../core/game/stat-rows';
 import { downloadReplay } from '../../core/replays/replay-bytes';
@@ -475,9 +475,7 @@ export class VersusView {
 
   // Your wins first; watching, by seat
   private scoreOf(score: MatchScore): string {
-    return this.seats()
-      .map((seat) => score.wins[seat] ?? 0)
-      .join(' – ');
+    return scoreLine(this.seats().map((seat) => score.wins[seat] ?? 0));
   }
 
   protected nameOf(seat: number): string {

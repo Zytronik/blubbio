@@ -29,11 +29,13 @@ import { downloadReplay } from '../../../../core/replays/replay-bytes';
 import { type ReplayEngine, loadReplayEngine } from '../../../../core/replays/replay-engines';
 import { ReplayPlayer, SPEEDS } from '../../../../core/replays/replay-player';
 import type { LoadedReplay } from '../../../../core/replays/replays-api.service';
-import { SettingsStore } from '../../../../core/settings/settings.store';
+import { BackKey, isTextField } from '../../../../core/navigation/back-key';
+import { scoreLine } from '../../../../core/rooms/series-score';
+import { readText, writeText } from '../../../../core/storage/storage';
 import { RateGraph } from '../../ui/rate-graph/rate-graph';
 import { ReplayControls, type ReplayCommand } from '../replay-controls/replay-controls';
 import { ShareMenu } from '../share-menu/share-menu';
-import { Delay, afterOtherListeners, frameLoop } from '../../../../core/time/timers';
+import { Delay, frameLoop } from '../../../../core/time/timers';
 
 // The watched board and the next ones; bigger lobbies get a grid of small boards with free-for-all.
 const MAX_BOARDS = 4;
@@ -45,22 +47,6 @@ const MAX_SOUND_SPEED = 2;
 // The score between two rounds, before the next one plays
 const ROUND_PAUSE_MS = 2000;
 const AUTOPLAY_KEY = 'blubbio.replayAutoplay';
-
-function readAutoplay(): boolean {
-  try {
-    return localStorage.getItem(AUTOPLAY_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-function writeAutoplay(on: boolean): void {
-  try {
-    localStorage.setItem(AUTOPLAY_KEY, on ? 'on' : 'off');
-  } catch {
-    // Storage off: the next replay plays on again.
-  }
-}
 
 type Action = (player: ReplayPlayer, now: number) => void;
 
@@ -82,13 +68,6 @@ const KEY_COMMANDS: Readonly<Record<string, ReplayCommand>> = {
 };
 
 type Renderer = Awaited<ReturnType<ReplayEngine['BoardRenderer']['create']>>;
-
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLTextAreaElement ||
-    (target instanceof HTMLInputElement && !['checkbox', 'range'].includes(target.type))
-  );
-}
 
 function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
@@ -248,7 +227,7 @@ export class ReplayView {
 
   private readonly router = inject(Router);
   private readonly audio = inject(AudioService);
-  private readonly settingsStore = inject(SettingsStore);
+  private readonly backKey = inject(BackKey);
   private readonly stages = viewChildren<ElementRef<HTMLElement>>('stage');
 
   protected readonly commands = COMMANDS;
@@ -307,7 +286,7 @@ export class ReplayView {
     const round = this.round();
     return count > 1 ? { previous: round > 0, next: round < count - 1 } : null;
   });
-  protected readonly autoplay = signal(readAutoplay());
+  protected readonly autoplay = signal(readText(AUTOPLAY_KEY) !== 'off');
   protected readonly modeName = computed(() => GAME_MODE_NAMES[this.replay().file.mode]);
   protected readonly playedAt = computed(() =>
     new Date(this.replay().file.playedAt).toLocaleString(undefined, {
@@ -510,9 +489,7 @@ export class ReplayView {
   // Rounds won by seat, after the given round
   protected scoreAfter(round: number): string {
     const { file } = this.replay();
-    return roundWins({ players: file.players, rounds: file.rounds.slice(0, round + 1) }).join(
-      ' – ',
-    );
+    return scoreLine(roundWins({ players: file.players, rounds: file.rounds.slice(0, round + 1) }));
   }
 
   protected resultOf(winner: number | null): string {
@@ -539,7 +516,7 @@ export class ReplayView {
 
   protected setAutoplay(on: boolean): void {
     this.autoplay.set(on);
-    writeAutoplay(on);
+    writeText(AUTOPLAY_KEY, on ? 'on' : 'off');
   }
 
   private show(round: number, startAt: number, play: boolean): void {
@@ -585,16 +562,8 @@ export class ReplayView {
 
   protected onKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (isTyping(event.target) || document.querySelector('[aria-modal="true"]') !== null) return;
-    if (this.settingsStore.settings().controls.back.includes(event.code)) {
-      // An open menu takes the key for itself.
-      afterOtherListeners(() => {
-        if (event.defaultPrevented) return;
-        this.audio.play('menuBack');
-        void this.router.navigateByUrl(this.exit());
-      });
-      return;
-    }
+    if (this.backKey.handle(event, this.exit())) return;
+    if (isTextField(event.target) || document.querySelector('[aria-modal="true"]') !== null) return;
     const change = this.keyAction(event);
     if (!change) return;
     event.preventDefault();

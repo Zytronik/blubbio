@@ -161,6 +161,31 @@ const noRawTimers = {
   },
 };
 
+// localStorage / sessionStorage throw when storage is off: each use needs a try, which
+// core/storage/storage.ts has once.
+const STORAGES = new Set(['localStorage', 'sessionStorage']);
+const STORAGE_HOME = /core\/storage\/storage\.ts$/;
+
+const noRawStorage = {
+  meta: { type: 'problem' },
+  create(context) {
+    if (STORAGE_HOME.test(context.filename.replaceAll('\\', '/'))) return {};
+    return {
+      Identifier(node) {
+        if (!STORAGES.has(node.name)) return;
+        const { parent } = node;
+        if (parent.type === 'MemberExpression' && parent.property === node && !parent.computed) {
+          if (parent.object.type !== 'Identifier' || parent.object.name !== 'window') return;
+        }
+        context.report({
+          node,
+          message: `No ${node.name} outside core/storage/storage.ts: use readText, writeText, readJson, writeJson or removeStored, which cope with storage being off.`,
+        });
+      },
+    };
+  },
+};
+
 // socket.on / socket.off: a listener a view adds by hand outlives it when the off is missed.
 const noRawSocketListeners = {
   meta: { type: 'problem' },
@@ -261,5 +286,6 @@ export default {
     'no-jsdoc': noJsdoc,
     'no-raw-socket-listeners': noRawSocketListeners,
     'no-disable-comments': noDisableComments,
+    'no-raw-storage': noRawStorage,
   },
 };
