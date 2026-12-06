@@ -36,6 +36,10 @@ const room = (players: RoomPlayer[]): Room => ({
   series: null,
 });
 
+function knockout(winner: number | null): { winner: number | null; reason: 'knockout' } {
+  return { winner, reason: 'knockout' };
+}
+
 describe('rooms', () => {
   it('accepts the default settings and keeps long names within the limit', () => {
     expect(roomSettingsError(defaultRoomSettings('Zytronik'))).toBeNull();
@@ -81,7 +85,6 @@ describe('rooms', () => {
 
   describe('series', () => {
     const series: RoomSeries = { playerIds: ['a', 'b'], wins: [1, 0], round: 2 };
-    const knockout = (winner: number | null) => ({ winner, reason: 'knockout' as const });
 
     it('counts a knockout and plays on until someone has won firstTo', () => {
       expect(afterRound(series, 3, knockout(1))).toEqual({
