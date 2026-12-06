@@ -13,3 +13,8 @@ export function seriesScore(room: Room | null): MatchScore | null {
   const { wins } = room.series;
   return { wins, firstTo: room.settings.firstTo, over: room.status === 'waiting' };
 }
+
+// One way to write a score everywhere: "2 – 1", or with names
+export function scoreLine(parts: readonly (string | number)[]): string {
+  return parts.join(' – ');
+}

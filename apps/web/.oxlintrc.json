@@ -5,7 +5,7 @@
     "browser": true
   },
   "ignorePatterns": ["src/replay-engines/v*/**"],
-  "jsPlugins": ["@pandacss/eslint-plugin/oxlint"],
+  "jsPlugins": ["@pandacss/eslint-plugin/oxlint", "../../tools/lint/blubbio.mjs"],
   "rules": {
     "import/no-unassigned-import": [
       "warn",
@@ -39,6 +39,20 @@
     "@pandacss/no-shorthand-longhand-mix": "error",
     "@pandacss/no-unsafe-token-fn-usage": "error",
     "@pandacss/prefer-text-style": "error",
-    "@pandacss/prefer-token": "error"
-  }
+    "@pandacss/prefer-token": "error",
+    "blubbio/is-registered": "error",
+    "blubbio/no-jsdoc": "error",
+    "blubbio/layers": "error",
+    "blubbio/no-disable-comments": "error",
+    "blubbio/no-raw-storage": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/app/ui/**/*.ts", "src/app/features/**/*.ts", "src/app/pages/**/*.ts"],
+      "rules": {
+        "blubbio/no-raw-timers": "error",
+        "blubbio/no-raw-socket-listeners": "error"
+      }
+    }
+  ]
 }

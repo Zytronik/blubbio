@@ -1,0 +1,74 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { css } from 'styled-system/css';
+import { link } from 'styled-system/recipes';
+import { MenuSound } from '../../core/audio/menu-sound';
+import { BackKey } from '../../core/navigation/back-key';
+
+export type PageMode =
+  | 'menu'
+  | 'multiplayer'
+  | 'singleplayer'
+  | 'config'
+  | 'sprint'
+  | 'highscore'
+  | 'survival'
+  | 'ranked'
+  | 'rooms';
+
+@Component({
+  selector: 'app-screen',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, MenuSound],
+  host: { '(document:keydown)': 'goBack($event)' },
+  template: `
+    <main [class]="styles.main">
+      <h1 [class]="titleStyles()">{{ title() }}</h1>
+      <ng-content />
+      @if (back(); as back) {
+        <a [routerLink]="back" appMenuSound="back" [class]="styles.back">Back</a>
+      }
+    </main>
+  `,
+})
+export class Screen {
+  readonly title = input.required<string>();
+  readonly mode = input<PageMode>('menu');
+  readonly back = input<string | null>(null);
+  // Where the back key goes, when it isn't the Back link's page
+  readonly backKey = input<string | null>(null);
+
+  private readonly backKeyHandler = inject(BackKey);
+  private readonly backKeyTarget = computed(() => this.backKey() ?? this.back());
+
+  protected readonly styles = {
+    main: css({
+      display: 'flex',
+      flexDir: 'column',
+      gap: 'section',
+      w: 'full',
+      maxW: 'settings',
+      minH: 'screen',
+      p: 'section',
+    }),
+    back: link(),
+  };
+
+  private readonly titles: Record<PageMode, string> = {
+    menu: css({ textStyle: 'heading.hero', color: 'fg.default' }),
+    multiplayer: css({ textStyle: 'heading.hero', color: 'mode.multiplayer' }),
+    singleplayer: css({ textStyle: 'heading.hero', color: 'mode.singleplayer' }),
+    config: css({ textStyle: 'heading.hero', color: 'mode.config' }),
+    sprint: css({ textStyle: 'heading.hero', color: 'mode.sprint' }),
+    highscore: css({ textStyle: 'heading.hero', color: 'mode.highscore' }),
+    survival: css({ textStyle: 'heading.hero', color: 'mode.survival' }),
+    ranked: css({ textStyle: 'heading.hero', color: 'mode.ranked' }),
+    rooms: css({ textStyle: 'heading.hero', color: 'mode.rooms' }),
+  };
+  protected readonly titleStyles = computed(() => this.titles[this.mode()]);
+
+  protected goBack(event: KeyboardEvent): void {
+    const target = this.backKeyTarget();
+    if (target !== null) this.backKeyHandler.handle(event, target);
+  }
+}

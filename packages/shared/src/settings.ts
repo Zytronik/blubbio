@@ -1,5 +1,5 @@
 import { DEFAULT_HANDLING, type HandlingSettings } from '@blubbio/game';
-import { isRecord, isWholeIn } from './guards';
+import { isRecord, isWholeIn, parserFrom } from './guards';
 
 export type ControlAction =
   | 'aimLeft'
@@ -94,6 +94,8 @@ export function handlingError(value: unknown): string | null {
   }
   return null;
 }
+
+export const parseHandling = parserFrom<HandlingSettings>(handlingError);
 
 export function audioError(value: unknown): string | null {
   if (!isRecord(value)) return 'Audio settings are missing.';

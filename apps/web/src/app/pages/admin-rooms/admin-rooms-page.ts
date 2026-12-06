@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { css } from 'styled-system/css';
 import { listItem, spinner } from 'styled-system/recipes';
-import { FormButton } from '../../components/form-button/form-button';
-import { PlayerName } from '../../components/player-name/player-name';
-import { Screen } from '../../components/screen/screen';
+import { FormButton } from '../../ui/form-button/form-button';
+import { PlayerName } from '../../features/player-name/player-name';
+import { Screen } from '../../ui/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
-import { clock, formatSince, liveResource } from '../../core/api/live';
+import { formatSince, liveResource } from '../../core/api/live';
+import { ticker } from '../../core/time/timers';
 import { errorMessage } from '../../core/api/error-message';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
 import { MenuSound } from '../../core/audio/menu-sound';
@@ -98,7 +99,8 @@ import { MenuSound } from '../../core/audio/menu-sound';
 export class AdminRoomsPage {
   private readonly api = inject(AdminApiService);
   private readonly router = inject(Router);
-  private readonly now = clock();
+  // Wall-clock time, for how long things have run
+  private readonly now = ticker(1000, Date.now);
   protected readonly rooms = liveResource(() => this.api.rooms());
   protected readonly roles = ROLE_LABELS;
   protected readonly message = errorMessage;

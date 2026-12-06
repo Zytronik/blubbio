@@ -1,4 +1,5 @@
 import { isCountryCode, isRecord, type AuthSession } from '@blubbio/shared';
+import { readJson, removeStored, writeJson } from '../storage/storage';
 
 const KEY = 'blubbio.guest';
 
@@ -15,28 +16,14 @@ function isAuthSession(value: unknown): value is AuthSession {
 }
 
 export function loadGuestSession(): AuthSession | null {
-  try {
-    const stored = sessionStorage.getItem(KEY);
-    if (stored === null) return null;
-    const parsed: unknown = JSON.parse(stored);
-    return isAuthSession(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+  const stored = readJson(KEY, 'session');
+  return isAuthSession(stored) ? stored : null;
 }
 
 export function saveGuestSession(session: AuthSession): void {
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(session));
-  } catch {
-    // Private mode or storage off: the guest just doesn't survive a reload.
-  }
+  writeJson(KEY, session, 'session');
 }
 
 export function clearGuestSession(): void {
-  try {
-    sessionStorage.removeItem(KEY);
-  } catch {
-    // Nothing stored then either.
-  }
+  removeStored(KEY, 'session');
 }

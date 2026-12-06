@@ -4,7 +4,7 @@ import { storyApp } from '../../../stories/story-app';
 import { AdminWatchMatchPage } from './admin-watch-match-page';
 
 const meta: Meta<AdminWatchMatchPage> = {
-  title: 'Pages/Admin watch match',
+  title: 'Pages/Admin watch match/Page',
   component: AdminWatchMatchPage,
   parameters: { layout: 'fullscreen' },
   args: { roomId: 'K4T9QZ' },

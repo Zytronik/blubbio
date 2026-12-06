@@ -23,9 +23,13 @@ export function createStoredToken(
   };
 }
 
+// Ids are the UUIDs createStoredToken makes: anything else isn't one of ours, and would make the
+// database refuse the lookup instead of finding nothing.
+const TOKEN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function parseSecretToken(token: string): { id: string; secret: string } | null {
   const [id, secret, ...rest] = token.split('.');
-  if (!id || !secret || rest.length > 0) return null;
+  if (!id || !secret || rest.length > 0 || !TOKEN_ID.test(id)) return null;
   return { id, secret };
 }
 

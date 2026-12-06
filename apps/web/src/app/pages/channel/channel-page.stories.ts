@@ -5,7 +5,7 @@ import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { ChannelPage } from './channel-page';
 
 const meta: Meta<ChannelPage> = {
-  title: 'Pages/Channel',
+  title: 'Pages/Channel/Page',
   component: ChannelPage,
   parameters: { layout: 'fullscreen' },
 };

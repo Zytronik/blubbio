@@ -7,7 +7,7 @@ import {
   step,
 } from '@blubbio/game';
 import type { LiveSolo, SoloProgress } from '@blubbio/shared';
-import type { GameDriver, GameFrame } from '../../components/game-stage/game-stage';
+import type { GameDriver, GameFrame } from '../../features/game-stage/game-stage';
 import { SOLO_COUNTDOWN_MS, soloBanner } from '../../core/game/solo-banner';
 
 // Behind the player by this much, so their next inputs are here before they're due.

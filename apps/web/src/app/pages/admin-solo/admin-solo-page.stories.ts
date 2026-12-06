@@ -4,7 +4,7 @@ import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { AdminSoloPage } from './admin-solo-page';
 
 const meta: Meta<AdminSoloPage> = {
-  title: 'Pages/Admin solo',
+  title: 'Pages/Admin solo/Page',
   component: AdminSoloPage,
   parameters: { layout: 'fullscreen' },
   args: { mode: 'sprint' },

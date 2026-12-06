@@ -4,7 +4,7 @@ import { storyApp } from '../../../stories/story-app';
 import { SprintPage } from './sprint-page';
 
 const meta: Meta<SprintPage> = {
-  title: 'Pages/Sprint',
+  title: 'Pages/Sprint/Page',
   component: SprintPage,
   parameters: { layout: 'fullscreen' },
 };

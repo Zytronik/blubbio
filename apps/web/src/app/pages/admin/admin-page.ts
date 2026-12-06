@@ -4,7 +4,7 @@ import { SOLO_MODES } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { link, listItem } from 'styled-system/recipes';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
-import { Screen } from '../../components/screen/screen';
+import { Screen } from '../../ui/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { liveResource } from '../../core/api/live';
 import { MenuSound } from '../../core/audio/menu-sound';

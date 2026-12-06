@@ -5,7 +5,7 @@ import { storyApp } from '../../../stories/story-app';
 import { WatchSoloPage } from './watch-solo-page';
 
 const meta: Meta<WatchSoloPage> = {
-  title: 'Pages/Watch solo',
+  title: 'Pages/Watch solo/Page',
   component: WatchSoloPage,
   parameters: { layout: 'fullscreen' },
   args: { mode: 'sprint', playerId: 'user-2' },

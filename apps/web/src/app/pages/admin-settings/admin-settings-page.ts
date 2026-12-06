@@ -15,6 +15,7 @@ import {
   SOLO_MODES,
   type GameMode,
   type ModeSettings,
+  type SettingEntry,
   type SettingField,
   type Variant,
   defaultVariant,
@@ -22,20 +23,20 @@ import {
   isOneOf,
   isVariantOf,
   sameSettings,
-  settingValue,
+  settingEntry,
   usesSetting,
   withSetting,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { FormButton } from '../../components/form-button/form-button';
-import { Screen } from '../../components/screen/screen';
-import { type Tab, Tabs } from '../../components/tabs/tabs';
+import { FormButton } from '../../ui/form-button/form-button';
+import { Screen } from '../../ui/screen/screen';
+import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { errorMessage } from '../../core/api/error-message';
 import { GAME_MODE_NAMES, boardName, variantTabs } from '../../core/game/mode-names';
 import { ToastStore } from '../../core/toasts/toast.store';
-import { SettingEditor } from './setting-editor/setting-editor';
+import { SettingEditor } from './features/setting-editor/setting-editor';
 
 // By `key(mode, variant)`
 type Drafts = Readonly<Record<string, GameSettings>>;
@@ -92,7 +93,7 @@ function draftsOf(saved: readonly ModeSettings[]): Drafts {
                 @for (field of group.fields; track field.key) {
                   <app-setting-editor
                     [field]="field"
-                    [value]="valueOf(draft, field)"
+                    [entry]="entryOf(draft, field)"
                     (changed)="set(field, $event)"
                   />
                 }
@@ -188,8 +189,8 @@ export class AdminSettingsPage {
     error: css({ textStyle: 'body.default', color: 'status.error' }),
   };
 
-  protected valueOf(settings: GameSettings, field: SettingField): unknown {
-    return settingValue(settings, field.key);
+  protected entryOf(settings: GameSettings, field: SettingField): SettingEntry {
+    return settingEntry(settings, field);
   }
 
   protected set(field: SettingField, value: unknown): void {

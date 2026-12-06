@@ -3,7 +3,7 @@ import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { ReplayPage } from './replay-page';
 
 const meta: Meta<ReplayPage> = {
-  title: 'Pages/Replay',
+  title: 'Pages/Replay/Page',
   component: ReplayPage,
   parameters: { layout: 'fullscreen' },
   args: { gameId: 'game-1' },
