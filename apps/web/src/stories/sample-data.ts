@@ -12,7 +12,7 @@ import {
   VERSUS_SETTINGS,
   boardReplays,
 } from '@blubbio/game';
-import { MODE_VARIANTS, type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
+import { type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
 import type {
   Account,
   ChannelStats,
@@ -575,7 +575,7 @@ const HIGHSCORE_SETTINGS: GameSettings = {
 export const HIGHSCORE_MODE_SETTINGS: ModeSettings = {
   id: 7,
   mode: 'highscore',
-  variant: 'mods',
+  variant: 'rising',
   settings: HIGHSCORE_SETTINGS,
   since: minutesAgo(60 * 24),
   savedBy: null,
@@ -677,22 +677,10 @@ export const SURVIVAL_HEAD_START_RESULT: GameResult = {
   },
 };
 
-// Every highscore variant; only the mods one offers mods.
-const HIGHSCORE_VARIANTS: ModeSettings[] = MODE_VARIANTS.highscore.map((variant, index) =>
-  variant === 'mods'
-    ? HIGHSCORE_MODE_SETTINGS
-    : {
-        ...HIGHSCORE_MODE_SETTINGS,
-        id: 3 + index,
-        variant,
-        settings: { ...HIGHSCORE_SETTINGS, mods: SPRINT_SETTINGS.mods },
-      },
-);
-
 // Versus as the migration wrote it
 export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
   SPRINT_MODE_SETTINGS,
-  ...HIGHSCORE_VARIANTS,
+  HIGHSCORE_MODE_SETTINGS,
   SURVIVAL_MODE_SETTINGS,
   SURVIVAL_HEAD_START_SETTINGS,
   {
@@ -919,6 +907,6 @@ export const RANKED_LEADERBOARD: RankedLeaderboardEntry[] = [
 
 // The variants the wiki's pages show settings of, besides sprint's
 export const WIKI_SETTINGS = {
-  'GET game-settings/highscore/steady': { ...HIGHSCORE_MODE_SETTINGS, variant: 'steady' },
+  'GET game-settings/highscore/rising': HIGHSCORE_MODE_SETTINGS,
   'GET game-settings/survival/headStart': SURVIVAL_HEAD_START_SETTINGS,
 };

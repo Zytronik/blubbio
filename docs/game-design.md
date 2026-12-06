@@ -55,22 +55,17 @@ Things that may look like bugs or loose ends but are meant that way.
 
 ## Next
 
-Proposals, each decided in its own plan before it's built; highscore's and survival's prototypes
-are playable to compare. The engine already has the levers they
+Proposals, each decided in its own plan before it's built; survival's prototypes are playable to
+compare. The engine already has the levers they
 need: levels by time or by bubbles cleared, rows pushed on a timer, fading aim guides, points and
 mods ([game settings](game-settings.md)).
 
 ### Highscore
 
-Two minutes, as many points as possible. Five prototypes are playable side by side at
-`/solo/highscore`, each with its own leaderboard, to find out which one is fun:
-
-- **Steady:** fixed points, no ramp.
-- **Rising:** like tetr.io's blitz, the level goes up with bubbles cleared: messier rows, shorter
-  delays, then rows pushed on a timer, and more points per clear.
-- **Timed:** messiness steps up every 30 s.
-- **Fading:** Timed, while the aim line and the landing bubble fade out until 1:30.
-- **Mods:** Steady, with osu-style mods, each a constant score multiplier.
+Two minutes, as many points as possible. Five prototypes were played side by side (Steady, Rising,
+Timed, Fading and Mods); **Rising** won the playtest and is the only one left: like tetr.io's
+blitz, the level goes up with bubbles cleared: messier rows, shorter delays, then rows pushed on a
+timer, and more points per clear. Mods stay a setting highscore can offer.
 
 Only runs that last the full two minutes are saved, with their replay, as in sprint. More ideas:
 **sudden death** (a shot that clears nothing costs a row, ×1.3 as a mod), an **accuracy

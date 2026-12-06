@@ -56,7 +56,7 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
     it.each([
       ['an unknown mode', '/game-settings/chess/standard'],
       ['an unknown variant', '/game-settings/sprint/hard'],
-      ["another mode's variant", '/game-settings/sprint/steady'],
+      ["another mode's variant", '/game-settings/sprint/rising'],
     ])('refuses %s', async (_case, path) => {
       const kim = await guest(api());
       expect((await call(api(), 'GET', path, { token: kim.accessToken })).status).toBe(400);

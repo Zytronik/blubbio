@@ -10,11 +10,7 @@ export const GAME_MODE_NAMES: Readonly<Record<GameMode, string>> = {
 export const VARIANT_NAMES: Readonly<Record<Variant, string>> = {
   standard: 'Standard',
   ranked: 'Ranked',
-  steady: 'Steady',
   rising: 'Rising',
-  timed: 'Timed',
-  fading: 'Fading',
-  mods: 'Mods',
   classic: 'Classic',
   headStart: 'Head start',
 };

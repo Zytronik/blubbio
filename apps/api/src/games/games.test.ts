@@ -198,7 +198,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
     it.each([
       ['/solo/versus/seasons'],
       ['/solo/chess/seasons'],
-      ['/solo/sprint/seasons?variant=steady'],
+      ['/solo/sprint/seasons?variant=rising'],
       ['/solo/sprint/seasons?variant=fast'],
     ])('refuses %s', async (path) => {
       const kim = await guest(api());
@@ -275,7 +275,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       expect(before.body.entries).toHaveLength(1);
     });
 
-    it.each([['scope=world'], ['season=0'], ['season=x'], ['variant=steady']])(
+    it.each([['scope=world'], ['season=0'], ['season=x'], ['variant=rising']])(
       'refuses %s',
       async (query) => {
         const kim = await guest(api());

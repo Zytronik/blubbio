@@ -32,7 +32,7 @@ export const Global: Story = {
 };
 // Points, best first, with each run's mods
 export const HighscoreMods: Story = {
-  args: { mode: 'highscore', variant: 'mods', extras: ['mods'] },
+  args: { mode: 'highscore', variant: 'rising', extras: ['mods'] },
   decorators: [
     storyApp({
       api: {
@@ -62,7 +62,7 @@ export const NoTimes: Story = {
   decorators: [storyApp({ api: { 'GET solo/sprint/leaderboard': NO_SPRINTS } })],
 };
 export const NoScores: Story = {
-  args: { mode: 'highscore', variant: 'steady' },
+  args: { mode: 'highscore', variant: 'rising' },
   decorators: [
     storyApp({
       api: {
