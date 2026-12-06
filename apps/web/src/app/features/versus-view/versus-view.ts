@@ -32,9 +32,10 @@ import { AudioService } from '../../core/audio/audio.service';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { ActiveGameService } from '../../core/game/active-game.service';
 import { formatGameTime } from '../../core/game/format-time';
-import { countdownSound, eventSounds } from '../../core/game/game-sounds';
+import { boardBanners, drawBoards } from '../../core/game/boards';
+import { countdownSound } from '../../core/game/game-sounds';
 import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
-import type { MatchScore } from '../../core/rooms/series-score';
+import { type MatchScore, scoreLine } from '../../core/rooms/series-score';
 import { GameLoader } from '../../core/game/game-loader';
 import { statRows } from '../../core/game/stat-rows';
 import { downloadReplay } from '../../core/replays/replay-bytes';
@@ -43,7 +44,7 @@ import type { MatchPlayback } from '../../core/rooms/match-playback';
 import type { FinishedRound } from '../../core/rooms/match.service';
 import { MatchSession } from '../../core/rooms/match-session';
 import { SettingsStore } from '../../core/settings/settings.store';
-import { frameLoop, repeat } from '../../core/time/timers';
+import { repeat } from '../../core/time/timers';
 
 const COUNTDOWN_STEP_MS = 1000;
 const GO_MS = 500;
@@ -80,10 +81,6 @@ function roundHeadline(
 ): string {
   if (winner === null) return `Round ${round} is a draw`;
   return `Round ${round} to ${winner === seat ? 'you' : (names[winner] ?? 'Player')}`;
-}
-
-function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
-  return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
 // Your board first, then your opponent's; watching, by seat
@@ -258,7 +255,7 @@ export class VersusView {
   protected readonly rewind = signal(0);
   protected readonly resyncs = signal(0);
   protected readonly loading = signal<'loading' | 'failed' | 'done'>('loading');
-  protected readonly banners = signal<readonly (string | null)[]>([], { equal: sameItems });
+  protected readonly banners = boardBanners();
 
   protected readonly scoreLine = computed(() => {
     const score = this.score();
@@ -475,9 +472,7 @@ export class VersusView {
 
   // Your wins first; watching, by seat
   private scoreOf(score: MatchScore): string {
-    return this.seats()
-      .map((seat) => score.wins[seat] ?? 0)
-      .join(' – ');
+    return scoreLine(this.seats().map((seat) => score.wins[seat] ?? 0));
   }
 
   protected nameOf(seat: number): string {
@@ -499,32 +494,23 @@ export class VersusView {
     void this.clock.measure();
     const stopPinging = repeat(PING_EVERY_MS, () => void this.clock.measure());
 
-    let shown = this.session().state;
-    const draw = (now: number): void => {
+    // Your board is the first; watching, there's no sound.
+    const stopFrames = drawBoards(this.audio, renderers, (now) => {
+      if (!this.clock.synced()) return null;
       const session = this.session();
-      if (this.clock.synced()) {
-        const t = session.gameTime(this.clock.serverTime(now));
-        const events = session.update(t);
-        const seats = this.seats();
-        const { boards } = session.state;
-        renderers.forEach((renderer, i) => {
-          const seat = seats[i] ?? -1;
-          const board = boards[seat];
-          if (board) renderer.render(board, board.endedAt ?? board.t, now, events[seat] ?? []);
-        });
-        const own = session.seat;
-        const before = own === null ? undefined : shown.boards[own];
-        const after = own === null ? undefined : boards[own];
-        if (own !== null && before && after) {
-          for (const sound of eventSounds(events[own] ?? [], before, after)) {
-            this.audio.play(sound);
-          }
-        }
-        shown = session.state;
-        this.show(session, t, seats);
-      }
-    };
-    const stopFrames = frameLoop(draw);
+      const t = session.gameTime(this.clock.serverTime(now));
+      const events = session.update(t);
+      const seats = this.seats();
+      const boards = seats.map((seat) => session.state.boards[seat]);
+      this.show(session, t, seats);
+      return {
+        boards,
+        times: boards.map((board) => board?.endedAt ?? board?.t ?? 0),
+        events: seats.map((seat) => events[seat]),
+        followed: session.seat === null ? null : 0,
+        muted: false,
+      };
+    });
 
     return () => {
       stopFrames();

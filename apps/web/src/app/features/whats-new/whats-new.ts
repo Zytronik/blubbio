@@ -6,24 +6,9 @@ import { FormButton } from '../../ui/form-button/form-button';
 import { Dialog } from '../../ui/dialog/dialog';
 import { PatchNoteView } from '../../ui/patch-note/patch-note';
 import { PATCH_NOTES } from '../../core/patch-notes/patch-notes';
+import { readText, writeText } from '../../core/storage/storage';
 
 const SEEN_KEY = 'blubbio.seenVersion';
-
-function readSeen(): string | null {
-  try {
-    return localStorage.getItem(SEEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeSeen(version: string): void {
-  try {
-    localStorage.setItem(SEEN_KEY, version);
-  } catch {
-    // Storage off: the dialog comes back next visit, nothing worse.
-  }
-}
 
 @Component({
   selector: 'app-whats-new',
@@ -47,13 +32,13 @@ export class WhatsNew {
   protected readonly actions = css({ display: 'flex', flexWrap: 'wrap', gap: 'field' });
 
   protected close(): void {
-    writeSeen(APP_VERSION);
+    writeText(SEEN_KEY, APP_VERSION);
     this.open.set(false);
   }
 
   private shouldOpen(): boolean {
-    const seen = readSeen();
-    if (seen === null) writeSeen(APP_VERSION);
+    const seen = readText(SEEN_KEY);
+    if (seen === null) writeText(SEEN_KEY, APP_VERSION);
     return this.latest !== null && seen !== null && seen !== APP_VERSION;
   }
 }

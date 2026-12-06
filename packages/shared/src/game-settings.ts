@@ -4,9 +4,16 @@ import {
   MESSINESS,
   MOD_CONFLICTS,
   MOD_IDS,
+  type AttackTable,
+  type BurningSettings,
   type GameRules,
   type GameSettings,
+  type Level,
+  type MessinessTable,
   type ModId,
+  type ModTable,
+  type RainbowSettings,
+  type ScoreTable,
   type SoloOptions,
 } from '@blubbio/game';
 import type { GameMode, Variant } from './games';
@@ -65,6 +72,35 @@ export type SettingKind =
   | { kind: 'score' }
   | { kind: 'mods' };
 
+// Each kind with the value it edits
+export type SettingEntry =
+  | { kind: 'whole'; value: number }
+  | { kind: 'decimal'; value: number }
+  | { kind: 'wholeOrNone'; value: number | null }
+  | { kind: 'choice'; value: string }
+  | { kind: 'onOff'; value: boolean }
+  | { kind: 'messiness'; value: MessinessTable }
+  | { kind: 'attack'; value: AttackTable }
+  | { kind: 'levels'; value: Level[] }
+  | { kind: 'startList'; value: number[] }
+  | { kind: 'burning'; value: BurningSettings }
+  | { kind: 'rainbow'; value: RainbowSettings | null }
+  | { kind: 'score'; value: ScoreTable | null }
+  | { kind: 'mods'; value: ModTable };
+
+type SettingValueOf<K extends SettingKey> = K extends keyof GameRules
+  ? GameRules[K]
+  : GameSettings[Exclude<K, keyof GameRules>];
+
+// The kinds whose value can hold a key's value: FIELDS may only give a key one of them.
+type KindsFor<V> = SettingEntry extends infer E
+  ? E extends { kind: infer K; value: infer W }
+    ? [V] extends [W]
+      ? K
+      : never
+    : never
+  : never;
+
 // `modes`: the only modes that use it, and whose admin page shows it; every mode when left out
 type FieldSpec = SettingKind & {
   label: string;
@@ -116,93 +152,94 @@ export const MIN_VERSUS_GARBAGE_DELAY_MS = INPUT_GRACE_MS.max + 300;
 
 // Every key once, in the order the admin page shows them. The limits keep the renderer and the
 // engine in shapes they draw and play well: 7 colors is the palette.
-const FIELDS: { readonly [K in SettingKey]-?: FieldSpec } = {
-  columns: { label: 'Columns', group: 'Board', kind: 'whole', min: 4, max: 16 },
-  rows: { label: 'Rows', group: 'Board', kind: 'whole', min: 8, max: 30 },
-  deathRows: { label: 'Rows past the death line', group: 'Board', kind: 'whole', min: 1, max: 6 },
-  colors: { label: 'Colors', group: 'Board', kind: 'whole', min: 3, max: 7 },
-  clearSize: { label: 'Bubbles to clear', group: 'Board', kind: 'whole', min: 3, max: 6 },
-  minAngle: { label: 'Lowest aim (°)', group: 'Board', kind: 'whole', min: 1, max: 89 },
-  maxAngle: { label: 'Highest aim (°)', group: 'Board', kind: 'whole', min: 91, max: 179 },
-  flightHitbox: {
-    label: 'Flight hitbox (bubbles)',
-    group: 'Board',
-    kind: 'decimal',
-    step: 0.05,
-    min: 0.05,
-    max: 1,
-  },
-  bagSize: { label: 'Bag size', group: 'Bubbles', kind: 'whole', min: 1, max: 50 },
-  previewSize: {
-    label: 'Bubbles in the preview',
-    group: 'Bubbles',
-    kind: 'whole',
-    ...PREVIEW_LIMITS,
-  },
-  hold: { label: 'Hold', group: 'Bubbles', kind: 'onOff' },
-  aimLength: {
-    label: 'Aim line length (% of the path)',
-    group: 'Bubbles',
-    kind: 'whole',
-    min: 1,
-    max: 100,
-  },
-  burning: { label: 'Burning bubbles', group: 'Bubbles', kind: 'burning' },
-  rainbow: { label: 'Rainbow meter', group: 'Bubbles', kind: 'rainbow' },
-  prefillRows: { label: 'Rows at the start', group: 'Rows', kind: 'whole', min: 0, max: 29 },
-  prefillMessiness: {
-    label: 'Messiness at the start',
-    group: 'Rows',
-    kind: 'choice',
-    options: MESSINESS,
-  },
-  refillRows: {
-    label: 'Rows kept filled',
-    group: 'Rows',
-    kind: 'whole',
-    min: 0,
-    max: 30,
-    modes: ['sprint', 'highscore'],
-  },
-  floating: { label: 'Dropped bubbles', group: 'Rows', kind: 'choice', options: FLOATING },
-  clearTarget: {
-    label: 'Bubbles to win',
-    group: 'Rows',
-    kind: 'wholeOrNone',
-    none: 'No target',
-    min: 1,
-    max: 1000,
-    modes: ['sprint'],
-  },
-  levelBy: { label: 'Levels go up by', group: 'Levels', kind: 'choice', options: LEVEL_BY },
-  levels: { label: 'Levels', group: 'Levels', kind: 'levels' },
-  headStarts: {
-    label: 'Head starts (ms)',
-    group: 'Levels',
-    kind: 'startList',
-    modes: ['survival'],
-  },
-  maxGarbageAtOnce: {
-    label: 'Rows landing at once',
-    group: 'Garbage',
-    kind: 'whole',
-    min: 1,
-    max: 10,
-  },
-  messiness: { label: 'Messiness levels', group: 'Garbage', kind: 'messiness' },
-  attack: { label: 'Attack', group: 'Garbage', kind: 'attack' },
-  timeLimit: {
-    label: 'Time limit (ms)',
-    group: 'Score',
-    kind: 'wholeOrNone',
-    none: 'No time limit',
-    min: 5_000,
-    max: 3_600_000,
-    modes: ['highscore'],
-  },
-  score: { label: 'Points', group: 'Score', kind: 'score', modes: ['highscore'] },
-  mods: { label: 'Mods', group: 'Mods', kind: 'mods', modes: ['highscore'] },
-};
+const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<SettingValueOf<K>> } } =
+  {
+    columns: { label: 'Columns', group: 'Board', kind: 'whole', min: 4, max: 16 },
+    rows: { label: 'Rows', group: 'Board', kind: 'whole', min: 8, max: 30 },
+    deathRows: { label: 'Rows past the death line', group: 'Board', kind: 'whole', min: 1, max: 6 },
+    colors: { label: 'Colors', group: 'Board', kind: 'whole', min: 3, max: 7 },
+    clearSize: { label: 'Bubbles to clear', group: 'Board', kind: 'whole', min: 3, max: 6 },
+    minAngle: { label: 'Lowest aim (°)', group: 'Board', kind: 'whole', min: 1, max: 89 },
+    maxAngle: { label: 'Highest aim (°)', group: 'Board', kind: 'whole', min: 91, max: 179 },
+    flightHitbox: {
+      label: 'Flight hitbox (bubbles)',
+      group: 'Board',
+      kind: 'decimal',
+      step: 0.05,
+      min: 0.05,
+      max: 1,
+    },
+    bagSize: { label: 'Bag size', group: 'Bubbles', kind: 'whole', min: 1, max: 50 },
+    previewSize: {
+      label: 'Bubbles in the preview',
+      group: 'Bubbles',
+      kind: 'whole',
+      ...PREVIEW_LIMITS,
+    },
+    hold: { label: 'Hold', group: 'Bubbles', kind: 'onOff' },
+    aimLength: {
+      label: 'Aim line length (% of the path)',
+      group: 'Bubbles',
+      kind: 'whole',
+      min: 1,
+      max: 100,
+    },
+    burning: { label: 'Burning bubbles', group: 'Bubbles', kind: 'burning' },
+    rainbow: { label: 'Rainbow meter', group: 'Bubbles', kind: 'rainbow' },
+    prefillRows: { label: 'Rows at the start', group: 'Rows', kind: 'whole', min: 0, max: 29 },
+    prefillMessiness: {
+      label: 'Messiness at the start',
+      group: 'Rows',
+      kind: 'choice',
+      options: MESSINESS,
+    },
+    refillRows: {
+      label: 'Rows kept filled',
+      group: 'Rows',
+      kind: 'whole',
+      min: 0,
+      max: 30,
+      modes: ['sprint', 'highscore'],
+    },
+    floating: { label: 'Dropped bubbles', group: 'Rows', kind: 'choice', options: FLOATING },
+    clearTarget: {
+      label: 'Bubbles to win',
+      group: 'Rows',
+      kind: 'wholeOrNone',
+      none: 'No target',
+      min: 1,
+      max: 1000,
+      modes: ['sprint'],
+    },
+    levelBy: { label: 'Levels go up by', group: 'Levels', kind: 'choice', options: LEVEL_BY },
+    levels: { label: 'Levels', group: 'Levels', kind: 'levels' },
+    headStarts: {
+      label: 'Head starts (ms)',
+      group: 'Levels',
+      kind: 'startList',
+      modes: ['survival'],
+    },
+    maxGarbageAtOnce: {
+      label: 'Rows landing at once',
+      group: 'Garbage',
+      kind: 'whole',
+      min: 1,
+      max: 10,
+    },
+    messiness: { label: 'Messiness levels', group: 'Garbage', kind: 'messiness' },
+    attack: { label: 'Attack', group: 'Garbage', kind: 'attack' },
+    timeLimit: {
+      label: 'Time limit (ms)',
+      group: 'Score',
+      kind: 'wholeOrNone',
+      none: 'No time limit',
+      min: 5_000,
+      max: 3_600_000,
+      modes: ['highscore'],
+    },
+    score: { label: 'Points', group: 'Score', kind: 'score', modes: ['highscore'] },
+    mods: { label: 'Mods', group: 'Mods', kind: 'mods', modes: ['highscore'] },
+  };
 
 export const SETTING_FIELDS: readonly SettingField[] = Object.entries(FIELDS).map(
   ([key, field]) => ({ ...field, key: key as SettingKey }),
@@ -228,6 +265,11 @@ export function settingValue(settings: GameSettings, key: SettingKey): unknown {
   return RULE_KEYS.includes(key)
     ? settings.rules[key as keyof GameRules]
     : settings[key as Exclude<SettingKey, keyof GameRules>];
+}
+
+// FIELDS gives every key a kind its value fits, so the pair is sound.
+export function settingEntry(settings: GameSettings, field: SettingField): SettingEntry {
+  return { kind: field.kind, value: settingValue(settings, field.key) } as SettingEntry;
 }
 
 export function withSetting(settings: GameSettings, key: SettingKey, value: unknown): GameSettings {
