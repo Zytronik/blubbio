@@ -484,6 +484,9 @@ function shoot(state: GameState, events: GameEvent[]): void {
       end(state, 'won', state.t, events);
       return;
     }
+    if (perfect && settings.perfectClearRows > 0) {
+      queueGarbage(state, settings.perfectClearRows, events);
+    }
     if (settings.levelBy === 'cleared') {
       const counted = stats.cleared + stats.dropped;
       while ((settings.levels[state.level + 1]?.from ?? Infinity) <= counted) {

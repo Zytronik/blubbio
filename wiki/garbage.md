@@ -7,8 +7,9 @@ waits a moment before it lands, and your own clears can cancel it first.
 
 Every clear sends rows according to the [attack table](glossary.md#attack-table): by how many
 bubbles it went past the clear size, and by your [combo](combo.md). A [perfect
-clear](glossary.md#perfect-clear), leaving your board empty, sends extra rows on top. A [burning
-bubble](burning-bubbles.md) off a wall multiplies the clear.
+clear](glossary.md#perfect-clear), leaving your board empty, sends extra rows on top. In ranked,
+garbage then comes back onto your own board ({versus/ranked.perfectClearRows} per perfect clear),
+so it never stays empty. A [burning bubble](burning-bubbles.md) off a wall multiplies the clear.
 
 ## Incoming garbage
 
@@ -42,7 +43,7 @@ dumbed down than sorting colors. Shooting onto a string needs no aiming at all.
 Instead, a perfect clear should probably be followed by a refill. Let's write that down as a
 change for the versus modes.
 
-_Open: not built yet._
+_Built: ranked refills `perfectClearRows` rows after a perfect clear._
 
 For attack in general I see these vectors to design with:
 

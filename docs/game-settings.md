@@ -112,6 +112,9 @@ is what's saved and played, so it can still be edited by hand.
 ## Garbage
 
 - `maxGarbageAtOnce` (ranked): rows that land together; the next ones wait another delay.
+- `perfectClearRows` (ranked): garbage rows a perfect clear queues on the player's own board, with
+  the current level's messiness and garbage delay, like any incoming row (an attack can cancel
+  them).
 - `messiness` (fixed): what each messiness level means, in colors and pairs per row. A game with
   fewer colors than a level asks for draws from the colors it has.
 - `attack` (global): rows sent for a clear, by bubbles past `clearSize`: `flat`, plus `perCombo`

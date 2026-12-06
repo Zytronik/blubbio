@@ -182,6 +182,11 @@ Rows down to the death line: `rows`. Only a room's host can change it.
 
 Garbage rows that land together; the next ones wait another delay: `maxGarbageAtOnce`.
 
+### Rows refilled after a perfect clear
+
+Garbage rows a [perfect clear](#perfect-clear) queues on your own board, at the level's messiness,
+so it never stays empty: `perfectClearRows`. Ranked only.
+
 ### Seed
 
 The number every color, every garbage row and every burning bubble in a game comes from. Everyone

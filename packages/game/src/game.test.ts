@@ -57,6 +57,7 @@ const SETTINGS: GameSettings = {
   messiness: DEFAULT_MESSINESS,
   attack: DEFAULT_ATTACK,
   maxGarbageAtOnce: 3,
+  perfectClearRows: 0,
   clearTarget: 100,
   timeLimit: null,
   score: null,
@@ -316,6 +317,14 @@ describe('shooting', () => {
     });
     expect(after.stats).toMatchObject({ cleared: 3, dropped: 1, perfectClears: 1 });
     expect(events).toContainEqual({ type: 'attack', rows: 7 });
+  });
+
+  it('queues perfectClearRows of garbage on a board its own perfect clear emptied', () => {
+    const settings = { ...EMPTY, floating: 'drop' as const, perfectClearRows: 1 };
+    const state = gameWith({ 0: { 3: 1, 4: 1 }, 1: { 2: 5 } }, 1, settings);
+    const { state: after, events } = step(state, { t: 0, type: 'shoot' });
+    expect(events).toContainEqual({ type: 'garbageQueued', rows: 1 });
+    expect(after.incoming).toHaveLength(1);
   });
 
   it('wins when enough bubbles are cleared, timed to that shot', () => {

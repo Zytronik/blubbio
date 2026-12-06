@@ -306,6 +306,15 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<Setti
       max: 10,
       modes: ['versus'],
     },
+    perfectClearRows: {
+      label: 'Rows refilled after a perfect clear',
+      group: 'Garbage',
+      scope: 'mode',
+      kind: 'whole',
+      min: 0,
+      max: 5,
+      modes: ['versus'],
+    },
     messiness: { label: 'Messiness levels', group: 'Garbage', scope: 'fixed', kind: 'messiness' },
     attack: { label: 'Attack', group: 'Garbage', scope: 'global', kind: 'attack' },
     timeLimit: {

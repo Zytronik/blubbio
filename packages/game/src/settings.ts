@@ -232,6 +232,8 @@ export interface GameSettings {
   messiness: MessinessTable;
   attack: AttackTable;
   maxGarbageAtOnce: number;
+  // Garbage rows a player's own perfect clear queues on their board, so it never stays empty
+  perfectClearRows: number;
   clearTarget: number | null;
   // ms; the game is won when it runs out
   timeLimit: number | null;
@@ -263,6 +265,7 @@ export const SPRINT_SETTINGS: GameSettings = {
   messiness: DEFAULT_MESSINESS,
   attack: DEFAULT_ATTACK,
   maxGarbageAtOnce: 3,
+  perfectClearRows: 0,
   clearTarget: 100,
   timeLimit: null,
   score: null,
@@ -284,6 +287,7 @@ export const VERSUS_SETTINGS: GameSettings = {
   floating: 'drop',
   prefillMessiness: { copyClean: 60, clean: 10, regular: 10, bad: 10, worst: 10, v1: 0 },
   refillRows: 0,
+  perfectClearRows: 1,
   clearTarget: null,
 };
 

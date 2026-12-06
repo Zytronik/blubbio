@@ -219,6 +219,9 @@ export class GameSettingsResponse implements GameSettings {
   attack: AttackTableResponse;
   maxGarbageAtOnce: number;
 
+  @ApiProperty({ description: 'Garbage rows queued on a board after its own perfect clear' })
+  perfectClearRows: number;
+
   @ApiProperty({ type: 'integer', nullable: true })
   clearTarget: number | null;
 

@@ -126,7 +126,8 @@ describe('matches', () => {
 
     const { state, events } = stepMatch(attacked, { seat: 1, input: { t: 100, type: 'shoot' } });
     expect(eventsOf(events, 1)).toContainEqual({ type: 'attack', rows: 5 });
-    expect(boardOf(state, 1).incoming).toHaveLength(0);
+    // Its clear was perfect too, so one row comes back: perfectClearRows.
+    expect(boardOf(state, 1).incoming).toHaveLength(VERSUS_SETTINGS.perfectClearRows);
     expect(boardOf(state, 0).incoming).toHaveLength(5);
   });
 
