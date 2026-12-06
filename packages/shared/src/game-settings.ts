@@ -316,7 +316,7 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<Setti
       modes: ['versus'],
     },
     messiness: { label: 'Messiness levels', group: 'Garbage', scope: 'fixed', kind: 'messiness' },
-    attack: { label: 'Attack', group: 'Garbage', scope: 'global', kind: 'attack' },
+    attack: { label: 'Attack', group: 'Garbage', scope: 'mode', kind: 'attack', modes: ['versus'] },
     timeLimit: {
       label: 'Time limit (ms)',
       group: 'Score',

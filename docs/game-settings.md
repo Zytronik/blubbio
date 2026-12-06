@@ -117,7 +117,7 @@ is what's saved and played, so it can still be edited by hand.
   them).
 - `messiness` (fixed): what each messiness level means, in colors and pairs per row. A game with
   fewer colors than a level asks for draws from the colors it has.
-- `attack` (global): rows sent for a clear, by bubbles past `clearSize`: `flat`, plus `perCombo`
+- `attack` (ranked): rows sent for a clear, by bubbles past `clearSize`: `flat`, plus `perCombo`
   × combo, plus `perHalfCombo` × ⌊combo / 2⌋; the last row counts for every bigger clear. Plus
   `perfectClear` for an empty board, and `burningClear` % for a burning bubble's clear off a
   wall.
