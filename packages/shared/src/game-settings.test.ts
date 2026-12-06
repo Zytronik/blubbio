@@ -100,6 +100,12 @@ describe('game settings', () => {
     expect(merged.clearTarget).toBe(SPRINT_SETTINGS.clearTarget);
   });
 
+  it('wants the messiness at the start to add up to 100%', () => {
+    const prefillMessiness = { ...SPRINT_SETTINGS.prefillMessiness, copyClean: 50 };
+    expect(gameSettingsError({ ...SPRINT_SETTINGS, prefillMessiness }, 'sprint')).toMatch('90%');
+    expect(gameSettingsError(SPRINT_SETTINGS, 'sprint')).toBeNull();
+  });
+
   it('checks the tables', () => {
     const attack = { byExtraBubbles: [], perfectClear: 7 };
     expect(gameSettingsError({ ...SPRINT_SETTINGS, attack }, 'sprint')).toMatch('attack table');

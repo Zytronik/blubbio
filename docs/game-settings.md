@@ -65,7 +65,8 @@ All global.
 Each mode's own.
 
 - `prefillRows`: the rows a game starts with.
-- `prefillMessiness`: their messiness.
+- `prefillMessiness`: their messiness, by weight: the % of rows of each level, adding up to 100.
+  Each row draws its own with the garbage RNG.
 - `refillRows` (sprint, highscore): rows kept filled. Once a top row has a gap, every row from there down is
   filled again.
 - `floating`: what happens to bubbles cut off from the top: they stay, fall, or fall and count

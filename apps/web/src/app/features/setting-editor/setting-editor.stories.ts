@@ -61,6 +61,12 @@ export const BurningOff: Story = {
 export const BurningOutOfRange: Story = {
   args: shown('burning', { ...VERSUS_SETTINGS.burning, everyBags: 0 }),
 };
+export const MessinessWeights: Story = {
+  args: shown('prefillMessiness', SPRINT_SETTINGS.prefillMessiness),
+};
+export const MessinessWeightsNot100: Story = {
+  args: shown('prefillMessiness', { ...SPRINT_SETTINGS.prefillMessiness, copyClean: 50 }),
+};
 export const Hold: Story = { args: shown('hold', 'once') };
 export const Levels: Story = { args: shown('levels', SPRINT_SETTINGS.levels) };
 export const LevelsOutOfOrder: Story = {

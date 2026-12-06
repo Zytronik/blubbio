@@ -35,6 +35,7 @@ const BUSY: GameSettings = {
   ...VERSUS_SETTINGS,
   rules: { ...VERSUS_SETTINGS.rules, colors: 3 },
   hold: 'infinite',
+  prefillMessiness: { copyClean: 0, clean: 0, regular: 0, bad: 0, worst: 0, v1: 100 },
 };
 const HANDLINGS = [DEFAULT_HANDLING, { aimSpeed: 90, toggleAimSpeed: 20 }];
 

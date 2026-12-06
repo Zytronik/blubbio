@@ -29,7 +29,9 @@ import {
   DEFAULT_RAINBOW,
   DEFAULT_SCORE,
   type Level,
+  MESSINESS,
   type Messiness,
+  type MessinessWeights,
   SPRINT_SETTINGS,
 } from './settings';
 import { summarizeReplay } from './summary';
@@ -50,7 +52,7 @@ const SETTINGS: GameSettings = {
   previewSize: 5,
   floating: 'stay',
   prefillRows: 0,
-  prefillMessiness: 'worst',
+  prefillMessiness: only('worst'),
   refillRows: 6,
   messiness: DEFAULT_MESSINESS,
   attack: DEFAULT_ATTACK,
@@ -524,6 +526,12 @@ describe('garbage', () => {
     expect(countPairs(prefilled('worst', 9))).toBe(0);
   });
 
+  it("picks each prefilled row's messiness by its weight", () => {
+    const mixed = countPairs(prefilled({ ...weights(0), clean: 50, worst: 50 }, 9));
+    expect(mixed).toBeGreaterThan(0);
+    expect(mixed).toBeLessThan(countPairs(prefilled('clean', 9)));
+  });
+
   it('is cancelled by attacks before any is sent', () => {
     const state = step(gameWith({ 0: { 3: 1, 4: 1 } }, 1), {
       t: 0,
@@ -791,7 +799,16 @@ function countPairs(board: Board): number {
   }).length;
 }
 
-function prefilled(messiness: Messiness, seed: number): Board {
-  const settings = { ...EMPTY, prefillRows: 14, prefillMessiness: messiness };
+function only(messiness: Messiness): MessinessWeights {
+  return { ...weights(0), [messiness]: 100 };
+}
+
+function weights(each: number): MessinessWeights {
+  return Object.fromEntries(MESSINESS.map((level) => [level, each])) as MessinessWeights;
+}
+
+function prefilled(messiness: Messiness | MessinessWeights, seed: number): Board {
+  const prefillMessiness = typeof messiness === 'string' ? only(messiness) : messiness;
+  const settings = { ...EMPTY, prefillRows: 14, prefillMessiness };
   return createGame(settings, DEFAULT_HANDLING, seed).board;
 }

@@ -6,7 +6,13 @@ import {
   isSmallRow,
   verticalNeighborColumns,
 } from './board';
-import type { GameSettings, Messiness, MessinessLevel } from './settings';
+import {
+  MESSINESS,
+  type GameSettings,
+  type Messiness,
+  type MessinessLevel,
+  type MessinessWeights,
+} from './settings';
 import { type Rng, randomInt, takeRandom } from './rng';
 
 export interface GarbageRow {
@@ -160,12 +166,25 @@ export function prefillBoard(board: Board, settings: GameSettings, rng: Rng): vo
   const rows = Math.min(settings.prefillRows, board.rows.length - 1);
   for (let row = rows - 1; row >= 0; row--) {
     const below = rowBelowFromBoard(board, row + 1);
+    const messiness = weightedMessiness(settings.prefillMessiness, rng);
     board.rows[row] = generateGarbageRow(
       below,
-      settings.prefillMessiness,
-      settings.messiness[settings.prefillMessiness],
+      messiness,
+      settings.messiness[messiness],
       settings.rules.colors,
       rng,
     ).cells;
   }
+}
+
+function weightedMessiness(weights: MessinessWeights, rng: Rng): Messiness {
+  let roll = randomInt(
+    rng,
+    MESSINESS.reduce((total, level) => total + weights[level], 0),
+  );
+  for (const level of MESSINESS) {
+    roll -= weights[level];
+    if (roll < 0) return level;
+  }
+  throw new Error('The messiness weights add up to nothing');
 }

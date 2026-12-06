@@ -139,7 +139,8 @@ level means: `messiness`. See [messiness](messiness.md).
 
 ### Messiness at the start
 
-The messiness of the rows a game starts with: `prefillMessiness`.
+The messiness of the rows a game starts with: `prefillMessiness`. Each row draws its own, by the
+share each level gets.
 
 ### Mods
 

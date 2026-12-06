@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import {
   DEFAULT_RAINBOW,
   DEFAULT_SCORE,
+  MESSINESS,
   type BurningSettings,
+  type Messiness,
+  type MessinessWeights,
   type RainbowSettings,
   type ScoreTable,
 } from '@blubbio/game';
@@ -228,6 +231,23 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
             }
           }
         </div>
+      } @else if (weights(); as weights) {
+        <div [class]="styles.weights" role="group" [attr.aria-labelledby]="labelId()">
+          @for (level of messinessLevels; track level) {
+            <label [class]="styles.check">
+              {{ choiceLabel(level) }}
+              <input
+                #weight
+                type="number"
+                [class]="styles.number"
+                min="0"
+                max="100"
+                [value]="weights[level]"
+                (input)="setWeight(weights, level, weight.value)"
+              />
+            </label>
+          }
+        </div>
       } @else if (burning(); as burning) {
         <div [class]="styles.extras" role="group" [attr.aria-labelledby]="labelId()">
           @for (part of burningParts; track part.key) {
@@ -332,6 +352,11 @@ export class SettingEditor {
     const entry = this.entry();
     return entry.kind === 'startList' ? entry.value : null;
   });
+  protected readonly weights = computed(() => {
+    const entry = this.entry();
+    return entry.kind === 'weights' ? entry.value : null;
+  });
+  protected readonly messinessLevels = MESSINESS;
   protected readonly burning = computed(() => {
     const entry = this.entry();
     return entry.kind === 'burning' ? entry.value : null;
@@ -365,6 +390,12 @@ export class SettingEditor {
     cell: COMPACT.cell,
     score: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
     extras: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
+    weights: css({
+      display: 'grid',
+      gridTemplateColumns: 'repeat(3, auto)',
+      justifyContent: 'end',
+      gap: 'stack',
+    }),
     starts: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
   };
 
@@ -410,5 +441,9 @@ export class SettingEditor {
 
   protected setBurning(burning: BurningSettings, key: keyof BurningSettings, text: string): void {
     this.changed.emit({ ...burning, [key]: numberOf(text) });
+  }
+
+  protected setWeight(weights: MessinessWeights, level: Messiness, text: string): void {
+    this.changed.emit({ ...weights, [level]: numberOf(text) });
   }
 }

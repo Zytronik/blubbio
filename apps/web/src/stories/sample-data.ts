@@ -615,7 +615,7 @@ const SURVIVAL_LEVELS: Level[] = [
 const SURVIVAL_SETTINGS: GameSettings = {
   ...SPRINT_SETTINGS,
   prefillRows: 2,
-  prefillMessiness: 'clean',
+  prefillMessiness: { copyClean: 0, clean: 100, regular: 0, bad: 0, worst: 0, v1: 0 },
   refillRows: 0,
   clearTarget: null,
   levels: SURVIVAL_LEVELS,

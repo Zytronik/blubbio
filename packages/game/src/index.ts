@@ -76,6 +76,7 @@ export {
   MESSINESS,
   MOD_CONFLICTS,
   type Messiness,
+  type MessinessWeights,
   type MessinessLevel,
   type MessinessTable,
   type RainbowSettings,

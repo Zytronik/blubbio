@@ -21,10 +21,14 @@ const LOBBY_RULES = {
   maxAngle: 168,
 };
 
-// Rules version 3: hold once per shot, burning from a chosen bag, and a burning clear's multiplier
-// in the attack and points tables. Every variant gets a new version whose global settings are
-// ranked's; the standard versus variant goes, as rooms now carry their own settings. Old versions
-// keep their shape: replays played under them carry their own settings.
+// % of the prefilled rows of each messiness
+const PREFILL_MESSINESS = { copyClean: 60, clean: 10, regular: 10, bad: 10, worst: 10, v1: 0 };
+
+// Rules version 3: prefilled rows of weighted messiness, hold once per shot, burning from a chosen
+// bag, and a burning clear's multiplier in the attack and points tables. Every variant gets a new
+// version whose global settings are ranked's; the standard versus variant goes, as rooms now carry
+// their own settings. Old versions keep their shape: replays played under them carry their own
+// settings.
 export class GlobalSettings1796350000000 implements MigrationInterface {
   name = 'GlobalSettings1796350000000';
 
@@ -46,6 +50,7 @@ export class GlobalSettings1796350000000 implements MigrationInterface {
           ...LOBBY_RULES,
         },
         hold: 'once',
+        prefillMessiness: PREFILL_MESSINESS,
         burning: { perBag: from.burning.perBag, everyBags: from.burning.everyBags, fromBag: 1 },
         attack: { ...from.attack, burningClear: from.burning.multiplier },
         score: settings.score && { ...settings.score, burningClear: settings.burning.multiplier },

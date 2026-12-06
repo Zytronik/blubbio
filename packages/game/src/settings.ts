@@ -217,12 +217,24 @@ const DEFAULT_RULES: GameRules = {
   clearSize: 3,
 };
 
+// % of the prefilled rows of each messiness, adding up to 100
+export type MessinessWeights = Record<Messiness, number>;
+
+const DEFAULT_PREFILL_MESSINESS: MessinessWeights = {
+  copyClean: 60,
+  clean: 10,
+  regular: 10,
+  bad: 10,
+  worst: 10,
+  v1: 0,
+};
+
 export interface GameSettings {
   rules: GameRules;
   previewSize: number;
   floating: Floating;
   prefillRows: number;
-  prefillMessiness: Messiness;
+  prefillMessiness: MessinessWeights;
   refillRows: number;
   messiness: MessinessTable;
   attack: AttackTable;
@@ -251,7 +263,7 @@ export const SPRINT_SETTINGS: GameSettings = {
   previewSize: 5,
   floating: 'count',
   prefillRows: 7,
-  prefillMessiness: 'v1',
+  prefillMessiness: DEFAULT_PREFILL_MESSINESS,
   refillRows: 2,
   messiness: DEFAULT_MESSINESS,
   attack: DEFAULT_ATTACK,

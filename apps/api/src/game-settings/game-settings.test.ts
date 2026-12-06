@@ -84,7 +84,7 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
       const before = await current(api(), boss.token);
       const settings = {
         ...before.settings,
-        prefillMessiness: before.settings.prefillMessiness === 'clean' ? 'regular' : 'clean',
+        prefillRows: before.settings.prefillRows === 7 ? 6 : 7,
       };
       const reply = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus/ranked', {
         token: boss.token,
@@ -119,7 +119,7 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
         body: {
           settings: {
             ...before.settings,
-            prefillMessiness: before.settings.prefillMessiness === 'clean' ? 'regular' : 'clean',
+            prefillRows: before.settings.prefillRows === 7 ? 6 : 7,
           },
         },
       });
@@ -177,25 +177,31 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
       const boss = await admin(api());
       const before = await current(api(), boss.token);
       const hold = before.settings.hold === 'off' ? 'once' : 'off';
-      const changed = { ...before.settings, hold, prefillMessiness: 'worst' };
+      const changed = { ...before.settings, hold, prefillRows: before.settings.prefillRows + 1 };
       const reply = await call<ModeSettings[]>(api(), 'PUT', '/admin/game-settings/global', {
         token: boss.token,
         body: { settings: changed },
       });
       expect(reply.status).toBe(200);
       expect(reply.body.map(({ settings }) => settings.hold)).toEqual(reply.body.map(() => hold));
-      expect((await current(api(), boss.token)).settings.prefillMessiness).toBe(
-        before.settings.prefillMessiness,
+      expect((await current(api(), boss.token)).settings.prefillRows).toBe(
+        before.settings.prefillRows,
       );
     });
 
     it("refuses settings a variant can't play, and saves none", async () => {
       const boss = await admin(api());
       const before = await current(api(), boss.token);
-      const rules = { ...before.settings.rules, rows: 8 };
+      const rules = { ...before.settings.rules, bagSize: 1 };
       const reply = await call(api(), 'PUT', '/admin/game-settings/global', {
         token: boss.token,
-        body: { settings: { ...before.settings, rules, prefillRows: 9 } },
+        body: {
+          settings: {
+            ...before.settings,
+            rules,
+            burning: { ...before.settings.burning, perBag: 2 },
+          },
+        },
       });
       expect(reply.status).toBe(400);
       expect(await current(api(), boss.token)).toEqual(before);

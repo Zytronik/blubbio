@@ -15,6 +15,7 @@ import {
   type Messiness,
   type MessinessLevel,
   type MessinessTable,
+  type MessinessWeights,
   type ModTable,
   type RainbowSettings,
   type ScoreTable,
@@ -47,6 +48,16 @@ class MessinessTableResponse implements MessinessTable {
   bad: MessinessLevelResponse;
   worst: MessinessLevelResponse;
   v1: MessinessLevelResponse;
+}
+
+// % of the prefilled rows, adding up to 100
+class MessinessWeightsResponse implements MessinessWeights {
+  copyClean: number;
+  clean: number;
+  regular: number;
+  bad: number;
+  worst: number;
+  v1: number;
 }
 
 class AttackRuleResponse implements AttackRule {
@@ -198,8 +209,7 @@ export class GameSettingsResponse implements GameSettings {
 
   prefillRows: number;
 
-  @ApiProperty({ enum: MESSINESS })
-  prefillMessiness: Messiness;
+  prefillMessiness: MessinessWeightsResponse;
 
   refillRows: number;
   messiness: MessinessTableResponse;

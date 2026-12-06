@@ -11,6 +11,7 @@ import {
   type GameSettings,
   type Level,
   type MessinessTable,
+  type MessinessWeights,
   type ModId,
   type ModTable,
   type RainbowSettings,
@@ -65,6 +66,7 @@ export type SettingKind =
   | ({ kind: 'wholeOrNone'; none: string } & Range)
   | { kind: 'choice'; options: readonly string[] }
   | { kind: 'messiness' }
+  | { kind: 'weights' }
   | { kind: 'attack' }
   | { kind: 'levels' }
   | { kind: 'startList' }
@@ -80,6 +82,7 @@ export type SettingEntry =
   | { kind: 'wholeOrNone'; value: number | null }
   | { kind: 'choice'; value: string }
   | { kind: 'messiness'; value: MessinessTable }
+  | { kind: 'weights'; value: MessinessWeights }
   | { kind: 'attack'; value: AttackTable }
   | { kind: 'levels'; value: Level[] }
   | { kind: 'startList'; value: number[] }
@@ -240,11 +243,10 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<Setti
       max: 29,
     },
     prefillMessiness: {
-      label: 'Messiness at the start',
+      label: 'Messiness at the start (% of rows)',
       group: 'Rows',
       scope: 'mode',
-      kind: 'choice',
-      options: MESSINESS,
+      kind: 'weights',
     },
     refillRows: {
       label: 'Rows kept filled',
@@ -354,6 +356,15 @@ function rangeError(label: string, { min, max }: Range): string {
 
 function hasOnlyKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
   return Object.keys(value).every((key) => keys.includes(key));
+}
+
+function weightsError(value: unknown): string | null {
+  if (!isRecord(value) || !hasOnlyKeys(value, MESSINESS))
+    return 'The messiness weights are missing.';
+  const wrong = MESSINESS.find((level) => !isWholeIn(value[level], { min: 0, max: 100 }));
+  if (wrong !== undefined) return `The weight of ${wrong} is a whole number from 0 to 100.`;
+  const total = MESSINESS.reduce((sum, level) => sum + Number(value[level]), 0);
+  return total === 100 ? null : `The messiness weights add up to ${total}%, not 100%.`;
 }
 
 function messinessError(value: unknown): string | null {
@@ -627,6 +638,8 @@ export function settingError(field: SettingField, value: unknown): string | null
       return isOneOf(field.options, value) ? null : `Choose one of the options for ${field.label}.`;
     case 'messiness':
       return messinessError(value);
+    case 'weights':
+      return weightsError(value);
     case 'attack':
       return attackError(value);
     case 'levels':
