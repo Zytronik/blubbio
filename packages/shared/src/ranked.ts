@@ -25,7 +25,7 @@ export const RANKS = [
 export type RankId = (typeof RANKS)[number]['id'];
 
 // Round wins that take a ranked match
-export const RANKED_FIRST_TO = 2;
+export const RANKED_FIRST_TO = 3;
 // Until a rating is this sure, the player is unranked: no rank of their own, only where
 // they're probably at, no place and not on the leaderboard. New players start unranked, and
 // those away long enough become it again: the deviation grows each day without a match.
