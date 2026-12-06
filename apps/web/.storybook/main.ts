@@ -1,12 +1,16 @@
 import type { StorybookConfig } from '@storybook/angular-vite';
 import pandacss from '@pandacss/dev/postcss';
 import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
 
 const config: StorybookConfig = {
   // Only inputs and outputs in the docs' tables, not the components' internals
-  framework: { name: '@storybook/angular-vite', options: { propsTable: 'inputs' } },
+  framework: {
+    name: getAbsolutePath('@storybook/angular-vite'),
+    options: { propsTable: 'inputs' },
+  },
   stories: ['../src/**/*.mdx', '../src/**/*.stories.ts'],
-  addons: ['@storybook/addon-docs', '@storybook/addon-vitest'],
+  addons: [getAbsolutePath('@storybook/addon-docs'), getAbsolutePath('@storybook/addon-vitest')],
   staticDirs: ['../public'],
   async viteFinal(viteConfig) {
     const { mergeConfig } = await import('vite');
@@ -32,3 +36,11 @@ const config: StorybookConfig = {
 };
 
 export default config;
+
+/**
+ * This function is used to resolve the absolute path of a package.
+ * It is needed in projects that are set up within a monorepo.
+ */
+function getAbsolutePath(value: string): any {
+  return dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)));
+}
