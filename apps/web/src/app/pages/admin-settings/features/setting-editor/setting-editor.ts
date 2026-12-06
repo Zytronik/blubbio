@@ -3,13 +3,10 @@ import {
   DEFAULT_RAINBOW,
   DEFAULT_SCORE,
   MESSINESS,
-  type AttackTable,
   type BurningSettings,
   type RainbowSettings,
-  type Level,
   type Messiness,
   type MessinessTable,
-  type ModTable,
   type ScoreTable,
 } from '@blubbio/game';
 import {
@@ -19,6 +16,7 @@ import {
   HEAD_START_LIMITS,
   MESSINESS_LIMITS,
   SCORE_LIMITS,
+  type SettingEntry,
   type SettingField,
   settingError,
 } from '@blubbio/shared';
@@ -337,8 +335,10 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
 })
 export class SettingEditor {
   readonly field = input.required<SettingField>();
-  readonly value = input.required<unknown>();
+  readonly entry = input.required<SettingEntry>();
   readonly changed = output<unknown>();
+
+  protected readonly value = computed(() => this.entry().value);
 
   protected readonly labelId = computed(() => `setting-${this.field().key}`);
   protected readonly error = computed(() => settingError(this.field(), this.value()));
@@ -357,37 +357,45 @@ export class SettingEditor {
     const field = this.field();
     return field.kind === 'choice' ? field.options : null;
   });
-  protected readonly messiness = computed(() =>
-    this.field().kind === 'messiness' ? (this.value() as MessinessTable) : null,
-  );
-  protected readonly attack = computed(() =>
-    this.field().kind === 'attack' ? (this.value() as AttackTable) : null,
-  );
-  protected readonly levels = computed(() =>
-    this.field().kind === 'levels' ? (this.value() as Level[]) : null,
-  );
+  protected readonly messiness = computed(() => {
+    const entry = this.entry();
+    return entry.kind === 'messiness' ? entry.value : null;
+  });
+  protected readonly attack = computed(() => {
+    const entry = this.entry();
+    return entry.kind === 'attack' ? entry.value : null;
+  });
+  protected readonly levels = computed(() => {
+    const entry = this.entry();
+    return entry.kind === 'levels' ? entry.value : null;
+  });
   // Points can't be off in a mode that shows them: no table edits from the default one.
-  protected readonly score = computed(() =>
-    this.field().kind === 'score' ? ((this.value() as ScoreTable | null) ?? DEFAULT_SCORE) : null,
-  );
-  protected readonly mods = computed(() =>
-    this.field().kind === 'mods' ? (this.value() as ModTable) : null,
-  );
-  protected readonly starts = computed(() =>
-    this.field().kind === 'startList' ? (this.value() as number[]) : null,
-  );
-  protected readonly burning = computed(() =>
-    this.field().kind === 'burning' ? (this.value() as BurningSettings) : null,
-  );
+  protected readonly score = computed(() => {
+    const entry = this.entry();
+    return entry.kind === 'score' ? (entry.value ?? DEFAULT_SCORE) : null;
+  });
+  protected readonly mods = computed(() => {
+    const entry = this.entry();
+    return entry.kind === 'mods' ? entry.value : null;
+  });
+  protected readonly starts = computed(() => {
+    const entry = this.entry();
+    return entry.kind === 'startList' ? entry.value : null;
+  });
+  protected readonly burning = computed(() => {
+    const entry = this.entry();
+    return entry.kind === 'burning' ? entry.value : null;
+  });
   protected readonly messinessLevels = MESSINESS;
   protected readonly messinessLimits = MESSINESS_LIMITS;
   protected readonly attackLimits = ATTACK_LIMITS;
   protected readonly points = SCORE_LIMITS.points;
   protected readonly startLimits = HEAD_START_LIMITS;
   protected readonly burningLimits = BURNING_LIMITS;
-  protected readonly rainbow = computed(() =>
-    this.field().kind === 'rainbow' ? (this.value() as RainbowSettings | null) : null,
-  );
+  protected readonly rainbow = computed(() => {
+    const entry = this.entry();
+    return entry.kind === 'rainbow' ? entry.value : null;
+  });
   protected readonly rainbowNumbers = RAINBOW_NUMBERS;
   protected readonly rainbowLists = RAINBOW_LISTS;
   protected readonly rainbowLimits = RAINBOW_LIMITS;

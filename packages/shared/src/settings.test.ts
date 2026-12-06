@@ -4,10 +4,22 @@ import {
   audioError,
   controlsError,
   handlingError,
+  parseHandling,
   parseSettings,
 } from './settings';
 
 describe('settings', () => {
+  it('parses handling into a value or says what is wrong', () => {
+    expect(parseHandling(DEFAULT_SETTINGS.handling)).toEqual({
+      ok: true,
+      value: DEFAULT_SETTINGS.handling,
+    });
+    expect(parseHandling({ aimSpeed: 0, toggleAimSpeed: 1 })).toEqual({
+      ok: false,
+      error: handlingError({ aimSpeed: 0, toggleAimSpeed: 1 }),
+    });
+  });
+
   it('accepts the defaults', () => {
     expect(handlingError(DEFAULT_SETTINGS.handling)).toBeNull();
     expect(controlsError(DEFAULT_SETTINGS.controls)).toBeNull();

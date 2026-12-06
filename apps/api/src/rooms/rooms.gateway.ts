@@ -15,12 +15,12 @@ import {
   canWatch,
   isRegistered,
   chosenOptionsError,
-  handlingError,
   isRecord,
+  parseHandling,
+  parseRoomSettings,
   parseSoloProgress,
   parseSoloStart,
   playerIdentity,
-  roomSettingsError,
   type InputResult,
   type MatchClientEvents,
   type MatchEnd,
@@ -36,7 +36,6 @@ import {
   type RoomPlayer,
   type RoomResult,
   type RoomServerEvents,
-  type RoomSettings,
   type RoomSummary,
   type SeriesNext,
   type SessionUser,
@@ -207,12 +206,14 @@ export class RoomsGateway
   @SubscribeMessage('room:create')
   create(@ConnectedSocket() socket: RoomSocket, @MessageBody() request: unknown): RoomResult {
     if (!isRecord(request)) return { ok: false, error: 'Room settings are missing.' };
-    const error = roomSettingsError(request['settings']) ?? handlingError(request['handling']);
-    if (error !== null) return { ok: false, error };
-    const player = toPlayer(socket.data.user, request['handling'] as HandlingSettings);
+    const settings = parseRoomSettings(request['settings']);
+    if (!settings.ok) return settings;
+    const handling = parseHandling(request['handling']);
+    if (!handling.ok) return handling;
+    const player = toPlayer(socket.data.user, handling.value);
     this.leaveQueue(player.id);
     this.leaveRoom(player.id);
-    const room = this.rooms.create(player, request['settings'] as RoomSettings);
+    const room = this.rooms.create(player, settings.value);
     this.enter(player.id, room);
     return { ok: true, room };
   }
@@ -220,11 +221,11 @@ export class RoomsGateway
   @SubscribeMessage('room:join')
   join(@ConnectedSocket() socket: RoomSocket, @MessageBody() request: unknown): RoomResult {
     if (!isRecord(request)) return { ok: false, error: 'No room given.' };
-    const { roomId, handling } = request;
+    const { roomId } = request;
     if (typeof roomId !== 'string') return { ok: false, error: 'No room given.' };
-    const error = handlingError(handling);
-    if (error !== null) return { ok: false, error };
-    const player = toPlayer(socket.data.user, handling as HandlingSettings);
+    const handling = parseHandling(request['handling']);
+    if (!handling.ok) return handling;
+    const player = toPlayer(socket.data.user, handling.value);
     const current = this.rooms.roomFor(player.id);
     if (current?.id === roomId.toUpperCase()) {
       return { ok: true, room: this.rooms.setHandling(player.id, player.handling) ?? current };
@@ -255,8 +256,9 @@ export class RoomsGateway
 
   @SubscribeMessage('room:handling')
   setHandling(@ConnectedSocket() socket: RoomSocket, @MessageBody() handling: unknown): void {
-    if (handlingError(handling) !== null) return;
-    const room = this.rooms.setHandling(socket.data.user.id, handling as HandlingSettings);
+    const parsed = parseHandling(handling);
+    if (!parsed.ok) return;
+    const room = this.rooms.setHandling(socket.data.user.id, parsed.value);
     if (room) this.broadcast(room);
   }
 
@@ -265,9 +267,9 @@ export class RoomsGateway
     @ConnectedSocket() socket: RoomSocket,
     @MessageBody() settings: unknown,
   ): RoomResult {
-    const error = roomSettingsError(settings);
-    if (error !== null) return { ok: false, error };
-    return this.changed(this.rooms.updateSettings(socket.data.user, settings as RoomSettings));
+    const parsed = parseRoomSettings(settings);
+    if (!parsed.ok) return parsed;
+    return this.changed(this.rooms.updateSettings(socket.data.user, parsed.value));
   }
 
   @SubscribeMessage('room:kick')
@@ -327,15 +329,14 @@ export class RoomsGateway
   ): Promise<RankedJoinResult> {
     const { user } = socket.data;
     if (!isRegistered(user)) return { ok: false, error: 'Make an account to play ranked.' };
-    const handling = isRecord(request) ? request['handling'] : undefined;
-    const error = handlingError(handling);
-    if (error !== null) return { ok: false, error };
+    const handling = parseHandling(isRecord(request) ? request['handling'] : undefined);
+    if (!handling.ok) return handling;
     const room = this.rooms.roomFor(user.id);
     if (room && !room.ranked) return { ok: false, error: 'Leave your room to play ranked.' };
     if (room?.status === 'playing') return { ok: false, error: "You're in a ranked match." };
     if (room) this.leaveRoom(user.id);
     const { rating } = await this.ranked.rating(user.id);
-    this.matchmaking.join(toPlayer(user, handling as HandlingSettings), rating, Date.now());
+    this.matchmaking.join(toPlayer(user, handling.value), rating, Date.now());
     this.broadcastQueue();
     return { ok: true };
   }
