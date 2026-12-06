@@ -28,6 +28,7 @@ import {
   table as tableRecipe,
 } from 'styled-system/recipes';
 import { FormButton } from '../../../../ui/form-button/form-button';
+import { WikiHint } from '../../../../ui/wiki-hint/wiki-hint';
 import { choiceLabel, numberOf } from '../../choice-labels';
 import { LevelsEditor } from '../levels-editor/levels-editor';
 import { ModsEditor } from '../../ui/mods-editor/mods-editor';
@@ -70,11 +71,14 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
 @Component({
   selector: 'app-setting-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LevelsEditor, RulesEditor, ModsEditor, FormButton],
+  imports: [LevelsEditor, RulesEditor, ModsEditor, FormButton, WikiHint],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.text">
-      <span [id]="labelId()" [class]="styles.label">{{ field().label }}</span>
+      <span [class]="styles.labelRow">
+        <span [id]="labelId()" [class]="styles.label">{{ field().label }}</span>
+        <app-wiki-hint [setting]="field().key" />
+      </span>
       @if (error(); as error) {
         <span [class]="styles.error" role="alert">{{ error }}</span>
       }
@@ -414,6 +418,7 @@ export class SettingEditor {
 
   protected readonly styles = {
     ...setting(),
+    labelRow: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
     error: css({ textStyle: 'body.small', color: 'status.error' }),
     check: css({ display: 'flex', alignItems: 'center', gap: 'field', textStyle: 'body.small' }),
     box: checkbox(),

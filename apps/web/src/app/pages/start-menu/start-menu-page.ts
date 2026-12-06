@@ -20,6 +20,7 @@ export class StartMenuPage {
       { label: 'Singleplayer', path: '/solo' },
       { label: requests > 0 ? `Channel (${requests})` : 'Channel', path: '/channel' },
       { label: 'Configuration', path: '/settings' },
+      { label: 'Wiki', path: '/wiki' },
       { label: 'Patch notes', path: '/patch-notes' },
       ...(this.auth.isAdmin() ? [{ label: 'Admin', path: '/admin' }] : []),
     ];

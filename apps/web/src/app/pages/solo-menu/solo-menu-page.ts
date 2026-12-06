@@ -9,9 +9,9 @@ import { PagePlaceholder, type PageLink } from '../../features/page-placeholder/
 })
 export class SoloMenuPage {
   protected readonly links: PageLink[] = [
-    { label: 'Sprint', path: '/solo/sprint' },
-    { label: 'Highscore', path: '/solo/highscore' },
-    { label: 'Survival', path: '/solo/survival' },
+    { label: 'Sprint', path: '/solo/sprint', wiki: 'sprint' },
+    { label: 'Highscore', path: '/solo/highscore', wiki: 'highscore' },
+    { label: 'Survival', path: '/solo/survival', wiki: 'survival' },
     { label: 'Back', path: '/', back: true },
   ];
 }

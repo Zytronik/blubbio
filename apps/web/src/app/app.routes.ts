@@ -24,6 +24,12 @@ import { SurvivalPage } from './pages/survival/survival-page';
 import { StartMenuPage } from './pages/start-menu/start-menu-page';
 import { ResetPasswordPage } from './pages/reset-password/reset-password-page';
 import { WelcomePage } from './pages/welcome/welcome-page';
+import { WikiIndexPage } from './pages/wiki-index/wiki-index-page';
+
+// Lazy: it brings the markdown renderer.
+function wikiPage(): Promise<Type<unknown>> {
+  return import('./pages/wiki/wiki-page').then((module) => module.WikiPage);
+}
 
 function replayPage(): Promise<Type<unknown>> {
   return import('./pages/replay/replay-page').then((module) => module.ReplayPage);
@@ -38,6 +44,8 @@ export const routes: Routes = [
   },
   { path: 'reset-password', component: ResetPasswordPage, title: 'New password · blubb.io' },
   { path: 'patch-notes', component: PatchNotesPage, title: 'Patch notes · blubb.io' },
+  { path: 'wiki', component: WikiIndexPage, title: 'Wiki · blubb.io' },
+  { path: 'wiki/:page', loadComponent: wikiPage, title: 'Wiki · blubb.io' },
   {
     path: '',
     canActivate: [sessionGuard],

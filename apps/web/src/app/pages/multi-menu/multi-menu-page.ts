@@ -9,8 +9,8 @@ import { PagePlaceholder, type PageLink } from '../../features/page-placeholder/
 })
 export class MultiMenuPage {
   protected readonly links: PageLink[] = [
-    { label: 'Play ranked', path: '/multi/ranked' },
-    { label: 'Room listing', path: '/multi/rooms' },
+    { label: 'Play ranked', path: '/multi/ranked', wiki: 'versus' },
+    { label: 'Room listing', path: '/multi/rooms', wiki: 'versus' },
     { label: 'Back', path: '/', back: true },
   ];
 }

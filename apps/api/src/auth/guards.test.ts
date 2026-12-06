@@ -8,6 +8,7 @@ import { hasTestDatabase } from '../testing/test-database';
 
 // What anyone may call without logging in. A route missing from here without a guard fails.
 const PUBLIC = [
+  'GET /game-settings/:mode/:variant',
   'GET /health',
   'GET /users/username-available',
   'POST /auth/guest',

@@ -1,0 +1,196 @@
+# Glossary
+
+Every word the game uses, in one place: what players say, and every game setting admins tune,
+with its name in the code.
+
+## Playing
+
+### Aim line
+
+The line showing your shot's path from the launcher, off the walls, fading out along the way. How
+much of the path it covers: `aimLength`, in %. Levels can fade it out.
+
+### Aim limits
+
+The lowest and highest angle the launcher turns to, in degrees: `minAngle` and `maxAngle`.
+
+### Aim speed
+
+How fast the launcher turns, in degrees per second. A player's own setting, with a second speed
+on the aim toggle.
+
+### Attack
+
+Rows of garbage a clear sends. See [garbage](garbage.md).
+
+### Attack table
+
+How many rows a clear sends, by bubbles past the clear size and by combo, plus a bonus for a
+perfect clear: `attack`. See [garbage](garbage.md#attack).
+
+### Bag
+
+The colors come in bags: each bag holds every color before any repeats, shuffled. Bubbles per bag:
+`bagSize`. See [the queue](queue.md#the-bag).
+
+### Bubbles to win
+
+The bubbles a sprint needs, cleared and dropped: `clearTarget`.
+
+### Burning bubble
+
+A bubble that multiplies its clear's attack and points when it clears off a wall:
+`burning` (how many per bag, in which bags, and the multiplier). See [burning
+bubbles](burning-bubbles.md).
+
+### Cancelling
+
+A clear first cancels garbage still waiting to land on your own board.
+
+### Cheese
+
+Tetris' word for messy garbage. Ours is [messiness](messiness.md).
+
+### Clear
+
+A shot that makes a group of its color big enough to disappear.
+
+### Clear size
+
+Bubbles of one color that clear together, {sprint.clearSize} in every mode: `clearSize`.
+
+### Clutch clear
+
+A shot that lands in the death rows but clears something, and so keeps you alive.
+
+### Colors
+
+How many bubble colors a game uses: `colors`.
+
+### Columns
+
+Bubbles across a full row: `columns`. A small row has one less.
+
+### Combo
+
+Clears in a row; a shot that clears nothing ends it. See [combo](combo.md).
+
+### Death line
+
+The line near the bottom of the board. Rows below it are the death rows.
+
+### Death rows
+
+Rows past the death line: `deathRows`. A shot landing there that clears nothing tops you out, and
+so does garbage pushing a bubble there.
+
+### Dropped bubbles
+
+Bubbles that fall off because nothing connects them to the top anymore. Whether they stay, fall,
+or fall and count towards a sprint's goal: `floating`.
+
+### Flight hitbox
+
+How close a flying shot may pass a bubble without sticking to it, in bubbles: `flightHitbox`.
+Smaller lets shots squeeze through narrower gaps.
+
+### Garbage
+
+Rows that push in at the top of your board: sent by an opponent, refilled or pushed on a timer.
+See [garbage](garbage.md).
+
+### Garbage delay
+
+How long garbage waits before it lands, in ms. Set per level.
+
+### Head start
+
+Where on survival's levels a player may start a run: `headStarts`, in ms. See
+[survival](survival.md#head-start).
+
+### Hold
+
+Putting the current bubble aside for later, swapping it with the one held: `hold` turns it on or
+off.
+
+### Incoming meter
+
+The bar beside your board showing garbage on its way, and how soon it lands.
+
+### Joker
+
+A rainbow left on the board after a shot that cleared nothing. It matches every color.
+
+### Landing bubble
+
+The faint bubble where your shot will stick. Levels can fade it out.
+
+### Level
+
+A stretch of a game with its own messiness, garbage delay, rows pushed on a timer, aim guides and
+points: `levels`. What starts the next one, game time or bubbles cleared: `levelBy`.
+
+### Messiness
+
+How messy a row that comes in is: how many colors it mixes and how many pairs it leaves. What each
+level means: `messiness`. See [messiness](messiness.md).
+
+### Messiness at the start
+
+The messiness of the rows a game starts with: `prefillMessiness`.
+
+### Mods
+
+Choices a player makes before a highscore run, each changing the points by its own %: `mods`. See
+[highscore](highscore.md#mods).
+
+### Perfect clear
+
+A clear that leaves your board empty. It sends extra rows.
+
+### Points
+
+What a highscore run scores: `score`, the points table. See [highscore](highscore.md#points).
+
+### Preview
+
+The bubbles shown after the current one: `previewSize`.
+
+### Rainbow
+
+A bubble that matches every color, made with a full rainbow meter: `rainbow` sets the meter up.
+See [the rainbow meter](rainbow-meter.md).
+
+### Refill
+
+Rows kept filled in sprint and highscore: `refillRows`. Once a top row has a gap, every row from
+there down fills again.
+
+### Rows
+
+Rows down to the death line: `rows`.
+
+### Rows at the start
+
+The rows a game starts with: `prefillRows`.
+
+### Rows landing at once
+
+Garbage rows that land together; the next ones wait another delay: `maxGarbageAtOnce`.
+
+### Seed
+
+The number every color, every garbage row and every burning bubble in a game comes from. Everyone
+in a match shares it.
+
+### Time limit
+
+How long a highscore run lasts, in ms: `timeLimit`.
+
+### Top out
+
+Losing: a shot landing in the death rows that clears nothing, or garbage pushing a bubble there.
+
+### Wall bounce
+
+A shot bouncing off a side wall on its way up.

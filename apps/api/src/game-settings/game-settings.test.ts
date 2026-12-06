@@ -47,6 +47,12 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
       }
     });
 
+    it('answers without a session, for the wiki', async () => {
+      const reply = await call<ModeSettings>(api(), 'GET', '/game-settings/sprint/standard');
+      expect(reply.status).toBe(200);
+      expect(reply.body).toMatchObject({ mode: 'sprint', variant: 'standard' });
+    });
+
     it.each([
       ['an unknown mode', '/game-settings/chess/standard'],
       ['an unknown variant', '/game-settings/sprint/hard'],
