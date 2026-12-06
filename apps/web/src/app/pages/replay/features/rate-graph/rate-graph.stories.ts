@@ -7,7 +7,7 @@ const SHOTS = Array.from({ length: 120 }, (_, i) => i * 400 + (i % 10 < 4 ? 0 : 
 const CLEARED = SHOTS.map((_, i) => (i % 3 === 0 ? 3 + (i % 7) : 0));
 
 const meta: Meta<RateGraph> = {
-  title: 'Pages/Replay/UI/Rate graph',
+  title: 'Pages/Replay/Features/Rate graph',
   component: RateGraph,
   args: {
     shots: SHOTS,

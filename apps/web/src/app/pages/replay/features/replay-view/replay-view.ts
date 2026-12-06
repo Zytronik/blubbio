@@ -32,7 +32,7 @@ import type { LoadedReplay } from '../../../../core/replays/replays-api.service'
 import { BackKey, isTextField } from '../../../../core/navigation/back-key';
 import { scoreLine } from '../../../../core/rooms/series-score';
 import { readText, writeText } from '../../../../core/storage/storage';
-import { RateGraph } from '../../ui/rate-graph/rate-graph';
+import { RateGraph } from '../rate-graph/rate-graph';
 import { ReplayControls, type ReplayCommand } from '../replay-controls/replay-controls';
 import { ShareMenu } from '../share-menu/share-menu';
 import { Delay } from '../../../../core/time/timers';
