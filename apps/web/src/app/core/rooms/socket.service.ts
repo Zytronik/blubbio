@@ -2,6 +2,8 @@ import { Injectable, effect, inject, untracked } from '@angular/core';
 import type {
   MatchClientEvents,
   MatchServerEvents,
+  RankedClientEvents,
+  RankedServerEvents,
   RoomClientEvents,
   RoomServerEvents,
   SocialServerEvents,
@@ -13,8 +15,12 @@ import { environment } from '../../../environments/environment';
 import { AuthStore } from '../auth/auth.store';
 
 export type GameSocket = Socket<
-  RoomServerEvents & MatchServerEvents & WatchServerEvents & SocialServerEvents,
-  RoomClientEvents & MatchClientEvents & WatchClientEvents
+  RoomServerEvents &
+    MatchServerEvents &
+    WatchServerEvents &
+    SocialServerEvents &
+    RankedServerEvents,
+  RoomClientEvents & MatchClientEvents & WatchClientEvents & RankedClientEvents
 >;
 
 // How long to wait for the server's answer to an event, and what to say when it doesn't come

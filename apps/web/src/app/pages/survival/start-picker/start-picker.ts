@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, model } from '@ang
 import type { GameSettings, Level } from '@blubbio/game';
 import { css } from 'styled-system/css';
 import { FormButton } from '../../../components/form-button/form-button';
-import { formatStart } from '../../../core/game/format-time';
+import { formatClock } from '../../../core/game/format-time';
 
 const SECONDS = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 
@@ -57,7 +57,7 @@ export class StartPicker {
   protected readonly choices = computed((): StartChoice[] =>
     [0, ...this.settings().headStarts].map((at) => ({
       at,
-      label: formatStart(at),
+      label: formatClock(at),
       on: at === this.selected(),
     })),
   );

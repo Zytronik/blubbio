@@ -29,6 +29,11 @@ import type {
   AuthSession,
   LiveSolo,
   PublicProfile,
+  RankedGame,
+  RankedLeaderboardEntry,
+  RankedMatchFound,
+  RankedPlayer,
+  RankedStanding,
   Role,
   Room,
   RoomSummary,
@@ -65,6 +70,7 @@ export const PROFILE: PublicProfile = {
   avatarUrl: sampleImage(96, 96, '#0ca789', '#812151'),
   bannerUrl: sampleImage(1920, 170, '#812151', '#0ca789'),
   joinedAt: '2026-12-01T10:00:00Z',
+  ranked: null,
 };
 
 export const ACCOUNT: Account = {
@@ -216,6 +222,7 @@ export const ROOM: Room = {
     },
   ],
   status: 'waiting',
+  ranked: false,
   series: null,
 };
 
@@ -337,6 +344,7 @@ export const ADMIN_ROOMS: AdminRoom[] = [
       },
     ],
     status: 'playing',
+    ranked: false,
     series: { playerIds: ['user-3', 'user-4'], wins: [1, 2], round: 4 },
     createdAt: minutesAgo(25),
     gameStartedAt: minutesAgo(3),
@@ -788,4 +796,100 @@ export const NEWS: NewsItem[] = [
     result: 264_000,
     at: minutesAgo(60 * 30),
   },
+];
+
+export const STANDING: RankedStanding = {
+  rating: 1512,
+  deviation: 64,
+  provisional: false,
+  rank: 'b_plus',
+  rankAt: 1470,
+  previous: { rank: 'b_minus', at: 1410 },
+  next: { rank: 'a_minus', at: 1530 },
+  globalPlace: 214,
+  nationalPlace: 12,
+  played: 38,
+  won: 21,
+};
+
+export const PROVISIONAL_STANDING: RankedStanding = {
+  ...STANDING,
+  rating: 1688,
+  deviation: 241,
+  provisional: true,
+  rank: 's_minus',
+  rankAt: 1660,
+  previous: { rank: 'a_plus', at: 1590 },
+  next: { rank: 's_plus', at: 1720 },
+  globalPlace: null,
+  nationalPlace: null,
+  played: 2,
+  won: 2,
+};
+
+export const TOP_STANDING: RankedStanding = {
+  ...STANDING,
+  rating: 2286,
+  deviation: 52,
+  rank: 'p_plus',
+  rankAt: 2200,
+  previous: { rank: 'p_minus', at: 1990 },
+  next: null,
+  globalPlace: 1,
+  nationalPlace: 1,
+  played: 412,
+  won: 301,
+};
+
+export const RANKED_ME: RankedPlayer = {
+  id: SESSIONS.user.user.id,
+  username: 'Zytronik',
+  avatarUrl: PROFILE.avatarUrl,
+  country: 'CH',
+  standing: STANDING,
+};
+
+export const RANKED_RIVAL: RankedPlayer = {
+  ...GAINZ,
+  standing: { ...STANDING, rating: 1574, rank: 'a_minus', rankAt: 1530, globalPlace: 160 },
+};
+
+export const MATCH_FOUND: RankedMatchFound = {
+  roomId: 'R4NK3D',
+  players: [RANKED_ME, RANKED_RIVAL],
+  firstWinChance: 0.41,
+};
+
+export const RANKED_GAMES: RankedGame[] = [
+  {
+    gameId: 'game-r1',
+    opponent: GAINZ,
+    won: true,
+    score: [2, 1],
+    change: 14,
+    playedAt: minutesAgo(12),
+  },
+  {
+    gameId: 'game-r2',
+    opponent: QUEEN,
+    won: false,
+    score: [0, 2],
+    change: -11,
+    playedAt: minutesAgo(40),
+  },
+  {
+    gameId: 'game-r3',
+    opponent: null,
+    won: true,
+    score: [2, 0],
+    change: 9,
+    playedAt: minutesAgo(60 * 26),
+  },
+];
+
+export const RANKED_LEADERBOARD: RankedLeaderboardEntry[] = [
+  { place: 1, player: QUEEN, rating: 2286, rank: 'p_plus', played: 412, won: 301 },
+  { place: 2, player: GAINZ, rating: 2101, rank: 'p_minus', played: 198, won: 120 },
+  { place: 3, player: SIMI, rating: 1844, rank: 'w_minus', played: 77, won: 41 },
+  { place: 4, player: POPCORN, rating: 1512, rank: 'b_plus', played: 38, won: 21 },
 ];

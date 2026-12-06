@@ -5,7 +5,7 @@ import type { ModId } from '@blubbio/game';
 import { MOD_NAMES, type SoloLeaderboard, type SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { formatResult } from '../../core/game/format-result';
-import { formatStart } from '../../core/game/format-time';
+import { formatClock } from '../../core/game/format-time';
 import { Avatar } from '../avatar/avatar';
 import { FormButton } from '../form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
@@ -134,7 +134,7 @@ export class LeaderboardTable {
   }
 
   protected start(headStart: number): string {
-    return formatStart(headStart);
+    return formatClock(headStart);
   }
 
   protected modNames(mods: readonly ModId[]): string {

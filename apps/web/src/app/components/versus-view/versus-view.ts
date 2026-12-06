@@ -34,6 +34,7 @@ import { ActiveGameService } from '../../core/game/active-game.service';
 import { formatGameTime } from '../../core/game/format-time';
 import { countdownSound, eventSounds } from '../../core/game/game-sounds';
 import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
+import type { MatchScore } from '../../core/rooms/series-score';
 import { GameLoader } from '../../core/game/game-loader';
 import { statRows } from '../../core/game/stat-rows';
 import { downloadReplay } from '../../core/replays/replay-bytes';
@@ -78,13 +79,6 @@ function roundHeadline(
 ): string {
   if (winner === null) return `Round ${round} is a draw`;
   return `Round ${round} to ${winner === seat ? 'you' : (names[winner] ?? 'Player')}`;
-}
-
-export interface MatchScore {
-  wins: number[];
-  firstTo: number;
-  // The last round: no next one follows.
-  over: boolean;
 }
 
 function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {

@@ -9,6 +9,7 @@ import {
 import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { RankedStore } from './core/ranked/ranked.store';
 import { FriendAlerts } from './core/channel/friend-alerts';
 import { SocketService } from './core/rooms/socket.service';
 
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(SocketService);
       inject(FriendAlerts);
+      inject(RankedStore);
     }),
   ],
 };

@@ -65,7 +65,12 @@ export const routes: Routes = [
         title: 'Survival · blubb.io',
       },
       { path: 'multi', component: MultiMenuPage, title: 'Multiplayer · blubb.io' },
-      { path: 'multi/ranked', component: RankedPage, title: 'Ranked · blubb.io' },
+      {
+        path: 'multi/ranked',
+        component: RankedPage,
+        canDeactivate: [leaveGameGuard],
+        title: 'Ranked · blubb.io',
+      },
       { path: 'multi/rooms', component: RoomListingPage, title: 'Rooms · blubb.io' },
       {
         path: 'rooms/:roomId',

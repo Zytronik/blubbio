@@ -6,7 +6,8 @@ import { MatchSession } from '../../core/rooms/match-session';
 import { MatchWatch } from '../../core/rooms/match-watch';
 import { MATCH_RECORD, MATCH_SNAPSHOT } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
-import { type MatchScore, VersusView } from './versus-view';
+import type { MatchScore } from '../../core/rooms/series-score';
+import { VersusView } from './versus-view';
 
 interface Args {
   end: MatchEnd | null;

@@ -10,6 +10,7 @@ import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { errorMessage } from '../../core/api/error-message';
 import { FriendButton } from '../../components/friend-button/friend-button';
+import { RankedStanding } from '../../components/ranked-standing/ranked-standing';
 import { Screen } from '../../components/screen/screen';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ProfileService } from '../../core/profiles/profile.service';
@@ -19,7 +20,7 @@ import { ProfileGames } from './profile-games/profile-games';
 @Component({
   selector: 'app-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, ProfileCard, ProfileGames, FriendButton],
+  imports: [Screen, ProfileCard, ProfileGames, FriendButton, RankedStanding],
   template: `
     <app-screen title="Profile" back="/">
       @if (profile.isLoading()) {
@@ -30,6 +31,9 @@ import { ProfileGames } from './profile-games/profile-games';
         <app-profile-card [profile]="found" />
         @if (canBefriend(found.username)) {
           <div><app-friend-button [username]="found.username" /></div>
+        }
+        @if (found.ranked; as standing) {
+          <app-ranked-standing [standing]="standing" />
         }
         <app-profile-games [username]="found.username" />
       } @else {
