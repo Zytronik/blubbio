@@ -1,20 +1,23 @@
-import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { checkbox, setting } from 'styled-system/recipes';
+
+const ROW = setting();
+const INLINE = setting({ inline: true });
 
 let nextCheckboxId = 0;
 
 @Component({
   selector: 'app-checkbox-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class]': 'styles.root' },
+  host: { '[class]': 'styles().root' },
   template: `
-    <div [class]="styles.text">
-      <label [for]="id" [class]="styles.label">{{ label() }}</label>
+    <div [class]="styles().text">
+      <label [for]="id" [class]="styles().label">{{ label() }}</label>
       @if (hint()) {
-        <span [class]="styles.hint">{{ hint() }}</span>
+        <span [class]="styles().hint">{{ hint() }}</span>
       }
     </div>
-    <div [class]="styles.control">
+    <div [class]="styles().control">
       <input
         type="checkbox"
         [id]="id"
@@ -30,10 +33,11 @@ export class CheckboxField {
   readonly label = input.required<string>();
   readonly hint = input<string>();
   readonly disabled = input(false);
+  readonly inline = input(false);
   readonly checked = model.required<boolean>();
 
   protected readonly id = `checkbox-${nextCheckboxId++}`;
-  protected readonly styles = setting();
+  protected readonly styles = computed(() => (this.inline() ? INLINE : ROW));
   protected readonly box = checkbox();
 
   protected toggle(event: Event): void {

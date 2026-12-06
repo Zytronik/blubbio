@@ -100,7 +100,7 @@ function resultOf(game: ProfileGame): string {
         <thead>
           <tr>
             <th scope="col" [class]="styles.head">Mode</th>
-            <th scope="col" [class]="styles.head">Result</th>
+            <th scope="col" [class]="styles.numberHead">Result</th>
             <th scope="col" [class]="styles.head">Against</th>
             <th scope="col" [class]="styles.head">Played</th>
             <th scope="col"><span [class]="styles.hidden">Replay</span></th>
@@ -201,6 +201,7 @@ export class ProfileGames {
     hidden: css({ srOnly: true }),
     table: TABLE.root,
     head: TABLE.head,
+    numberHead: TABLE.numberHead,
     row: css({ borderBlockStartWidth: 'thin', borderBlockStartColor: 'border.subtle' }),
     cell: TABLE.cell,
     number: TABLE.number,

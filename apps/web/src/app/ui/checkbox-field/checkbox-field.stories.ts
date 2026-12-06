@@ -18,3 +18,4 @@ type Story = StoryObj<CheckboxField>;
 export const Unchecked: Story = {};
 export const Checked: Story = { args: { checked: true } };
 export const Disabled: Story = { args: { checked: true, disabled: true } };
+export const Inline: Story = { args: { checked: true, inline: true } };

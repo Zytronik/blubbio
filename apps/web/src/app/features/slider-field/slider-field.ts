@@ -3,21 +3,24 @@ import { css } from 'styled-system/css';
 import { setting } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
 
+const ROW = setting();
+const INLINE = setting({ inline: true });
+
 let nextSliderId = 0;
 
 @Component({
   selector: 'app-slider-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormButton],
-  host: { '[class]': 'styles.root' },
+  host: { '[class]': 'styles().root' },
   template: `
-    <div [class]="styles.text">
-      <label [for]="id" [class]="styles.label">{{ label() }}</label>
+    <div [class]="styles().text">
+      <label [for]="id" [class]="styles().label">{{ label() }}</label>
       @if (hint()) {
-        <span [class]="styles.hint">{{ hint() }}</span>
+        <span [class]="styles().hint">{{ hint() }}</span>
       }
     </div>
-    <div [class]="styles.control">
+    <div [class]="styles().control">
       <input
         type="range"
         [id]="id"
@@ -55,6 +58,7 @@ export class SliderField {
   // How the value reads, when the slider's steps aren't what it stands for (a speed, seconds)
   readonly format = input<(value: number) => string>();
   readonly disabled = input(false);
+  readonly inline = input(false);
   readonly value = model.required<number>();
   readonly committed = output<number>();
 
@@ -63,7 +67,7 @@ export class SliderField {
     const format = this.format();
     return format ? format(this.value()) : `${this.value()}${this.unit()}`;
   });
-  protected readonly styles = setting();
+  protected readonly styles = computed(() => (this.inline() ? INLINE : ROW));
   protected readonly slider = css({
     w: 'slider',
     accentColor: 'accent.default',

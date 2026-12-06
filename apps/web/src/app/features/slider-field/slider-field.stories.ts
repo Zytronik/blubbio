@@ -24,3 +24,4 @@ export const WithoutHint: Story = {
   args: { label: 'Music', hint: undefined, unit: ' %', min: 0, max: 100, defaultValue: 50 },
 };
 export const Disabled: Story = { args: { value: 120, disabled: true } };
+export const Inline: Story = { args: { value: 120, inline: true } };
