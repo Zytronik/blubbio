@@ -47,11 +47,13 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
   }
 
   // Ann hosts a room that Ben joined
+  // `names` for a second room in the same test
   async function room(
     settings: Partial<RoomSettings> = {},
+    names: [string, string] = ['Ann', 'Ben'],
   ): Promise<{ ann: Player; ben: Player; room: Room }> {
-    const ann = await player('Ann');
-    const ben = await player('Ben');
+    const ann = await player(names[0]);
+    const ben = await player(names[1]);
     const made = roomOf(
       await ann.socket.emitWithAck('room:create', {
         settings: { ...SETTINGS, ...settings },
@@ -62,8 +64,10 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
     return { ann, ben, room: joined };
   }
 
-  async function started(): Promise<{ ann: Player; ben: Player; room: Room }> {
-    const made = await room();
+  async function started(
+    names: [string, string] = ['Ann', 'Ben'],
+  ): Promise<{ ann: Player; ben: Player; room: Room }> {
+    const made = await room({}, names);
     roomOf(await made.ann.socket.emitWithAck('room:ready', true));
     roomOf(await made.ben.socket.emitWithAck('room:ready', true));
     const starting = new Promise((resolve) => made.ben.socket.once('match:start', resolve));
@@ -95,7 +99,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const ann = await player('Ann');
       const ben = await player('Ben');
       await ben.socket.emitWithAck('rooms:watch');
-      await ben.socket.emitWithAck('rooms:unwatch');
+      ben.socket.emit('rooms:unwatch');
       let heard = false;
       ben.socket.on('rooms:list', () => {
         heard = true;
@@ -235,8 +239,8 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       await cid.socket.emitWithAck('room:join', { roomId: made.id, handling });
       refused(await cid.socket.emitWithAck('room:ready', true));
       refused(await cid.socket.emitWithAck('room:ready', 'yes' as never));
-      const { ann } = await started();
-      refused(await ann.socket.emitWithAck('room:ready', false));
+      const { ann: eve } = await started(['Eve', 'Fay']);
+      refused(await eve.socket.emitWithAck('room:ready', false));
     });
   });
 
@@ -318,7 +322,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       refused(await ann.socket.emitWithAck('room:kick', ann.account.user.id));
       refused(await ann.socket.emitWithAck('room:kick', 'someone-else'));
       refused(await ann.socket.emitWithAck('room:kick', 42 as never));
-      const match = await started();
+      const match = await started(['Eve', 'Fay']);
       refused(await match.ann.socket.emitWithAck('room:kick', match.ben.account.user.id));
     });
 
@@ -365,9 +369,9 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const { ann, ben } = await started();
       refused(await ben.socket.emitWithAck('room:end'));
       const ended = new Promise((resolve) => ben.socket.once('match:end', resolve));
-      const room = roomOf(await ann.socket.emitWithAck('room:end'));
+      const after = roomOf(await ann.socket.emitWithAck('room:end'));
       expect(await ended).toMatchObject({ reason: 'host', winner: null });
-      expect(room.status).toBe('waiting');
+      expect(after.status).toBe('waiting');
     });
 
     it('refuses outside a room', async () => {
@@ -555,7 +559,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const boss = await admin(api());
       const socket = await connect(boss.token);
       await socket.emitWithAck('watch:match', made.id);
-      await socket.emitWithAck('watch:stop');
+      socket.emit('watch:stop');
       let heard = false;
       socket.on('watched:input', () => {
         heard = true;
@@ -578,7 +582,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const ann = await player('Ann');
       const ben = await player('Ben');
       await ann.socket.emitWithAck('ranked:watch');
-      await ann.socket.emitWithAck('ranked:unwatch');
+      ann.socket.emit('ranked:unwatch');
       let heard = false;
       ann.socket.on('ranked:status', () => {
         heard = true;

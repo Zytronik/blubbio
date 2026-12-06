@@ -1,4 +1,4 @@
-import { DataSource } from 'typeorm';
+import { DataSource, QueryFailedError } from 'typeorm';
 import { typeOrmOptions } from '../database/typeorm-options';
 
 // Tests empty the database between tests, so they only ever run on one named for it.
@@ -25,11 +25,28 @@ export async function migrateTestDatabase(url: string): Promise<void> {
 }
 
 // Back to just after the migrations: their game settings stay, everything else goes.
-export async function resetDatabase(dataSource: DataSource): Promise<void> {
+async function emptyTables(dataSource: DataSource): Promise<void> {
   await dataSource.query('DELETE FROM "mode_settings" WHERE "saved_by" IS NOT NULL');
   await dataSource.query(
     `TRUNCATE "news", "friendships", "ranked_ratings", "solo_bests", "games", "replays",
       "refresh_tokens", "password_reset_tokens" CASCADE`,
   );
   await dataSource.query('DELETE FROM "users"');
+}
+
+const DEADLOCK = '40P01';
+
+// A match the last test left saves itself in the background and can deadlock with the
+// emptying: Postgres ends one of the two, so emptying again is enough.
+export async function resetDatabase(dataSource: DataSource): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await emptyTables(dataSource);
+      return;
+    } catch (error: unknown) {
+      const code =
+        error instanceof QueryFailedError ? Reflect.get(error.driverError, 'code') : null;
+      if (code !== DEADLOCK || attempt === 3) throw error;
+    }
+  }
 }

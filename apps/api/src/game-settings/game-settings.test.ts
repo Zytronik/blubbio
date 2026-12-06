@@ -3,7 +3,7 @@ import { APP_VERSION, MODE_VARIANTS, type ModeSettings } from '@blubbio/shared';
 import { describe, expect, it } from 'vitest';
 import { admin, guest, register } from '../testing/accounts';
 import { call } from '../testing/http';
-import { useTestApi } from '../testing/test-api';
+import { type TestApi, useTestApi } from '../testing/test-api';
 import { hasTestDatabase } from '../testing/test-database';
 
 describe('GET /health', () => {
@@ -20,6 +20,10 @@ describe('GET /health', () => {
     });
   });
 });
+
+async function current(api: TestApi, token: string): Promise<ModeSettings> {
+  return (await call<ModeSettings>(api, 'GET', '/game-settings/versus/standard', { token })).body;
+}
 
 describe.skipIf(!hasTestDatabase)('game settings', () => {
   const api = useTestApi();
@@ -69,14 +73,9 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
   });
 
   describe('PUT /admin/game-settings/:mode/:variant', () => {
-    async function current(token: string): Promise<ModeSettings> {
-      return (await call<ModeSettings>(api(), 'GET', '/game-settings/versus/standard', { token }))
-        .body;
-    }
-
     it('saves a new version that games start from, and names who saved it', async () => {
       const boss = await admin(api());
-      const before = await current(boss.token);
+      const before = await current(api(), boss.token);
       const settings = { ...before.settings, hold: !before.settings.hold };
       const reply = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus/standard', {
         token: boss.token,
@@ -85,12 +84,12 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
       expect(reply.status).toBe(200);
       expect(reply.body.id).toBeGreaterThan(before.id);
       expect(reply.body).toMatchObject({ mode: 'versus', variant: 'standard', savedBy: 'Boss' });
-      expect(await current(boss.token)).toEqual(reply.body);
+      expect(await current(api(), boss.token)).toEqual(reply.body);
     });
 
     it('keeps the version when nothing changed', async () => {
       const boss = await admin(api());
-      const before = await current(boss.token);
+      const before = await current(api(), boss.token);
       const reply = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus/standard', {
         token: boss.token,
         body: { settings: before.settings },
@@ -105,7 +104,7 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
           token: boss.token,
         })
       ).body;
-      const before = await current(boss.token);
+      const before = await current(api(), boss.token);
       await call(api(), 'PUT', '/admin/game-settings/versus/standard', {
         token: boss.token,
         body: { settings: { ...before.settings, hold: !before.settings.hold } },
@@ -126,13 +125,13 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
       ],
     ])('refuses %s, and keeps the current version', async (_case, body) => {
       const boss = await admin(api());
-      const before = await current(boss.token);
+      const before = await current(api(), boss.token);
       const reply = await call(api(), 'PUT', '/admin/game-settings/versus/standard', {
         token: boss.token,
         body,
       });
       expect(reply.status).toBe(400);
-      expect(await current(boss.token)).toEqual(before);
+      expect(await current(api(), boss.token)).toEqual(before);
     });
 
     it('refuses an unknown mode or a variant of another mode', async () => {

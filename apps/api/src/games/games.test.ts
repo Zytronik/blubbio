@@ -220,7 +220,11 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       expect(reply.body.entries.map((entry) => entry.username)).toEqual(
         longer === 'Ann' ? ['Ann', 'Ben'] : ['Ben', 'Ann'],
       );
-      expect(reply.body.you).toMatchObject({ username: 'Ann', replayGameId: annRun.id });
+      expect(reply.body.entries.find((entry) => entry.username === 'Ann')?.replayGameId).toBe(
+        annRun.id,
+      );
+      // `you` is for a player below the listed top
+      expect(reply.body.you).toBeNull();
     });
 
     it("shows the asking player's country only, nationally", async () => {
