@@ -28,6 +28,7 @@ const room = (players: RoomPlayer[]): Room => ({
   hostId: 'a',
   players,
   status: 'waiting',
+  ranked: false,
   series: null,
 });
 

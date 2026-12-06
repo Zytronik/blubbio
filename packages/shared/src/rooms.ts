@@ -55,6 +55,8 @@ export interface Room {
   hostId: string;
   players: RoomPlayer[];
   status: RoomStatus;
+  // Made by matchmaking for two players: nobody manages it, joins it or takes a seat.
+  ranked: boolean;
   // While playing, and after the last round until the next start, for its score
   series: RoomSeries | null;
 }
@@ -144,6 +146,7 @@ type RoomActor = Pick<SessionUser, 'id' | 'role'>;
 // The host runs the room, and so does any admin in it.
 export function canManageRoom(room: Room, actor: RoomActor): boolean {
   const { id } = actor;
+  if (room.ranked) return false;
   return room.hostId === id || (isAdmin(actor) && room.players.some((player) => player.id === id));
 }
 
