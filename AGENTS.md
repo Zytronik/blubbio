@@ -135,6 +135,26 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   when it ends; if the host ends it, its finished rounds are kept with no winner (`ended`).
 - Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
 
+## Ranked
+
+- Rules in `packages/shared/src/ranked.ts` and `glicko.ts`: Glicko-2 (`rate`, one match per
+  period; a day away grows the deviation, `idle`), v1's 16 ranks by share of ranked players
+  (`RANKS`, `ladderOf`; `FIXED_LADDER` until `MIN_LADDER_PLAYERS`), provisional while the
+  deviation is at least `PROVISIONAL_DEVIATION`, and matchmaking (`pairQueue`: the longest waiting
+  first, the rating gap growing with the wait).
+- API: `RankedService` (`ranked_ratings`, one row per player from their first ranked match; the
+  ladder in memory; `GET /api/ranked/me|games|leaderboard`), the profile's `ranked` standing.
+  Matchmaking is `MatchmakingService` in the rooms module, in memory: `ranked:join` / `ranked:leave`
+  (users only), paired every second, offline players skipped and dropped after the reconnect
+  grace. A pair gets a ranked room (`Room.ranked`: nobody manages, joins or changes seats; first to
+  `RANKED_FIRST_TO`, the `ranked` variant of versus), `ranked:found` for the VS screen and its first
+  round after `VS_SCREEN_MS`. Leaving loses it. At the end both ratings move (`settle`), the games
+  keep the change (`games.rating_change`) and each player gets `ranked:result`.
+- Web: `RankedStore` (root, from the start) keeps the queue wherever the player is; solo modes stay
+  playable while waiting, and a found match stops them and opens `/multi/ranked`.
+  `<app-ranked-queue>` shows the wait away from that page; `<app-rank-badge>` and
+  `<app-ranked-standing>` show ranks (colors `rank.*`).
+
 ## Matches
 
 - Model and tuning: `docs/multiplayer.md`. Only `PlayerInput`s and their time cross the network;
