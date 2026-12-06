@@ -24,11 +24,11 @@ import { css, cx } from 'styled-system/css';
 import { AudioService } from '../../core/audio/audio.service';
 import { formatPoints } from '../../core/game/format-result';
 import { formatGameTime } from '../../core/game/format-time';
-import { countdownSound, eventSounds } from '../../core/game/game-sounds';
+import { drawBoards } from '../../core/game/boards';
+import { countdownSound } from '../../core/game/game-sounds';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
 import { GameLoader } from '../../core/game/game-loader';
 import { GameLoading } from '../../ui/game-loading/game-loading';
-import { frameLoop } from '../../core/time/timers';
 
 export interface GameFrame {
   state: GameState;
@@ -167,15 +167,9 @@ export class GameStage {
 
   // The game asks its driver for the first frame only now, so its countdown starts with the board.
   private run(renderer: BoardRenderer): () => void {
-    let shown: GameState | null = null;
-    const draw = (now: number): void => {
+    const stop = drawBoards(this.audio, [renderer], (now) => {
       const { state, t, events, banner } = this.driver().frame(now);
-      if (shown !== null) {
-        for (const sound of eventSounds(events, shown, state)) this.audio.play(sound);
-      }
       if (state.status === 'won') this.audio.stopMusic();
-      shown = state;
-      renderer.render(state, t, now, events);
       this.time.set(formatGameTime(timeLeft(state, t) ?? t));
       this.remaining.set(bubblesLeft(state));
       this.points.set(state.settings.score ? formatPoints(state.stats.score) : null);
@@ -186,8 +180,8 @@ export class GameStage {
         if (sound !== null) this.audio.play(sound);
         this.banner.set(banner);
       }
-    };
-    const stop = frameLoop(draw);
+      return { boards: [state], times: [t], events: [events], followed: 0, muted: false };
+    });
     return () => {
       stop();
       renderer.destroy();

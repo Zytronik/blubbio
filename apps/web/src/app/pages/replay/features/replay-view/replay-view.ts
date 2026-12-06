@@ -20,7 +20,7 @@ import { PlayerName } from '../../../../features/player-name/player-name';
 import { AudioService } from '../../../../core/audio/audio.service';
 import { MenuSound } from '../../../../core/audio/menu-sound';
 import { formatGameTime } from '../../../../core/game/format-time';
-import { eventSounds } from '../../../../core/game/game-sounds';
+import { boardBanners, drawBoards } from '../../../../core/game/boards';
 import { MODE_TEXT_COLORS } from '../../../../core/game/mode-colors';
 import { GAME_MODE_NAMES } from '../../../../core/game/mode-names';
 import { readPalette } from '../../../../core/game/palette';
@@ -35,7 +35,7 @@ import { readText, writeText } from '../../../../core/storage/storage';
 import { RateGraph } from '../../ui/rate-graph/rate-graph';
 import { ReplayControls, type ReplayCommand } from '../replay-controls/replay-controls';
 import { ShareMenu } from '../share-menu/share-menu';
-import { Delay, frameLoop } from '../../../../core/time/timers';
+import { Delay } from '../../../../core/time/timers';
 
 // The watched board and the next ones; bigger lobbies get a grid of small boards with free-for-all.
 const MAX_BOARDS = 4;
@@ -68,10 +68,6 @@ const KEY_COMMANDS: Readonly<Record<string, ReplayCommand>> = {
 };
 
 type Renderer = Awaited<ReturnType<ReplayEngine['BoardRenderer']['create']>>;
-
-function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
-  return a.length === b.length && a.every((item, i) => item === b[i]);
-}
 
 function bannerOf(board: GameState): string | null {
   if (board.status === 'lost') return 'KO';
@@ -202,10 +198,10 @@ function bannerOf(board: GameState): string | null {
         />
         @if (graph(); as shown) {
           <app-rate-graph
-            [shots]="shown.watched.shots"
-            [cleared]="shown.watched.cleared"
-            [landings]="shown.watched.landings"
-            [koAt]="shown.koAt"
+            [shots]="shown.playback.shots"
+            [cleared]="shown.playback.cleared"
+            [landings]="shown.playback.landings"
+            [koAt]="shown.knockedOutAt"
             [duration]="shown.duration"
             [t]="t()"
             [marks]="marks()"
@@ -227,7 +223,7 @@ export class ReplayView {
 
   private readonly router = inject(Router);
   private readonly audio = inject(AudioService);
-  private readonly backKey = inject(BackKey);
+  private readonly backKeyHandler = inject(BackKey);
   private readonly stages = viewChildren<ElementRef<HTMLElement>>('stage');
 
   protected readonly commands = COMMANDS;
@@ -246,7 +242,7 @@ export class ReplayView {
   protected readonly marks = signal(false);
   private readonly marksDelay = new Delay();
   protected readonly stats = signal<StatRow[]>([]);
-  protected readonly banners = signal<readonly (string | null)[]>([], { equal: sameItems });
+  protected readonly banners = boardBanners();
 
   // Whose side is watched: the stats, the graph and the round results follow them.
   protected readonly watchedSeat = linkedSignal(() => this.replay().seat);
@@ -271,14 +267,8 @@ export class ReplayView {
   });
   protected readonly graph = computed(() => {
     const player = this.player();
-    this.watchedIndex();
-    return (
-      player && {
-        watched: player.watched,
-        koAt: player.knockedOutAt,
-        duration: player.duration,
-      }
-    );
+    const board = player?.board(this.watchedIndex());
+    return player && board ? { ...board, duration: player.duration } : null;
   });
   protected readonly rounds = computed(() => this.replay().file.rounds);
   protected readonly roundSteps = computed(() => {
@@ -562,7 +552,7 @@ export class ReplayView {
 
   protected onKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (this.backKey.handle(event, this.exit())) return;
+    if (this.backKeyHandler.handle(event, this.exit())) return;
     if (isTextField(event.target) || document.querySelector('[aria-modal="true"]') !== null) return;
     const change = this.keyAction(event);
     if (!change) return;
@@ -598,48 +588,39 @@ export class ReplayView {
 
   private run(player: ReplayPlayer, renderers: Renderer[]): () => void {
     this.player.set(player);
-    let shown: GameState | undefined;
-    let shownIndex = -1;
-    // When the next round plays, after a round played to its end
-    let nextAt: number | null = null;
     const round = this.round();
-    const last = this.rounds().length - 1;
-    const draw = (now: number): void => {
+    const next = round < this.rounds().length - 1 ? round + 1 : null;
+    // When the next round plays, after this one played to its end
+    let nextAt: number | null = null;
+    return drawBoards(this.audio, renderers, (now) => {
       const wasPlaying = player.playing;
       const { t, boards, events } = player.frame(now);
       const ended = wasPlaying && !player.playing && t >= player.duration;
-      if (ended && round < last && this.autoplay()) {
+      if (ended && next !== null && this.autoplay()) {
         nextAt = now + ROUND_PAUSE_MS;
         this.pause.set(this.roundOver(round));
       } else if (nextAt !== null && (player.playing || t < player.duration)) {
         nextAt = null;
         this.pause.set(null);
       }
-      if (nextAt !== null && now >= nextAt) {
-        this.show(round + 1, 0, true);
-        return;
+      if (next !== null && nextAt !== null && now >= nextAt) {
+        this.show(next, 0, true);
+        return null;
       }
-      renderers.forEach((renderer, i) => {
-        const board = boards[i];
-        if (board) renderer.render(board, board.endedAt ?? t, now, events[i] ?? []);
-      });
-      const index = this.watchedIndex();
-      const watched = boards[index];
-      if (watched) {
-        if (shown && index === shownIndex && player.playing && player.speed <= MAX_SOUND_SPEED) {
-          for (const sound of eventSounds(events[index] ?? [], shown, watched)) {
-            this.audio.play(sound);
-          }
-        }
-        shown = watched;
-        shownIndex = index;
-        this.stats.set(statRows(player.stats(watched, t), this.replay().file.mode));
-      }
+      const followed = this.watchedIndex();
+      const watched = boards[followed];
+      if (watched) this.stats.set(statRows(player.stats(watched, t), this.replay().file.mode));
       this.t.set(t);
       this.playing.set(player.playing);
       this.speed.set(player.speed);
       this.banners.set(boards.map(bannerOf));
-    };
-    return frameLoop(draw);
+      return {
+        boards,
+        times: boards.map((board) => board.endedAt ?? t),
+        events,
+        followed,
+        muted: !player.playing || player.speed > MAX_SOUND_SPEED,
+      };
+    });
   }
 }
