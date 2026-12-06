@@ -1,18 +1,19 @@
-import 'reflect-metadata';
 import { type INestApplication, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { DEFAULT_SETTINGS, VERSUS_SETTINGS } from '@blubbio/game';
-import type {
-  MatchClientEvents,
-  MatchEnd,
-  MatchServerEvents,
-  MatchStart,
-  Room,
-  RoomClientEvents,
-  RoomResult,
-  RoomServerEvents,
-  RoomSettings,
-  SessionUser,
+import { VERSUS_SETTINGS } from '@blubbio/game';
+import {
+  DEFAULT_SETTINGS,
+  type MatchClientEvents,
+  type MatchEnd,
+  type MatchServerEvents,
+  type MatchStart,
+  type ModeSettings,
+  type Room,
+  type RoomClientEvents,
+  type RoomResult,
+  type RoomServerEvents,
+  type RoomSettings,
+  type SessionUser,
 } from '@blubbio/shared';
 import { type Socket, io } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,6 +39,15 @@ const PLAYERS = [ANN, BEN];
 
 const SETTINGS: RoomSettings = { name: 'Test room', maxPlayers: 4, isPrivate: false, firstTo: 3 };
 
+const VERSUS: ModeSettings = {
+  id: 1,
+  mode: 'versus',
+  variant: 'standard',
+  settings: VERSUS_SETTINGS,
+  since: '2026-01-01T00:00:00.000Z',
+  savedBy: null,
+};
+
 const recordMatch = vi.fn(
   (..._match: Parameters<GamesService['recordMatch']>): Promise<void> => Promise.resolve(),
 );
@@ -61,10 +71,19 @@ const recordMatch = vi.fn(
     },
     {
       provide: GameSettingsService,
-      useValue: { currentFor: () => ({ id: 1, settings: VERSUS_SETTINGS }), known: () => null },
+      useValue: {
+        currentFor: (): ModeSettings => VERSUS,
+        known: (): ModeSettings | null => null,
+      },
     },
     { provide: GamesService, useValue: { recordMatch } },
-    { provide: FriendshipsService, useValue: { rows: () => Promise.resolve({ friends: [] }) } },
+    {
+      provide: FriendshipsService,
+      useValue: {
+        rows: (): ReturnType<FriendshipsService['rows']> =>
+          Promise.resolve({ friends: [], incoming: [], outgoing: [] }),
+      },
+    },
     { provide: RankedService, useValue: {} },
   ],
 })
