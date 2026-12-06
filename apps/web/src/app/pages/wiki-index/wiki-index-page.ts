@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { WIKI_GROUPS, WIKI_PAGES } from '../../core/wiki/wiki-pages';
+import { WikiSettingsStore } from '../../core/wiki/wiki-settings.store';
 
 const GROUPS = WIKI_GROUPS.map((name) => ({
   name,
@@ -30,7 +31,7 @@ const GROUPS = WIKI_GROUPS.map((name) => ({
                 <a [routerLink]="['/wiki', page.slug]" appMenuSound [class]="styles.link">{{
                   page.title
                 }}</a>
-                <span [class]="styles.muted">{{ page.summary }}</span>
+                <span [class]="styles.muted">{{ settings.fill(page.summary) }}</span>
               </li>
             }
           </ul>
@@ -41,6 +42,7 @@ const GROUPS = WIKI_GROUPS.map((name) => ({
   `,
 })
 export class WikiIndexPage {
+  protected readonly settings = inject(WikiSettingsStore);
   protected readonly groups = GROUPS;
 
   protected readonly styles = {

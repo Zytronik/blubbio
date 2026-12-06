@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
+import { SPRINT_SETTINGS } from '@blubbio/game';
 import { describe, expect, it } from 'vitest';
 import { SETTING_FIELDS } from './game-settings';
-import { glossaryEntry, slug, wikiSummary, wikiTitle } from './wiki';
+import { fillWiki, glossaryEntry, slug, wikiSettings, wikiSummary, wikiTitle } from './wiki';
 
 const files = import.meta.glob<string>('../../../wiki/*.md', {
   query: '?raw',
@@ -61,6 +62,28 @@ describe('wiki', () => {
         if (anchor)
           expect(anchors(linked ?? ''), `${file} → ${target}#${anchor}`).toContain(anchor);
       }
+    }
+  });
+
+  it('fills in settings as they are now', () => {
+    const settings = {
+      ...SPRINT_SETTINGS,
+      timeLimit: 120_000,
+      headStarts: [60_000, 90_000, 180_000],
+    };
+    const page =
+      'Clear {sprint.clearTarget} in {highscore/timed.timeLimit}, from {survival/headStart.headStarts}.';
+    expect(fillWiki(page, () => settings)).toBe('Clear 100 in 2 minutes, from 1:00, 1:30 or 3:00.');
+    expect(fillWiki(page, () => null)).toBe('Clear … in …, from ….');
+    expect(fillWiki('{sprint.nothing} and {chess.clearTarget}', () => settings)).toBe(
+      '{sprint.nothing} and {chess.clearTarget}',
+    );
+  });
+
+  it('only names settings that exist', () => {
+    for (const [file, markdown] of pages) {
+      const placeholders = markdown.match(/\{[^}\s]+\}/g) ?? [];
+      expect(wikiSettings(markdown), file).toHaveLength(placeholders.length);
     }
   });
 });

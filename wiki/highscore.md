@@ -1,6 +1,6 @@
 # Highscore
 
-Two minutes to score as many points as you can. Bigger clears, combos and clears off a wall score
+You have {highscore.timeLimit} to score as many points as you can. Bigger clears, combos and clears off a wall score
 more. Highscore has several versions to try, each with its own leaderboard.
 
 ## Points
@@ -13,10 +13,10 @@ the level goes up.
 
 | Version | How it plays                                                                                                                                   |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Steady  | Fixed points, the same difficulty all two minutes                                                                                              |
+| Steady  | Fixed points, the same difficulty the whole run                                                                                                |
 | Rising  | Like Tetris blitz: the level goes up with bubbles cleared, with messier rows, shorter delays, rows pushed on a timer and more points per clear |
-| Timed   | The [messiness](messiness.md) steps up every 30 seconds                                                                                        |
-| Fading  | Timed, while the aim line and the landing bubble fade out until 1:30                                                                           |
+| Timed   | The [messiness](messiness.md) steps up at set times                                                                                            |
+| Fading  | Timed, while the aim line and the landing bubble fade out as the run goes on                                                                   |
 | Mods    | Steady, with mods to pick before a run                                                                                                         |
 
 ## Mods
@@ -39,7 +39,7 @@ The leaderboard shows which mods a run used.
 
 ## What's saved
 
-Only runs that last the full two minutes are saved, with their replay. A run that tops out early
+Only runs that last the full {highscore.timeLimit} are saved, with their replay. A run that tops out early
 can still be downloaded as a replay file.
 
 ## Game design

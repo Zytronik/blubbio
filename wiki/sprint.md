@@ -1,12 +1,12 @@
 # Sprint
 
-Clear 100 bubbles as fast as you can. The clock runs from "Go!" until your hundredth bubble;
+Clear {sprint.clearTarget} bubbles as fast as you can. The clock runs from "Go!" until your last one;
 your best time goes on the leaderboard.
 
 ## How it plays
 
 - You play alone, on a board that starts with a few rows of bubbles.
-- Bubbles you clear and bubbles that [fall](clearing.md#floating-bubbles) both count towards the 100
+- Bubbles you clear and bubbles that [fall](clearing.md#floating-bubbles) both count towards the {sprint.clearTarget}
   (`clearTarget`).
 - Rows are kept filled (`refillRows`): once a top row has a gap, every row from there down fills
   again. The new rows come in like [garbage](garbage.md), after a short delay.
@@ -15,7 +15,7 @@ your best time goes on the leaderboard.
 
 ## What's saved
 
-Only a finished sprint, one that reached 100, is saved with its replay and goes on the
+Only a finished sprint, one that reached {sprint.clearTarget}, is saved with its replay and goes on the
 leaderboard. A topped-out run can still be downloaded as a replay file.
 
 ## Game design

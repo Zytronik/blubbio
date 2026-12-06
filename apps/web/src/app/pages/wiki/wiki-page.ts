@@ -14,6 +14,7 @@ import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { wikiPage } from '../../core/wiki/wiki-pages';
+import { WikiSettingsStore } from '../../core/wiki/wiki-settings.store';
 import { renderWiki } from './render-wiki';
 
 @Component({
@@ -38,18 +39,21 @@ export class WikiPage {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly settings = inject(WikiSettingsStore);
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
 
   // Our own files from the repo, built in: trusted, and Angular's sanitizer would drop the
   // headings' ids that anchors need.
   protected readonly html = computed<SafeHtml | null>(() => {
     const entry = wikiPage(this.page());
-    return entry ? this.sanitizer.bypassSecurityTrustHtml(renderWiki(entry.markdown)) : null;
+    return entry
+      ? this.sanitizer.bypassSecurityTrustHtml(renderWiki(this.settings.fill(entry.markdown)))
+      : null;
   });
 
   constructor() {
     afterRenderEffect(() => {
-      this.html();
+      this.page();
       const id = this.fragment();
       const target = id ? this.host.nativeElement.querySelector(`#${CSS.escape(id)}`) : null;
       if (target) target.scrollIntoView();

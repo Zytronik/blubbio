@@ -1,12 +1,12 @@
 # Clearing bubbles
 
-A shot that lands next to bubbles of its color, making a group of three or more, clears that
+A shot that lands next to bubbles of its color, making a group of {sprint.clearSize} or more, clears that
 group. Bubbles left hanging with nothing holding them to the top fall off with it.
 
 ## Groups and clear size
 
 A group is bubbles of one color touching each other. When your shot makes a group of at least the
-[clear size](glossary.md#clear-size) (three), the whole group clears. A bigger clear sends more
+[clear size](glossary.md#clear-size) ({sprint.clearSize}), the whole group clears. A bigger clear sends more
 [garbage](garbage.md): what counts is how many bubbles went past the clear size.
 
 ## Floating bubbles

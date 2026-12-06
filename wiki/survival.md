@@ -13,7 +13,7 @@ nothing refills it, and the pressure only grows. Your time goes on the leaderboa
 
 ## Head start
 
-One version lets you start further along the curve: at 0:00, 1:00, 2:00 or 3:00. Your time is
+One version lets you start further along the curve: at the start, or at {survival/headStart.headStarts}. Your time is
 then where on the curve you died, so experienced players can skip the slow first minutes.
 
 ## What's saved

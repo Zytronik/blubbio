@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type SettingKey, glossaryEntry } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { wikiPage } from '../../core/wiki/wiki-pages';
+import { WikiSettingsStore } from '../../core/wiki/wiki-settings.store';
 
 interface HintTarget {
   page: string;
@@ -46,6 +47,7 @@ export class WikiHint {
   readonly page = input<string>();
   readonly setting = input<SettingKey>();
 
+  private readonly settings = inject(WikiSettingsStore);
   protected readonly shown = signal(false);
   protected readonly tipId = `wiki-hint-${++hints}`;
 
@@ -54,10 +56,12 @@ export class WikiHint {
     if (setting !== undefined) {
       const glossary = wikiPage('glossary');
       const entry = glossary ? glossaryEntry(glossary.markdown, setting) : null;
-      return entry && { page: 'glossary', ...entry };
+      return entry && { page: 'glossary', ...entry, summary: this.settings.fill(entry.summary) };
     }
     const page = wikiPage(this.page() ?? '');
-    return page ? { page: page.slug, anchor: undefined, ...page } : null;
+    return page
+      ? { ...page, page: page.slug, anchor: undefined, summary: this.settings.fill(page.summary) }
+      : null;
   });
 
   protected readonly styles = {

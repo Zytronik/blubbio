@@ -914,3 +914,9 @@ export const RANKED_LEADERBOARD: RankedLeaderboardEntry[] = [
   { place: 3, player: SIMI, rating: 1844, rank: 'w_minus', played: 77, won: 41 },
   { place: 4, player: POPCORN, rating: 1512, rank: 'b_plus', played: 38, won: 21 },
 ];
+
+// The variants the wiki's pages show settings of, besides sprint's
+export const WIKI_SETTINGS = {
+  'GET game-settings/highscore/steady': { ...HIGHSCORE_MODE_SETTINGS, variant: 'steady' },
+  'GET game-settings/survival/headStart': SURVIVAL_HEAD_START_SETTINGS,
+};

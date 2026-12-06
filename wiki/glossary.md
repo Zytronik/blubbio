@@ -57,7 +57,7 @@ A shot that makes a group of its color big enough to disappear.
 
 ### Clear size
 
-Bubbles of one color that clear together, three in every mode: `clearSize`.
+Bubbles of one color that clear together, {sprint.clearSize} in every mode: `clearSize`.
 
 ### Clutch clear
 
