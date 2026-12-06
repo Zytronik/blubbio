@@ -49,7 +49,11 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
     </button>
     @if (open()) {
       <div [class]="styles.menu" role="group" aria-label="Share this replay">
-        <app-checkbox-field [label]="'Start at ' + startText()" [(checked)]="fromNow" />
+        <app-checkbox-field
+          [inline]="true"
+          [label]="'Start at ' + startText()"
+          [(checked)]="fromNow"
+        />
         <input [class]="styles.url" readonly [value]="url()" aria-label="Link" />
         <div [class]="styles.actions">
           @if (canShare) {

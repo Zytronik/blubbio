@@ -18,7 +18,12 @@ export const table = defineSlotRecipe({
   },
   variants: {
     density: {
-      normal: {},
+      normal: {
+        head: { pe: 'stack', _last: { pe: '0' } },
+        numberHead: { pe: 'stack', _last: { pe: '0' } },
+        cell: { pe: 'stack', _last: { pe: '0' } },
+        number: { pe: 'stack', _last: { pe: '0' } },
+      },
       compact: {
         root: { w: 'auto' },
         head: { px: '4', py: '2' },
