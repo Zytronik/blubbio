@@ -55,8 +55,7 @@ Things that may look like bugs or loose ends but are meant that way.
 
 ## Next
 
-Proposals, each decided in its own plan before it's built; survival's prototypes are playable to
-compare. The engine already has the levers they
+Proposals, each decided in its own plan before it's built. The engine already has the levers they
 need: levels by time or by bubbles cleared, rows pushed on a timer, fading aim guides, points and
 mods ([game settings](game-settings.md)).
 
@@ -76,11 +75,9 @@ multiplier** (shots that clear nothing lower it, clears raise it back: clean pla
 
 Two rows at the start, no refill, and garbage only from the level timer: `pushEvery` is the
 speed, `pushRows` the amount and `messiness` the mess. It ends by dying and ranks by time survived.
-Two prototypes are playable side by side at `/solo/survival`, each with its own leaderboard:
-
-- **Classic:** everyone starts at 0:00.
-- **Head start:** pick 0:00, 1:00, 2:00 or 3:00 on the curve and rank by the curve time you died
-  at, so experts skip the slow minute.
+Two prototypes were played side by side: Classic (everyone starts at 0:00) and Head start (pick
+0:00, 1:00, 2:00 or 3:00 on the curve and rank by the curve time you died at). Classic is the one
+left; head starts stay a setting survival can offer (`headStarts`).
 
 Every run that ends by dying is saved, with its replay, as in the other modes.
 

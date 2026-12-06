@@ -59,7 +59,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   aim guides and points as it goes; a player's options (mods, head start) only ever become
   settings (`applyOptions`).
 - A mode has one or more variants (`MODE_VARIANTS`, the first is the default): highscore's
-  `rising`, survival's two prototypes, sprint's `standard` and versus' `ranked`. Each setting has a scope
+  `rising`, survival's `classic`, sprint's `standard` and versus' `ranked`. Each setting has a scope
   (`SettingField.scope`): `global` (one value for every variant, the Global tab), `mode`, `lobby`
   (only a room's host changes it) or `fixed`. Admins edit them at `/admin/settings`
   (`packages/shared/src/game-settings.ts`), checked by `gameSettingsError` within

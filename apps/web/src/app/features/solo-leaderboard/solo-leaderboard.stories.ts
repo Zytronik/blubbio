@@ -44,7 +44,7 @@ export const HighscoreMods: Story = {
 };
 // The time each run reached, with where it started
 export const SurvivalHeadStart: Story = {
-  args: { mode: 'survival', variant: 'headStart', extras: ['headStart'] },
+  args: { mode: 'survival', variant: 'classic', extras: ['headStart'] },
   decorators: [
     storyApp({
       api: {

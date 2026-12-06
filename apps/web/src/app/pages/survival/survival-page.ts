@@ -6,7 +6,7 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { MODE_VARIANTS } from '@blubbio/shared';
+import { defaultVariant } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
@@ -15,40 +15,30 @@ import type { LeaderboardExtra } from '../../features/leaderboard-table/leaderbo
 import { Screen } from '../../ui/screen/screen';
 import { SoloLeaderboard } from '../../features/solo-leaderboard/solo-leaderboard';
 import { SoloResults } from '../../features/solo-results/solo-results';
-import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { toastLoadErrors } from '../../core/api/toast-load-errors';
 import { GameSettingsApiService } from '../../core/game/game-settings-api.service';
-import { variantTabs } from '../../core/game/mode-names';
 import { SoloRun } from '../../core/game/solo-run';
 import { StartPicker } from './features/start-picker/start-picker';
-
-type SurvivalVariant = (typeof MODE_VARIANTS.survival)[number];
-
-const ABOUT: Readonly<Record<SurvivalVariant, string>> = {
-  classic: 'Rows push in faster and messier as time goes on. Stay alive as long as you can.',
-  headStart: 'Skip ahead to where it gets hard: you rank by the time you reach.',
-};
-
-const TABS: Tab[] = variantTabs('survival');
 
 @Component({
   selector: 'app-survival-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, Tabs, FormButton, StartPicker, GameView, SoloResults, SoloLeaderboard],
+  imports: [Screen, FormButton, StartPicker, GameView, SoloResults, SoloLeaderboard],
   providers: [SoloRun],
   template: `
     @let current = run.phase();
     @switch (current.name) {
       @case ('lobby') {
         <app-screen title="Survival" mode="survival" back="/solo">
-          <app-tabs label="Variant" [tabs]="tabs" [(selected)]="variant" />
-          <div role="tabpanel" [attr.aria-labelledby]="'tab-' + variant()" [class]="styles.panel">
-            <p [class]="styles.about">{{ about() }}</p>
-            @if (variant() === 'headStart') {
+          <div [class]="styles.panel">
+            <p [class]="styles.about">
+              Rows push in faster and messier as time goes on. Stay alive as long as you can.
+            </p>
+            @if (startSettings.isLoading()) {
+              <span [class]="loading" role="status" aria-label="Loading the head starts"></span>
+            } @else if (offersHeadStarts()) {
               @if (startSettings.value(); as played) {
                 <app-start-picker [settings]="played.settings" [(selected)]="headStart" />
-              } @else if (startSettings.isLoading()) {
-                <span [class]="loading" role="status" aria-label="Loading the head starts"></span>
               }
             }
             <div>
@@ -57,7 +47,7 @@ const TABS: Tab[] = variantTabs('survival');
               </button>
             </div>
           </div>
-          <app-solo-leaderboard mode="survival" [variant]="variant()" [extras]="extras()" />
+          <app-solo-leaderboard mode="survival" [variant]="variant" [extras]="extras()" />
         </app-screen>
       }
       @case ('playing') {
@@ -88,19 +78,19 @@ export class SurvivalPage {
   private readonly gameSettings = inject(GameSettingsApiService);
   protected readonly run = inject(SoloRun);
 
-  protected readonly tabs = TABS;
-  protected readonly variant = signal<SurvivalVariant>('classic');
-  protected readonly about = computed(() => ABOUT[this.variant()]);
+  protected readonly variant = defaultVariant('survival');
   protected readonly extras = computed((): LeaderboardExtra[] =>
-    this.variant() === 'headStart' ? ['headStart'] : [],
+    this.offersHeadStarts() ? ['headStart'] : [],
   );
   // ms into the levels; kept from run to run
   protected readonly headStart = signal(0);
-  // The head starts the variant offers, with the levels they start at
+  // The head starts the settings offer, with the levels they start at
   protected readonly startSettings = resource({
-    params: () => (this.variant() === 'headStart' ? 'headStart' : undefined),
-    loader: ({ params }) => this.gameSettings.current('survival', params),
+    loader: () => this.gameSettings.current('survival', this.variant),
   });
+  protected readonly offersHeadStarts = computed(
+    () => (this.startSettings.value()?.settings.headStarts.length ?? 0) > 0,
+  );
   protected readonly loading = spinner();
   protected readonly styles = {
     panel: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
@@ -112,8 +102,7 @@ export class SurvivalPage {
   }
 
   protected play(): void {
-    const variant = this.variant();
-    const headStart = variant === 'headStart' ? this.headStart() : 0;
-    void this.run.play('survival', variant, { mods: [], headStart });
+    const headStart = this.offersHeadStarts() ? this.headStart() : 0;
+    void this.run.play('survival', this.variant, { mods: [], headStart });
   }
 }

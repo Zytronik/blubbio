@@ -13,8 +13,8 @@ the pressure only grows. Your time goes on the leaderboard.
 
 ## Head start
 
-One version lets you start further along the curve: at the start, or at {survival/headStart.headStarts}. Your time is
-then where on the curve you died, so experienced players can skip the slow first minutes.
+Survival can offer head starts: you pick where on the curve to start, and your time is then where
+on the curve you died, so experienced players can skip the slow first minutes.
 
 ## What's saved
 

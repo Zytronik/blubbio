@@ -12,7 +12,6 @@ export const VARIANT_NAMES: Readonly<Record<Variant, string>> = {
   ranked: 'Ranked',
   rising: 'Rising',
   classic: 'Classic',
-  headStart: 'Head start',
 };
 
 export function variantTabs(mode: GameMode): { id: Variant; label: string }[] {

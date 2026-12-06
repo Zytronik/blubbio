@@ -19,12 +19,12 @@ export const SOLO_MODES = [
 export type SoloMode = (typeof SOLO_MODES)[number];
 
 // The ways a mode can be played, each with its own settings and leaderboard; the first is the
-// default. Survival's are prototypes, played side by side until one wins.
+// default.
 export const MODE_VARIANTS = {
   sprint: ['standard'],
   versus: ['ranked'],
   highscore: ['rising'],
-  survival: ['classic', 'headStart'],
+  survival: ['classic'],
 } as const satisfies Readonly<Record<GameMode, readonly string[]>>;
 export type Variant = (typeof MODE_VARIANTS)[GameMode][number];
 
