@@ -18,6 +18,11 @@ export class ClockService {
     return now + this.offset;
   }
 
+  // A server time as `performance.now()` here
+  localTime(serverTime: number): number {
+    return serverTime - this.offset;
+  }
+
   // Clocks drift apart, so each match measures afresh. Until then the last offset stands.
   async sync(): Promise<void> {
     this.fastest = Infinity;

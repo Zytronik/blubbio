@@ -91,6 +91,8 @@ export class GamesService {
     players: RoomPlayer[],
     rounds: MatchRound[],
     winner: number | null,
+    // By seat, for a ranked match
+    ratingChanges: number[] | null = null,
   ): Promise<void> {
     const played = rounds.map(({ replay, winner: roundWinner }) => ({
       boards: boardReplays(replay),
@@ -103,7 +105,9 @@ export class GamesService {
       const status: GameResult = winner === null ? 'ended' : seat === winner ? 'won' : 'lost';
       const stats = played.flatMap((round) => round.summaries[seat]?.stats ?? []);
       const summary = { duration, stats: combineStats(stats, duration) };
-      return this.newGame(player.id, 'versus', status, summary, seat, null);
+      const game = this.newGame(player.id, 'versus', status, summary, seat, null);
+      game.ratingChange = ratingChanges?.[seat] ?? null;
+      return game;
     });
     const seats = players.map((player) => ({
       userId: player.isGuest ? null : player.id,

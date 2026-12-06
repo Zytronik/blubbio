@@ -24,7 +24,9 @@ export const Versus: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Versus' }));
-    await expect(await canvas.findByRole('button', { name: 'Save versus' })).toBeDisabled();
+    await expect(
+      await canvas.findByRole('button', { name: 'Save versus standard' }),
+    ).toBeDisabled();
   },
 };
 

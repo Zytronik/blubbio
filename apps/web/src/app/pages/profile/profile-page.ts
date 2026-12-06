@@ -10,6 +10,7 @@ import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { errorMessage } from '../../core/api/error-message';
 import { FriendButton } from '../../components/friend-button/friend-button';
+import { RankedStanding } from '../../components/ranked-standing/ranked-standing';
 import { Screen } from '../../components/screen/screen';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ProfileService } from '../../core/profiles/profile.service';
@@ -19,7 +20,7 @@ import { ProfileGames } from './profile-games/profile-games';
 @Component({
   selector: 'app-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, ProfileCard, ProfileGames, FriendButton],
+  imports: [Screen, ProfileCard, ProfileGames, FriendButton, RankedStanding],
   template: `
     <app-screen title="Profile" back="/">
       @if (profile.isLoading()) {
@@ -31,6 +32,14 @@ import { ProfileGames } from './profile-games/profile-games';
         @if (canBefriend(found.username)) {
           <div><app-friend-button [username]="found.username" /></div>
         }
+        <section [class]="section" aria-labelledby="profile-ranked">
+          <h2 id="profile-ranked" [class]="heading">Ranked</h2>
+          @if (found.ranked; as standing) {
+            <app-ranked-standing [standing]="standing" />
+          } @else {
+            <p [class]="message">No ranked matches yet.</p>
+          }
+        </section>
         <app-profile-games [username]="found.username" />
       } @else {
         <p [class]="message">There's no player called {{ username() }}.</p>
@@ -50,6 +59,8 @@ export class ProfilePage {
   });
   protected readonly loading = spinner();
   protected readonly message = css({ textStyle: 'body.default', layerStyle: 'muted' });
+  protected readonly section = css({ display: 'flex', flexDir: 'column', gap: 'stack' });
+  protected readonly heading = css({ textStyle: 'heading.sub' });
   protected readonly errorText = errorMessage;
 
   // Users only, and not themselves

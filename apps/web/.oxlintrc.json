@@ -1,24 +1,16 @@
 {
   "$schema": "../../node_modules/oxlint/configuration_schema.json",
-  "extends": [
-    "../../.oxlintrc.json"
-  ],
+  "extends": ["../../.oxlintrc.json"],
   "env": {
     "browser": true
   },
-  "ignorePatterns": [
-    "src/replay-engines/v*/**"
-  ],
-  "jsPlugins": [
-    "@pandacss/eslint-plugin/oxlint"
-  ],
+  "ignorePatterns": ["src/replay-engines/v*/**"],
+  "jsPlugins": ["@pandacss/eslint-plugin/oxlint"],
   "rules": {
     "import/no-unassigned-import": [
       "warn",
       {
-        "allow": [
-          "**/*.css"
-        ]
+        "allow": ["**/*.css"]
       }
     ],
     "@pandacss/consistent-property-style": [
@@ -41,9 +33,7 @@
     "@pandacss/no-primitive-token": [
       "error",
       {
-        "categories": [
-          "colors"
-        ]
+        "categories": ["colors"]
       }
     ],
     "@pandacss/no-shorthand-longhand-mix": "error",

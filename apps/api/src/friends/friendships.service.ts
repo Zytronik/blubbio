@@ -7,12 +7,9 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { type PlayerCard, usernameKey } from '@blubbio/shared';
 import { Brackets, IsNull, Not, Repository } from 'typeorm';
+import { toPlayerCard } from '../users/player-card';
 import { UserEntity } from '../users/user.entity';
 import { FriendshipEntity } from './friendship.entity';
-
-export function toPlayerCard({ id, username, avatarUrl, country }: UserEntity): PlayerCard {
-  return { id, username, avatarUrl, country };
-}
 
 // A player's friends and requests, before their activity is known
 interface FriendRows {

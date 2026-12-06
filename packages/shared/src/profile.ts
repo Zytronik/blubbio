@@ -1,3 +1,5 @@
+import type { RankedStanding } from './ranked';
+
 export type ProfileImageKind = 'avatar' | 'banner';
 
 export const PROFILE_IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
@@ -14,4 +16,6 @@ export interface PublicProfile {
   avatarUrl: string | null;
   bannerUrl: string | null;
   joinedAt: string;
+  // Null until their first ranked match
+  ranked: RankedStanding | null;
 }

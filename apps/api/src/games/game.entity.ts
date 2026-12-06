@@ -68,6 +68,10 @@ export class GameEntity {
   @Column({ type: 'smallint', nullable: true })
   seat: number | null;
 
+  // What a ranked match did to the player's rating; null for every other game
+  @Column({ name: 'rating_change', type: 'integer', nullable: true })
+  ratingChange: number | null;
+
   @CreateDateColumn({ name: 'played_at', type: 'timestamptz' })
   playedAt: Date;
 }

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { HandlingSettings } from '@blubbio/game';
 import {
+  RANKED_FIRST_TO,
   ROOM_LIMITS,
   canManageRoom,
   canStartGame,
@@ -57,10 +58,10 @@ export class RoomsService {
       }));
   }
 
-  // Seated in a match that's on
-  playersInMatches(): number {
+  // Seated in a match that's on; only ranked ones when asked
+  playersInMatches(rankedOnly = false): number {
     return [...this.rooms.values()]
-      .filter((room) => room.status === 'playing')
+      .filter((room) => room.status === 'playing' && (room.ranked || !rankedOnly))
       .reduce((count, room) => count + seatedPlayers(room).length, 0);
   }
 
@@ -81,18 +82,35 @@ export class RoomsService {
       hostId: player.id,
       players: [{ ...player, playing: true }],
       status: 'waiting',
+      ranked: false,
       series: null,
     };
-    this.rooms.set(room.id, room);
-    this.kicked.set(room.id, new Set());
-    this.createdAt.set(room.id, new Date());
-    this.roomOf.set(player.id, room.id);
+    this.add(room);
+    return room;
+  }
+
+  // Seated, ready and already playing: matchmaking starts it.
+  createRanked(players: [RoomPlayer, RoomPlayer]): Room {
+    const seated = players.map((player) => ({ ...player, playing: true, ready: true }));
+    const playerIds = seated.map((player) => player.id);
+    const room: Room = {
+      id: this.newRoomId(),
+      settings: { name: 'Ranked match', maxPlayers: 2, isPrivate: true, firstTo: RANKED_FIRST_TO },
+      hostId: players[0].id,
+      players: seated,
+      status: 'playing',
+      ranked: true,
+      series: { playerIds, wins: [0, 0], round: 1 },
+    };
+    this.add(room);
+    this.gameStartedAt.set(room.id, new Date());
     return room;
   }
 
   join(player: RoomPlayer, roomId: string): RoomResult {
     const room = this.rooms.get(roomId.toUpperCase());
     if (!room) return fail("This room doesn't exist anymore.");
+    if (room.ranked) return fail('Ranked matches are only for their two players.');
     if (this.kicked.get(room.id)?.has(player.id)) return fail('You were kicked from this room.');
     if (room.players.length >= room.settings.maxPlayers) return fail('This room is full.');
     // A free seat is taken; otherwise, or while a match is on, the new player watches.
@@ -119,9 +137,12 @@ export class RoomsService {
     return { roomId: room.id, room };
   }
 
-  setConnected(playerId: string, connected: boolean): Room | null {
+  setConnected(playerId: string, reconnectBy: number | null): Room | null {
     const membership = this.member(playerId);
-    if (membership) membership.player.connected = connected;
+    if (membership) {
+      membership.player.connected = reconnectBy === null;
+      membership.player.reconnectBy = reconnectBy;
+    }
     return membership?.room ?? null;
   }
 
@@ -164,6 +185,7 @@ export class RoomsService {
   setReady(playerId: string, ready: boolean): RoomResult {
     const { room, player } = this.member(playerId) ?? {};
     if (!room || !player) return fail("You're not in a room.");
+    if (room.ranked) return fail('A ranked match starts by itself.');
     if (room.status !== 'waiting') return fail('The match is already on.');
     if (!player.playing) return fail('Take a seat to play first.');
     player.ready = ready;
@@ -173,6 +195,7 @@ export class RoomsService {
   setPlaying(playerId: string, playing: boolean): RoomResult {
     const { room, player } = this.member(playerId) ?? {};
     if (!room || !player) return fail("You're not in a room.");
+    if (room.ranked) return fail('Both players of a ranked match play it.');
     if (room.status !== 'waiting') return fail('Switch between matches.');
     if (playing && !player.playing && seatedPlayers(room).length >= ROOM_LIMITS.seats) {
       return fail(`Only ${ROOM_LIMITS.seats} play a match; the others watch.`);
@@ -246,6 +269,13 @@ export class RoomsService {
     const room = this.rooms.get(roomId);
     if (room) this.stopGame(room);
     return room ?? null;
+  }
+
+  private add(room: Room): void {
+    this.rooms.set(room.id, room);
+    this.kicked.set(room.id, new Set());
+    this.createdAt.set(room.id, new Date());
+    for (const player of room.players) this.roomOf.set(player.id, room.id);
   }
 
   private stopGame(room: Room): void {

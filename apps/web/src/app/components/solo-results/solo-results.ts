@@ -3,7 +3,7 @@ import { SOLO_FINISH, isRegistered, replayFile, soloResult } from '@blubbio/shar
 import { css, cx } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
 import { formatResult } from '../../core/game/format-result';
-import { formatStart } from '../../core/game/format-time';
+import { formatClock } from '../../core/game/format-time';
 import type { GameResult } from '../../core/game/game-result';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
 import { statRows } from '../../core/game/stat-rows';
@@ -65,7 +65,7 @@ export class SoloResults {
   });
   protected readonly headStart = computed(() => {
     const { headStart } = this.result().options;
-    return headStart > 0 ? formatStart(headStart) : null;
+    return headStart > 0 ? formatClock(headStart) : null;
   });
   protected readonly titleClass = computed(() =>
     cx(this.styles.title, MODE_TEXT_COLORS[this.result().mode]),

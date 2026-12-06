@@ -11,6 +11,7 @@ import {
 } from '@blubbio/shared';
 import { Repository } from 'typeorm';
 import { BlobStorage } from '../common/blob-storage';
+import { RankedService } from '../ranked/ranked.service';
 import { sniffImageType } from '../common/image-type';
 import { UserEntity } from './user.entity';
 
@@ -36,6 +37,7 @@ export class UsersService {
     @InjectRepository(UserEntity)
     private readonly users: Repository<UserEntity>,
     private readonly blobs: BlobStorage,
+    private readonly ranked: RankedService,
   ) {}
 
   async usernameAvailability(username: string): Promise<UsernameAvailability> {
@@ -51,6 +53,7 @@ export class UsersService {
       avatarUrl: user.avatarUrl,
       bannerUrl: user.bannerUrl,
       joinedAt: user.createdAt.toISOString(),
+      ranked: await this.ranked.standing(user.id),
     };
   }
 

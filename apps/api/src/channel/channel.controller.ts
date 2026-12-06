@@ -14,8 +14,8 @@ import {
   ChannelStatsResponse,
   FriendsOverviewResponse,
   NewsItemResponse,
-  PlayerCardResponse,
 } from './dto/channel.response';
+import { PlayerCardResponse } from '../users/dto/player-card.response';
 import { FriendRequestBody } from './dto/friend-request.body';
 import { PlayerSearchQueryParams } from './dto/player-search.query';
 

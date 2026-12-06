@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { NEW_RATING, idle, rate, winChance } from './glicko';
+
+describe('glicko-2', () => {
+  it("matches Glickman's example", () => {
+    const player = { rating: 1500, deviation: 200, volatility: 0.06 };
+    const rated = rate(player, [
+      { opponent: { rating: 1400, deviation: 30, volatility: 0.06 }, score: 1 },
+      { opponent: { rating: 1550, deviation: 100, volatility: 0.06 }, score: 0 },
+      { opponent: { rating: 1700, deviation: 300, volatility: 0.06 }, score: 0 },
+    ]);
+    expect(rated.rating).toBeCloseTo(1464.06, 1);
+    expect(rated.deviation).toBeCloseTo(151.52, 1);
+    expect(rated.volatility).toBeCloseTo(0.05999, 4);
+  });
+
+  it('moves a new player a lot and an established one a little', () => {
+    const opponent = { rating: 1500, deviation: 50, volatility: 0.06 };
+    const fresh = rate(NEW_RATING, [{ opponent, score: 1 }]);
+    const settled = rate({ ...opponent }, [{ opponent, score: 1 }]);
+    expect(fresh.rating - 1500).toBeGreaterThan(100);
+    expect(settled.rating - 1500).toBeLessThan(15);
+    expect(fresh.deviation).toBeLessThan(NEW_RATING.deviation);
+  });
+
+  it('grows the deviation while idle, up to a new player', () => {
+    const settled = { rating: 1600, deviation: 50, volatility: 0.06 };
+    expect(idle(settled, 30).deviation).toBeGreaterThan(50);
+    expect(idle(settled, 100_000).deviation).toBe(NEW_RATING.deviation);
+    expect(idle(settled, 30).rating).toBe(1600);
+  });
+
+  it('gives the better player the better chance', () => {
+    const strong = { rating: 1800, deviation: 60, volatility: 0.06 };
+    const weak = { rating: 1400, deviation: 60, volatility: 0.06 };
+    expect(winChance(strong, weak)).toBeGreaterThan(0.85);
+    expect(winChance(strong, weak) + winChance(weak, strong)).toBeCloseTo(1, 6);
+  });
+});

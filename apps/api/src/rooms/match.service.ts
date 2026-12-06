@@ -14,6 +14,7 @@ import {
   type MatchTick,
   type Referee,
   type RoomPlayer,
+  type Variant,
   acceptInput,
   createReferee,
   recordMatch,
@@ -60,10 +61,11 @@ export class MatchService {
 
   // One round of the room's series; players by seat. Every round plays the settings of the
   // first: the match is one replay with one set of settings.
-  start(roomId: string, players: RoomPlayer[]): MatchStart {
+  start(roomId: string, players: RoomPlayer[], variant: Variant): MatchStart {
     const played = this.played.get(roomId);
     const first = played?.rounds[0];
-    const settings = first?.replay.settings ?? this.gameSettings.currentFor('versus').settings;
+    const settings =
+      first?.replay.settings ?? this.gameSettings.currentFor('versus', variant).settings;
     const start: MatchStart = {
       rulesVersion: GAME_RULES_VERSION,
       settings,
@@ -126,12 +128,12 @@ export class MatchService {
 
   // The series is over: its finished rounds are saved as one game, `winner` null if the host
   // ended it.
-  closeSeries(roomId: string, winner: number | null): void {
+  closeSeries(roomId: string, winner: number | null, ratingChanges: number[] | null = null): void {
     const played = this.played.get(roomId);
     this.played.delete(roomId);
     if (!played) return;
     this.games
-      .recordMatch(played.players, played.rounds, winner)
+      .recordMatch(played.players, played.rounds, winner, ratingChanges)
       .catch((error: unknown) => this.logger.error('Recording a versus match failed', error));
   }
 

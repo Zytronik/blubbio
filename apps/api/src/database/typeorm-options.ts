@@ -8,6 +8,7 @@ import { GameEntity } from '../games/game.entity';
 import { NewsEntity } from '../games/news.entity';
 import { SoloBestEntity } from '../games/solo-best.entity';
 import { ReplayEntity } from '../games/replay.entity';
+import { RankedRatingEntity } from '../ranked/ranked-rating.entity';
 import { UserEntity } from '../users/user.entity';
 
 const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
@@ -20,6 +21,7 @@ const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
   ModeSettingsEntity,
   FriendshipEntity,
   NewsEntity,
+  RankedRatingEntity,
 ];
 
 export function typeOrmOptions(url: string): DataSourceOptions {

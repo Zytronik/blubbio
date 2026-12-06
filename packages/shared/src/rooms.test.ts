@@ -17,6 +17,7 @@ const player = (id: string, playing = true, ready = true): RoomPlayer => ({
   username: id,
   isGuest: false,
   connected: true,
+  reconnectBy: null,
   handling: DEFAULT_HANDLING,
   playing,
   ready,
@@ -28,6 +29,7 @@ const room = (players: RoomPlayer[]): Room => ({
   hostId: 'a',
   players,
   status: 'waiting',
+  ranked: false,
   series: null,
 });
 

@@ -27,15 +27,18 @@ import { spinner } from 'styled-system/recipes';
 import { FormButton } from '../../components/form-button/form-button';
 import { FieldControl, FormField } from '../../components/form-field/form-field';
 import { PlayerName } from '../../components/player-name/player-name';
+import { ReconnectNotice } from '../../components/reconnect-notice/reconnect-notice';
 import { Screen } from '../../components/screen/screen';
 import { SliderField } from '../../components/slider-field/slider-field';
-import { type MatchScore, VersusView } from '../../components/versus-view/versus-view';
+import { VersusView } from '../../components/versus-view/versus-view';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ruleWithMessage } from '../../core/forms/validators';
 import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
 import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
+import { awayOpponent } from '../../core/rooms/away-opponent';
+import { seriesScore } from '../../core/rooms/series-score';
 import { copyText } from '../../core/toasts/copy-text';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { CheckboxField } from '../../components/checkbox-field/checkbox-field';
@@ -54,6 +57,7 @@ import { PlayerRow } from './player-row/player-row';
     PlayerRow,
     PlayerName,
     SliderField,
+    ReconnectNotice,
     VersusView,
     MenuSound,
   ],
@@ -71,6 +75,9 @@ import { PlayerRow } from './player-row/player-row';
           (ended)="rooms.end()"
           (closed)="matches.close()"
         />
+        @if (away(); as gone) {
+          <app-reconnect-notice [away]="gone" />
+        }
       } @else if (room.status === 'playing') {
         <span [class]="loading" role="status" aria-label="Joining the game"></span>
       } @else {
@@ -265,12 +272,8 @@ export class RoomPage implements OnInit {
     return room ? seatedPlayers(room).length : 0;
   });
   // The match's rounds so far; over once the room is back to waiting
-  protected readonly score = computed((): MatchScore | null => {
-    const room = this.rooms.room();
-    if (!room?.series || room.settings.firstTo === 1) return null;
-    const { wins } = room.series;
-    return { wins, firstTo: room.settings.firstTo, over: room.status === 'waiting' };
-  });
+  protected readonly score = computed(() => seriesScore(this.rooms.room()));
+  protected readonly away = awayOpponent(this.rooms.room);
   protected readonly lastMatch = computed(() => {
     const room = this.rooms.room();
     if (room?.status !== 'waiting' || !room.series) return null;

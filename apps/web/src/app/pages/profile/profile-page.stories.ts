@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { PROFILE, PROFILE_GAMES } from '../../../stories/sample-data';
+import { PROFILE, PROFILE_GAMES, STANDING } from '../../../stories/sample-data';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { ProfilePage } from './profile-page';
 
@@ -21,6 +21,16 @@ export const Found: Story = {
   decorators: [
     storyApp({
       api: { 'GET profiles/Zytronik': PROFILE, 'GET profiles/Zytronik/games': PROFILE_GAMES },
+    }),
+  ],
+};
+export const Ranked: Story = {
+  decorators: [
+    storyApp({
+      api: {
+        'GET profiles/Zytronik': { ...PROFILE, ranked: STANDING },
+        'GET profiles/Zytronik/games': PROFILE_GAMES,
+      },
     }),
   ],
 };

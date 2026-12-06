@@ -11,6 +11,7 @@ import {
   DEFAULT_SETTINGS,
   type MatchClientEvents,
   type Role,
+  type RankedClientEvents,
   type RoomClientEvents,
   type WatchClientEvents,
 } from '@blubbio/shared';
@@ -35,7 +36,10 @@ export class ApiError {
 // (`GET solo/sprint/leaderboard?scope=national`) where it matters.
 type FakeApi = Record<string, unknown>;
 
-type ClientEvent = keyof (RoomClientEvents & MatchClientEvents & WatchClientEvents);
+type ClientEvent = keyof (RoomClientEvents &
+  MatchClientEvents &
+  WatchClientEvents &
+  RankedClientEvents);
 
 type FakeSocket = Partial<Record<ClientEvent, unknown>>;
 

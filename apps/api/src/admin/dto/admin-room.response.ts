@@ -14,6 +14,8 @@ class RoomPlayerResponse implements RoomPlayer {
   username: string;
   isGuest: boolean;
   connected: boolean;
+  @ApiProperty({ type: Number, nullable: true, description: 'Server time (ms) to be back by' })
+  reconnectBy: number | null;
   handling: HandlingSettingsResponse;
   playing: boolean;
   ready: boolean;
@@ -33,6 +35,8 @@ export class AdminRoomResponse implements AdminRoom {
 
   @ApiProperty({ enum: ['waiting', 'playing'] })
   status: AdminRoom['status'];
+
+  ranked: boolean;
 
   @ApiProperty({ type: RoomSeriesResponse, nullable: true })
   series: RoomSeriesResponse | null;

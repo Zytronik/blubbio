@@ -119,7 +119,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Multiplayer rooms over socket.io (`RoomsGateway`), in memory: one API instance. Events are typed
   in `packages/shared/src/rooms.ts` (`RoomClientEvents`, `RoomServerEvents`); handlers answer
   through the ack with a `RoomResult`. Sockets log in with the access token (`auth.token`).
-- One room per player; a player's tabs act as one; a dropped connection keeps its seat for 15 s.
+- One room per player; a player's tabs act as one; a dropped connection keeps its seat for 15 s
+  (`RoomPlayer.reconnectBy`, server time; `<app-reconnect-notice>` counts it down in a match).
   The host edits settings, kicks between games (no way back into that room), hands over the
   room, starts and ends games; when the host leaves, the next player is host. Admins in a room
   may do all of that too (`canManageRoom`).
@@ -134,6 +135,26 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   it). `MatchService` keeps the finished rounds and records the whole match as one `versus` game
   when it ends; if the host ends it, its finished rounds are kept with no winner (`ended`).
 - Web: `SocketService` holds the one connection, `RoomsStore` the listing and the player's room.
+
+## Ranked
+
+- Rules in `packages/shared/src/ranked.ts` and `glicko.ts`: Glicko-2 (`rate`, one match per
+  period; a day away grows the deviation, `idle`), v1's 16 ranks by share of ranked players
+  (`RANKS`, `ladderOf`; `FIXED_LADDER` until `MIN_LADDER_PLAYERS`), unranked while the
+  deviation is at least `UNRANKED_DEVIATION`, and matchmaking (`pairQueue`: the longest waiting
+  first, the rating gap growing with the wait).
+- API: `RankedService` (`ranked_ratings`, one row per player from their first ranked match; the
+  ladder in memory; `GET /api/ranked/me|games|leaderboard`), the profile's `ranked` standing.
+  Matchmaking is `MatchmakingService` in the rooms module, in memory: `ranked:join` / `ranked:leave`
+  (users only), paired every second, offline players skipped and dropped after the reconnect
+  grace. A pair gets a ranked room (`Room.ranked`: nobody manages, joins or changes seats; first to
+  `RANKED_FIRST_TO`, the `ranked` variant of versus), `ranked:found` for the VS screen and its first
+  round after `VS_SCREEN_MS`. Leaving loses it. At the end both ratings move (`settle`), the games
+  keep the change (`games.rating_change`) and each player gets `ranked:result`.
+- Web: `RankedStore` (root, from the start) keeps the queue wherever the player is; solo modes stay
+  playable while waiting, and a found match stops them and opens `/multi/ranked`.
+  `<app-ranked-queue>` shows the wait away from that page; `<app-rank-badge>` and
+  `<app-ranked-standing>` show ranks (colors `rank.*`).
 
 ## Matches
 
@@ -197,7 +218,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - One module per feature. Request DTOs `*.body.ts` / `*.query.ts` implement the shared type;
   responses `*.response.ts`.
 - Schema only via migrations (`npm run migration:generate -w api --
-  src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES`. Never point
+src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES`. Never point
   local dev at prod.
 
 ## Web

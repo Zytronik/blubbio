@@ -12,7 +12,8 @@ import {
 } from '@blubbio/shared';
 import { ILike, IsNull, Repository } from 'typeorm';
 import { containing } from '../common/ilike';
-import { FriendshipsService, toPlayerCard } from '../friends/friendships.service';
+import { FriendshipsService } from '../friends/friendships.service';
+import { toPlayerCard } from '../users/player-card';
 import { GameEntity } from '../games/game.entity';
 import { NewsEntity } from '../games/news.entity';
 import { PresenceService } from '../rooms/presence.service';
