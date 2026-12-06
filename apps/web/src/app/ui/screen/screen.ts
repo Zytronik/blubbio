@@ -38,7 +38,7 @@ export class Screen {
   // Where the back key goes, when it isn't the Back link's page
   readonly backKey = input<string | null>(null);
 
-  private readonly backKey = inject(BackKey);
+  private readonly backKeyHandler = inject(BackKey);
   private readonly backKeyTarget = computed(() => this.backKey() ?? this.back());
 
   protected readonly styles = {
@@ -69,6 +69,6 @@ export class Screen {
 
   protected goBack(event: KeyboardEvent): void {
     const target = this.backKeyTarget();
-    if (target !== null) this.backKey.handle(event, target);
+    if (target !== null) this.backKeyHandler.handle(event, target);
   }
 }
