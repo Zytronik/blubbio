@@ -64,7 +64,6 @@ export type SettingKind =
   // null: none (no clear target, so the game never ends by clearing)
   | ({ kind: 'wholeOrNone'; none: string } & Range)
   | { kind: 'choice'; options: readonly string[] }
-  | { kind: 'onOff' }
   | { kind: 'messiness' }
   | { kind: 'attack' }
   | { kind: 'levels' }
@@ -80,7 +79,6 @@ export type SettingEntry =
   | { kind: 'decimal'; value: number }
   | { kind: 'wholeOrNone'; value: number | null }
   | { kind: 'choice'; value: string }
-  | { kind: 'onOff'; value: boolean }
   | { kind: 'messiness'; value: MessinessTable }
   | { kind: 'attack'; value: AttackTable }
   | { kind: 'levels'; value: Level[] }
@@ -117,7 +115,7 @@ type FieldSpec = SettingKind & {
 };
 export type SettingField = FieldSpec & { key: SettingKey };
 
-export const MESSINESS_LIMITS = { colors: { min: 1, max: 7 }, pairs: { min: 0, max: 8 } } as const;
+const MESSINESS_LIMITS = { colors: { min: 1, max: 7 }, pairs: { min: 0, max: 8 } } as const;
 export const ATTACK_LIMITS = {
   rules: { min: 1, max: 6 },
   rows: { min: 0, max: 20 },
@@ -627,8 +625,6 @@ export function settingError(field: SettingField, value: unknown): string | null
       return value === null || isWholeIn(value, field) ? null : rangeError(field.label, field);
     case 'choice':
       return isOneOf(field.options, value) ? null : `Choose one of the options for ${field.label}.`;
-    case 'onOff':
-      return typeof value === 'boolean' ? null : `${field.label} is on or off.`;
     case 'messiness':
       return messinessError(value);
     case 'attack':

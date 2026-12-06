@@ -42,6 +42,7 @@ import { scoreLine, seriesScore } from '../../core/rooms/series-score';
 import { copyText } from '../../core/toasts/copy-text';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
+import { RoomGame } from './features/room-game/room-game';
 import { PlayerRow } from './ui/player-row/player-row';
 
 @Component({
@@ -60,6 +61,7 @@ import { PlayerRow } from './ui/player-row/player-row';
     ReconnectNotice,
     VersusView,
     MenuSound,
+    RoomGame,
   ],
   template: `
     @if (rooms.room(); as room) {
@@ -70,6 +72,7 @@ import { PlayerRow } from './ui/player-row/player-row';
           [usernames]="matches.usernames()"
           [canEnd]="canManage()"
           [score]="score()"
+          [mode]="room.game.mode"
           [rounds]="matches.rounds()"
           (left)="leave()"
           (ended)="rooms.end()"
@@ -221,6 +224,12 @@ import { PlayerRow } from './ui/player-row/player-row';
               [checked]="room.settings.isPrivate"
               [disabled]="!canManage()"
               (checkedChange)="update({ isPrivate: $event })"
+            />
+            <app-room-game
+              [game]="room.game"
+              [canManage]="canManage()"
+              (modeChanged)="rooms.changeMode($event)"
+              (saved)="rooms.updateGame($event)"
             />
           </section>
 

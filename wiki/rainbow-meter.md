@@ -28,7 +28,7 @@ matches every color, for a later shot to clear through.
 ## Between rounds
 
 In a [versus](versus.md) match, each round can start with part of the meter you ended the last
-one with. Versus has the meter on.
+one with. Every mode has the meter on.
 
 ## Game design
 

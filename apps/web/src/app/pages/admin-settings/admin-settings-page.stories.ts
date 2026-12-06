@@ -17,16 +17,26 @@ const loaded = [
   storyApp({ session: 'admin', api: { 'GET admin/game-settings': ADMIN_GAME_SETTINGS } }),
 ];
 
-export const Sprint: Story = { decorators: loaded };
+// The settings every mode shares
+export const Global: Story = { decorators: loaded };
 
-export const Versus: Story = {
+// Ranked's own: the rows landing at once only matter where garbage is sent.
+export const Ranked: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole('tab', { name: 'Versus' }));
-    await expect(
-      await canvas.findByRole('button', { name: 'Save versus standard' }),
-    ).toBeDisabled();
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Ranked' }));
+    await expect(await canvas.findByRole('button', { name: 'Save ranked' })).toBeDisabled();
+    await expect(canvas.getByRole('spinbutton', { name: 'Rows landing at once' })).toBeVisible();
+  },
+};
+
+export const Sprint: Story = {
+  decorators: loaded,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Sprint' }));
+    await expect(await canvas.findByRole('button', { name: 'Save sprint' })).toBeDisabled();
   },
 };
 
@@ -54,7 +64,7 @@ export const SurvivalHeadStart: Story = {
   },
 };
 
-// A sprint change starts a new leaderboard, and saving says so first.
+// A global change starts a new season on every solo leaderboard, and saving says so first.
 export const Changed: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
@@ -63,7 +73,7 @@ export const Changed: Story = {
     await userEvent.clear(columns);
     await userEvent.type(columns, '10');
     await expect(
-      await canvas.findByText('Saving starts a new sprint leaderboard.'),
+      await canvas.findByText('Saving starts a new season on every solo leaderboard.'),
     ).toBeInTheDocument();
   },
 };
@@ -76,7 +86,7 @@ export const OutOfRange: Story = {
     await userEvent.clear(columns);
     await userEvent.type(columns, '99');
     await expect(await canvas.findAllByRole('alert')).not.toHaveLength(0);
-    await expect(canvas.getByRole('button', { name: 'Save sprint' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: 'Save global' })).toBeDisabled();
   },
 };
 

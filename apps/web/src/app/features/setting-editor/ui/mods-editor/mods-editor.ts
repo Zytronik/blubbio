@@ -3,7 +3,7 @@ import { DEFAULT_MODS, MESSINESS, MOD_IDS, type ModId, type ModTable } from '@bl
 import { LEVEL_LIMITS, MOD_LIMITS, MOD_NAMES, PREVIEW_LIMITS } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { checkbox, input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
-import { choiceLabel, numberOf } from '../../choice-labels';
+import { choiceLabel, numberOf } from '../../../../core/game/choice-labels';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 

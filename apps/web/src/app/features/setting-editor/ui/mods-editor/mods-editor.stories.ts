@@ -3,7 +3,7 @@ import { DEFAULT_MODS, SPRINT_SETTINGS } from '@blubbio/game';
 import { ModsEditor } from './mods-editor';
 
 const meta: Meta<ModsEditor> = {
-  title: 'Pages/Admin settings/UI/Mods editor',
+  title: 'Features/Setting editor/UI/Mods editor',
   component: ModsEditor,
   args: { mods: DEFAULT_MODS, labelledBy: 'mods' },
   render: (args) => ({

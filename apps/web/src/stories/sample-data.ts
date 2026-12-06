@@ -191,6 +191,7 @@ export const ROOMS: RoomSummary[] = [
 export const ROOM: Room = {
   id: 'K4T9QZ',
   settings: { name: "Zytronik's room", maxPlayers: 8, isPrivate: false, firstTo: 3 },
+  game: { mode: 'standard', settings: VERSUS_SETTINGS },
   hostId: SESSIONS.user.user.id,
   players: [
     {
@@ -325,6 +326,7 @@ export const ADMIN_ROOMS: AdminRoom[] = [
   {
     id: 'X8V2LM',
     settings: { name: 'Secret finals', maxPlayers: 4, isPrivate: true, firstTo: 3 },
+    game: { mode: 'sprint', settings: SPRINT_SETTINGS },
     hostId: 'user-3',
     players: [
       {
@@ -696,7 +698,7 @@ export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
   {
     id: 1,
     mode: 'versus',
-    variant: 'standard',
+    variant: 'ranked',
     settings: VERSUS_SETTINGS,
     since: minutesAgo(60 * 24 * 40),
     savedBy: null,

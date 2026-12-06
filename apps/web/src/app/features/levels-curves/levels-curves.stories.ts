@@ -27,7 +27,7 @@ const SURVIVAL: Curves = {
 };
 
 const meta: Meta<LevelsCurves> = {
-  title: 'Pages/Admin settings/Features/Levels curves',
+  title: 'Features/Levels curves',
   component: LevelsCurves,
   args: { curves: SURVIVAL },
   render: (args) => ({

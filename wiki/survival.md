@@ -1,11 +1,11 @@
 # Survival
 
-Survive as long as you can while rows push in faster and faster. The board starts nearly empty,
-nothing refills it, and the pressure only grows. Your time goes on the leaderboard.
+Survive as long as you can while rows push in faster and faster. Nothing refills the board, and
+the pressure only grows. Your time goes on the leaderboard.
 
 ## How it plays
 
-- The board starts with two rows.
+- The board starts with {survival.prefillRows} rows, like every mode.
 - Rows are pushed in on a timer. As time goes on they come faster, more at once and
   [messier](messiness.md): these are the [levels](glossary.md#level).
 - Your clears send no garbage anywhere: you only dig.

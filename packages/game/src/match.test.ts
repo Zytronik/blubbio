@@ -83,6 +83,16 @@ function eventsOf(events: GameEvent[][], seat: number): GameEvent[] {
   return events[seat] ?? [];
 }
 
+// A board that ended at `at`, with these points
+function ended(board: GameState, status: 'won' | 'lost', at: number, score = 0): GameState {
+  return {
+    ...board,
+    status,
+    endedAt: at,
+    stats: { ...board.stats, score },
+  };
+}
+
 describe('matches', () => {
   it('deal every player the same bubbles, each with their own handling', () => {
     const [a, b] = createMatch(VERSUS_SETTINGS, HANDLINGS, 5).boards;
@@ -178,12 +188,6 @@ describe('matches', () => {
   it('end a race with the first board to win, by points when both win at once', () => {
     const [a, b] = createMatch(EMPTY, HANDLINGS, 1).boards;
     if (!a || !b) throw new Error('two boards');
-    const ended = (board: GameState, status: 'won' | 'lost', at: number, score = 0): GameState => ({
-      ...board,
-      status,
-      endedAt: at,
-      stats: { ...board.stats, score },
-    });
     expect(matchResult({ t: 900, boards: [a, ended(b, 'won', 900)] })).toEqual({
       winner: 1,
       endedAt: 900,

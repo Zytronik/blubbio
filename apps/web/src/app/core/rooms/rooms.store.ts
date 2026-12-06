@@ -1,6 +1,13 @@
 import { computed, effect, inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import type { Room, RoomResult, RoomSettings, RoomSummary } from '@blubbio/shared';
+import type {
+  LobbyMode,
+  Room,
+  RoomGame,
+  RoomResult,
+  RoomSettings,
+  RoomSummary,
+} from '@blubbio/shared';
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
 import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
@@ -77,6 +84,10 @@ export const RoomsStore = signalStore(
         },
         updateSettings: (settings: RoomSettings): Promise<boolean> =>
           settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:settings', settings)),
+        changeMode: (mode: LobbyMode): Promise<boolean> =>
+          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:mode', mode)),
+        updateGame: (game: RoomGame): Promise<boolean> =>
+          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:game', game)),
         kick: (playerId: string): Promise<boolean> =>
           settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:kick', playerId)),
         makeHost: (playerId: string): Promise<boolean> =>

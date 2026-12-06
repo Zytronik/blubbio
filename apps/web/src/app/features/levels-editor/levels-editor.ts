@@ -3,8 +3,8 @@ import { type Level, MESSINESS } from '@blubbio/game';
 import { LEVEL_LIMITS, type LevelCurves, curvesFromLevels } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
-import { FormButton } from '../../../../ui/form-button/form-button';
-import { choiceLabel, numberOf } from '../../choice-labels';
+import { FormButton } from '../../ui/form-button/form-button';
+import { choiceLabel, numberOf } from '../../core/game/choice-labels';
 import { LevelsCurves } from '../levels-curves/levels-curves';
 
 const COMPACT = tableRecipe({ density: 'compact' });

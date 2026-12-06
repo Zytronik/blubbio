@@ -4,7 +4,7 @@ import { ATTACK_LIMITS, SCORE_LIMITS } from '@blubbio/shared';
 import { RulesEditor } from './rules-editor';
 
 const meta: Meta<RulesEditor> = {
-  title: 'Pages/Admin settings/Features/Rules editor',
+  title: 'Features/Rules editor',
   component: RulesEditor,
   args: {
     table: SPRINT_SETTINGS.attack,

@@ -6,15 +6,16 @@ before it comes.
 
 ## How they work
 
-- **Which ones burn.** In some bags, one or more bubbles burn (`burning`), picked at random from
-  the same seed as the colors.
+- **Which ones burn.** From a chosen bag on, in every bag or every few bags, one or more bubbles
+  burn (`burning`), picked at random from the same seed as the colors.
 - **Seeing them coming.** The queue always knows the next burning bubble, even past the preview: the
   preview's border takes its color. Get a pair of that color ready on a wall.
 - **The bonus.** A burning bubble that clears after bouncing off a wall at least once multiplies
-  the clear's attack and points. A clear without a bounce counts as usual.
+  the clear's attack and points, by the attack and points tables' own %. A clear without a bounce
+  counts as usual.
 - **Burning out.** Once it lands, it's an ordinary bubble.
 
-Versus has one burning bubble per bag.
+Every mode has the same burning bubbles: one per bag.
 
 ## Game design
 

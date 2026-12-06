@@ -59,9 +59,11 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   aim guides and points as it goes; a player's options (mods, head start) only ever become
   settings (`applyOptions`).
 - A mode has one or more variants (`MODE_VARIANTS`, the first is the default): highscore's five
-  prototypes, survival's two, `standard` for the others. Admins edit every setting of each variant
-  at `/admin/settings` (`packages/shared/src/game-settings.ts`), checked by `gameSettingsError`
-  within `SETTING_FIELDS`' limits and what the mode needs. A variant plays its latest
+  prototypes, survival's two, sprint's `standard` and versus' `ranked`. Each setting has a scope
+  (`SettingField.scope`): `global` (one value for every variant, the Global tab), `mode`, `lobby`
+  (only a room's host changes it) or `fixed`. Admins edit them at `/admin/settings`
+  (`packages/shared/src/game-settings.ts`), checked by `gameSettingsError` within
+  `SETTING_FIELDS`' limits and what the mode needs. A variant plays its latest
   `mode_settings` row, new only when a save changes it (`GameSettingsService`, in memory). Games
   start from `GET /api/game-settings/:mode/:variant` and name it (`settingsId`); a room's match
   keeps its first round's. `SPRINT_SETTINGS` / `VERSUS_SETTINGS` were only the starting values.
@@ -99,14 +101,15 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
   (`/admin/sprint`, `/admin/highscore`, `/admin/survival`), `/admin/rooms` (every room, private ones
-  too, with its players) and `/admin/settings` (the game settings). The pages reload every few
+  too, with its players) and `/admin/settings` (the game settings: Global, then Ranked and each
+  solo mode's own). The pages reload every few
   seconds (`liveResource`, `core/api/live.ts`).
 - `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
   games) and a password reset link to send. Admins can't demote, ban or delete themselves.
 - The levels editor on `/admin/settings` can write the table from curves (`levelsFromCurves`,
   `packages/shared/src/level-curves.ts`); only the table is saved.
 - API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`), `games` (`RunningGame`),
-  `game-settings` (`ModeSettings` per variant, `PUT /:mode/:variant`) and `users` (`AdminUser`,
+  `game-settings` (`ModeSettings` per variant, `PUT /:mode/:variant`, `PUT /global` into every variant) and `users` (`AdminUser`,
   `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
   blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
   session with its next refresh (≤ 15 min).
@@ -147,6 +150,10 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   The host edits settings, kicks between games (no way back into that room), hands over the
   room, starts and ends games; when the host leaves, the next player is host. Admins in a room
   may do all of that too (`canManageRoom`).
+- The host picks what the room plays (`Room.game`, `room:mode` and `room:game`): `standard`
+  versus from ranked's settings, or a race of sprint, highscore or survival from that mode's
+  (`LOBBY_MODES`), and may change every setting but the fixed ones (`roomGameError`). A race
+  sends no garbage (`roundSettings`) and is won by the first board to win, or the last standing.
 - A room holds up to 8 (`ROOM_LIMITS.players`); `ROOM_LIMITS.seats` (2, until free-for-all
   targeting is designed) of them play, the rest watch the match live (`MatchWatch`). Players take
   or leave a seat (`room:play`) and get ready (`room:ready`) between matches; the host starts

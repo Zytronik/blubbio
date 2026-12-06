@@ -16,7 +16,7 @@ const FIRST: Level = {
 };
 
 const meta: Meta<LevelsEditor> = {
-  title: 'Pages/Admin settings/Features/Levels editor',
+  title: 'Features/Levels editor',
   component: LevelsEditor,
   args: { labelledBy: 'levels' },
   render: (args) => ({

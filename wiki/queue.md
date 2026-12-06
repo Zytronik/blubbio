@@ -10,7 +10,8 @@ The queue shows the bubbles after the current one (`previewSize`). Plan your nex
 ## Hold
 
 The hold key swaps the current bubble with the one in hold (`hold`). With hold empty, the current
-bubble goes in and the next one comes up. Use it to keep a color for later. Some modes turn it off.
+bubble goes in and the next one comes up. Use it to keep a color for later. You can hold once per
+shot: after a swap, the next one waits until you shoot. The no hold mod turns it off.
 
 ## The bag
 

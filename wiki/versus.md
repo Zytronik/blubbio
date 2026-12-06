@@ -10,12 +10,18 @@ out loses the round. Play in rooms with friends, or in ranked against players of
   unless your own clears cancel it.
 - The first to [top out](board.md#topping-out) loses the round. A match is rounds until someone
   has won enough of them: in a room the host sets it (first to 1 up to 100), ranked is first to 3.
-- [Burning bubbles](burning-bubbles.md) and the [rainbow meter](rainbow-meter.md) are on in versus.
+- [Burning bubbles](burning-bubbles.md) and the [rainbow meter](rainbow-meter.md) are on, as in
+  every mode.
 
 ## Rooms
 
 A room holds up to 8 players. Two play, the rest watch live. The host sets the match up, starts it
 and can hand the room over.
+
+The host picks what the room plays: versus, or a race of sprint, highscore or survival. In a race
+both players get the same bubbles and nobody sends garbage: the first to the target, the most
+points when time runs out, or the last one standing wins the round. Each starts from that mode's
+settings, and the host can change any of them, even the colors and the bubbles a clear takes.
 
 ## Ranked
 

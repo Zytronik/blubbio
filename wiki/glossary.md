@@ -26,7 +26,8 @@ Rows of garbage a clear sends. See [garbage](garbage.md).
 ### Attack table
 
 How many rows a clear sends, by bubbles past the clear size and by combo, plus a bonus for a
-perfect clear: `attack`. See [garbage](garbage.md#attack).
+perfect clear and the % a burning bubble off a wall makes of the clear: `attack`. See
+[garbage](garbage.md#attack).
 
 ### Bag
 
@@ -40,8 +41,8 @@ The bubbles a sprint needs, cleared and dropped: `clearTarget`.
 ### Burning bubble
 
 A bubble that multiplies its clear's attack and points when it clears off a wall:
-`burning` (how many per bag, in which bags, and the multiplier). See [burning
-bubbles](burning-bubbles.md).
+`burning` (how many per bag, from which bag, and how many bags apart). The multiplier is in the
+attack and points tables. See [burning bubbles](burning-bubbles.md).
 
 ### Cancelling
 
@@ -57,7 +58,8 @@ A shot that makes a group of its color big enough to disappear.
 
 ### Clear size
 
-Bubbles of one color that clear together, {sprint.clearSize} in every mode: `clearSize`.
+Bubbles of one color that clear together, {sprint.clearSize} in every mode: `clearSize`. Only a
+room's host can change it.
 
 ### Clutch clear
 
@@ -65,7 +67,7 @@ A shot that lands in the death rows but clears something, and so keeps you alive
 
 ### Colors
 
-How many bubble colors a game uses: `colors`.
+How many bubble colors a game uses: `colors`. Only a room's host can change it.
 
 ### Columns
 
@@ -110,8 +112,8 @@ Where on survival's levels a player may start a run: `headStarts`, in ms. See
 
 ### Hold
 
-Putting the current bubble aside for later, swapping it with the one held: `hold` turns it on or
-off.
+Putting the current bubble aside for later, swapping it with the one held: `hold` allows it
+once per shot, as often as you like, or not at all.
 
 ### Incoming meter
 
@@ -152,6 +154,10 @@ A clear that leaves your board empty. It sends extra rows.
 
 What a highscore run scores: `score`, the points table. See [highscore](highscore.md#points).
 
+### Prefilled rows
+
+The rows a game starts with, the same in every mode: `prefillRows`.
+
 ### Preview
 
 The bubbles shown after the current one: `previewSize`.
@@ -169,10 +175,6 @@ there down fills again.
 ### Rows
 
 Rows down to the death line: `rows`.
-
-### Rows at the start
-
-The rows a game starts with: `prefillRows`.
 
 ### Rows landing at once
 

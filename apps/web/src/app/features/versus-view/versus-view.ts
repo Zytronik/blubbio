@@ -14,10 +14,20 @@ import {
   untracked,
   viewChildren,
 } from '@angular/core';
-import { type PlayStats, boardReplays, combineStats, summarizeMatch } from '@blubbio/game';
 import {
+  type GameState,
+  type PlayStats,
+  boardReplays,
+  bubblesLeft,
+  combineStats,
+  summarizeMatch,
+  timeLeft,
+} from '@blubbio/game';
+import {
+  type LobbyMode,
   type MatchEnd,
   isGuestName,
+  lobbyGameMode,
   replayFile,
   replayRecord,
   seriesWinner,
@@ -33,6 +43,7 @@ import { AudioService } from '../../core/audio/audio.service';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { ActiveGameService } from '../../core/game/active-game.service';
 import { formatGameTime } from '../../core/game/format-time';
+import { formatPoints } from '../../core/game/format-result';
 import { boardBanners, drawBoards } from '../../core/game/boards';
 import { countdownSound } from '../../core/game/game-sounds';
 import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
@@ -70,10 +81,33 @@ function headline(
   return winner === null ? 'Draw' : `You lose${what}`;
 }
 
-function explanation({ winner, reason }: MatchEnd, seat: number | null): string {
+// How a race was won, if a board won it: by reaching the target, or lasting the time limit
+type Finish = 'target' | 'time' | null;
+
+function finishOf(boards: GameState[]): Finish {
+  const won = boards.find((board) => board.status === 'won');
+  if (!won) return null;
+  return won.settings.clearTarget === null ? 'time' : 'target';
+}
+
+function explanation({ winner, reason }: MatchEnd, seat: number | null, finish: Finish): string {
   if (reason === 'host') return 'The host ended the game.';
   if (reason === 'left') return seat === null ? 'The other player left.' : 'Your opponent left.';
+  if (finish === 'target') {
+    return winner === null ? 'Both reached the target at the same moment.' : 'First to the target.';
+  }
+  if (finish === 'time') {
+    return winner === null ? 'Time ran out on a tie.' : 'The most points when time ran out.';
+  }
   return winner === null ? 'Both topped out at the same moment.' : 'Knockout.';
+}
+
+// Under a board's name in a race: the bubbles still to clear, or the points so far
+function progressOf(board: GameState | undefined): string | null {
+  if (!board) return null;
+  const left = bubblesLeft(board);
+  if (left !== null) return `${left} left`;
+  return board.settings.score ? `${formatPoints(board.stats.score)} points` : null;
 }
 
 function roundHeadline(
@@ -159,6 +193,9 @@ function seatsOf(session: MatchPlayback): number[] {
               @if ($first && !watching()) {
                 <span [class]="styles.muted">(you)</span>
               }
+              @if (progress()[$index]; as line) {
+                <span [class]="styles.progress">{{ line }}</span>
+              }
             </h2>
             <div #stage [class]="styles.stage">
               @if (banners()[$index]; as text) {
@@ -233,6 +270,8 @@ export class VersusView {
   readonly canEnd = input(false);
   // Round wins by seat, when the match is one round of several
   readonly score = input<MatchScore | null>(null);
+  // A room's race shows that mode's stats
+  readonly mode = input<LobbyMode>('standard');
   // The match's rounds that have ended, this one included; without them, just this one
   readonly rounds = input<FinishedRound[]>([]);
   readonly left = output();
@@ -259,6 +298,7 @@ export class VersusView {
   protected readonly resyncs = signal(0);
   protected readonly loading = signal<'loading' | 'failed' | 'done'>('loading');
   protected readonly banners = boardBanners();
+  protected readonly progress = signal<(string | null)[]>([]);
 
   protected readonly scoreLine = computed(() => {
     const score = this.score();
@@ -314,7 +354,7 @@ export class VersusView {
           );
     const columns = this.seats().map((shownSeat) => {
       const stats = statsOf(shownSeat);
-      return stats ? statRows(stats, 'versus') : [];
+      return stats ? statRows(stats, lobbyGameMode(this.mode())) : [];
     });
     return {
       headline: headline(
@@ -324,7 +364,7 @@ export class VersusView {
         this.usernames(),
         score !== null,
       ),
-      explanation: explanation(end, seat),
+      explanation: explanation(end, seat, finishOf(this.session().state.boards)),
       tabs,
       rows: (columns[0] ?? []).map(({ label }, i) => ({
         label,
@@ -376,6 +416,7 @@ export class VersusView {
     }),
     board: css({ display: 'flex', flexDir: 'column', gap: 'field', minH: '0' }),
     name: css({ display: 'flex', gap: 'field', textStyle: 'body.label' }),
+    progress: css({ flex: '1', textAlign: 'end', fontVariantNumeric: 'tabular-nums' }),
     muted: css({ layerStyle: 'muted' }),
     stage: css({ pos: 'relative', flex: '1', minH: '0', overflow: 'hidden' }),
     banner: css({
@@ -525,7 +566,11 @@ export class VersusView {
 
   private show(session: MatchPlayback, t: number, seats: number[]): void {
     const { state } = session;
-    this.time.set(formatGameTime(state.t));
+    const first = state.boards[seats[0] ?? 0];
+    // A timed race counts down, the others up.
+    this.time.set(formatGameTime((first && timeLeft(first, state.t)) ?? state.t));
+    const progress = seats.map((seat) => progressOf(state.boards[seat]));
+    if (progress.join() !== this.progress().join()) this.progress.set(progress);
     if (session instanceof MatchSession) {
       const { numbers } = session;
       this.graces.set(seats.map((seat) => numbers.graces[seat] ?? 0).join(' / ') + ' ms');
