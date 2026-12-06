@@ -7,6 +7,7 @@
   "jsPlugins": ["../../tools/lint/blubbio.mjs"],
   "rules": {
     "blubbio/is-registered": "error",
-    "blubbio/no-jsdoc": "error"
+    "blubbio/no-jsdoc": "error",
+    "blubbio/no-disable-comments": "error"
   }
 }

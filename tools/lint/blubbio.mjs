@@ -106,8 +106,8 @@ function layerOf(file) {
   const parts = file.split(path.sep);
   const app = parts.lastIndexOf('app');
   if (app === -1 || parts[app - 1] !== 'src') return null;
-  const [kind, name] = parts.slice(app + 1);
-  return ['core', 'ui', 'features', 'pages'].includes(kind) ? { kind, name } : null;
+  const [kind, name, inner] = parts.slice(app + 1);
+  return ['core', 'ui', 'features', 'pages'].includes(kind) ? { kind, name, inner } : null;
 }
 
 const RANK = { core: 0, ui: 1, features: 2, pages: 3 };
@@ -129,11 +129,8 @@ const layers = {
           message = `${from.kind}/ can't import from ${to.kind}/: move what it needs down to ${from.kind === 'core' ? 'core/' : 'core/ or ui/'}.`;
         } else if (to.kind === 'pages' && from.name !== to.name) {
           message = `Page ${from.name} can't import from page ${to.name}: a part two pages use moves to features/ or ui/.`;
-        } else if (to.kind === 'features' && from.kind === 'features' && from.name !== to.name) {
-          const inner = path.resolve(path.dirname(file), source).split(path.sep);
-          if (inner.includes('ui') && inner.indexOf('ui') > inner.lastIndexOf('features')) {
-            message = `The UI inside feature ${to.name} is only for it: move it to ui/ once another uses it.`;
-          }
+        } else if (to.kind === 'features' && to.inner === 'ui' && from.name !== to.name) {
+          message = `The UI inside feature ${to.name} is only for it: move it to ui/ once another uses it.`;
         }
         if (message) context.report({ node, message });
       },
@@ -159,6 +156,53 @@ const noRawTimers = {
           node,
           message: `No ${name} in ui, features and pages: use frameLoop, repeat, ticker, Delay or afterOtherListeners (core/time/timers.ts), which stop with their component. A workaround timer usually patches over a missing signal or input: fix that instead.`,
         });
+      },
+    };
+  },
+};
+
+// socket.on / socket.off: a listener a view adds by hand outlives it when the off is missed.
+const noRawSocketListeners = {
+  meta: { type: 'problem' },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const { callee } = node;
+        if (callee.type !== 'MemberExpression' || callee.computed) return;
+        if (!['on', 'off', 'once'].includes(callee.property.name)) return;
+        const object = callee.object;
+        const name =
+          object.type === 'Identifier'
+            ? object.name
+            : object.type === 'MemberExpression' && !object.computed
+              ? object.property.name
+              : '';
+        if (!/socket$/i.test(name)) return;
+        context.report({
+          node,
+          message: `No socket.${callee.property.name} in ui, features and pages: a store in core/ listens for the app, and a page watching a game passes its listeners to keepWatching (core/rooms/keep-watching.ts), which removes them with the page.`,
+        });
+      },
+    };
+  },
+};
+
+// The rule that fires is right, or it's wrong for a whole package: turn it off in that package's
+// .oxlintrc.json, where the reason goes in the PR. A comment here only hides one case.
+const noDisableComments = {
+  meta: { type: 'problem' },
+  create(context) {
+    return {
+      Program() {
+        for (const comment of context.sourceCode.getAllComments()) {
+          if (/\b(oxlint|eslint)-disable/.test(comment.value)) {
+            context.report({
+              loc: comment.loc,
+              message:
+                'No lint-disable comments: fix the cause, or turn the rule off for the package in its .oxlintrc.json if it never fits there.',
+            });
+          }
+        }
       },
     };
   },
@@ -215,5 +259,7 @@ export default {
     'no-raw-timers': noRawTimers,
     'is-registered': isRegistered,
     'no-jsdoc': noJsdoc,
+    'no-raw-socket-listeners': noRawSocketListeners,
+    'no-disable-comments': noDisableComments,
   },
 };

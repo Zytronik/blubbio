@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { LiveSolo, SoloMode, SoloProgress } from '@blubbio/shared';
 import { css } from 'styled-system/css';
@@ -85,15 +77,11 @@ export class WatchSoloPage {
     const onProgress = (progress: SoloProgress): void =>
       this.watcher()?.progress(progress, performance.now());
     const onEnd = (): void => this.ended.set(true);
-    socket.on('watched:solo', onRestart);
-    socket.on('watched:progress', onProgress);
-    socket.on('watched:soloEnd', onEnd);
-    inject(DestroyRef).onDestroy(() => {
-      socket.off('watched:solo', onRestart);
-      socket.off('watched:progress', onProgress);
-      socket.off('watched:soloEnd', onEnd);
+    keepWatching(socket, () => void this.join(), {
+      'watched:solo': onRestart,
+      'watched:progress': onProgress,
+      'watched:soloEnd': onEnd,
     });
-    keepWatching(socket, () => void this.join());
   }
 
   private watcher(): SoloWatcher | null {

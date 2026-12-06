@@ -1,7 +1,7 @@
 import { DestroyRef, inject, signal, type Signal } from '@angular/core';
 
-// Timers for components and pages, which may not start their own (lint: blubbio/no-raw-timers):
-// each one has a single owner and stops.
+// The app's timers: ui, features and pages may not start their own (lint: blubbio/no-raw-timers).
+// Each one has a single owner and stops with it.
 
 // `draw` every frame until the returned function stops it, also from within `draw`.
 export function frameLoop(draw: (now: number) => void): () => void {
@@ -24,12 +24,17 @@ export function repeat(ms: number, tick: () => void): () => void {
   return () => clearInterval(id);
 }
 
-// performance.now(), every `ms` while its component lives
-export function ticker(ms: number): Signal<number> {
-  const now = signal(performance.now());
-  const stop = repeat(ms, () => now.set(performance.now()));
-  inject(DestroyRef).onDestroy(stop);
+// `read()` (performance.now() unless given, Date.now for wall-clock times) every `ms` while
+// its owner lives
+export function ticker(ms: number, read: () => number = () => performance.now()): Signal<number> {
+  const now = signal(read());
+  every(ms, () => now.set(read()));
   return now.asReadonly();
+}
+
+// `run` every `ms` while its owner lives
+export function every(ms: number, run: () => void): void {
+  inject(DestroyRef).onDestroy(repeat(ms, run));
 }
 
 // One call waiting at a time: `run` again replaces it. Cancelled with its component.
