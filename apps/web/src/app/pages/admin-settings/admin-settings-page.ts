@@ -50,6 +50,10 @@ const TABS: Tab[] = [
   ...SOLO_MODES.map((mode) => ({ id: mode, label: GAME_MODE_NAMES[mode] })),
 ];
 
+const SOLO_SEASONS = new Intl.ListFormat('en').format(
+  SOLO_MODES.map((mode) => GAME_MODE_NAMES[mode]),
+);
+
 function key(mode: GameMode, variant: Variant): string {
   return `${mode}:${variant}`;
 }
@@ -124,12 +128,11 @@ function globalError(global: GameSettings, saved: readonly ModeSettings[]): stri
           </div>
         }
         <div [class]="styles.footer">
+          @if (seasonWarning(); as warning) {
+            <p [class]="styles.warning">{{ warning }}</p>
+          }
           @if (error(); as error) {
             <p [class]="styles.error" role="alert">{{ error }}</p>
-          } @else if (isGlobal() && changed()) {
-            <p [class]="styles.muted">Saving starts a new season on every solo leaderboard.</p>
-          } @else if (isSolo() && changed()) {
-            <p [class]="styles.muted">Saving starts a new {{ name() }} leaderboard.</p>
           }
           <div [class]="styles.actions">
             <button
@@ -184,7 +187,13 @@ export class AdminSettingsPage {
     if (this.mode() === GLOBAL_SOURCE.mode) return GLOBAL_SOURCE.variant;
     return boardName(this.mode(), this.variant()).toLowerCase();
   });
-  protected readonly isSolo = computed(() => isOneOf(SOLO_MODES, this.mode()));
+  protected readonly seasonWarning = computed((): string | null => {
+    if (this.isGlobal()) {
+      return `Saving a change starts a new season in ${SOLO_SEASONS}: their leaderboards start empty.`;
+    }
+    if (!isOneOf(SOLO_MODES, this.mode())) return null;
+    return `Saving a change starts a new ${GAME_MODE_NAMES[this.mode()]} season: its leaderboard starts empty.`;
+  });
   private readonly draftKey = computed(() =>
     this.isGlobal() ? GLOBAL : key(this.mode(), this.variant()),
   );
@@ -222,6 +231,7 @@ export class AdminSettingsPage {
     actions: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
     error: css({ textStyle: 'body.default', color: 'status.error' }),
+    warning: css({ textStyle: 'body.default', color: 'status.warning' }),
   };
 
   protected entryOf(settings: GameSettings, field: SettingField): SettingEntry {

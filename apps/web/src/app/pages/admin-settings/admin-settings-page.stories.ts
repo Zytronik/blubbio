@@ -58,11 +58,12 @@ export const Survival: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Survival' }));
     await expect(await canvas.findByText('Head starts (ms)')).toBeVisible();
+    await expect(canvas.getByText(/starts a new Survival season/)).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Save survival' })).toBeDisabled();
   },
 };
 
-// A global change starts a new season on every solo leaderboard, and saving says so first.
+// Every tab but ranked warns that a save starts a new season.
 export const Changed: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
@@ -71,8 +72,9 @@ export const Changed: Story = {
     await userEvent.clear(bag);
     await userEvent.type(bag, '12');
     await expect(
-      await canvas.findByText('Saving starts a new season on every solo leaderboard.'),
-    ).toBeInTheDocument();
+      canvas.getByText(/starts a new season in Sprint, Highscore, and Survival/),
+    ).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Save global' })).toBeEnabled();
   },
 };
 
