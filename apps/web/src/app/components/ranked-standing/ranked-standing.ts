@@ -14,16 +14,22 @@ import { RankBadge } from '../rank-badge/rank-badge';
       <div [class]="styles.top">
         <span [class]="styles.unranked">Unranked</span>
         <div [class]="styles.numbers">
-          <span [class]="styles.probably">
-            Probably around <app-rank-badge [rank]="standing().rank" size="md" />
-          </span>
+          @if (standing().wasRanked) {
+            <span [class]="styles.probably">
+              Probably around <app-rank-badge [rank]="standing().rank" size="md" />
+            </span>
+          }
           <span [class]="styles.muted">
             Rating {{ standing().rating }} ±{{ standing().deviation }} · {{ record() }}
           </span>
         </div>
       </div>
       <p [class]="styles.muted">
-        A few more ranked matches make your rating sure enough for a rank of your own.
+        @if (standing().wasRanked) {
+          You've been away a while: a few ranked matches give you your rank back.
+        } @else {
+          A few more ranked matches make your rating sure enough for a rank of your own.
+        }
       </p>
     } @else {
       <div [class]="styles.top">

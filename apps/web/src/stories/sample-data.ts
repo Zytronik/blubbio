@@ -802,6 +802,7 @@ export const STANDING: RankedStanding = {
   rating: 1512,
   deviation: 64,
   unranked: false,
+  wasRanked: true,
   rank: 'b_plus',
   rankAt: 1470,
   previous: { rank: 'b_minus', at: 1410 },
@@ -825,6 +826,21 @@ export const UNRANKED_STANDING: RankedStanding = {
   nationalPlace: null,
   played: 2,
   won: 2,
+  wasRanked: false,
+};
+
+// Ranked once, then away long enough to be unranked again
+export const RETURNING_STANDING: RankedStanding = {
+  ...UNRANKED_STANDING,
+  rating: 1540,
+  deviation: 203,
+  rank: 'a_minus',
+  rankAt: 1530,
+  previous: { rank: 'b_plus', at: 1470 },
+  next: { rank: 'a_plus', at: 1590 },
+  played: 57,
+  won: 30,
+  wasRanked: true,
 };
 
 export const TOP_STANDING: RankedStanding = {

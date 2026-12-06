@@ -41,7 +41,14 @@ describe('ranks', () => {
       unranked: false,
     });
     expect(
-      rankProgress({ ...standing, globalPlace: 1, nationalPlace: 1, played: 1, won: 1 }),
+      rankProgress({
+        ...standing,
+        wasRanked: true,
+        globalPlace: 1,
+        nationalPlace: 1,
+        played: 1,
+        won: 1,
+      }),
     ).toBeCloseTo(0.5, 1);
     expect(standingOf({ rating: 1500, deviation: UNRANKED_DEVIATION }, FIXED_LADDER).unranked).toBe(
       true,

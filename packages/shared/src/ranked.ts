@@ -79,6 +79,9 @@ export interface RankedStanding {
   rankAt: number;
   previous: RankStep | null;
   next: RankStep | null;
+  // Ranked at least once: an unranked player who was is shown where they're probably at,
+  // a new one isn't.
+  wasRanked: boolean;
   // Places among ranked players; null while unranked
   globalPlace: number | null;
   nationalPlace: number | null;

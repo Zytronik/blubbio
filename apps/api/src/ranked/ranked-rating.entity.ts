@@ -30,4 +30,8 @@ export class RankedRatingEntity {
 
   @Column({ name: 'last_played_at', type: 'timestamptz' })
   lastPlayedAt: Date;
+
+  // When they first got a rank of their own; null until then
+  @Column({ name: 'first_ranked_at', type: 'timestamptz', nullable: true })
+  firstRankedAt: Date | null;
 }

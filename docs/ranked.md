@@ -39,8 +39,9 @@ ladder applies instead (normal spread around 1500, σ 300).
 | E+   | Ε      | 95    | 1010              |
 | E-   | ε      | 100   | 0                 |
 
-Unranked players show only "probably around" a rank, have no place and stay off the
-leaderboard. The ladder is worked out again after every result and at least once an hour.
+Unranked players have no rank of their own, no place and stay off the leaderboard. Those who
+were ranked before (`wasRanked`) see where they're probably at; new players see no rank at all.
+The ladder is worked out again after every result and at least once an hour.
 
 ## Matchmaking
 

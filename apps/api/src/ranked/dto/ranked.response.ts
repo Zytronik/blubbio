@@ -39,6 +39,9 @@ export class RankedStandingResponse implements RankedStanding {
   @ApiProperty({ type: RankStepResponse, nullable: true })
   next: RankStepResponse | null;
 
+  @ApiProperty({ description: 'Ranked at least once; only then is an unranked rank shown' })
+  wasRanked: boolean;
+
   @ApiProperty({ type: Number, nullable: true })
   globalPlace: number | null;
 

@@ -113,6 +113,11 @@ export class RankedService implements OnModuleInit {
       played: loser.played + 1,
       lastPlayedAt: new Date(now),
     });
+    for (const row of [winner, loser]) {
+      if (row.firstRankedAt === null && row.deviation < UNRANKED_DEVIATION) {
+        row.firstRankedAt = new Date(now);
+      }
+    }
     await this.dataSource.transaction((manager) => manager.save([winner, loser]));
     await this.refreshLadder();
     const after = await Promise.all([this.standingOf(winner), this.standingOf(loser)]);
@@ -187,6 +192,7 @@ export class RankedService implements OnModuleInit {
       played: 0,
       won: 0,
       lastPlayedAt: new Date(),
+      firstRankedAt: null,
     });
   }
 
@@ -194,8 +200,9 @@ export class RankedService implements OnModuleInit {
     await this.freshLadder();
     const standing = standingOf(ratingNow(row, Date.now()), this.ladder);
     const { played, won } = row;
+    const wasRanked = row.firstRankedAt !== null;
     if (standing.unranked)
-      return { ...standing, globalPlace: null, nationalPlace: null, played, won };
+      return { ...standing, wasRanked, globalPlace: null, nationalPlace: null, played, won };
     const ahead = (national: boolean): Promise<number> => {
       const query = this.rankedPlayers().andWhere('ranked.rating > :rating', {
         rating: row.rating,
@@ -209,6 +216,7 @@ export class RankedService implements OnModuleInit {
     ]);
     return {
       ...standing,
+      wasRanked,
       globalPlace: global + 1,
       nationalPlace: national === null ? null : national + 1,
       played,

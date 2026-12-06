@@ -22,9 +22,11 @@ import { RankBadge } from '../../../components/rank-badge/rank-badge';
           <span [class]="styles.name">{{ player.username }}</span>
           @if (player.standing.unranked) {
             <span [class]="styles.unranked">Unranked</span>
-            <span [class]="styles.probably">
-              Probably around <app-rank-badge [rank]="player.standing.rank" size="md" />
-            </span>
+            @if (player.standing.wasRanked) {
+              <span [class]="styles.probably">
+                Probably around <app-rank-badge [rank]="player.standing.rank" size="md" />
+              </span>
+            }
           } @else {
             <app-rank-badge [rank]="player.standing.rank" size="lg" />
           }
