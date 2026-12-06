@@ -59,4 +59,3 @@ export class Delay {
 export function afterOtherListeners(run: () => void): void {
   setTimeout(run);
 }
-import { Screen as _S } from '../../components/screen/screen';

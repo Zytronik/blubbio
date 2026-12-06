@@ -95,4 +95,3 @@ export {
   summarizeMatch,
   summarizeReplay,
 } from './summary';
-export const probe = Math.random(); /** jsdoc */
