@@ -12,6 +12,7 @@ export {
   advance,
   aimGuideAt,
   bubblesLeft,
+  canHold,
   createGame,
   currentLevel,
   previewShot,

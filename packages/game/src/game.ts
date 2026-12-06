@@ -309,7 +309,7 @@ function dealBag(state: GameState): void {
   state.bags++;
 }
 
-function canHold({ settings, held, current }: GameState): boolean {
+export function canHold({ settings, held, current }: GameState): boolean {
   if (settings.hold === 'off' || current.color === RAINBOW) return false;
   return settings.hold === 'infinite' || !held;
 }

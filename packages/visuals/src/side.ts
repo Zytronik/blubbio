@@ -1,14 +1,16 @@
-import type { GameState } from '@blubbio/game';
+import { type GameState, canHold } from '@blubbio/game';
 import { type Draw, dealtBubble } from './draw';
 import { GAP, type Layout, SIDE } from './layout';
 
+// Faded while holding isn't allowed, as after a hold until the next shot
 export function drawHold(draw: Draw, state: GameState): void {
   const left = -(SIDE + GAP);
+  const alpha = canHold(state) ? 1 : 0.3;
   draw.graphics
     .roundRect(left, 0, SIDE, SIDE, 0.5)
-    .stroke({ width: 0.1, color: draw.palette.line });
+    .stroke({ width: 0.1, color: draw.palette.line, alpha });
   if (state.hold !== null) {
-    dealtBubble(draw, { x: left + SIDE / 2, y: SIDE / 2 }, state.hold, 1, 1.2);
+    dealtBubble(draw, { x: left + SIDE / 2, y: SIDE / 2 }, state.hold, alpha, 1.2);
   }
 }
 
