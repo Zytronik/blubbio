@@ -2,12 +2,12 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   FIXED_LADDER,
-  GLICKO_SCALE,
   NEW_RATING,
   UNRANKED_DEVIATION,
   RANKED_LEADERBOARD_SIZE,
   RANKS,
   idle,
+  idleDeviationSql,
   ladderOf,
   rankIndex,
   rate,
@@ -33,7 +33,15 @@ const DAY_MS = 86_400_000;
 const LADDER_REFRESH_MS = 3_600_000;
 
 // The deviation now, in SQL, as `idle` grows it: once per whole day since the last match
-const DEVIATION_NOW = `LEAST(${NEW_RATING.deviation}, SQRT(POWER(ranked.deviation, 2) + FLOOR(EXTRACT(EPOCH FROM (NOW() - ranked.lastPlayedAt)) / ${DAY_MS / 1000}) * POWER(ranked.volatility * ${GLICKO_SCALE}, 2)))`;
+const DEVIATION_NOW = idleDeviationSql(
+  'ranked.deviation',
+  'ranked.volatility',
+  `FLOOR(EXTRACT(EPOCH FROM (NOW() - ranked.lastPlayedAt)) / ${DAY_MS / 1000})`,
+);
+
+function result(won: boolean, before: RankedStanding, after: RankedStanding): RankedResult {
+  return { won, change: after.rating - before.rating, before, after };
+}
 
 function ratingNow(row: RankedRatingEntity, now: number): Rating {
   const { rating, deviation, volatility, lastPlayedAt } = row;
@@ -97,10 +105,14 @@ export class RankedService implements OnModuleInit {
     };
   }
 
-  // The match is over: both ratings move, in one transaction.
+  // The match is over: both ratings move and are saved together. A player plays one ranked match
+  // at a time, so nothing else changes their row between the read and the save.
   async settle(winnerId: string, loserId: string): Promise<[RankedResult, RankedResult]> {
     const [winner, loser] = await Promise.all([this.row(winnerId), this.row(loserId)]);
-    const before = await Promise.all([this.standingOf(winner), this.standingOf(loser)]);
+    const [winnerBefore, loserBefore] = await Promise.all([
+      this.standingOf(winner),
+      this.standingOf(loser),
+    ]);
     const now = Date.now();
     const winnerRating = ratingNow(winner, now);
     const loserRating = ratingNow(loser, now);
@@ -120,12 +132,11 @@ export class RankedService implements OnModuleInit {
     }
     await this.dataSource.transaction((manager) => manager.save([winner, loser]));
     await this.refreshLadder();
-    const after = await Promise.all([this.standingOf(winner), this.standingOf(loser)]);
-    return [0, 1].map((side) => {
-      const was = before[side] as RankedStanding;
-      const is = after[side] as RankedStanding;
-      return { won: side === 0, change: is.rating - was.rating, before: was, after: is };
-    }) as [RankedResult, RankedResult];
+    const [winnerAfter, loserAfter] = await Promise.all([
+      this.standingOf(winner),
+      this.standingOf(loser),
+    ]);
+    return [result(true, winnerBefore, winnerAfter), result(false, loserBefore, loserAfter)];
   }
 
   async leaderboard(
@@ -203,10 +214,21 @@ export class RankedService implements OnModuleInit {
   private async standingOf(row: RankedRatingEntity): Promise<RankedStanding> {
     await this.freshLadder();
     const standing = standingOf(ratingNow(row, Date.now()), this.ladder);
-    const { played, won } = row;
-    const wasRanked = row.firstRankedAt !== null;
-    if (standing.unranked)
-      return { ...standing, wasRanked, globalPlace: null, nationalPlace: null, played, won };
+    const places = standing.unranked
+      ? { globalPlace: null, nationalPlace: null }
+      : await this.places(row);
+    return {
+      ...standing,
+      ...places,
+      wasRanked: row.firstRankedAt !== null,
+      played: row.played,
+      won: row.won,
+    };
+  }
+
+  private async places(
+    row: RankedRatingEntity,
+  ): Promise<Pick<RankedStanding, 'globalPlace' | 'nationalPlace'>> {
     const ahead = (national: boolean): Promise<number> => {
       const query = this.rankedPlayers().andWhere('ranked.rating > :rating', {
         rating: row.rating,
@@ -218,14 +240,7 @@ export class RankedService implements OnModuleInit {
       ahead(false),
       row.user.country === null ? Promise.resolve(null) : ahead(true),
     ]);
-    return {
-      ...standing,
-      wasRanked,
-      globalPlace: global + 1,
-      nationalPlace: national === null ? null : national + 1,
-      played,
-      won,
-    };
+    return { globalPlace: global + 1, nationalPlace: national === null ? null : national + 1 };
   }
 
   // Ranked now: sure enough after the days they've been away, and not banned
