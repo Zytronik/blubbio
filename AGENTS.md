@@ -238,9 +238,11 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
   Tokens only (semantic for colors), no margins, every `@pandacss/eslint-plugin` rule on.
 - Folders in `src/app`, mirrored by Storybook's sidebar: `pages/<page>/` (the page, its story
   `Pages/<Page>/Page`, and `features/` and `ui/` only it uses), `features/<name>/` (feature
-  components two or more pages or the app shell use, with `ui/` only that feature uses), `ui/<name>/`
-  (UI components two or more places use) and `core/` (services, stores, guards and helpers, one
-  folder per subject). A feature component renders other components, a UI component none.
+  components two or more pages use, with `ui/` only that feature uses), `ui/<name>/` (UI
+  components two or more feature components or pages use) and `core/` (services, stores, guards
+  and helpers, one
+  folder per subject). A feature component renders other components, a UI component none. The
+  app shell (`app.ts`) is on every page, so what it uses counts as used on two or more pages.
   `scripts/check-structure.mjs` (part of `lint`) says where each one belongs and checks its stories'
   titles. A page is `pages/<page>/<page>-page.ts` (`StartMenuPage`), a component `<name>/<name>.ts`
   with its `*.stories.ts` next to it.
