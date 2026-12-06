@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.23.0](https://github.com/Zytronik/blubbio/compare/v1.22.0...v1.23.0) (2026-12-06)
+
+
+### Features
+
+* ranked is back ([#205](https://github.com/Zytronik/blubbio/issues/205)) ([e6a1ca3](https://github.com/Zytronik/blubbio/commit/e6a1ca3dac207e8f3fbb599a3f33bf1b03c489be))
+
+
+### Refactoring
+
+* clean-up run after channel, modes and settings ([#203](https://github.com/Zytronik/blubbio/issues/203)) ([0ea87ac](https://github.com/Zytronik/blubbio/commit/0ea87ac7f26e598008e12b5da9f910581a15e34d))
+
 ## [1.22.0](https://github.com/Zytronik/blubbio/compare/v1.21.0...v1.22.0) (2026-12-05)
 
 
