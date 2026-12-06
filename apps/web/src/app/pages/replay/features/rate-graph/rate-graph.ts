@@ -201,6 +201,7 @@ function readReading(): GraphReading {
         </span>
       }
       <app-slider-field
+        [inline]="true"
         label="Smoothing"
         hint="Each point counts what happened this far before and after it. Wider is smoother."
         [min]="1"

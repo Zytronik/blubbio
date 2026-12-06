@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.23.1](https://github.com/Zytronik/blubbio/compare/v1.23.0...v1.23.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **web:** spaced profile game columns, no line under replay sliders ([#216](https://github.com/Zytronik/blubbio/issues/216)) ([4bd407c](https://github.com/Zytronik/blubbio/commit/4bd407c78f56ba3d5771114865b9dae71b1e8573))
+
+
+### Refactoring
+
+* our own lint rules, and folders and Storybook as pages, features and UI ([#206](https://github.com/Zytronik/blubbio/issues/206)) ([745c821](https://github.com/Zytronik/blubbio/commit/745c82167fe793f4c34a0880a36eb286586de769))
+* series rules, parsing and shared helpers from the code review ([#208](https://github.com/Zytronik/blubbio/issues/208)) ([62c6f5e](https://github.com/Zytronik/blubbio/commit/62c6f5e855c829a4a30ded8b3f38b2b9c2b6e063))
+* **web:** one component for each job ([#215](https://github.com/Zytronik/blubbio/issues/215)) ([58ba362](https://github.com/Zytronik/blubbio/commit/58ba362a0c6e4e93c600fa1817d00a3337ad51d9))
+
 ## [1.23.0](https://github.com/Zytronik/blubbio/compare/v1.22.0...v1.23.0) (2026-12-06)
 
 
