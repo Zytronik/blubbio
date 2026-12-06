@@ -11,11 +11,11 @@ import {
 } from '@angular/core';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { FormButton } from '../../components/form-button/form-button';
-import { ReconnectNotice } from '../../components/reconnect-notice/reconnect-notice';
-import { RankedStanding } from '../../components/ranked-standing/ranked-standing';
-import { Screen } from '../../components/screen/screen';
-import { VersusView } from '../../components/versus-view/versus-view';
+import { FormButton } from '../../ui/form-button/form-button';
+import { ReconnectNotice } from '../../ui/reconnect-notice/reconnect-notice';
+import { RankedStanding } from '../../features/ranked-standing/ranked-standing';
+import { Screen } from '../../ui/screen/screen';
+import { VersusView } from '../../features/versus-view/versus-view';
 import { AuthStore } from '../../core/auth/auth.store';
 import { toastLoadErrors } from '../../core/api/toast-load-errors';
 import { RankedApiService } from '../../core/ranked/ranked-api.service';
@@ -24,10 +24,10 @@ import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { awayOpponent } from '../../core/rooms/away-opponent';
 import { seriesScore } from '../../core/rooms/series-score';
-import { RankedGames } from './ranked-games/ranked-games';
-import { RankedLeaderboard } from './ranked-leaderboard/ranked-leaderboard';
-import { RankedResult } from './ranked-result/ranked-result';
-import { VsScreen } from './vs-screen/vs-screen';
+import { RankedGames } from './features/ranked-games/ranked-games';
+import { RankedLeaderboard } from './features/ranked-leaderboard/ranked-leaderboard';
+import { RankedResult } from './features/ranked-result/ranked-result';
+import { VsScreen } from './features/vs-screen/vs-screen';
 
 @Component({
   selector: 'app-ranked-page',

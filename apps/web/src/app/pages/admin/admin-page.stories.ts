@@ -4,7 +4,7 @@ import { PENDING, storyApp } from '../../../stories/story-app';
 import { AdminPage } from './admin-page';
 
 const meta: Meta<AdminPage> = {
-  title: 'Pages/Admin',
+  title: 'Pages/Admin/Page',
   component: AdminPage,
   parameters: { layout: 'fullscreen' },
 };

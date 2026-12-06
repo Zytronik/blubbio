@@ -3,7 +3,7 @@ import { storyApp } from '../../../stories/story-app';
 import { WelcomePage } from './welcome-page';
 
 const meta: Meta<WelcomePage> = {
-  title: 'Pages/Welcome',
+  title: 'Pages/Welcome/Page',
   component: WelcomePage,
   decorators: [storyApp({ session: null })],
   parameters: { layout: 'fullscreen' },

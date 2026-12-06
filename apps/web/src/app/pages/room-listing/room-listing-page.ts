@@ -6,11 +6,11 @@ import { css } from 'styled-system/css';
 import { listItem, spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
-import { FormButton } from '../../components/form-button/form-button';
-import { FieldControl, FormField } from '../../components/form-field/form-field';
+import { FormButton } from '../../ui/form-button/form-button';
+import { FieldControl, FormField } from '../../ui/form-field/form-field';
 import { checkForm, required, rule } from '../../core/forms/validators';
-import { Screen } from '../../components/screen/screen';
-import { PlayerName } from '../../components/player-name/player-name';
+import { Screen } from '../../ui/screen/screen';
+import { PlayerName } from '../../features/player-name/player-name';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 
 @Component({

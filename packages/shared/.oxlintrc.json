@@ -1,4 +1,28 @@
 {
   "$schema": "../../node_modules/oxlint/configuration_schema.json",
-  "extends": ["../../.oxlintrc.json"]
+  "extends": ["../../.oxlintrc.json"],
+  "jsPlugins": ["../../tools/lint/blubbio.mjs"],
+  "rules": {
+    "blubbio/is-registered": "error",
+    "blubbio/no-jsdoc": "error",
+    "blubbio/no-imports": [
+      "error",
+      {
+        "forbidden": [
+          "^@angular/",
+          "^@nestjs/",
+          "^typeorm",
+          "^class-validator",
+          "^class-transformer",
+          "^rxjs",
+          "^pixi",
+          "^socket\\.io",
+          "^howler",
+          "^@blubbio/visuals"
+        ],
+        "reason": "Shared code is plain TypeScript both apps use: no framework."
+      }
+    ],
+    "blubbio/no-disable-comments": "error"
+  }
 }

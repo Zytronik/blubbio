@@ -4,7 +4,7 @@ import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { ProfilePage } from './profile-page';
 
 const meta: Meta<ProfilePage> = {
-  title: 'Pages/Profile',
+  title: 'Pages/Profile/Page',
   component: ProfilePage,
   parameters: { layout: 'fullscreen' },
   args: { username: 'Zytronik' },

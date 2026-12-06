@@ -4,7 +4,7 @@ import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { PATCH_NOTES } from '../../core/patch-notes/patch-notes';
-import { PatchNoteView } from '../../components/patch-note/patch-note';
+import { PatchNoteView } from '../../ui/patch-note/patch-note';
 
 @Component({
   selector: 'app-patch-notes-page',

@@ -4,10 +4,11 @@ import { RouterLink } from '@angular/router';
 import type { SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { link, listItem, spinner } from 'styled-system/recipes';
-import { PlayerName } from '../../components/player-name/player-name';
-import { Screen } from '../../components/screen/screen';
+import { PlayerName } from '../../features/player-name/player-name';
+import { Screen } from '../../ui/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
-import { clock, formatSince, liveResource } from '../../core/api/live';
+import { formatSince, liveResource } from '../../core/api/live';
+import { ticker } from '../../core/time/timers';
 import { errorMessage } from '../../core/api/error-message';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
 import { MenuSound } from '../../core/audio/menu-sound';
@@ -57,7 +58,8 @@ export class AdminSoloPage {
   readonly mode = input.required<SoloMode>();
 
   private readonly api = inject(AdminApiService);
-  private readonly now = clock();
+  // Wall-clock time, for how long things have run
+  private readonly now = ticker(1000, Date.now);
   protected readonly games = liveResource(() => this.api.runningGames());
   protected readonly running = computed(
     () => this.games.value()?.filter((game) => game.mode === this.mode()) ?? [],

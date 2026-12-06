@@ -1,13 +1,7 @@
-import { DestroyRef, inject, resource, signal, type ResourceRef, type Signal } from '@angular/core';
+import { resource, type ResourceRef } from '@angular/core';
+import { every } from '../time/timers';
 
 const RELOAD_MS = 3000;
-const TICK_MS = 1000;
-
-function every(ms: number, run: () => void): void {
-  const timer = setInterval(run, ms);
-  inject(DestroyRef).onDestroy(() => clearInterval(timer));
-}
-
 // Runs now and again every few seconds while the page is open.
 export function keepFresh(load: () => void): void {
   load();
@@ -19,13 +13,6 @@ export function liveResource<T>(loader: () => Promise<T>): ResourceRef<T | undef
   const data = resource({ loader });
   every(RELOAD_MS, () => data.reload());
   return data;
-}
-
-// The current time, every second: for durations that count up on screen.
-export function clock(): Signal<number> {
-  const now = signal(Date.now());
-  every(TICK_MS, () => now.set(Date.now()));
-  return now.asReadonly();
 }
 
 // `0:42`, `12:05`, `1:02:05`

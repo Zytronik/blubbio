@@ -24,13 +24,13 @@ import {
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { FormButton } from '../../components/form-button/form-button';
-import { FieldControl, FormField } from '../../components/form-field/form-field';
-import { PlayerName } from '../../components/player-name/player-name';
-import { ReconnectNotice } from '../../components/reconnect-notice/reconnect-notice';
-import { Screen } from '../../components/screen/screen';
-import { SliderField } from '../../components/slider-field/slider-field';
-import { VersusView } from '../../components/versus-view/versus-view';
+import { FormButton } from '../../ui/form-button/form-button';
+import { FieldControl, FormField } from '../../ui/form-field/form-field';
+import { PlayerName } from '../../features/player-name/player-name';
+import { ReconnectNotice } from '../../ui/reconnect-notice/reconnect-notice';
+import { Screen } from '../../ui/screen/screen';
+import { SliderField } from '../../features/slider-field/slider-field';
+import { VersusView } from '../../features/versus-view/versus-view';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ruleWithMessage } from '../../core/forms/validators';
@@ -41,8 +41,8 @@ import { awayOpponent } from '../../core/rooms/away-opponent';
 import { seriesScore } from '../../core/rooms/series-score';
 import { copyText } from '../../core/toasts/copy-text';
 import { ToastStore } from '../../core/toasts/toast.store';
-import { CheckboxField } from '../../components/checkbox-field/checkbox-field';
-import { PlayerRow } from './player-row/player-row';
+import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
+import { PlayerRow } from './ui/player-row/player-row';
 
 @Component({
   selector: 'app-room-page',
