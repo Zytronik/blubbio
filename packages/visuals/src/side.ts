@@ -28,7 +28,10 @@ export function drawRainbowMeter(draw: Draw, { settings, rainbow }: GameState): 
     const from = Math.max(top + index * stripe, top + METER.height - filled);
     const to = top + (index + 1) * stripe;
     if (to <= from) return;
-    graphics.rect(left, from, METER.width, to - from).fill({ color, alpha: full ? 1 : 0.5 });
+    graphics
+      .setFillStyle({ color, alpha: full ? 1 : 0.5 })
+      .rect(left, from, METER.width, to - from)
+      .fill();
   });
   graphics
     .roundRect(left, top, METER.width, METER.height, 0.3)

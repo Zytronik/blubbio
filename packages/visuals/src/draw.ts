@@ -55,15 +55,21 @@ export function bubble(
     const turn = (2 * Math.PI) / palette.bubbles.length;
     palette.bubbles.forEach((wedge, index) => {
       const points = arcPoints(at, size, index * turn, (index + 1) * turn);
-      graphics.poly([at.x, at.y, ...points]).fill({ color: wedge, alpha });
+      graphics
+        .setFillStyle({ color: wedge, alpha })
+        .poly([at.x, at.y, ...points])
+        .fill();
     });
   } else {
-    graphics.poly(arcPoints(at, size, 0, 2 * Math.PI)).fill({
-      color: palette.bubbles[color] ?? palette.aim,
-      alpha,
-    });
+    graphics
+      .setFillStyle({ color: palette.bubbles[color] ?? palette.aim, alpha })
+      .poly(arcPoints(at, size, 0, 2 * Math.PI))
+      .fill();
   }
-  graphics.poly(shadePoints(at, size)).fill({ color: palette.shade, alpha: alpha * SHADE.alpha });
+  graphics
+    .setFillStyle({ color: palette.shade, alpha: alpha * SHADE.alpha })
+    .poly(shadePoints(at, size))
+    .fill();
   graphics.poly(arcPoints(at, size * SHINE.radius, SHINE.from, SHINE.to), false).stroke({
     width: size * SHINE.width,
     color: palette.rim,
