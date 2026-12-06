@@ -34,6 +34,8 @@ export class AdminRoomResponse implements AdminRoom {
   @ApiProperty({ enum: ['waiting', 'playing'] })
   status: AdminRoom['status'];
 
+  ranked: boolean;
+
   @ApiProperty({ type: RoomSeriesResponse, nullable: true })
   series: RoomSeriesResponse | null;
 

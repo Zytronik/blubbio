@@ -50,7 +50,7 @@ export class RankedService implements OnModuleInit {
     @InjectRepository(UserEntity)
     private readonly users: Repository<UserEntity>,
     @InjectRepository(GameEntity)
-    private readonly games: Repository<GameEntity>,
+    private readonly gameRows: Repository<GameEntity>,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -143,7 +143,7 @@ export class RankedService implements OnModuleInit {
 
   // The player's latest ranked matches
   async games(userId: string, limit = 10): Promise<RankedGame[]> {
-    const mine = await this.games.find({
+    const mine = await this.gameRows.find({
       where: { userId, ratingChange: Not(IsNull()) },
       relations: { replay: true },
       order: { playedAt: 'DESC' },
@@ -151,7 +151,7 @@ export class RankedService implements OnModuleInit {
     });
     // `where: []` would find every game.
     if (mine.length === 0) return [];
-    const opponents = await this.games.find({
+    const opponents = await this.gameRows.find({
       where: mine.flatMap(({ replayId, id }) =>
         replayId === null ? [] : [{ replayId, id: Not(id) }],
       ),

@@ -30,7 +30,7 @@ export class RankedQueue {
     root: css({
       pos: 'fixed',
       insetBlockEnd: 'stack',
-      insetInlineStart: 'stack',
+      start: 'stack',
       zIndex: 'raised',
       display: 'flex',
       alignItems: 'center',

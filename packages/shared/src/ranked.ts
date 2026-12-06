@@ -214,7 +214,7 @@ export interface QueueEntry {
 // Pairs from the queue: the longest waiting first, each with the closest rating their gap
 // allows. Returns ids by pair.
 export function pairQueue(queue: readonly QueueEntry[], now: number): [string, string][] {
-  const waiting = [...queue].sort((a, b) => a.since - b.since);
+  const waiting = queue.toSorted((a, b) => a.since - b.since);
   const paired = new Set<string>();
   const pairs: [string, string][] = [];
   for (const player of waiting) {
