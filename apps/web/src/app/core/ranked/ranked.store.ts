@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { RankedMatchFound, RankedQueueStatus, RankedResult } from '@blubbio/shared';
 import { ActiveGameService } from '../game/active-game.service';
@@ -7,6 +7,7 @@ import { GAME_NOT_LOADED, GameLoader } from '../game/game-loader';
 import { ProfileService } from '../profiles/profile.service';
 import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from '../rooms/socket.service';
 import { SettingsStore } from '../settings/settings.store';
+import { ticker } from '../time/timers';
 import { ToastStore } from '../toasts/toast.store';
 
 const TICK_MS = 1000;
@@ -25,7 +26,7 @@ export class RankedStore {
 
   // `performance.now()` when the player joined the queue; null while they're not in it
   private readonly queuedAt = signal<number | null>(null);
-  private readonly now = signal(performance.now());
+  private readonly now = ticker(TICK_MS);
   readonly queued = computed(() => this.queuedAt() !== null);
   // "0:42"
   readonly waited = computed(() => {
@@ -54,10 +55,6 @@ export class RankedStore {
       // Both profiles show the ratings that just moved.
       for (const player of this.found()?.players ?? []) this.profiles.forget(player.username);
     });
-    const ticker = setInterval(() => {
-      if (this.queuedAt() !== null) this.now.set(performance.now());
-    }, TICK_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(ticker));
   }
 
   async watch(): Promise<void> {
@@ -92,7 +89,6 @@ export class RankedStore {
       }
       this.done();
       this.queuedAt.set(performance.now());
-      this.now.set(performance.now());
     } catch {
       this.toasts.error(this.loader.loaded() ? NO_ANSWER : GAME_NOT_LOADED);
     } finally {

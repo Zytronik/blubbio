@@ -14,11 +14,11 @@ import { ADMIN_USERS_PAGE_SIZE, passwordResetPath, type AdminUser } from '@blubb
 import { debounceTime, map } from 'rxjs';
 import { css } from 'styled-system/css';
 import { listItem, spinner } from 'styled-system/recipes';
-import { Dialog } from '../../components/dialog/dialog';
-import { FormButton } from '../../components/form-button/form-button';
-import { FieldControl, FormField } from '../../components/form-field/form-field';
-import { PlayerName } from '../../components/player-name/player-name';
-import { Screen } from '../../components/screen/screen';
+import { Dialog } from '../../ui/dialog/dialog';
+import { FormButton } from '../../ui/form-button/form-button';
+import { FieldControl, FormField } from '../../ui/form-field/form-field';
+import { PlayerName } from '../../features/player-name/player-name';
+import { Screen } from '../../ui/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { errorMessage } from '../../core/api/error-message';
 import { AuthStore } from '../../core/auth/auth.store';

@@ -1,18 +1,11 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { SeatedInput } from '@blubbio/game';
 import type { MatchEnd, MatchSnapshot, MatchStart, MatchTick } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { Screen } from '../../components/screen/screen';
-import { VersusView } from '../../components/versus-view/versus-view';
+import { Screen } from '../../ui/screen/screen';
+import { VersusView } from '../../features/versus-view/versus-view';
 import { ClockService } from '../../core/rooms/clock.service';
 import { MatchWatch } from '../../core/rooms/match-watch';
 import { keepWatching } from '../../core/rooms/keep-watching';
@@ -76,17 +69,12 @@ export class AdminWatchMatchPage {
       this.current()?.stop();
       this.end.set(end);
     };
-    socket.on('watched:match', onStart);
-    socket.on('watched:input', onInput);
-    socket.on('watched:tick', onTick);
-    socket.on('watched:matchEnd', onEnd);
-    inject(DestroyRef).onDestroy(() => {
-      socket.off('watched:match', onStart);
-      socket.off('watched:input', onInput);
-      socket.off('watched:tick', onTick);
-      socket.off('watched:matchEnd', onEnd);
+    keepWatching(socket, () => void this.join(), {
+      'watched:match': onStart,
+      'watched:input': onInput,
+      'watched:tick': onTick,
+      'watched:matchEnd': onEnd,
     });
-    keepWatching(socket, () => void this.join());
   }
 
   protected leave(): Promise<boolean> {

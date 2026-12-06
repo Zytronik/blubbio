@@ -10,6 +10,7 @@ import { patchState, signalStore, withHooks, withMethods, withState } from '@ngr
 import { AudioService } from '../audio/audio.service';
 import { AuthStore } from '../auth/auth.store';
 import { errorMessage } from '../api/error-message';
+import { Delay } from '../time/timers';
 import { ToastStore } from '../toasts/toast.store';
 import { loadGuestSettings, saveGuestSettings } from './guest-settings';
 import { SettingsApiService } from './settings-api.service';
@@ -26,10 +27,9 @@ export const SettingsStore = signalStore(
       api = inject(SettingsApiService),
       toasts = inject(ToastStore),
     ) => {
-      let pendingSave: ReturnType<typeof setTimeout> | null = null;
+      const pendingSave = new Delay();
 
       const saveToAccount = async (): Promise<void> => {
-        pendingSave = null;
         try {
           await api.save(store.settings());
         } catch (error: unknown) {
@@ -42,14 +42,12 @@ export const SettingsStore = signalStore(
           saveGuestSettings(store.settings());
           return;
         }
-        if (pendingSave !== null) clearTimeout(pendingSave);
-        pendingSave = setTimeout(() => void saveToAccount(), SAVE_DELAY_MS);
+        pendingSave.run(SAVE_DELAY_MS, () => void saveToAccount());
       };
 
       return {
         async load(): Promise<void> {
-          if (pendingSave !== null) clearTimeout(pendingSave);
-          pendingSave = null;
+          pendingSave.cancel();
           if (!auth.hasAccount()) {
             patchState(store, { settings: loadGuestSettings() });
             return;

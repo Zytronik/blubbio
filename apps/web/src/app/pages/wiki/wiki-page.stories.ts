@@ -3,7 +3,7 @@ import { storyApp } from '../../../stories/story-app';
 import { WikiPage } from './wiki-page';
 
 const meta: Meta<WikiPage> = {
-  title: 'Pages/Wiki page',
+  title: 'Pages/Wiki/Page',
   component: WikiPage,
   decorators: [storyApp({ session: null })],
   parameters: { layout: 'fullscreen' },

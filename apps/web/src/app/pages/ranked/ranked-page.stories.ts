@@ -19,7 +19,7 @@ const API = {
 const OVERVIEW = { queued: 3, playing: 4, waited: null };
 
 const meta: Meta<RankedPage> = {
-  title: 'Pages/Ranked',
+  title: 'Pages/Ranked/Page',
   component: RankedPage,
   parameters: { layout: 'fullscreen' },
 };

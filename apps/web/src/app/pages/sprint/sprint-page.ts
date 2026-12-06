@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { FormButton } from '../../components/form-button/form-button';
-import { GameView } from '../../components/game-view/game-view';
-import { Screen } from '../../components/screen/screen';
-import { SoloLeaderboard } from '../../components/solo-leaderboard/solo-leaderboard';
-import { SoloResults } from '../../components/solo-results/solo-results';
+import { FormButton } from '../../ui/form-button/form-button';
+import { GameView } from '../../features/game-view/game-view';
+import { Screen } from '../../ui/screen/screen';
+import { SoloLeaderboard } from '../../features/solo-leaderboard/solo-leaderboard';
+import { SoloResults } from '../../features/solo-results/solo-results';
 import { SoloRun } from '../../core/game/solo-run';
 
 @Component({

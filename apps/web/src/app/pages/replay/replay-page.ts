@@ -10,12 +10,12 @@ import { Router, type UrlTree } from '@angular/router';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { isRegistered, usernameKey } from '@blubbio/shared';
-import { Screen } from '../../components/screen/screen';
+import { Screen } from '../../ui/screen/screen';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/api/error-message';
 import { ReplayFileStore } from '../../core/replays/replay-file.store';
 import { type LoadedReplay, ReplaysApiService } from '../../core/replays/replays-api.service';
-import { ReplayView } from './replay-view/replay-view';
+import { ReplayView } from './features/replay-view/replay-view';
 
 // /replays/:gameId for a kept game, /replays/file for one opened from a file
 @Component({

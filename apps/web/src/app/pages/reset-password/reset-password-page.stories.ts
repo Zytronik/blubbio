@@ -3,7 +3,7 @@ import { ApiError, storyApp } from '../../../stories/story-app';
 import { ResetPasswordPage } from './reset-password-page';
 
 const meta: Meta<ResetPasswordPage> = {
-  title: 'Pages/Reset password',
+  title: 'Pages/Reset password/Page',
   component: ResetPasswordPage,
   parameters: { layout: 'fullscreen' },
   args: { token: 'story-token' },

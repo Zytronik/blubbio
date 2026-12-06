@@ -28,14 +28,14 @@ import {
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { FormButton } from '../../components/form-button/form-button';
-import { Screen } from '../../components/screen/screen';
-import { type Tab, Tabs } from '../../components/tabs/tabs';
+import { FormButton } from '../../ui/form-button/form-button';
+import { Screen } from '../../ui/screen/screen';
+import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { errorMessage } from '../../core/api/error-message';
 import { GAME_MODE_NAMES, boardName, variantTabs } from '../../core/game/mode-names';
 import { ToastStore } from '../../core/toasts/toast.store';
-import { SettingEditor } from './setting-editor/setting-editor';
+import { SettingEditor } from './features/setting-editor/setting-editor';
 
 // By `key(mode, variant)`
 type Drafts = Readonly<Record<string, GameSettings>>;

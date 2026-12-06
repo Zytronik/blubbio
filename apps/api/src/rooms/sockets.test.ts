@@ -1,0 +1,629 @@
+import { DEFAULT_SETTINGS, type Room, type RoomResult, type RoomSettings } from '@blubbio/shared';
+import { describe, expect, it } from 'vitest';
+import { type Account, admin, guest, register } from '../testing/accounts';
+import { call } from '../testing/http';
+import { type GameSocket, useSockets } from '../testing/sockets';
+import { useTestApi } from '../testing/test-api';
+import { hasTestDatabase } from '../testing/test-database';
+
+const SETTINGS: RoomSettings = { name: 'Room', maxPlayers: 4, isPrivate: false, firstTo: 2 };
+const handling = DEFAULT_SETTINGS.handling;
+
+function roomOf(result: RoomResult): Room {
+  if (!result.ok) throw new Error(result.error);
+  return result.room;
+}
+
+function refused(result: { ok: boolean }): void {
+  expect(result.ok).toBe(false);
+}
+
+function nextRoom(
+  socket: GameSocket,
+  wanted: (room: Room | null) => boolean,
+): Promise<Room | null> {
+  return new Promise((resolve) => {
+    const listener = (room: Room | null): void => {
+      if (!wanted(room)) return;
+      socket.off('room:update', listener);
+      resolve(room);
+    };
+    socket.on('room:update', listener);
+  });
+}
+
+describe.skipIf(!hasTestDatabase)('sockets', () => {
+  const api = useTestApi();
+  const connect = useSockets(() => api().url);
+
+  interface Player {
+    account: Account;
+    socket: GameSocket;
+  }
+
+  async function player(name: string): Promise<Player> {
+    const account = await register(api(), name);
+    return { account, socket: await connect(account.token) };
+  }
+
+  // Ann hosts a room that Ben joined
+  // `names` for a second room in the same test
+  async function room(
+    settings: Partial<RoomSettings> = {},
+    names: [string, string] = ['Ann', 'Ben'],
+  ): Promise<{ ann: Player; ben: Player; room: Room }> {
+    const ann = await player(names[0]);
+    const ben = await player(names[1]);
+    const made = roomOf(
+      await ann.socket.emitWithAck('room:create', {
+        settings: { ...SETTINGS, ...settings },
+        handling,
+      }),
+    );
+    const joined = roomOf(await ben.socket.emitWithAck('room:join', { roomId: made.id, handling }));
+    return { ann, ben, room: joined };
+  }
+
+  async function started(
+    names: [string, string] = ['Ann', 'Ben'],
+  ): Promise<{ ann: Player; ben: Player; room: Room }> {
+    const made = await room({}, names);
+    roomOf(await made.ann.socket.emitWithAck('room:ready', true));
+    roomOf(await made.ben.socket.emitWithAck('room:ready', true));
+    const starting = new Promise((resolve) => made.ben.socket.once('match:start', resolve));
+    const playing = roomOf(await made.ann.socket.emitWithAck('room:start'));
+    await starting;
+    return { ...made, room: playing };
+  }
+
+  describe('socket rooms:watch', () => {
+    it('lists the public rooms, not private ones, and keeps the list up to date', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      expect(await ben.socket.emitWithAck('rooms:watch')).toEqual([]);
+      const listed = new Promise((resolve) => ben.socket.once('rooms:list', resolve));
+      await ann.socket.emitWithAck('room:create', { settings: SETTINGS, handling });
+      expect(await listed).toEqual([expect.objectContaining({ name: 'Room', players: 1 })]);
+      const cid = await player('Cid');
+      await cid.socket.emitWithAck('room:create', {
+        settings: { ...SETTINGS, name: 'Hidden', isPrivate: true },
+        handling,
+      });
+      const rooms = await cid.socket.emitWithAck('rooms:watch');
+      expect(rooms.map((summary) => summary.name)).toEqual(['Room']);
+    });
+  });
+
+  describe('socket rooms:unwatch', () => {
+    it('stops the updates', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      await ben.socket.emitWithAck('rooms:watch');
+      ben.socket.emit('rooms:unwatch');
+      let heard = false;
+      ben.socket.on('rooms:list', () => {
+        heard = true;
+      });
+      await ann.socket.emitWithAck('room:create', { settings: SETTINGS, handling });
+      await ben.socket.emitWithAck('clock:sync');
+      expect(heard).toBe(false);
+    });
+  });
+
+  describe('socket room:create', () => {
+    it('makes a room with its maker as seated host', async () => {
+      const ann = await player('Ann');
+      const made = roomOf(
+        await ann.socket.emitWithAck('room:create', {
+          settings: { ...SETTINGS, name: '  Spaced  ' },
+          handling,
+        }),
+      );
+      expect(made).toMatchObject({
+        hostId: ann.account.user.id,
+        status: 'waiting',
+        ranked: false,
+        series: null,
+      });
+      expect(made.settings.name).toBe('Spaced');
+      expect(made.players).toEqual([
+        expect.objectContaining({ id: ann.account.user.id, playing: true, ready: false }),
+      ]);
+    });
+
+    it('lets guests make rooms too', async () => {
+      const kim = await guest(api(), 'Kim');
+      const socket = await connect(kim.accessToken);
+      expect((await socket.emitWithAck('room:create', { settings: SETTINGS, handling })).ok).toBe(
+        true,
+      );
+    });
+
+    it('leaves the room the player was in', async () => {
+      const { ann, ben } = await room();
+      const second = roomOf(
+        await ben.socket.emitWithAck('room:create', { settings: SETTINGS, handling }),
+      );
+      const hosting = await ann.socket.emitWithAck('room:settings', SETTINGS);
+      expect(roomOf(hosting).players).toHaveLength(1);
+      expect(second.players).toHaveLength(1);
+    });
+
+    it.each([
+      ['no request', undefined],
+      ['no settings', { handling }],
+      ['an empty name', { settings: { ...SETTINGS, name: '  ' }, handling }],
+      ['a name too long', { settings: { ...SETTINGS, name: 'x'.repeat(100) }, handling }],
+      ['room for one', { settings: { ...SETTINGS, maxPlayers: 1 }, handling }],
+      ['room for 9', { settings: { ...SETTINGS, maxPlayers: 9 }, handling }],
+      ['first to 0', { settings: { ...SETTINGS, firstTo: 0 }, handling }],
+      ['first to 101', { settings: { ...SETTINGS, firstTo: 101 }, handling }],
+      ['no handling', { settings: SETTINGS }],
+      ['bad handling', { settings: SETTINGS, handling: { aimSpeed: -1, toggleAimSpeed: 1 } }],
+    ])('refuses %s', async (_case, request) => {
+      const ann = await player('Ann');
+      refused(await ann.socket.emitWithAck('room:create', request as never));
+    });
+  });
+
+  describe('socket room:join', () => {
+    it('seats players while seats are free, then they watch', async () => {
+      const { room: joined } = await room();
+      expect(joined.players.map((p) => p.playing)).toEqual([true, true]);
+      const cid = await player('Cid');
+      const third = roomOf(
+        await cid.socket.emitWithAck('room:join', { roomId: joined.id, handling }),
+      );
+      expect(third.players.map((p) => p.playing)).toEqual([true, true, false]);
+    });
+
+    it('finds a room by its id in any letter case, private ones too', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      const made = roomOf(
+        await ann.socket.emitWithAck('room:create', {
+          settings: { ...SETTINGS, isPrivate: true },
+          handling,
+        }),
+      );
+      const joined = await ben.socket.emitWithAck('room:join', {
+        roomId: made.id.toLowerCase(),
+        handling,
+      });
+      expect(joined.ok).toBe(true);
+    });
+
+    it('refuses a full room, an unknown one and bad requests', async () => {
+      const { room: full } = await room({ maxPlayers: 2 });
+      const cid = await player('Cid');
+      refused(await cid.socket.emitWithAck('room:join', { roomId: full.id, handling }));
+      refused(await cid.socket.emitWithAck('room:join', { roomId: 'NOPE', handling }));
+      refused(await cid.socket.emitWithAck('room:join', { roomId: 42, handling } as never));
+      refused(await cid.socket.emitWithAck('room:join', { roomId: full.id } as never));
+      refused(await cid.socket.emitWithAck('room:join', 'just a string' as never));
+    });
+  });
+
+  describe('socket room:leave', () => {
+    it('hands the room to the next player when the host leaves, and closes it when empty', async () => {
+      const { ann, ben, room: made } = await room();
+      const handed = nextRoom(ben.socket, (r) => r?.hostId === ben.account.user.id);
+      ann.socket.emit('room:leave');
+      expect((await handed)?.players.map((p) => p.username)).toEqual(['Ben']);
+      ben.socket.emit('room:leave');
+      await ben.socket.emitWithAck('clock:sync');
+      const cid = await player('Cid');
+      refused(await cid.socket.emitWithAck('room:join', { roomId: made.id, handling }));
+    });
+
+    it('is fine outside a room', async () => {
+      const ann = await player('Ann');
+      ann.socket.emit('room:leave');
+      expect(typeof (await ann.socket.emitWithAck('clock:sync'))).toBe('number');
+    });
+  });
+
+  describe('socket room:ready', () => {
+    it('marks a seated player ready or not', async () => {
+      const { ben } = await room();
+      const ready = roomOf(await ben.socket.emitWithAck('room:ready', true));
+      expect(ready.players.find((p) => p.username === 'Ben')?.ready).toBe(true);
+      const unready = roomOf(await ben.socket.emitWithAck('room:ready', false));
+      expect(unready.players.find((p) => p.username === 'Ben')?.ready).toBe(false);
+    });
+
+    it('refuses watchers, players outside a room, a match on and no yes or no', async () => {
+      const { room: made } = await room();
+      const cid = await player('Cid');
+      refused(await cid.socket.emitWithAck('room:ready', true));
+      await cid.socket.emitWithAck('room:join', { roomId: made.id, handling });
+      refused(await cid.socket.emitWithAck('room:ready', true));
+      refused(await cid.socket.emitWithAck('room:ready', 'yes' as never));
+      const { ann: eve } = await started(['Eve', 'Fay']);
+      refused(await eve.socket.emitWithAck('room:ready', false));
+    });
+  });
+
+  describe('socket room:play', () => {
+    it('takes and leaves a seat between matches', async () => {
+      const { ben, room: made } = await room();
+      const cid = await player('Cid');
+      await cid.socket.emitWithAck('room:join', { roomId: made.id, handling });
+      refused(await cid.socket.emitWithAck('room:play', true));
+      roomOf(await ben.socket.emitWithAck('room:play', false));
+      const seated = roomOf(await cid.socket.emitWithAck('room:play', true));
+      expect(seated.players.filter((p) => p.playing).map((p) => p.username)).toEqual([
+        'Ann',
+        'Cid',
+      ]);
+    });
+
+    it('refuses during a match, outside a room, and no yes or no', async () => {
+      const lonely = await player('Dee');
+      refused(await lonely.socket.emitWithAck('room:play', true));
+      refused(await lonely.socket.emitWithAck('room:play', 1 as never));
+      const { ben } = await started();
+      refused(await ben.socket.emitWithAck('room:play', false));
+    });
+  });
+
+  describe('socket room:handling', () => {
+    it("changes a player's handling, and ignores bad handling", async () => {
+      const { ann, ben } = await room();
+      const changed = nextRoom(
+        ann.socket,
+        (r) => r?.players.some((p) => p.handling.aimSpeed === 90) ?? false,
+      );
+      ben.socket.emit('room:handling', { ...handling, aimSpeed: 90 });
+      await changed;
+      ben.socket.emit('room:handling', { aimSpeed: 'fast' } as never);
+      const unchanged = roomOf(await ann.socket.emitWithAck('room:settings', SETTINGS));
+      expect(unchanged.players.find((p) => p.username === 'Ben')?.handling.aimSpeed).toBe(90);
+    });
+  });
+
+  describe('socket room:settings', () => {
+    it('lets the host change them between games only', async () => {
+      const { ann, ben } = await room();
+      const changed = roomOf(
+        await ann.socket.emitWithAck('room:settings', { ...SETTINGS, name: 'Renamed', firstTo: 5 }),
+      );
+      expect(changed.settings).toMatchObject({ name: 'Renamed', firstTo: 5 });
+      refused(await ben.socket.emitWithAck('room:settings', SETTINGS));
+      refused(await ann.socket.emitWithAck('room:settings', { ...SETTINGS, maxPlayers: 9 }));
+    });
+
+    it('never makes the room smaller than its players', async () => {
+      const { ann, room: made } = await room();
+      const cid = await player('Cid');
+      await cid.socket.emitWithAck('room:join', { roomId: made.id, handling });
+      refused(await ann.socket.emitWithAck('room:settings', { ...SETTINGS, maxPlayers: 2 }));
+    });
+
+    it('refuses during a match', async () => {
+      const { ann } = await started();
+      refused(await ann.socket.emitWithAck('room:settings', SETTINGS));
+    });
+  });
+
+  describe('socket room:kick', () => {
+    it('removes a player for good and tells them', async () => {
+      const { ann, ben, room: made } = await room();
+      const told = new Promise((resolve) => ben.socket.once('room:kicked', resolve));
+      const after = roomOf(await ann.socket.emitWithAck('room:kick', ben.account.user.id));
+      expect(await told).toBe('Room');
+      expect(after.players.map((p) => p.username)).toEqual(['Ann']);
+      refused(await ben.socket.emitWithAck('room:join', { roomId: made.id, handling }));
+    });
+
+    it('refuses non-hosts, yourself, players not there, during a match, and no id', async () => {
+      const { ann, ben } = await room();
+      refused(await ben.socket.emitWithAck('room:kick', ann.account.user.id));
+      refused(await ann.socket.emitWithAck('room:kick', ann.account.user.id));
+      refused(await ann.socket.emitWithAck('room:kick', 'someone-else'));
+      refused(await ann.socket.emitWithAck('room:kick', 42 as never));
+      const match = await started(['Eve', 'Fay']);
+      refused(await match.ann.socket.emitWithAck('room:kick', match.ben.account.user.id));
+    });
+
+    it('lets an admin in the room kick too', async () => {
+      const { ben, room: made } = await room();
+      const boss = await admin(api());
+      const socket = await connect(boss.token);
+      await socket.emitWithAck('room:join', { roomId: made.id, handling });
+      expect((await socket.emitWithAck('room:kick', ben.account.user.id)).ok).toBe(true);
+    });
+  });
+
+  describe('socket room:host', () => {
+    it('hands the room over, and then the old host is a player', async () => {
+      const { ann, ben } = await room();
+      const handed = roomOf(await ann.socket.emitWithAck('room:host', ben.account.user.id));
+      expect(handed.hostId).toBe(ben.account.user.id);
+      refused(await ann.socket.emitWithAck('room:settings', SETTINGS));
+    });
+
+    it('refuses non-hosts, players not there, and no id', async () => {
+      const { ann, ben } = await room();
+      refused(await ben.socket.emitWithAck('room:host', ben.account.user.id));
+      refused(await ann.socket.emitWithAck('room:host', 'someone-else'));
+      refused(await ann.socket.emitWithAck('room:host', null as never));
+    });
+  });
+
+  describe('socket room:start', () => {
+    it('starts once both seats are ready, for the host only', async () => {
+      const { ann, ben } = await room();
+      refused(await ann.socket.emitWithAck('room:start'));
+      await ann.socket.emitWithAck('room:ready', true);
+      await ben.socket.emitWithAck('room:ready', true);
+      refused(await ben.socket.emitWithAck('room:start'));
+      const playing = roomOf(await ann.socket.emitWithAck('room:start'));
+      expect(playing.status).toBe('playing');
+      refused(await ann.socket.emitWithAck('room:start'));
+    });
+  });
+
+  describe('socket room:end', () => {
+    it('ends a match for no one, for the host only', async () => {
+      const { ann, ben } = await started();
+      refused(await ben.socket.emitWithAck('room:end'));
+      const ended = new Promise((resolve) => ben.socket.once('match:end', resolve));
+      const after = roomOf(await ann.socket.emitWithAck('room:end'));
+      expect(await ended).toMatchObject({ reason: 'host', winner: null });
+      expect(after.status).toBe('waiting');
+    });
+
+    it('refuses outside a room', async () => {
+      const ann = await player('Ann');
+      refused(await ann.socket.emitWithAck('room:end'));
+    });
+  });
+
+  describe('socket clock:sync', () => {
+    it("answers with the server's clock, which only moves forward", async () => {
+      const ann = await player('Ann');
+      const first = await ann.socket.emitWithAck('clock:sync');
+      const second = await ann.socket.emitWithAck('clock:sync');
+      expect(second).toBeGreaterThanOrEqual(first);
+    });
+  });
+
+  describe('socket match:input', () => {
+    it('passes a seated player’s input to the others, and refuses everyone else', async () => {
+      const { ann, ben, room: made } = await started();
+      const cid = await player('Cid');
+      await cid.socket.emitWithAck('room:join', { roomId: made.id, handling });
+      const passed = new Promise((resolve) => ben.socket.once('match:input', resolve));
+      const result = await ann.socket.emitWithAck('match:input', { t: 0, type: 'shoot' });
+      expect(result.ok).toBe(true);
+      expect(await passed).toMatchObject({ seat: 0 });
+      refused(await cid.socket.emitWithAck('match:input', { t: 0, type: 'shoot' }));
+      refused(await ann.socket.emitWithAck('match:input', { t: 0, type: 'teleport' } as never));
+      const outside = await player('Dee');
+      refused(await outside.socket.emitWithAck('match:input', { t: 0, type: 'shoot' }));
+    });
+  });
+
+  describe('socket match:sync', () => {
+    it("gives the match as it stands to the room's players, and nothing outside a match", async () => {
+      const { ann } = await started();
+      const synced = await ann.socket.emitWithAck('match:sync');
+      expect(synced).toMatchObject({ ok: true, snapshot: expect.any(Object) });
+      const dee = await player('Dee');
+      refused(await dee.socket.emitWithAck('match:sync'));
+    });
+  });
+
+  describe('socket solo:start', () => {
+    it('ignores games with unknown settings or options their variant lacks', async () => {
+      const boss = await admin(api());
+      const ann = await player('Ann');
+      ann.socket.emit('solo:start', {
+        mode: 'sprint',
+        settingsId: 999_999,
+        seed: 1,
+        handling,
+        mods: [],
+        headStart: 0,
+      });
+      ann.socket.emit('solo:start', {
+        mode: 'sprint',
+        settingsId: 1,
+        seed: 1,
+        handling,
+        mods: ['messy'],
+        headStart: 0,
+      });
+      ann.socket.emit('solo:start', { mode: 'chess' } as never);
+      await ann.socket.emitWithAck('clock:sync');
+      expect((await call(api(), 'GET', '/admin/games', { token: boss.token })).body).toEqual([]);
+    });
+  });
+
+  describe('socket solo:progress', () => {
+    it('reaches the watchers of a running game, and nothing happens without one', async () => {
+      const boss = await admin(api());
+      const watcher = await connect(boss.token);
+      const ann = await player('Ann');
+      const sprint = (
+        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint/standard', {
+          token: ann.account.token,
+        })
+      ).body;
+      ann.socket.emit('solo:progress', { t: 100, inputs: [] });
+      ann.socket.emit('solo:start', {
+        mode: 'sprint',
+        settingsId: sprint.id,
+        seed: 1,
+        handling,
+        mods: [],
+        headStart: 0,
+      });
+      await ann.socket.emitWithAck('clock:sync');
+      expect((await watcher.emitWithAck('watch:solo', ann.account.user.id)).ok).toBe(true);
+      const progress = new Promise((resolve) => watcher.once('watched:progress', resolve));
+      ann.socket.emit('solo:progress', { t: 250, inputs: [{ t: 120, type: 'shoot' }] });
+      expect(await progress).toEqual({ t: 250, inputs: [{ t: 120, type: 'shoot' }] });
+    });
+  });
+
+  describe('socket solo:end', () => {
+    it('tells the watchers the game is over', async () => {
+      const boss = await admin(api());
+      const watcher = await connect(boss.token);
+      const ann = await player('Ann');
+      const sprint = (
+        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint/standard', {
+          token: ann.account.token,
+        })
+      ).body;
+      ann.socket.emit('solo:start', {
+        mode: 'sprint',
+        settingsId: sprint.id,
+        seed: 1,
+        handling,
+        mods: [],
+        headStart: 0,
+      });
+      await ann.socket.emitWithAck('clock:sync');
+      await watcher.emitWithAck('watch:solo', ann.account.user.id);
+      const over = new Promise<void>((resolve) => watcher.once('watched:soloEnd', resolve));
+      ann.socket.emit('solo:end');
+      await over;
+    });
+  });
+
+  describe('socket watch:solo', () => {
+    it('lets friends and admins watch, nobody else', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      const cid = await player('Cid');
+      await call(api(), 'POST', '/friends', {
+        token: ann.account.token,
+        body: { username: 'Ben' },
+      });
+      await call(api(), 'POST', '/friends', {
+        token: ben.account.token,
+        body: { username: 'Ann' },
+      });
+      const sprint = (
+        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint/standard', {
+          token: ann.account.token,
+        })
+      ).body;
+      ann.socket.emit('solo:start', {
+        mode: 'sprint',
+        settingsId: sprint.id,
+        seed: 1,
+        handling,
+        mods: [],
+        headStart: 0,
+      });
+      await ann.socket.emitWithAck('clock:sync');
+      expect((await ben.socket.emitWithAck('watch:solo', ann.account.user.id)).ok).toBe(true);
+      refused(await cid.socket.emitWithAck('watch:solo', ann.account.user.id));
+      refused(await ben.socket.emitWithAck('watch:solo', 42 as never));
+    });
+
+    it("says when the player isn't playing", async () => {
+      const boss = await admin(api());
+      const socket = await connect(boss.token);
+      const ann = await player('Ann');
+      refused(await socket.emitWithAck('watch:solo', ann.account.user.id));
+    });
+  });
+
+  describe('socket watch:match', () => {
+    it("lets admins watch a room's match, with what they need to show it", async () => {
+      const { room: made } = await started();
+      const boss = await admin(api());
+      const socket = await connect(boss.token);
+      const watched = await socket.emitWithAck('watch:match', made.id);
+      expect(watched).toMatchObject({ ok: true, usernames: ['Ann', 'Ben'] });
+    });
+
+    it('refuses players, rooms without a match, and no id', async () => {
+      const { room: made, ann } = await room();
+      refused(await ann.socket.emitWithAck('watch:match', made.id));
+      const boss = await admin(api());
+      const socket = await connect(boss.token);
+      refused(await socket.emitWithAck('watch:match', made.id));
+      refused(await socket.emitWithAck('watch:match', 7 as never));
+    });
+  });
+
+  describe('socket watch:stop', () => {
+    it('stops the updates of what was watched', async () => {
+      const { ann, room: made } = await started();
+      const boss = await admin(api());
+      const socket = await connect(boss.token);
+      await socket.emitWithAck('watch:match', made.id);
+      socket.emit('watch:stop');
+      let heard = false;
+      socket.on('watched:input', () => {
+        heard = true;
+      });
+      await ann.socket.emitWithAck('match:input', { t: 0, type: 'shoot' });
+      await socket.emitWithAck('clock:sync');
+      expect(heard).toBe(false);
+    });
+  });
+
+  describe('socket ranked:watch', () => {
+    it('tells how many wait and play', async () => {
+      const ann = await player('Ann');
+      expect(await ann.socket.emitWithAck('ranked:watch')).toMatchObject({ waited: null });
+    });
+  });
+
+  describe('socket ranked:unwatch', () => {
+    it('stops the queue updates', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      await ann.socket.emitWithAck('ranked:watch');
+      ann.socket.emit('ranked:unwatch');
+      let heard = false;
+      ann.socket.on('ranked:status', () => {
+        heard = true;
+      });
+      await ben.socket.emitWithAck('ranked:join', { handling });
+      await ann.socket.emitWithAck('clock:sync');
+      expect(heard).toBe(false);
+    });
+  });
+
+  describe('socket ranked:join', () => {
+    it('pairs two players into a ranked room of their own', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      const found = new Promise((resolve) => ann.socket.once('ranked:found', resolve));
+      expect(await ann.socket.emitWithAck('ranked:join', { handling })).toEqual({ ok: true });
+      expect(await ben.socket.emitWithAck('ranked:join', { handling })).toEqual({ ok: true });
+      expect(await found).toMatchObject({ players: [expect.anything(), expect.anything()] });
+      const cid = await player('Cid');
+      const listed = await cid.socket.emitWithAck('rooms:watch');
+      expect(listed).toEqual([]);
+    });
+
+    it('refuses guests, bad handling, and players in a room of their own', async () => {
+      const kim = await guest(api(), 'Kim');
+      refused(await (await connect(kim.accessToken)).emitWithAck('ranked:join', { handling }));
+      const { ann } = await room();
+      refused(await ann.socket.emitWithAck('ranked:join', { handling }));
+      const dee = await player('Dee');
+      refused(await dee.socket.emitWithAck('ranked:join', { handling: { aimSpeed: 0 } } as never));
+      refused(await dee.socket.emitWithAck('ranked:join', undefined as never));
+    });
+  });
+
+  describe('socket ranked:leave', () => {
+    it('takes a player out of the queue', async () => {
+      const ann = await player('Ann');
+      await ann.socket.emitWithAck('ranked:join', { handling });
+      ann.socket.emit('ranked:leave');
+      const overview = await ann.socket.emitWithAck('ranked:watch');
+      expect(overview.waited).toBeNull();
+    });
+  });
+});

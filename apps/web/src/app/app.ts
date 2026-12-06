@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/cor
 import { RouterOutlet } from '@angular/router';
 import { AudioService } from './core/audio/audio.service';
 import { AuthStore } from './core/auth/auth.store';
-import { LeaveGameDialog } from './components/leave-game-dialog/leave-game-dialog';
-import { RankedQueue } from './components/ranked-queue/ranked-queue';
-import { ReplayDrop } from './components/replay-drop/replay-drop';
-import { Toaster } from './components/toaster/toaster';
-import { UserBadge } from './components/user-badge/user-badge';
-import { WhatsNew } from './components/whats-new/whats-new';
+import { LeaveGameDialog } from './features/leave-game-dialog/leave-game-dialog';
+import { RankedQueue } from './features/ranked-queue/ranked-queue';
+import { ReplayDrop } from './ui/replay-drop/replay-drop';
+import { Toaster } from './features/toaster/toaster';
+import { UserBadge } from './features/user-badge/user-badge';
+import { WhatsNew } from './features/whats-new/whats-new';
 import { SettingsStore } from './core/settings/settings.store';
 
 @Component({

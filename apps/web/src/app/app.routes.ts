@@ -24,7 +24,7 @@ import { SurvivalPage } from './pages/survival/survival-page';
 import { StartMenuPage } from './pages/start-menu/start-menu-page';
 import { ResetPasswordPage } from './pages/reset-password/reset-password-page';
 import { WelcomePage } from './pages/welcome/welcome-page';
-import { WikiIndexPage } from './pages/wiki/wiki-index-page';
+import { WikiIndexPage } from './pages/wiki-index/wiki-index-page';
 
 // Lazy: it brings the markdown renderer.
 function wikiPage(): Promise<Type<unknown>> {
