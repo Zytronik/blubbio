@@ -15,7 +15,6 @@ import { FormButton } from '../../components/form-button/form-button';
 import { RankedStanding } from '../../components/ranked-standing/ranked-standing';
 import { Screen } from '../../components/screen/screen';
 import { VersusView } from '../../components/versus-view/versus-view';
-import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { toastLoadErrors } from '../../core/api/toast-load-errors';
 import { RankedApiService } from '../../core/ranked/ranked-api.service';
@@ -34,7 +33,6 @@ import { VsScreen } from './vs-screen/vs-screen';
   imports: [
     Screen,
     FormButton,
-    MenuSound,
     RankedStanding,
     RankedGames,
     RankedLeaderboard,
