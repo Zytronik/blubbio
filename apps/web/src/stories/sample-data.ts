@@ -12,7 +12,7 @@ import {
   VERSUS_SETTINGS,
   boardReplays,
 } from '@blubbio/game';
-import { MODE_VARIANTS, type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
+import { type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
 import type {
   Account,
   ChannelStats,
@@ -191,6 +191,7 @@ export const ROOMS: RoomSummary[] = [
 export const ROOM: Room = {
   id: 'K4T9QZ',
   settings: { name: "Zytronik's room", maxPlayers: 8, isPrivate: false, firstTo: 3 },
+  game: { mode: 'standard', settings: VERSUS_SETTINGS },
   hostId: SESSIONS.user.user.id,
   players: [
     {
@@ -315,7 +316,7 @@ export const RUNNING_GAMES: RunningGame[] = [
   {
     player: { id: 'user-3', username: 'bubblequeen', isGuest: false },
     mode: 'survival',
-    variant: 'headStart',
+    variant: 'classic',
     startedAt: minutesAgo(2.5),
   },
 ];
@@ -325,6 +326,7 @@ export const ADMIN_ROOMS: AdminRoom[] = [
   {
     id: 'X8V2LM',
     settings: { name: 'Secret finals', maxPlayers: 4, isPrivate: true, firstTo: 3 },
+    game: { mode: 'sprint', settings: SPRINT_SETTINGS },
     hostId: 'user-3',
     players: [
       {
@@ -573,7 +575,7 @@ const HIGHSCORE_SETTINGS: GameSettings = {
 export const HIGHSCORE_MODE_SETTINGS: ModeSettings = {
   id: 7,
   mode: 'highscore',
-  variant: 'mods',
+  variant: 'rising',
   settings: HIGHSCORE_SETTINGS,
   since: minutesAgo(60 * 24),
   savedBy: null,
@@ -613,7 +615,7 @@ const SURVIVAL_LEVELS: Level[] = [
 const SURVIVAL_SETTINGS: GameSettings = {
   ...SPRINT_SETTINGS,
   prefillRows: 2,
-  prefillMessiness: 'clean',
+  prefillMessiness: { copyClean: 0, clean: 100, regular: 0, bad: 0, worst: 0, v1: 0 },
   refillRows: 0,
   clearTarget: null,
   levels: SURVIVAL_LEVELS,
@@ -628,10 +630,10 @@ export const SURVIVAL_MODE_SETTINGS: ModeSettings = {
   savedBy: null,
 };
 
+// Survival settings that offer head starts
 export const SURVIVAL_HEAD_START_SETTINGS: ModeSettings = {
   ...SURVIVAL_MODE_SETTINGS,
   id: 9,
-  variant: 'headStart',
   settings: { ...SURVIVAL_SETTINGS, headStarts: [60_000, 120_000, 180_000] },
 };
 
@@ -639,7 +641,7 @@ export const SURVIVAL_SEASONS: Season[] = [
   { id: SURVIVAL_HEAD_START_SETTINGS.id, since: SURVIVAL_MODE_SETTINGS.since, until: null },
 ];
 
-// The head start variant's: each run reached its time from where it started
+// With head starts: each run reached its time from where it started
 export const SURVIVAL_LEADERBOARD: SoloLeaderboard = {
   entries: [
     survival(1, 'simitomorrow', 412_350, 180_000),
@@ -675,28 +677,15 @@ export const SURVIVAL_HEAD_START_RESULT: GameResult = {
   },
 };
 
-// Every highscore variant; only the mods one offers mods.
-const HIGHSCORE_VARIANTS: ModeSettings[] = MODE_VARIANTS.highscore.map((variant, index) =>
-  variant === 'mods'
-    ? HIGHSCORE_MODE_SETTINGS
-    : {
-        ...HIGHSCORE_MODE_SETTINGS,
-        id: 3 + index,
-        variant,
-        settings: { ...HIGHSCORE_SETTINGS, mods: SPRINT_SETTINGS.mods },
-      },
-);
-
 // Versus as the migration wrote it
 export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
   SPRINT_MODE_SETTINGS,
-  ...HIGHSCORE_VARIANTS,
+  HIGHSCORE_MODE_SETTINGS,
   SURVIVAL_MODE_SETTINGS,
-  SURVIVAL_HEAD_START_SETTINGS,
   {
     id: 1,
     mode: 'versus',
-    variant: 'standard',
+    variant: 'ranked',
     settings: VERSUS_SETTINGS,
     since: minutesAgo(60 * 24 * 40),
     savedBy: null,
@@ -917,6 +906,6 @@ export const RANKED_LEADERBOARD: RankedLeaderboardEntry[] = [
 
 // The variants the wiki's pages show settings of, besides sprint's
 export const WIKI_SETTINGS = {
-  'GET game-settings/highscore/steady': { ...HIGHSCORE_MODE_SETTINGS, variant: 'steady' },
-  'GET game-settings/survival/headStart': SURVIVAL_HEAD_START_SETTINGS,
+  'GET game-settings/highscore/rising': HIGHSCORE_MODE_SETTINGS,
+  'GET game-settings/survival/classic': SURVIVAL_HEAD_START_SETTINGS,
 };

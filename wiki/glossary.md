@@ -26,7 +26,8 @@ Rows of garbage a clear sends. See [garbage](garbage.md).
 ### Attack table
 
 How many rows a clear sends, by bubbles past the clear size and by combo, plus a bonus for a
-perfect clear: `attack`. See [garbage](garbage.md#attack).
+perfect clear and the % a burning bubble off a wall makes of the clear: `attack`. See
+[garbage](garbage.md#attack).
 
 ### Bag
 
@@ -40,8 +41,8 @@ The bubbles a sprint needs, cleared and dropped: `clearTarget`.
 ### Burning bubble
 
 A bubble that multiplies its clear's attack and points when it clears off a wall:
-`burning` (how many per bag, in which bags, and the multiplier). See [burning
-bubbles](burning-bubbles.md).
+`burning` (how many per bag, from which bag, and how many bags apart). The multiplier is in the
+attack and points tables. See [burning bubbles](burning-bubbles.md).
 
 ### Cancelling
 
@@ -57,7 +58,8 @@ A shot that makes a group of its color big enough to disappear.
 
 ### Clear size
 
-Bubbles of one color that clear together, {sprint.clearSize} in every mode: `clearSize`.
+Bubbles of one color that clear together, {sprint.clearSize} in every mode: `clearSize`. Only a
+room's host can change it.
 
 ### Clutch clear
 
@@ -65,11 +67,11 @@ A shot that lands in the death rows but clears something, and so keeps you alive
 
 ### Colors
 
-How many bubble colors a game uses: `colors`.
+How many bubble colors a game uses: `colors`. Only a room's host can change it.
 
 ### Columns
 
-Bubbles across a full row: `columns`. A small row has one less.
+Bubbles across a full row: `columns`. A small row has one less. Only a room's host can change it.
 
 ### Combo
 
@@ -82,7 +84,7 @@ The line near the bottom of the board. Rows below it are the death rows.
 ### Death rows
 
 Rows past the death line: `deathRows`. A shot landing there that clears nothing tops you out, and
-so does garbage pushing a bubble there.
+so does garbage pushing a bubble there. Only a room's host can change it.
 
 ### Dropped bubbles
 
@@ -92,7 +94,7 @@ or fall and count towards a sprint's goal: `floating`.
 ### Flight hitbox
 
 How close a flying shot may pass a bubble without sticking to it, in bubbles: `flightHitbox`.
-Smaller lets shots squeeze through narrower gaps.
+Smaller lets shots squeeze through narrower gaps. Only a room's host can change it.
 
 ### Garbage
 
@@ -110,8 +112,8 @@ Where on survival's levels a player may start a run: `headStarts`, in ms. See
 
 ### Hold
 
-Putting the current bubble aside for later, swapping it with the one held: `hold` turns it on or
-off.
+Putting the current bubble aside for later, swapping it with the one held: `hold` allows it
+once per shot, as often as you like, or not at all.
 
 ### Incoming meter
 
@@ -123,7 +125,8 @@ A rainbow left on the board after a shot that cleared nothing. It matches every 
 
 ### Landing bubble
 
-The faint bubble where your shot will stick. Levels can fade it out.
+The faint bubble where your shot will stick: `landingBubble`, in % of what the level shows. Off in
+every mode; only a room's host can turn it on. Levels can fade it out.
 
 ### Level
 
@@ -137,7 +140,8 @@ level means: `messiness`. See [messiness](messiness.md).
 
 ### Messiness at the start
 
-The messiness of the rows a game starts with: `prefillMessiness`.
+The messiness of the rows a game starts with: `prefillMessiness`. Each row draws its own, by the
+share each level gets.
 
 ### Mods
 
@@ -151,6 +155,10 @@ A clear that leaves your board empty. It sends extra rows.
 ### Points
 
 What a highscore run scores: `score`, the points table. See [highscore](highscore.md#points).
+
+### Prefilled rows
+
+The rows a game starts with, each mode its own: `prefillRows`.
 
 ### Preview
 
@@ -168,15 +176,16 @@ there down fills again.
 
 ### Rows
 
-Rows down to the death line: `rows`.
-
-### Rows at the start
-
-The rows a game starts with: `prefillRows`.
+Rows down to the death line: `rows`. Only a room's host can change it.
 
 ### Rows landing at once
 
 Garbage rows that land together; the next ones wait another delay: `maxGarbageAtOnce`.
+
+### Rows refilled after a perfect clear
+
+Garbage rows a [perfect clear](#perfect-clear) queues on your own board, at the level's messiness,
+so it never stays empty: `perfectClearRows`. Ranked only.
 
 ### Seed
 

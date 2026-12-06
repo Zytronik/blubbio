@@ -8,6 +8,9 @@ const CHOICE_LABELS: Readonly<Record<string, string>> = {
   stay: 'Stay on the board',
   drop: 'Fall, not counted',
   count: 'Fall and count',
+  off: 'Off',
+  once: 'Once per shot',
+  infinite: 'As often as you like',
   time: 'Time',
   cleared: 'Bubbles cleared',
 };

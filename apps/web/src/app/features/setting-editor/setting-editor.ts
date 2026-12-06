@@ -4,9 +4,9 @@ import {
   DEFAULT_SCORE,
   MESSINESS,
   type BurningSettings,
-  type RainbowSettings,
   type Messiness,
-  type MessinessTable,
+  type MessinessWeights,
+  type RainbowSettings,
   type ScoreTable,
 } from '@blubbio/game';
 import {
@@ -14,7 +14,6 @@ import {
   BURNING_LIMITS,
   RAINBOW_LIMITS,
   HEAD_START_LIMITS,
-  MESSINESS_LIMITS,
   SCORE_LIMITS,
   type SettingEntry,
   type SettingField,
@@ -27,11 +26,11 @@ import {
   setting,
   table as tableRecipe,
 } from 'styled-system/recipes';
-import { FormButton } from '../../../../ui/form-button/form-button';
-import { WikiHint } from '../../../../ui/wiki-hint/wiki-hint';
-import { choiceLabel, numberOf } from '../../choice-labels';
+import { FormButton } from '../../ui/form-button/form-button';
+import { WikiHint } from '../../ui/wiki-hint/wiki-hint';
+import { choiceLabel, numberOf } from '../../core/game/choice-labels';
 import { LevelsEditor } from '../levels-editor/levels-editor';
-import { ModsEditor } from '../../ui/mods-editor/mods-editor';
+import { ModsEditor } from './ui/mods-editor/mods-editor';
 import { RulesEditor } from '../rules-editor/rules-editor';
 
 const COMPACT = tableRecipe({ density: 'compact' });
@@ -64,7 +63,7 @@ const RAINBOW_LISTS: readonly { key: RainbowList; label: string }[] = [
 const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = [
   { key: 'perBag', label: 'Per bag (0: off)' },
   { key: 'everyBags', label: 'Every how many bags' },
-  { key: 'multiplier', label: 'Clear off a wall (%)' },
+  { key: 'fromBag', label: 'From bag' },
 ];
 
 // One game setting of a mode, with its own check.
@@ -122,18 +121,6 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
             </option>
           }
         </select>
-      } @else if (field().kind === 'onOff') {
-        <label [class]="styles.check">
-          <input
-            #onOff
-            type="checkbox"
-            [class]="styles.box"
-            [attr.aria-labelledby]="labelId()"
-            [checked]="value() === true"
-            (change)="changed.emit(onOff.checked)"
-          />
-          On
-        </label>
       } @else if (levels(); as levels) {
         <app-levels-editor
           [levels]="levels"
@@ -244,6 +231,23 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
             }
           }
         </div>
+      } @else if (weights(); as weights) {
+        <div [class]="styles.weights" role="group" [attr.aria-labelledby]="labelId()">
+          @for (level of messinessLevels; track level) {
+            <label [class]="styles.check">
+              {{ choiceLabel(level) }}
+              <input
+                #weight
+                type="number"
+                [class]="styles.number"
+                min="0"
+                max="100"
+                [value]="weights[level]"
+                (input)="setWeight(weights, level, weight.value)"
+              />
+            </label>
+          }
+        </div>
       } @else if (burning(); as burning) {
         <div [class]="styles.extras" role="group" [attr.aria-labelledby]="labelId()">
           @for (part of burningParts; track part.key) {
@@ -261,47 +265,6 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
             </label>
           }
         </div>
-      } @else if (messiness(); as table) {
-        <table [class]="styles.table" [attr.aria-labelledby]="labelId()">
-          <thead>
-            <tr>
-              <th [class]="styles.cell" scope="col">Level</th>
-              <th [class]="styles.cell" scope="col">Colors</th>
-              <th [class]="styles.cell" scope="col">Pairs</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (level of messinessLevels; track level) {
-              <tr>
-                <th [class]="styles.cell" scope="row">{{ choiceLabel(level) }}</th>
-                <td [class]="styles.cell">
-                  <input
-                    #colors
-                    type="number"
-                    [class]="styles.number"
-                    [attr.aria-label]="choiceLabel(level) + ' colors'"
-                    [min]="messinessLimits.colors.min"
-                    [max]="messinessLimits.colors.max"
-                    [value]="table[level].colors"
-                    (input)="setLevel(table, level, 'colors', colors.value)"
-                  />
-                </td>
-                <td [class]="styles.cell">
-                  <input
-                    #pairs
-                    type="number"
-                    [class]="styles.number"
-                    [attr.aria-label]="choiceLabel(level) + ' pairs'"
-                    [min]="messinessLimits.pairs.min"
-                    [max]="messinessLimits.pairs.max"
-                    [value]="table[level].pairs"
-                    (input)="setLevel(table, level, 'pairs', pairs.value)"
-                  />
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
       } @else if (attack(); as table) {
         <app-rules-editor
           [table]="table"
@@ -368,10 +331,6 @@ export class SettingEditor {
     const field = this.field();
     return field.kind === 'choice' ? field.options : null;
   });
-  protected readonly messiness = computed(() => {
-    const entry = this.entry();
-    return entry.kind === 'messiness' ? entry.value : null;
-  });
   protected readonly attack = computed(() => {
     const entry = this.entry();
     return entry.kind === 'attack' ? entry.value : null;
@@ -393,12 +352,15 @@ export class SettingEditor {
     const entry = this.entry();
     return entry.kind === 'startList' ? entry.value : null;
   });
+  protected readonly weights = computed(() => {
+    const entry = this.entry();
+    return entry.kind === 'weights' ? entry.value : null;
+  });
+  protected readonly messinessLevels = MESSINESS;
   protected readonly burning = computed(() => {
     const entry = this.entry();
     return entry.kind === 'burning' ? entry.value : null;
   });
-  protected readonly messinessLevels = MESSINESS;
-  protected readonly messinessLimits = MESSINESS_LIMITS;
   protected readonly attackLimits = ATTACK_LIMITS;
   protected readonly points = SCORE_LIMITS.points;
   protected readonly startLimits = HEAD_START_LIMITS;
@@ -428,6 +390,12 @@ export class SettingEditor {
     cell: COMPACT.cell,
     score: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
     extras: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
+    weights: css({
+      display: 'grid',
+      gridTemplateColumns: 'repeat(3, auto)',
+      justifyContent: 'end',
+      gap: 'stack',
+    }),
     starts: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
   };
 
@@ -475,12 +443,7 @@ export class SettingEditor {
     this.changed.emit({ ...burning, [key]: numberOf(text) });
   }
 
-  protected setLevel(
-    table: MessinessTable,
-    level: Messiness,
-    part: 'colors' | 'pairs',
-    text: string,
-  ): void {
-    this.changed.emit({ ...table, [level]: { ...table[level], [part]: numberOf(text) } });
+  protected setWeight(weights: MessinessWeights, level: Messiness, text: string): void {
+    this.changed.emit({ ...weights, [level]: numberOf(text) });
   }
 }

@@ -3,8 +3,8 @@ import type { AttackRule, AttackTable } from '@blubbio/game';
 import { ATTACK_LIMITS } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
-import { FormButton } from '../../../../ui/form-button/form-button';
-import { numberOf } from '../../choice-labels';
+import { FormButton } from '../../ui/form-button/form-button';
+import { numberOf } from '../../core/game/choice-labels';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
@@ -87,6 +87,18 @@ const PART_LABELS: Readonly<Record<keyof AttackRule, string>> = {
           (input)="changed.emit({ ...table(), perfectClear: numberOf(perfect.value) })"
         />
       </label>
+      <label [class]="styles.check">
+        Burning clear off a wall (%)
+        <input
+          #burning
+          type="number"
+          [class]="styles.number"
+          [min]="burningClear.min"
+          [max]="burningClear.max"
+          [value]="table().burningClear"
+          (input)="changed.emit({ ...table(), burningClear: numberOf(burning.value) })"
+        />
+      </label>
     </div>
   `,
 })
@@ -101,6 +113,7 @@ export class RulesEditor {
 
   protected readonly parts = PARTS;
   protected readonly rules = ATTACK_LIMITS.rules;
+  protected readonly burningClear = ATTACK_LIMITS.burningClear;
   protected readonly numberOf = numberOf;
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'field' }),

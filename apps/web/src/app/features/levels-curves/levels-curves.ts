@@ -12,8 +12,8 @@ import {
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { checkbox, input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
-import { FormButton } from '../../../../ui/form-button/form-button';
-import { choiceLabel, numberOf } from '../../choice-labels';
+import { FormButton } from '../../ui/form-button/form-button';
+import { choiceLabel, numberOf } from '../../core/game/choice-labels';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 

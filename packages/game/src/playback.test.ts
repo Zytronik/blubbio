@@ -31,7 +31,12 @@ import { GAME_RULES_VERSION, type Replay } from './replay';
 import { randomInt } from './rng';
 import { DEFAULT_HANDLING, type GameSettings, SPRINT_SETTINGS, VERSUS_SETTINGS } from './settings';
 
-const BUSY: GameSettings = { ...VERSUS_SETTINGS, rules: { ...VERSUS_SETTINGS.rules, colors: 3 } };
+const BUSY: GameSettings = {
+  ...VERSUS_SETTINGS,
+  rules: { ...VERSUS_SETTINGS.rules, colors: 3 },
+  hold: 'infinite',
+  prefillMessiness: { copyClean: 0, clean: 0, regular: 0, bad: 0, worst: 0, v1: 100 },
+};
 const HANDLINGS = [DEFAULT_HANDLING, { aimSpeed: 90, toggleAimSpeed: 20 }];
 
 function randomInputs(seed: number, count: number, gap = 250): PlayerInput[] {

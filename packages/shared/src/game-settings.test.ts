@@ -13,6 +13,7 @@ import {
   gameSettingsError,
   sameSettings,
   settingValue,
+  withGlobalSettings,
   withSetting,
 } from './game-settings';
 
@@ -82,6 +83,27 @@ describe('game settings', () => {
     expect(gameSettingsError(missing, 'sprint')).toMatch('missing');
     const rules = { ...SPRINT_SETTINGS.rules, colors: 8 };
     expect(gameSettingsError({ ...SPRINT_SETTINGS, rules }, 'sprint')).toMatch('Colors');
+  });
+
+  it('keeps fixed settings, and lobby-only ones outside lobbies', () => {
+    const fewer = withSetting(SPRINT_SETTINGS, 'colors', 5);
+    expect(gameSettingsError(fewer, 'sprint')).toMatch('only changed in lobbies');
+    expect(gameSettingsError(fewer, 'sprint', 'lobby')).toBeNull();
+    const wider = withSetting(SPRINT_SETTINGS, 'minAngle', 5);
+    expect(gameSettingsError(wider, 'sprint', 'lobby')).toMatch("can't be changed");
+  });
+
+  it('takes every global setting from another mode and nothing else', () => {
+    const from = withSetting(withSetting(VERSUS_SETTINGS, 'rows', 20), 'hold', 'off');
+    const merged = withGlobalSettings(SPRINT_SETTINGS, from);
+    expect([merged.rules.rows, merged.hold]).toEqual([SPRINT_SETTINGS.rules.rows, 'off']);
+    expect(merged.clearTarget).toBe(SPRINT_SETTINGS.clearTarget);
+  });
+
+  it('wants the messiness at the start to add up to 100%', () => {
+    const prefillMessiness = { ...SPRINT_SETTINGS.prefillMessiness, v1: 90 };
+    expect(gameSettingsError({ ...SPRINT_SETTINGS, prefillMessiness }, 'sprint')).toMatch('90%');
+    expect(gameSettingsError(SPRINT_SETTINGS, 'sprint')).toBeNull();
   });
 
   it('checks the tables', () => {

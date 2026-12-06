@@ -55,22 +55,16 @@ Things that may look like bugs or loose ends but are meant that way.
 
 ## Next
 
-Proposals, each decided in its own plan before it's built; highscore's and survival's prototypes
-are playable to compare. The engine already has the levers they
+Proposals, each decided in its own plan before it's built. The engine already has the levers they
 need: levels by time or by bubbles cleared, rows pushed on a timer, fading aim guides, points and
 mods ([game settings](game-settings.md)).
 
 ### Highscore
 
-Two minutes, as many points as possible. Five prototypes are playable side by side at
-`/solo/highscore`, each with its own leaderboard, to find out which one is fun:
-
-- **Steady:** fixed points, no ramp.
-- **Rising:** like tetr.io's blitz, the level goes up with bubbles cleared: messier rows, shorter
-  delays, then rows pushed on a timer, and more points per clear.
-- **Timed:** messiness steps up every 30 s.
-- **Fading:** Timed, while the aim line and the landing bubble fade out until 1:30.
-- **Mods:** Steady, with osu-style mods, each a constant score multiplier.
+Two minutes, as many points as possible. Five prototypes were played side by side (Steady, Rising,
+Timed, Fading and Mods); **Rising** won the playtest and is the only one left: like tetr.io's
+blitz, the level goes up with bubbles cleared: messier rows, shorter delays, then rows pushed on a
+timer, and more points per clear. Mods stay a setting highscore can offer.
 
 Only runs that last the full two minutes are saved, with their replay, as in sprint. More ideas:
 **sudden death** (a shot that clears nothing costs a row, ×1.3 as a mod), an **accuracy
@@ -81,11 +75,9 @@ multiplier** (shots that clear nothing lower it, clears raise it back: clean pla
 
 Two rows at the start, no refill, and garbage only from the level timer: `pushEvery` is the
 speed, `pushRows` the amount and `messiness` the mess. It ends by dying and ranks by time survived.
-Two prototypes are playable side by side at `/solo/survival`, each with its own leaderboard:
-
-- **Classic:** everyone starts at 0:00.
-- **Head start:** pick 0:00, 1:00, 2:00 or 3:00 on the curve and rank by the curve time you died
-  at, so experts skip the slow minute.
+Two prototypes were played side by side: Classic (everyone starts at 0:00) and Head start (pick
+0:00, 1:00, 2:00 or 3:00 on the curve and rank by the curve time you died at). Classic is the one
+left; head starts stay a setting survival can offer (`headStarts`).
 
 Every run that ends by dying is saved, with its replay, as in the other modes.
 
@@ -114,7 +106,7 @@ Clear size is the main source of attack; combo adds a little, capped.
 Built as v1's idea: a burning bubble multiplies a clear only off a wall (×2 by default), attack
 and points alike, and burns out when it lands. `burning: { perBag, everyBags, multiplier }`
 (`perBag` 0: off). Which bubbles burn comes from the bubble RNG, and the queue's border shows the
-color of the next burning one before it reaches the preview. On in versus, one per bag, to
+color of the current bag's burning one until the bag is used up. On in versus, one per bag, to
 playtest. Still open: whether a burning bubble should stay burning on the board, to set up.
 
 ### Rainbow meter

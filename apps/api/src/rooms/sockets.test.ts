@@ -306,6 +306,33 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
     });
   });
 
+  describe('socket room:mode', () => {
+    it("starts a room on ranked's settings and switches to a mode's own", async () => {
+      const { ann, ben, room: made } = await room();
+      expect(made.game).toMatchObject({ mode: 'standard', settings: { clearTarget: null } });
+      const sprint = roomOf(await ann.socket.emitWithAck('room:mode', 'sprint'));
+      expect(sprint.game).toMatchObject({ mode: 'sprint', settings: { clearTarget: 100 } });
+      refused(await ben.socket.emitWithAck('room:mode', 'standard'));
+      refused(await ann.socket.emitWithAck('room:mode', 'chess' as never));
+    });
+  });
+
+  describe('socket room:game', () => {
+    it('lets the host change any setting the mode can play, lobby-only ones too', async () => {
+      const { ann, ben, room: made } = await room();
+      const { settings } = made.game;
+      const fewer = { ...settings, rules: { ...settings.rules, colors: 4 } };
+      const changed = roomOf(
+        await ann.socket.emitWithAck('room:game', { mode: 'standard', settings: fewer }),
+      );
+      expect(changed.game.settings.rules.colors).toBe(4);
+      refused(await ben.socket.emitWithAck('room:game', made.game));
+      const wider = { ...settings, rules: { ...settings.rules, minAngle: 2 } };
+      refused(await ann.socket.emitWithAck('room:game', { mode: 'standard', settings: wider }));
+      refused(await ann.socket.emitWithAck('room:game', { mode: 'sprint', settings }));
+    });
+  });
+
   describe('socket room:kick', () => {
     it('removes a player for good and tells them', async () => {
       const { ann, ben, room: made } = await room();

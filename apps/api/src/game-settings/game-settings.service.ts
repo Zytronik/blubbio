@@ -12,6 +12,7 @@ import {
   gameSettingsError,
   isVariantOf,
   sameSettings,
+  withGlobalSettings,
 } from '@blubbio/shared';
 import { Repository } from 'typeorm';
 import { ModeSettingsEntity } from './mode-settings.entity';
@@ -128,6 +129,22 @@ export class GameSettingsService implements OnModuleInit {
     const version = toModeSettings(saved);
     this.keep(version, true);
     return version;
+  }
+
+  // Checks every variant first, so a value one of them can't play saves none.
+  async saveGlobal(global: GameSettings, adminId: string): Promise<ModeSettings[]> {
+    const merged = this.all().map((current) => ({
+      ...current,
+      settings: withGlobalSettings(current.settings, global),
+    }));
+    for (const { mode, variant, settings } of merged) {
+      const error = gameSettingsError(settings, mode);
+      if (error !== null) throw new BadRequestException(`${mode} ${variant}: ${error}`);
+    }
+    for (const { mode, variant, settings } of merged) {
+      await this.save(mode, variant, settings, adminId);
+    }
+    return this.all();
   }
 
   private variantOf(mode: GameMode, variant: Variant | undefined): Variant {

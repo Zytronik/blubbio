@@ -33,6 +33,8 @@ export interface AttackRule {
 export interface AttackTable {
   byExtraBubbles: AttackRule[];
   perfectClear: number;
+  // % of a clear's rows (or points) when a burning bubble makes it off a wall
+  burningClear: number;
 }
 
 export const DEFAULT_ATTACK: AttackTable = {
@@ -42,6 +44,7 @@ export const DEFAULT_ATTACK: AttackTable = {
     { flat: 2, perCombo: 1, perHalfCombo: 0 },
   ],
   perfectClear: 7,
+  burningClear: 200,
 };
 
 // Points for a clear: the attack table's rules in points, plus points per bubble cleared and
@@ -59,6 +62,7 @@ export const DEFAULT_SCORE: ScoreTable = {
     { flat: 250, perCombo: 30, perHalfCombo: 0 },
   ],
   perfectClear: 1000,
+  burningClear: 200,
   perBubble: 10,
   perDropped: 20,
   bounceClear: 50,
@@ -152,12 +156,13 @@ export const DEFAULT_MODS: { readonly [K in ModId]: NonNullable<ModTable[K]> } =
   shortQueue: { multiplier: 105, previewSize: 1 },
 };
 
-// `perBag` bubbles burn in every `everyBags`-th bag (0: none). A burning bubble that clears off a
-// wall multiplies that clear's attack and points by `multiplier` %; it burns out when it lands.
+// `perBag` bubbles burn in bag `fromBag` (from 1) and every `everyBags`-th bag after it (0: none).
+// A burning bubble that clears off a wall multiplies that clear by the attack table's (and the
+// score table's) `burningClear`; it burns out when it lands.
 export interface BurningSettings {
   perBag: number;
   everyBags: number;
-  multiplier: number;
+  fromBag: number;
 }
 
 // The rainbow meter, in tenths. A clear fills it by its size and the combo after it (each list's
@@ -184,6 +189,10 @@ export const DEFAULT_RAINBOW: RainbowSettings = {
   carried: 0,
 };
 
+// Holding before the next shot: never, once, or as often as the player likes
+export const HOLD = ['off', 'once', 'infinite'] as const;
+export type Hold = (typeof HOLD)[number];
+
 export interface GameRules {
   columns: number;
   rows: number;
@@ -208,24 +217,33 @@ const DEFAULT_RULES: GameRules = {
   clearSize: 3,
 };
 
+// % of the prefilled rows of each messiness, adding up to 100
+export type MessinessWeights = Record<Messiness, number>;
+
+const ONLY_V1: MessinessWeights = { copyClean: 0, clean: 0, regular: 0, bad: 0, worst: 0, v1: 100 };
+
 export interface GameSettings {
   rules: GameRules;
   previewSize: number;
   floating: Floating;
   prefillRows: number;
-  prefillMessiness: Messiness;
+  prefillMessiness: MessinessWeights;
   refillRows: number;
   messiness: MessinessTable;
   attack: AttackTable;
   maxGarbageAtOnce: number;
+  // Garbage rows a player's own perfect clear queues on their board, so it never stays empty
+  perfectClearRows: number;
   clearTarget: number | null;
   // ms; the game is won when it runs out
   timeLimit: number | null;
   // null: no points
   score: ScoreTable | null;
-  hold: boolean;
+  hold: Hold;
   // % of the shot's path the aim line covers, fading out along it; only drawn, never played
   aimLength: number;
+  // How much of the landing bubble shows, in % of what the level shows; only drawn, never played
+  landingBubble: number;
   burning: BurningSettings;
   // null: no rainbow meter
   rainbow: RainbowSettings | null;
@@ -242,18 +260,20 @@ export const SPRINT_SETTINGS: GameSettings = {
   previewSize: 5,
   floating: 'count',
   prefillRows: 7,
-  prefillMessiness: 'v1',
+  prefillMessiness: ONLY_V1,
   refillRows: 2,
   messiness: DEFAULT_MESSINESS,
   attack: DEFAULT_ATTACK,
   maxGarbageAtOnce: 3,
+  perfectClearRows: 0,
   clearTarget: 100,
   timeLimit: null,
   score: null,
-  hold: true,
+  hold: 'once',
   aimLength: 50,
-  burning: { perBag: 0, everyBags: 1, multiplier: 200 },
-  rainbow: null,
+  landingBubble: 0,
+  burning: { perBag: 1, everyBags: 1, fromBag: 1 },
+  rainbow: DEFAULT_RAINBOW,
   levelBy: 'time',
   levels: [FIRST_LEVEL],
   mods: NO_MODS,
@@ -265,10 +285,10 @@ export const SPRINT_SETTINGS: GameSettings = {
 export const VERSUS_SETTINGS: GameSettings = {
   ...SPRINT_SETTINGS,
   floating: 'drop',
+  prefillMessiness: { copyClean: 60, clean: 10, regular: 10, bad: 10, worst: 10, v1: 0 },
   refillRows: 0,
+  perfectClearRows: 1,
   clearTarget: null,
-  burning: { ...SPRINT_SETTINGS.burning, perBag: 1 },
-  rainbow: DEFAULT_RAINBOW,
 };
 
 export interface HandlingSettings {

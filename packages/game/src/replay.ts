@@ -1,7 +1,7 @@
 import { type GameInput, type GameState, createGame, step } from './game';
 import type { GameSettings, HandlingSettings } from './settings';
 
-export const GAME_RULES_VERSION = 2;
+export const GAME_RULES_VERSION = 3;
 
 export interface Replay<Input extends GameInput = GameInput> {
   rulesVersion: number;

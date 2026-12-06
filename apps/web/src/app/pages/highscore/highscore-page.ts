@@ -6,8 +6,8 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import type { ModId } from '@blubbio/game';
-import { MODE_VARIANTS } from '@blubbio/shared';
+import { MOD_IDS, type ModId } from '@blubbio/game';
+import { defaultVariant } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
@@ -16,44 +16,30 @@ import { Screen } from '../../ui/screen/screen';
 import type { LeaderboardExtra } from '../../features/leaderboard-table/leaderboard-table';
 import { SoloLeaderboard } from '../../features/solo-leaderboard/solo-leaderboard';
 import { SoloResults } from '../../features/solo-results/solo-results';
-import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { toastLoadErrors } from '../../core/api/toast-load-errors';
 import { GameSettingsApiService } from '../../core/game/game-settings-api.service';
-import { variantTabs } from '../../core/game/mode-names';
 import { SoloRun } from '../../core/game/solo-run';
 import { ModPicker } from './features/mod-picker/mod-picker';
-
-type HighscoreVariant = (typeof MODE_VARIANTS.highscore)[number];
-
-// How each prototype plays with the settings it started with
-const ABOUT: Readonly<Record<HighscoreVariant, string>> = {
-  steady: 'Two minutes on the same board: every point counts the same.',
-  rising: 'Every bubble you clear brings the next level closer: faster, messier, more points.',
-  timed: 'Every 30 seconds the rows get messier and points are worth more.',
-  fading: 'Timed, and the aim line and the landing bubble fade away as you go.',
-  mods: 'Turn on mods: each one makes it harder and multiplies your points.',
-};
-
-const TABS: Tab[] = variantTabs('highscore');
 
 @Component({
   selector: 'app-highscore-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, Tabs, FormButton, ModPicker, GameView, SoloResults, SoloLeaderboard],
+  imports: [Screen, FormButton, ModPicker, GameView, SoloResults, SoloLeaderboard],
   providers: [SoloRun],
   template: `
     @let current = run.phase();
     @switch (current.name) {
       @case ('lobby') {
         <app-screen title="Highscore" mode="highscore" back="/solo">
-          <app-tabs label="Variant" [tabs]="tabs" [(selected)]="variant" />
-          <div role="tabpanel" [attr.aria-labelledby]="'tab-' + variant()" [class]="styles.panel">
-            <p [class]="styles.about">{{ about() }}</p>
-            @if (variant() === 'mods') {
+          <div [class]="styles.panel">
+            <p [class]="styles.about">
+              Every bubble you clear brings the next level closer: faster, messier, more points.
+            </p>
+            @if (modSettings.isLoading()) {
+              <span [class]="loading" role="status" aria-label="Loading the mods"></span>
+            } @else if (offersMods()) {
               @if (modSettings.value(); as played) {
                 <app-mod-picker [settings]="played.settings" [(selected)]="mods" />
-              } @else if (modSettings.isLoading()) {
-                <span [class]="loading" role="status" aria-label="Loading the mods"></span>
               }
             }
             <div>
@@ -62,7 +48,7 @@ const TABS: Tab[] = variantTabs('highscore');
               </button>
             </div>
           </div>
-          <app-solo-leaderboard mode="highscore" [variant]="variant()" [extras]="extras()" />
+          <app-solo-leaderboard mode="highscore" [variant]="variant" [extras]="extras()" />
         </app-screen>
       }
       @case ('playing') {
@@ -93,18 +79,19 @@ export class HighscorePage {
   private readonly gameSettings = inject(GameSettingsApiService);
   protected readonly run = inject(SoloRun);
 
-  protected readonly tabs = TABS;
-  protected readonly variant = signal<HighscoreVariant>('steady');
-  protected readonly about = computed(() => ABOUT[this.variant()]);
+  protected readonly variant = defaultVariant('highscore');
   protected readonly extras = computed((): LeaderboardExtra[] =>
-    this.variant() === 'mods' ? ['mods'] : [],
+    this.offersMods() ? ['mods'] : [],
   );
   // Kept from run to run
   protected readonly mods = signal<ModId[]>([]);
-  // The mods the variant offers, with their multipliers
+  // The mods the settings offer, with their multipliers
   protected readonly modSettings = resource({
-    params: () => (this.variant() === 'mods' ? 'mods' : undefined),
-    loader: ({ params }) => this.gameSettings.current('highscore', params),
+    loader: () => this.gameSettings.current('highscore', this.variant),
+  });
+  protected readonly offersMods = computed(() => {
+    const offered = this.modSettings.value()?.settings.mods;
+    return offered !== undefined && MOD_IDS.some((id) => offered[id] !== null);
   });
   protected readonly loading = spinner();
   protected readonly styles = {
@@ -117,8 +104,7 @@ export class HighscorePage {
   }
 
   protected play(): void {
-    const variant = this.variant();
-    const mods = variant === 'mods' ? this.mods() : [];
-    void this.run.play('highscore', variant, { mods, headStart: 0 });
+    const mods = this.offersMods() ? this.mods() : [];
+    void this.run.play('highscore', this.variant, { mods, headStart: 0 });
   }
 }

@@ -1,5 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { AdminRoom, RoomPlayer, RoomSeries, RoomSettings } from '@blubbio/shared';
+import {
+  type AdminRoom,
+  LOBBY_MODES,
+  type LobbyMode,
+  type RoomGame,
+  type RoomPlayer,
+  type RoomSeries,
+  type RoomSettings,
+} from '@blubbio/shared';
+import { GameSettingsResponse } from '../../game-settings/dto/game-settings.response';
 import { HandlingSettingsResponse } from '../../settings/dto/settings.response';
 
 class RoomSettingsResponse implements RoomSettings {
@@ -7,6 +16,13 @@ class RoomSettingsResponse implements RoomSettings {
   maxPlayers: number;
   isPrivate: boolean;
   firstTo: number;
+}
+
+class RoomGameResponse implements RoomGame {
+  @ApiProperty({ enum: LOBBY_MODES })
+  mode: LobbyMode;
+
+  settings: GameSettingsResponse;
 }
 
 class RoomPlayerResponse implements RoomPlayer {
@@ -30,6 +46,7 @@ class RoomSeriesResponse implements RoomSeries {
 export class AdminRoomResponse implements AdminRoom {
   id: string;
   settings: RoomSettingsResponse;
+  game: RoomGameResponse;
   hostId: string;
   players: RoomPlayerResponse[];
 

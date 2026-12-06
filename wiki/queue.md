@@ -10,13 +10,15 @@ The queue shows the bubbles after the current one (`previewSize`). Plan your nex
 ## Hold
 
 The hold key swaps the current bubble with the one in hold (`hold`). With hold empty, the current
-bubble goes in and the next one comes up. Use it to keep a color for later. Some modes turn it off.
+bubble goes in and the next one comes up. Use it to keep a color for later. You can hold once per
+shot: after a swap, the next one waits until you shoot. The no hold mod turns it off.
 
 ## The bag
 
 The colors come in [bags](glossary.md#bag) (`bagSize`): each bag of {sprint.bagSize} bubbles, out of
 {sprint.colors} colors, deals every color once before any repeats, shuffled. So you never wait long for a color.
-Everyone in a match gets the same bubbles in the same order: it all comes from one seed.
+Everyone in a match gets the same bubbles in the same order: it all comes from one seed. A line in
+the queue marks where the next bag starts.
 
 ## Game design
 

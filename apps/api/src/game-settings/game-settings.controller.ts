@@ -32,6 +32,17 @@ export class AdminGameSettingsController {
     return this.settings.all();
   }
 
+  // Every global setting into every variant at once; a variant gets a new version only when its
+  // settings change.
+  @Put('global')
+  @ApiBadRequestResponse({ description: 'Settings out of their limits, or unplayable in a mode' })
+  saveGlobal(
+    @CurrentUser() admin: SessionUser,
+    @Body() { settings }: GameSettingsUpdateBody,
+  ): Promise<ModeSettingsResponse[]> {
+    return this.settings.saveGlobal(settings, admin.id);
+  }
+
   // A new version only when they differ from the current ones
   @Put(':mode/:variant')
   @ApiBadRequestResponse({

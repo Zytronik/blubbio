@@ -1,28 +1,24 @@
 # Highscore
 
 You have {highscore.timeLimit} to score as many points as you can. Bigger clears, combos and clears off a wall score
-more. Highscore has several versions to try, each with its own leaderboard.
+more.
 
 ## Points
 
 Every clear scores by its size and your [combo](combo.md), plus points per bubble cleared and per
-bubble dropped, and a bonus for a clear off a wall (`score`). Some versions raise the points as
-the level goes up.
+bubble dropped, and a bonus for a clear off a wall (`score`). The points rise as the
+[level](#levels) goes up.
 
-## The versions
+## Levels
 
-| Version | How it plays                                                                                                                                   |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Steady  | Fixed points, the same difficulty the whole run                                                                                                |
-| Rising  | Like Tetris blitz: the level goes up with bubbles cleared, with messier rows, shorter delays, rows pushed on a timer and more points per clear |
-| Timed   | The [messiness](messiness.md) steps up at set times                                                                                            |
-| Fading  | Timed, while the aim line and the landing bubble fade out as the run goes on                                                                   |
-| Mods    | Steady, with mods to pick before a run                                                                                                         |
+Like Tetris blitz, the level goes up with the bubbles you clear: messier rows, shorter garbage
+delays, then rows pushed on a timer, and more points per clear. The better you play, the harder it
+gets, and the more each clear is worth.
 
 ## Mods
 
-Before a run in the Mods version you can turn on mods, each making the game harder (or easier) and
-changing your points by its own %:
+Highscore can offer mods, to turn on before a run. Each makes the game harder (or easier) and
+changes your points by its own %:
 
 | Mod         | Does                           |
 | ----------- | ------------------------------ |
@@ -58,6 +54,8 @@ we wanted several prototypes to test:
   they're gone.
 - **osu-style mods,** which Omar likes: the difficulty levers become a constant score multiplier
   on top of the static points.
+
+_Decided: the ramp (Rising) won the playtest; the other prototypes are gone._
 
 Since there are several ways to score, each version gets its own leaderboard, with a column
 showing which mods were on.

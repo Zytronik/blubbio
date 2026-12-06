@@ -9,7 +9,7 @@ import {
   withSetting,
 } from '@blubbio/shared';
 import { SettingEditor } from './setting-editor';
-import { storyApp } from '../../../../../stories/story-app';
+import { storyApp } from '../../../stories/story-app';
 
 function field(key: SettingKey): SettingField {
   const found = SETTING_FIELDS.find((candidate) => candidate.key === key);
@@ -24,7 +24,7 @@ function shown(key: SettingKey, value: unknown): { field: SettingField; entry: S
 }
 
 const meta: Meta<SettingEditor> = {
-  title: 'Pages/Admin settings/Features/Setting editor',
+  title: 'Features/Setting editor',
   component: SettingEditor,
   decorators: [storyApp()],
   render: (args) => ({
@@ -42,9 +42,6 @@ export const Choice: Story = { args: shown('floating', 'count') };
 export const Target: Story = { args: shown('clearTarget', 100) };
 export const NoTarget: Story = { args: shown('clearTarget', null) };
 export const OutOfRange: Story = { args: shown('columns', 40) };
-export const MessinessTable: Story = {
-  args: shown('messiness', SPRINT_SETTINGS.messiness),
-};
 export const AttackTable: Story = {
   args: shown('attack', SPRINT_SETTINGS.attack),
 };
@@ -59,12 +56,18 @@ export const Burning: Story = {
   args: shown('burning', VERSUS_SETTINGS.burning),
 };
 export const BurningOff: Story = {
-  args: shown('burning', SPRINT_SETTINGS.burning),
+  args: shown('burning', { ...SPRINT_SETTINGS.burning, perBag: 0 }),
 };
 export const BurningOutOfRange: Story = {
   args: shown('burning', { ...VERSUS_SETTINGS.burning, everyBags: 0 }),
 };
-export const OnOff: Story = { args: shown('hold', true) };
+export const MessinessWeights: Story = {
+  args: shown('prefillMessiness', SPRINT_SETTINGS.prefillMessiness),
+};
+export const MessinessWeightsNot100: Story = {
+  args: shown('prefillMessiness', { ...SPRINT_SETTINGS.prefillMessiness, v1: 90 }),
+};
+export const Hold: Story = { args: shown('hold', 'once') };
 export const Levels: Story = { args: shown('levels', SPRINT_SETTINGS.levels) };
 export const LevelsOutOfOrder: Story = {
   args: shown('levels', [SPRINT_SETTINGS.levels[0], { ...SPRINT_SETTINGS.levels[0], from: 0 }]),

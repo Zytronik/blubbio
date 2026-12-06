@@ -14,6 +14,7 @@ import {
   type RoomPlayer,
   type RoomResult,
   type RoomSeries,
+  type RoomGame,
   type RoomSettings,
   type RoomSummary,
   type SeriesNext,
@@ -88,10 +89,11 @@ export class RoomsService {
     }));
   }
 
-  create(player: RoomPlayer, settings: RoomSettings): Room {
+  create(player: RoomPlayer, settings: RoomSettings, game: RoomGame): Room {
     const room: Room = {
       id: this.newRoomId(),
       settings: { ...settings, name: settings.name.trim() },
+      game,
       hostId: player.id,
       players: [{ ...player, playing: true }],
       status: 'waiting',
@@ -103,12 +105,13 @@ export class RoomsService {
   }
 
   // Seated, ready and already playing: matchmaking starts it.
-  createRanked(players: [RoomPlayer, RoomPlayer]): Room {
+  createRanked(players: [RoomPlayer, RoomPlayer], game: RoomGame): Room {
     const seated = players.map((player) => ({ ...player, playing: true, ready: true }));
     const playerIds = seated.map((player) => player.id);
     const room: Room = {
       id: this.newRoomId(),
       settings: { name: 'Ranked match', maxPlayers: 2, isPrivate: true, firstTo: RANKED_FIRST_TO },
+      game,
       hostId: players[0].id,
       players: seated,
       status: 'playing',
@@ -170,6 +173,14 @@ export class RoomsService {
       return fail(`There are already ${room.players.length} players in the room.`);
     }
     room.settings = { ...settings, name: settings.name.trim() };
+    return succeed(room);
+  }
+
+  updateGame(actor: SessionUser, game: RoomGame): RoomResult {
+    const room = this.managedRoom(actor);
+    if (!room) return fail('Only the host can change the settings.');
+    if (room.status !== 'waiting') return fail('Settings can only change between games.');
+    room.game = game;
     return succeed(room);
   }
 

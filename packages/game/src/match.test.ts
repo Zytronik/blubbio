@@ -83,6 +83,16 @@ function eventsOf(events: GameEvent[][], seat: number): GameEvent[] {
   return events[seat] ?? [];
 }
 
+// A board that ended at `at`, with these points
+function ended(board: GameState, status: 'won' | 'lost', at: number, score = 0): GameState {
+  return {
+    ...board,
+    status,
+    endedAt: at,
+    stats: { ...board.stats, score },
+  };
+}
+
 describe('matches', () => {
   it('deal every player the same bubbles, each with their own handling', () => {
     const [a, b] = createMatch(VERSUS_SETTINGS, HANDLINGS, 5).boards;
@@ -116,7 +126,8 @@ describe('matches', () => {
 
     const { state, events } = stepMatch(attacked, { seat: 1, input: { t: 100, type: 'shoot' } });
     expect(eventsOf(events, 1)).toContainEqual({ type: 'attack', rows: 5 });
-    expect(boardOf(state, 1).incoming).toHaveLength(0);
+    // Its clear was perfect too, so one row comes back: perfectClearRows.
+    expect(boardOf(state, 1).incoming).toHaveLength(VERSUS_SETTINGS.perfectClearRows);
     expect(boardOf(state, 0).incoming).toHaveLength(5);
   });
 
@@ -173,6 +184,21 @@ describe('matches', () => {
       0,
     );
     expect(matchResult(advanceMatch(match, 5000).state)).toEqual({ winner: null, endedAt: 1000 });
+  });
+
+  it('end a race with the first board to win, by points when both win at once', () => {
+    const [a, b] = createMatch(EMPTY, HANDLINGS, 1).boards;
+    if (!a || !b) throw new Error('two boards');
+    expect(matchResult({ t: 900, boards: [a, ended(b, 'won', 900)] })).toEqual({
+      winner: 1,
+      endedAt: 900,
+    });
+    const timeUp = [ended(a, 'won', 900, 300), ended(b, 'won', 900, 200)];
+    expect(matchResult({ t: 900, boards: timeUp })?.winner).toBe(0);
+    const tied = [ended(a, 'won', 900, 300), ended(b, 'won', 900, 300)];
+    expect(matchResult({ t: 900, boards: tied })?.winner).toBeNull();
+    const knockedOut = [ended(a, 'lost', 500), ended(b, 'won', 900)];
+    expect(matchResult({ t: 900, boards: knockedOut })).toEqual({ winner: 1, endedAt: 500 });
   });
 
   it('count every player their own stats from the replay', () => {

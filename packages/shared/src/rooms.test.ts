@@ -1,4 +1,4 @@
-import { DEFAULT_HANDLING } from '@blubbio/game';
+import { DEFAULT_HANDLING, SPRINT_SETTINGS, VERSUS_SETTINGS } from '@blubbio/game';
 import { describe, expect, it } from 'vitest';
 import {
   type Room,
@@ -8,7 +8,9 @@ import {
   afterRound,
   canStartGame,
   defaultRoomSettings,
+  roomGameError,
   roomSettingsError,
+  roundSettings,
   seriesWinner,
 } from './rooms';
 
@@ -29,6 +31,7 @@ const player = (id: string, playing = true, ready = true): RoomPlayer => ({
 const room = (players: RoomPlayer[]): Room => ({
   id: 'abc123',
   settings: defaultRoomSettings('a'),
+  game: { mode: 'standard', settings: VERSUS_SETTINGS },
   hostId: 'a',
   players,
   status: 'waiting',
@@ -137,5 +140,20 @@ describe('rooms', () => {
         winner: 0,
       });
     });
+  });
+});
+
+describe('room games', () => {
+  it('play versus as set, and races without garbage', () => {
+    expect(roundSettings({ mode: 'standard', settings: VERSUS_SETTINGS })).toBe(VERSUS_SETTINGS);
+    const race = roundSettings({ mode: 'sprint', settings: SPRINT_SETTINGS });
+    expect(race.attack.perfectClear).toBe(0);
+    expect(race.attack.byExtraBubbles.every((rule) => rule.flat + rule.perCombo === 0)).toBe(true);
+  });
+
+  it("check the settings for the room's mode", () => {
+    expect(roomGameError({ mode: 'sprint', settings: SPRINT_SETTINGS })).toBeNull();
+    expect(roomGameError({ mode: 'sprint', settings: VERSUS_SETTINGS })).toMatch('never ends');
+    expect(roomGameError({ mode: 'chess', settings: SPRINT_SETTINGS })).toMatch('mode');
   });
 });

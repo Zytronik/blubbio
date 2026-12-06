@@ -9,9 +9,6 @@ import {
 } from '@angular/core';
 import type { GameSettings } from '@blubbio/game';
 import {
-  GAME_MODES,
-  SETTING_FIELDS,
-  SETTING_GROUPS,
   SOLO_MODES,
   type GameMode,
   type ModeSettings,
@@ -25,6 +22,7 @@ import {
   sameSettings,
   settingEntry,
   usesSetting,
+  withGlobalSettings,
   withSetting,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
@@ -35,24 +33,37 @@ import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { errorMessage } from '../../core/api/error-message';
 import { GAME_MODE_NAMES, boardName, variantTabs } from '../../core/game/mode-names';
+import { type SettingGroupFields, settingGroups } from '../../core/game/setting-groups';
 import { ToastStore } from '../../core/toasts/toast.store';
-import { SettingEditor } from './features/setting-editor/setting-editor';
+import { SettingEditor } from '../../features/setting-editor/setting-editor';
 
-// By `key(mode, variant)`
+// By `key(mode, variant)`, and GLOBAL
 type Drafts = Readonly<Record<string, GameSettings>>;
 
-const TABS: Tab[] = GAME_MODES.map((mode) => ({ id: mode, label: GAME_MODE_NAMES[mode] }));
+const GLOBAL = 'global';
+// Ranked's settings hold the global ones the page starts from: every variant has the same.
+const GLOBAL_SOURCE = { mode: 'versus', variant: 'ranked' } as const;
+
+const TABS: Tab[] = [
+  { id: GLOBAL, label: 'Global' },
+  { id: 'versus', label: 'Ranked' },
+  ...SOLO_MODES.map((mode) => ({ id: mode, label: GAME_MODE_NAMES[mode] })),
+];
+
+const SOLO_SEASONS = new Intl.ListFormat('en').format(
+  SOLO_MODES.map((mode) => GAME_MODE_NAMES[mode]),
+);
 
 function key(mode: GameMode, variant: Variant): string {
   return `${mode}:${variant}`;
 }
 
-// What each mode plays with: the other settings keep their values unseen.
-function groupsOf(mode: GameMode): { name: string; fields: SettingField[] }[] {
-  return SETTING_GROUPS.map((group) => ({
-    name: group,
-    fields: SETTING_FIELDS.filter((field) => field.group === group && usesSetting(field, mode)),
-  })).filter((group) => group.fields.length > 0);
+// The global settings, or what a mode plays with of its own; lobby-only and fixed ones never
+// show and keep their defaults.
+function groupsOf(mode: GameMode | null): SettingGroupFields[] {
+  return settingGroups((field) =>
+    mode === null ? field.scope === 'global' : field.scope === 'mode' && usesSetting(field, mode),
+  );
 }
 
 const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
@@ -63,13 +74,28 @@ function savedLine({ since, savedBy }: ModeSettings): string {
 }
 
 function draftsOf(saved: readonly ModeSettings[]): Drafts {
-  return Object.fromEntries(
-    saved.map(({ mode, variant, settings }) => [key(mode, variant), settings]),
-  );
+  const source = saved.find(({ mode, variant }) => key(mode, variant) === sourceKey());
+  return Object.fromEntries([
+    ...saved.map(({ mode, variant, settings }) => [key(mode, variant), settings]),
+    ...(source ? [[GLOBAL, source.settings]] : []),
+  ]);
 }
 
-// Every setting each mode and variant plays with. A solo save that changes them starts a new
-// leaderboard.
+function sourceKey(): string {
+  return key(GLOBAL_SOURCE.mode, GLOBAL_SOURCE.variant);
+}
+
+// The first setting a variant couldn't play with these global settings
+function globalError(global: GameSettings, saved: readonly ModeSettings[]): string | null {
+  for (const { mode, variant, settings } of saved) {
+    const error = gameSettingsError(withGlobalSettings(settings, global), mode);
+    if (error !== null) return `${boardName(mode, variant)}: ${error}`;
+  }
+  return null;
+}
+
+// The settings every mode shares, then each mode's and variant's own. A solo save that changes
+// them starts a new leaderboard.
 @Component({
   selector: 'app-admin-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,10 +128,11 @@ function draftsOf(saved: readonly ModeSettings[]): Drafts {
           </div>
         }
         <div [class]="styles.footer">
+          @if (seasonWarning(); as warning) {
+            <p [class]="styles.warning">{{ warning }}</p>
+          }
           @if (error(); as error) {
             <p [class]="styles.error" role="alert">{{ error }}</p>
-          } @else if (isSolo() && changed()) {
-            <p [class]="styles.muted">Saving starts a new {{ name() }} leaderboard.</p>
           }
           <div [class]="styles.actions">
             <button
@@ -138,9 +165,11 @@ export class AdminSettingsPage {
     const saved = this.saved.value();
     return saved ? draftsOf(saved) : null;
   });
-  protected readonly tab = signal<string>('sprint');
+  protected readonly tab = signal<string>(GLOBAL);
+  protected readonly isGlobal = computed(() => this.tab() === GLOBAL);
   protected readonly mode = computed(
-    (): GameMode => GAME_MODES.find((mode) => mode === this.tab()) ?? 'sprint',
+    (): GameMode =>
+      [GLOBAL_SOURCE.mode, ...SOLO_MODES].find((mode) => mode === this.tab()) ?? GLOBAL_SOURCE.mode,
   );
   protected readonly variantTabs = computed(() => variantTabs(this.mode()));
   // Each mode opens on its first variant.
@@ -149,33 +178,48 @@ export class AdminSettingsPage {
     const chosen = this.variantTab();
     return isVariantOf(this.mode(), chosen) ? chosen : defaultVariant(this.mode());
   });
-  protected readonly panelOf = computed(() =>
-    this.variantTabs().length > 1 ? this.variant() : this.mode(),
+  protected readonly panelOf = computed(() => {
+    if (this.isGlobal()) return GLOBAL;
+    return this.variantTabs().length > 1 ? this.variant() : this.mode();
+  });
+  protected readonly name = computed(() => {
+    if (this.isGlobal()) return GLOBAL;
+    if (this.mode() === GLOBAL_SOURCE.mode) return GLOBAL_SOURCE.variant;
+    return boardName(this.mode(), this.variant()).toLowerCase();
+  });
+  protected readonly seasonWarning = computed((): string | null => {
+    if (this.isGlobal()) {
+      return `Saving a change starts a new season in ${SOLO_SEASONS}: their leaderboards start empty.`;
+    }
+    if (!isOneOf(SOLO_MODES, this.mode())) return null;
+    return `Saving a change starts a new ${GAME_MODE_NAMES[this.mode()]} season: its leaderboard starts empty.`;
+  });
+  private readonly draftKey = computed(() =>
+    this.isGlobal() ? GLOBAL : key(this.mode(), this.variant()),
   );
-  protected readonly name = computed(() => boardName(this.mode(), this.variant()).toLowerCase());
-  protected readonly isSolo = computed(() => isOneOf(SOLO_MODES, this.mode()));
   protected readonly current = computed(
     () =>
       this.saved
         .value()
         ?.find(({ mode, variant }) => mode === this.mode() && variant === this.variant()) ?? null,
   );
-  protected readonly draft = computed(
-    () => this.drafts()?.[key(this.mode(), this.variant())] ?? null,
-  );
+  protected readonly draft = computed(() => this.drafts()?.[this.draftKey()] ?? null);
   protected readonly saving = signal(false);
   protected readonly error = computed(() => {
     const draft = this.draft();
-    return draft ? gameSettingsError(draft, this.mode()) : null;
+    if (!draft) return null;
+    if (this.isGlobal()) return globalError(draft, this.saved.value() ?? []);
+    return gameSettingsError(draft, this.mode());
   });
   protected readonly changed = computed(() => {
     const draft = this.draft();
-    const current = this.current();
-    return draft !== null && current !== null && !sameSettings(draft, current.settings);
+    const current = this.current()?.settings;
+    if (!draft || !current) return false;
+    return !sameSettings(this.isGlobal() ? withGlobalSettings(current, draft) : draft, current);
   });
 
   protected readonly tabs = TABS;
-  protected readonly groups = computed(() => groupsOf(this.mode()));
+  protected readonly groups = computed(() => groupsOf(this.isGlobal() ? null : this.mode()));
   protected readonly savedLine = savedLine;
   protected readonly errorText = errorMessage;
   protected readonly loading = spinner();
@@ -187,6 +231,7 @@ export class AdminSettingsPage {
     actions: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
     error: css({ textStyle: 'body.default', color: 'status.error' }),
+    warning: css({ textStyle: 'body.default', color: 'status.warning' }),
   };
 
   protected entryOf(settings: GameSettings, field: SettingField): SettingEntry {
@@ -195,15 +240,19 @@ export class AdminSettingsPage {
 
   protected set(field: SettingField, value: unknown): void {
     const draft = this.draft();
-    if (draft) this.replaceDraft(this.mode(), this.variant(), withSetting(draft, field.key, value));
+    if (draft) this.replaceDraft(this.draftKey(), withSetting(draft, field.key, value));
   }
 
   protected reset(): void {
     const current = this.current();
-    if (current) this.replaceDraft(current.mode, current.variant, current.settings);
+    if (current) this.replaceDraft(this.draftKey(), current.settings);
   }
 
   protected async save(): Promise<void> {
+    if (this.isGlobal()) {
+      await this.saveGlobal();
+      return;
+    }
     const mode = this.mode();
     const variant = this.variant();
     const settings = this.draft();
@@ -227,7 +276,31 @@ export class AdminSettingsPage {
     }
   }
 
-  private replaceDraft(mode: GameMode, variant: Variant, settings: GameSettings): void {
-    this.drafts.update((drafts) => (drafts ? { ...drafts, [key(mode, variant)]: settings } : null));
+  // Every variant's draft takes the saved global settings; their own changes stay.
+  private async saveGlobal(): Promise<void> {
+    const global = this.draft();
+    if (!global) return;
+    this.saving.set(true);
+    try {
+      const saved = await this.api.saveGlobalSettings({ settings: global });
+      const drafts = this.drafts();
+      this.saved.set(saved);
+      if (drafts) {
+        const merged = Object.entries(drafts).map(([at, draft]) => [
+          at,
+          withGlobalSettings(draft, global),
+        ]);
+        this.drafts.set(Object.fromEntries(merged));
+      }
+      this.toasts.success('Global settings saved. New games play with them.');
+    } catch (error: unknown) {
+      this.toasts.error(`The settings weren't saved. ${errorMessage(error)}`);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  private replaceDraft(at: string, settings: GameSettings): void {
+    this.drafts.update((drafts) => (drafts ? { ...drafts, [at]: settings } : null));
   }
 }

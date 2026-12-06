@@ -70,19 +70,34 @@ export function nextRoundRainbow(settings: GameSettings, meter: number): number 
   return Math.min(full, start + Math.floor((meter * carried) / 100));
 }
 
-// The match ends with the knockout that leaves at most one board playing.
+// The match ends with the knockout that leaves at most one board playing, or in a race when the
+// first board wins: reaches its clear target, or lasts its time limit.
 function decidedAt(boards: GameState[]): number | null {
   const ends = boards
     .map((board) => board.endedAt)
     .filter((endedAt) => endedAt !== null)
     .toSorted((a, b) => a - b);
-  return ends[boards.length - 2] ?? null;
+  const knockout = ends[boards.length - 2] ?? null;
+  const won = boards.filter((board) => board.status === 'won').map((board) => board.endedAt ?? 0);
+  return won.length > 0 ? Math.min(...won, knockout ?? Infinity) : knockout;
+}
+
+// Of the boards that won at that moment, the most points; null for a tie
+function bestOf(boards: GameState[], seats: number[]): number | null {
+  const points = seats.map((seat) => boards[seat]?.stats.score ?? 0);
+  const best = Math.max(...points);
+  const top = seats.filter((_, i) => points[i] === best);
+  return top.length === 1 ? (top[0] ?? null) : null;
 }
 
 export function matchResult({ boards }: MatchState): MatchResult | null {
   const endedAt = decidedAt(boards);
   if (endedAt === null) return null;
-  const winner = boards.findIndex((board) => board.status === 'playing');
+  const won = boards.flatMap((board, seat) =>
+    board.status === 'won' && board.endedAt === endedAt ? [seat] : [],
+  );
+  if (won.length > 0) return { winner: bestOf(boards, won), endedAt };
+  const winner = boards.findIndex((board) => (board.endedAt ?? Infinity) > endedAt);
   return { winner: winner === -1 ? null : winner, endedAt };
 }
 
@@ -241,6 +256,7 @@ export function hashMatch({ t, boards }: MatchState): number {
       board.board.rows,
       board.current,
       board.hold,
+      board.held,
       board.queue,
       board.bags,
       board.rng.bubbles.state,

@@ -1,11 +1,11 @@
 # Survival
 
-Survive as long as you can while rows push in faster and faster. The board starts nearly empty,
-nothing refills it, and the pressure only grows. Your time goes on the leaderboard.
+Survive as long as you can while rows push in faster and faster. Nothing refills the board, and
+the pressure only grows. Your time goes on the leaderboard.
 
 ## How it plays
 
-- The board starts with two rows.
+- The board starts with {survival.prefillRows} rows, like every mode.
 - Rows are pushed in on a timer. As time goes on they come faster, more at once and
   [messier](messiness.md): these are the [levels](glossary.md#level).
 - Your clears send no garbage anywhere: you only dig.
@@ -13,8 +13,8 @@ nothing refills it, and the pressure only grows. Your time goes on the leaderboa
 
 ## Head start
 
-One version lets you start further along the curve: at the start, or at {survival/headStart.headStarts}. Your time is
-then where on the curve you died, so experienced players can skip the slow first minutes.
+Survival can offer head starts: you pick where on the curve to start, and your time is then where
+on the curve you died, so experienced players can skip the slow first minutes.
 
 ## What's saved
 

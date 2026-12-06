@@ -8,29 +8,51 @@ for a solo mode is a new season of its leaderboard.
 
 What each term means for players: [the glossary](../wiki/glossary.md).
 
-The admin page shows a mode only the settings it uses. The others keep their values unseen, so the
-engine always gets every key.
+Every setting has a scope (`SettingField.scope`):
+
+- **global**: the same in every mode and variant, so the modes stay consistent. The admin page's
+  Global tab edits them; `PUT /api/admin/game-settings/global` saves them into every variant
+  (`withGlobalSettings`), each that changes getting a new version.
+- **mode**: each variant's own, on its mode's tab, only where the mode uses it.
+- **lobby**: `colors` and `clearSize`. Admin modes play the default (`SPRINT_SETTINGS`); only a
+  room's host changes them.
+- **fixed**: `minAngle`, `maxAngle` and `messiness`. Never changed: `gameSettingsError` refuses
+  anything but the default, in admin modes and rooms alike.
+
+A room plays `standard` (versus, from ranked's settings) or a race of sprint, highscore or
+survival (`LOBBY_MODES`), from that mode's default variant. The host may change every setting but
+the fixed ones (`roomGameError`). A race's rounds silence the attack table (`roundSettings`):
+nobody sends garbage, and the round goes to the first board that wins (reaches `clearTarget`, or
+the most points at `timeLimit`) or to the last one standing (`matchResult`).
+
+A tab shows only the settings its mode uses. The others keep their values unseen, so the engine
+always gets every key.
 
 ## Board
 
-The game's rules: `columns`, `rows`, `deathRows` (rows past the death line), `colors`,
-`clearSize` (bubbles of one color that clear), `minAngle` / `maxAngle` (aim limits, degrees) and
-`flightHitbox` (bubbles). Every mode.
+The game's rules, lobby only: `columns`, `rows`, `deathRows` (rows past the death line),
+`colors`, `clearSize` (bubbles of one color that clear) and `flightHitbox` (how close a flying
+bubble may pass others, in bubbles). `minAngle` / `maxAngle` (aim limits, degrees) are fixed.
 
 ## Bubbles
 
+All global, but `landingBubble`.
+
 - `bagSize`: bubbles per bag of colors.
 - `previewSize`: bubbles shown after the current one.
-- `hold`: whether the hold key works.
+- `hold`: `off`, `once` (a swap waits for the next shot) or `infinite`.
 - `aimLength`: how much of the shot's path the aim line covers, in %, fading out along it. Only
   drawn, never played, so changing it changes no game.
-- `burning`: burning bubbles. `perBag` of them burn in every `everyBags`-th bag (`perBag` 0: none,
-  at most the bag size), picked by the bubble RNG after the bag's colors, so with none the colors
-  come as before. A burning bubble that clears off a wall (one bounce or more) multiplies that
-  clear's attack and points by `multiplier` %; a clear without a bounce counts as usual. It burns
-  out when it lands: on the board it's an ordinary bubble. The queue always holds the next one
-  past the preview, and the preview's border takes its color. Versus starts with one per bag.
-- `rainbow`: the rainbow meter, or null for none; versus starts with it on. In tenths: it's
+- `landingBubble` (lobby only, 0 elsewhere): how much of the landing bubble shows, in % of what
+  the level shows. Only drawn, like `aimLength`.
+- `burning`: burning bubbles. `perBag` of them burn in bag `fromBag` (from 1) and every
+  `everyBags`-th bag after it (`perBag` 0: none, at most the bag size), picked by the bubble RNG
+  after the bag's colors, so with none the colors come as before. A burning bubble that clears off
+  a wall (one bounce or more) multiplies that clear's attack by the attack table's `burningClear`
+  % and its points by the points table's; a clear without a bounce counts as usual. It burns out
+  when it lands: on the board it's an ordinary bubble. The queue always holds the next one past
+  the preview, and the preview's border takes its color.
+- `rainbow`: the rainbow meter, or null for none. In tenths: it's
   `full` at that, and a clear fills it by `byExtraBubbles` (by bubbles past `clearSize`) plus
   `byCombo` (by the combo after the clear), each list's last entry for anything bigger, a rainbow
   clear by `fromRainbow` % of that, and a shot that clears nothing by `perMiss`. Full, the
@@ -42,7 +64,11 @@ The game's rules: `columns`, `rows`, `deathRows` (rows past the death line), `co
 
 ## Rows
 
-- `prefillRows` and `prefillMessiness`: the rows a game starts with.
+Each mode's own.
+
+- `prefillRows`: the rows a game starts with.
+- `prefillMessiness`: their messiness, by weight: the % of rows of each level, adding up to 100.
+  Each row draws its own with the garbage RNG.
 - `refillRows` (sprint, highscore): rows kept filled. Once a top row has a gap, every row from there down is
   filled again.
 - `floating`: what happens to bubbles cut off from the top: they stay, fall, or fall and count
@@ -64,7 +90,7 @@ Survival is all levels: rows pushed ever faster are what ends a run, so its last
     starts; one that keeps pushing carries on from the last push at its own pace.
   - `aimLine` and `landing`: how much of the aim line and of the landing bubble shows, in %. Levels
     by time fade them towards the next level's values.
-    How far the line reaches is `aimLength`.
+    How far the line reaches is `aimLength`, and the landing bubble is scaled by `landingBubble`.
   - `scoreMultiplier`: % of the points.
 
 - `headStarts` (survival): where on the levels a player may start a run, in ms, each where a
@@ -85,11 +111,16 @@ is what's saved and played, so it can still be edited by hand.
 
 ## Garbage
 
-- `maxGarbageAtOnce`: rows that land together; the next ones wait another delay.
-- `messiness`: what each messiness level means, in colors and pairs per row.
-- `attack`: rows sent for a clear, by bubbles past `clearSize`: `flat`, plus `perCombo` × combo,
-  plus `perHalfCombo` × ⌊combo / 2⌋; the last row counts for every bigger clear. Plus
-  `perfectClear` for an empty board.
+- `maxGarbageAtOnce` (ranked): rows that land together; the next ones wait another delay.
+- `perfectClearRows` (ranked): garbage rows a perfect clear queues on the player's own board, with
+  the current level's messiness and garbage delay, like any incoming row (an attack can cancel
+  them).
+- `messiness` (fixed): what each messiness level means, in colors and pairs per row. A game with
+  fewer colors than a level asks for draws from the colors it has.
+- `attack` (ranked): rows sent for a clear, by bubbles past `clearSize`: `flat`, plus `perCombo`
+  × combo, plus `perHalfCombo` × ⌊combo / 2⌋; the last row counts for every bigger clear. Plus
+  `perfectClear` for an empty board, and `burningClear` % for a burning bubble's clear off a
+  wall.
 
 ## Score
 

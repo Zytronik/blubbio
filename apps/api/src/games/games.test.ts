@@ -166,17 +166,19 @@ describe.skipIf(!hasTestDatabase)('games', () => {
         token: boss.token,
       });
       expect(first.status).toBe(200);
-      expect(first.body).toEqual([expect.objectContaining({ until: null })]);
+      expect(first.body[0]?.until).toBeNull();
 
       const current = await settingsOf(api(), boss.token, 'survival', 'classic');
       await call(api(), 'PUT', '/admin/game-settings/survival/classic', {
         token: boss.token,
-        body: { settings: { ...current.settings, hold: !current.settings.hold } },
+        body: {
+          settings: { ...current.settings, hold: current.settings.hold === 'off' ? 'once' : 'off' },
+        },
       });
       const second = await call<Season[]>(api(), 'GET', '/solo/survival/seasons?variant=classic', {
         token: boss.token,
       });
-      expect(second.body).toHaveLength(2);
+      expect(second.body).toHaveLength(first.body.length + 1);
       expect(second.body[0]?.until).toBeNull();
       expect(second.body[1]?.until).toBe(second.body[0]?.since);
     });
@@ -186,14 +188,17 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       const reply = await call<Season[]>(api(), 'GET', '/solo/sprint/seasons', {
         token: kim.accessToken,
       });
+      const standard = await call<Season[]>(api(), 'GET', '/solo/sprint/seasons?variant=standard', {
+        token: kim.accessToken,
+      });
       expect(reply.status).toBe(200);
-      expect(reply.body).toHaveLength(1);
+      expect(reply.body).toEqual(standard.body);
     });
 
     it.each([
       ['/solo/versus/seasons'],
       ['/solo/chess/seasons'],
-      ['/solo/sprint/seasons?variant=steady'],
+      ['/solo/sprint/seasons?variant=rising'],
       ['/solo/sprint/seasons?variant=fast'],
     ])('refuses %s', async (path) => {
       const kim = await guest(api());
@@ -248,7 +253,9 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       const current = await settingsOf(api(), boss.token, 'survival', 'classic');
       await call(api(), 'PUT', '/admin/game-settings/survival/classic', {
         token: boss.token,
-        body: { settings: { ...current.settings, hold: !current.settings.hold } },
+        body: {
+          settings: { ...current.settings, hold: current.settings.hold === 'off' ? 'once' : 'off' },
+        },
       });
       const now = await call<SoloLeaderboard>(
         api(),
@@ -268,7 +275,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       expect(before.body.entries).toHaveLength(1);
     });
 
-    it.each([['scope=world'], ['season=0'], ['season=x'], ['variant=steady']])(
+    it.each([['scope=world'], ['season=0'], ['season=x'], ['variant=rising']])(
       'refuses %s',
       async (query) => {
         const kim = await guest(api());
