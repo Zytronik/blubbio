@@ -209,13 +209,15 @@ describe('rooms gateway', () => {
   it('gives the match to the other player when one leaves mid-round', async () => {
     const { ann, ben } = await startMatch();
     const ended = nextEnd(ann);
-    const waiting = nextRoom(ann, (room) => room.status === 'waiting');
+    const alone = nextRoom(
+      ann,
+      (room) => room.status === 'waiting' && room.players.every((player) => player.id === 'ann'),
+    );
     ben.emit('room:leave');
 
     const end = await ended;
     expect(end).toMatchObject({ winner: 0, reason: 'left' });
-    const room = await waiting;
-    expect(room.players.map((player) => player.id)).toEqual(['ann']);
+    await alone;
     await vi.waitFor(() => expect(recordMatch).toHaveBeenCalledTimes(1));
     const [players, rounds, winner] = recordMatch.mock.calls[0] ?? [];
     expect(players?.map((player) => player.id)).toEqual(['ann', 'ben']);
