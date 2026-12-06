@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
-import { AudioService } from '../../core/audio/audio.service';
 import { MenuSound } from '../../core/audio/menu-sound';
-import { SettingsStore } from '../../core/settings/settings.store';
-import { afterOtherListeners } from '../../core/time/timers';
+import { BackKey } from '../../core/navigation/back-key';
 
 export type PageMode =
   | 'menu'
@@ -17,13 +15,6 @@ export type PageMode =
   | 'survival'
   | 'ranked'
   | 'rooms';
-
-function isTextField(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLTextAreaElement ||
-    (target instanceof HTMLInputElement && !['checkbox', 'radio', 'range'].includes(target.type))
-  );
-}
 
 @Component({
   selector: 'app-screen',
@@ -47,9 +38,7 @@ export class Screen {
   // Where the back key goes, when it isn't the Back link's page
   readonly backKey = input<string | null>(null);
 
-  private readonly router = inject(Router);
-  private readonly settings = inject(SettingsStore);
-  private readonly audio = inject(AudioService);
+  private readonly backKeyHandler = inject(BackKey);
   private readonly backKeyTarget = computed(() => this.backKey() ?? this.back());
 
   protected readonly styles = {
@@ -78,18 +67,8 @@ export class Screen {
   };
   protected readonly titleStyles = computed(() => this.titles[this.mode()]);
 
-  // The back key (Escape unless rebound) goes back a page, as the Back link does.
   protected goBack(event: KeyboardEvent): void {
     const target = this.backKeyTarget();
-    const bound = this.settings.settings().controls.back.includes(event.code);
-    if (target === null || !bound || event.repeat) return;
-    const typing = event.key.length === 1 && isTextField(event.target);
-    if (typing || document.querySelector('[aria-modal="true"]') !== null) return;
-    // A key being bound takes the key for itself.
-    afterOtherListeners(() => {
-      if (event.defaultPrevented) return;
-      this.audio.play('menuBack');
-      void this.router.navigateByUrl(target);
-    });
+    if (target !== null) this.backKeyHandler.handle(event, target);
   }
 }

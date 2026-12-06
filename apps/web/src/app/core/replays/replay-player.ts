@@ -62,18 +62,20 @@ export class ReplayPlayer {
     this.positions = this.playbacks.map((playback) => engine.playbackAt(playback, this.from));
   }
 
-  get watched(): Playback {
+  private get watched(): Playback {
     const playback = this.playbacks[this.watchedIndex];
     if (!playback) throw new RangeError('A replay player has at least one board');
     return playback;
   }
 
-  get stops(): number[] {
-    return this.marks[this.watchedIndex]?.stops ?? [];
+  // A board's playback and when it was knocked out, for the seek bar's graph
+  board(index: number): { playback: Playback; knockedOutAt: number | null } | null {
+    const playback = this.playbacks[index];
+    return playback ? { playback, knockedOutAt: this.marks[index]?.knockedOutAt ?? null } : null;
   }
 
-  get knockedOutAt(): number | null {
-    return this.marks[this.watchedIndex]?.knockedOutAt ?? null;
+  private get stops(): number[] {
+    return this.marks[this.watchedIndex]?.stops ?? [];
   }
 
   // Follows another board; the clock goes on as it was.

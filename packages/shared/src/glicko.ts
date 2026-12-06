@@ -38,6 +38,12 @@ export function idle(rating: Rating, periods: number): Rating {
   return { ...rating, deviation: Math.min(NEW_RATING.deviation, grown) };
 }
 
+// `idle`'s deviation in SQL, for queries that rank players as they stand now. The arguments are SQL
+// expressions: the stored deviation and volatility, and the whole periods since the last game.
+export function idleDeviationSql(deviation: string, volatility: string, periods: string): string {
+  return `LEAST(${NEW_RATING.deviation}, SQRT(POWER(${deviation}, 2) + ${periods} * POWER(${volatility} * ${GLICKO_SCALE}, 2)))`;
+}
+
 // `results`: each game of the period, the score 1 for a win and 0 for a loss.
 export function rate(
   player: Rating,
