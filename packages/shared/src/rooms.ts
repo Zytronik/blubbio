@@ -1,6 +1,6 @@
 import type { HandlingSettings } from '@blubbio/game';
 import { isAdmin, isRegistered, type SessionUser } from './auth';
-import { isRecord, isWholeIn } from './guards';
+import { isRecord, isWholeIn, parserFrom } from './guards';
 import type { MatchEnd } from './match';
 
 export const ROOM_LIMITS = {
@@ -134,6 +134,8 @@ export function roomSettingsError(value: unknown): string | null {
   }
   return null;
 }
+
+export const parseRoomSettings = parserFrom<RoomSettings>(roomSettingsError);
 
 export function seatedPlayers(room: Room): RoomPlayer[] {
   return room.players.filter((player) => player.playing);

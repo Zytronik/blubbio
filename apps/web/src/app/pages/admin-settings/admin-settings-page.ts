@@ -15,6 +15,7 @@ import {
   SOLO_MODES,
   type GameMode,
   type ModeSettings,
+  type SettingEntry,
   type SettingField,
   type Variant,
   defaultVariant,
@@ -22,7 +23,7 @@ import {
   isOneOf,
   isVariantOf,
   sameSettings,
-  settingValue,
+  settingEntry,
   usesSetting,
   withSetting,
 } from '@blubbio/shared';
@@ -92,7 +93,7 @@ function draftsOf(saved: readonly ModeSettings[]): Drafts {
                 @for (field of group.fields; track field.key) {
                   <app-setting-editor
                     [field]="field"
-                    [value]="valueOf(draft, field)"
+                    [entry]="entryOf(draft, field)"
                     (changed)="set(field, $event)"
                   />
                 }
@@ -188,8 +189,8 @@ export class AdminSettingsPage {
     error: css({ textStyle: 'body.default', color: 'status.error' }),
   };
 
-  protected valueOf(settings: GameSettings, field: SettingField): unknown {
-    return settingValue(settings, field.key);
+  protected entryOf(settings: GameSettings, field: SettingField): SettingEntry {
+    return settingEntry(settings, field);
   }
 
   protected set(field: SettingField, value: unknown): void {
