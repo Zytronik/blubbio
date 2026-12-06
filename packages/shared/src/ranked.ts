@@ -1,4 +1,5 @@
 import type { HandlingSettings } from '@blubbio/game';
+import type { LeaderboardScope } from './games';
 import type { PlayerCard } from './social';
 
 // Ranks from worst to best. `top`: the share of ranked players (%) a rank starts at, counted
@@ -170,7 +171,7 @@ export interface RankedServerEvents {
 }
 
 export interface RankedLeaderboardQuery {
-  national?: boolean;
+  scope: LeaderboardScope;
 }
 
 export interface RankedLeaderboardEntry {

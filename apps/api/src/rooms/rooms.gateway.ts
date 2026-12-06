@@ -11,6 +11,7 @@ import {
 import { type HandlingSettings, applyOptions, isPlayerInput } from '@blubbio/game';
 import {
   MATCH_TICK_MS,
+  VS_SCREEN_MS,
   canWatch,
   isRegistered,
   chosenOptionsError,
@@ -25,6 +26,11 @@ import {
   type MatchEnd,
   type MatchServerEvents,
   type MatchSyncResult,
+  type RankedClientEvents,
+  type RankedJoinResult,
+  type RankedOverview,
+  type RankedQueueStatus,
+  type RankedServerEvents,
   type Room,
   type RoomClientEvents,
   type RoomPlayer,
@@ -40,10 +46,13 @@ import {
   type WatchSoloResult,
 } from '@blubbio/shared';
 import type { Server, Socket } from 'socket.io';
+import { Logger } from '@nestjs/common';
 import { TokenService } from '../auth/token.service';
 import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
+import { RankedService } from '../ranked/ranked.service';
 import { MatchService } from './match.service';
+import { MatchmakingService } from './matchmaking.service';
 import { PresenceService } from './presence.service';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
@@ -51,12 +60,19 @@ import { RunningGamesService } from './running-games.service';
 interface SocketData {
   user: SessionUser;
 }
-type ClientEvents = RoomClientEvents & MatchClientEvents & WatchClientEvents;
-type ServerEvents = RoomServerEvents & MatchServerEvents & WatchServerEvents & SocialServerEvents;
+type ClientEvents = RoomClientEvents & MatchClientEvents & WatchClientEvents & RankedClientEvents;
+type ServerEvents = RoomServerEvents &
+  MatchServerEvents &
+  WatchServerEvents &
+  SocialServerEvents &
+  RankedServerEvents;
 type RoomServer = Server<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 type RoomSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 
 const LISTING = 'listing';
+// The ranked page, for the queue's counts
+const RANKED = 'ranked';
+const MATCHMAKING_MS = 1000;
 const RECONNECT_GRACE_MS = 15_000;
 // Between rounds, for the score
 const ROUND_PAUSE_MS = 4000;
@@ -99,6 +115,7 @@ export class RoomsGateway
   @WebSocketServer()
   private readonly server: RoomServer;
 
+  private readonly logger = new Logger(RoomsGateway.name);
   private readonly leaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly tickTimers = new Map<string, ReturnType<typeof setInterval>>();
   private readonly roundTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -111,6 +128,8 @@ export class RoomsGateway
     private readonly gameSettings: GameSettingsService,
     private readonly presence: PresenceService,
     private readonly friendships: FriendshipsService,
+    private readonly matchmaking: MatchmakingService,
+    private readonly ranked: RankedService,
   ) {}
 
   afterInit(server: RoomServer): void {
@@ -124,6 +143,9 @@ export class RoomsGateway
       socket.data.user = user;
       next();
     });
+    setInterval(() => {
+      this.matchmake().catch((error: unknown) => this.logger.error('Matchmaking failed', error));
+    }, MATCHMAKING_MS);
   }
 
   async handleConnection(socket: RoomSocket): Promise<void> {
@@ -147,13 +169,15 @@ export class RoomsGateway
     if (this.presence.isOnline(id)) return;
     this.endSolo(id);
     const room = this.rooms.setConnected(id, false);
-    if (!room) return;
-    this.broadcast(room);
+    if (room) this.broadcast(room);
+    if (!room && !this.matchmaking.has(id)) return;
     this.leaveTimers.set(
       id,
       setTimeout(() => {
         this.leaveTimers.delete(id);
-        if (!this.presence.isOnline(id)) this.leaveRoom(id);
+        if (this.presence.isOnline(id)) return;
+        this.leaveQueue(id);
+        this.leaveRoom(id);
       }, RECONNECT_GRACE_MS),
     );
   }
@@ -184,6 +208,7 @@ export class RoomsGateway
     const error = roomSettingsError(request['settings']) ?? handlingError(request['handling']);
     if (error !== null) return { ok: false, error };
     const player = toPlayer(socket.data.user, request['handling'] as HandlingSettings);
+    this.leaveQueue(player.id);
     this.leaveRoom(player.id);
     const room = this.rooms.create(player, request['settings'] as RoomSettings);
     this.enter(player.id, room);
@@ -202,6 +227,7 @@ export class RoomsGateway
     if (current?.id === roomId.toUpperCase()) {
       return { ok: true, room: this.rooms.setHandling(player.id, player.handling) ?? current };
     }
+    this.leaveQueue(player.id);
     this.leaveRoom(player.id);
     const result = this.rooms.join(player, roomId);
     if (result.ok) this.enter(player.id, result.room);
@@ -277,6 +303,46 @@ export class RoomsGateway
       this.matches.closeSeries(result.room.id, null);
     }
     return this.changed(result);
+  }
+
+  @SubscribeMessage('ranked:watch')
+  async watchRanked(@ConnectedSocket() socket: RoomSocket): Promise<RankedOverview> {
+    await socket.join(RANKED);
+    return {
+      ...this.queueStatus(),
+      waited: this.matchmaking.waited(socket.data.user.id, Date.now()),
+    };
+  }
+
+  @SubscribeMessage('ranked:unwatch')
+  async unwatchRanked(@ConnectedSocket() socket: RoomSocket): Promise<void> {
+    await socket.leave(RANKED);
+  }
+
+  // Out of a finished ranked match into the queue; a room of their own they leave first.
+  @SubscribeMessage('ranked:join')
+  async joinRanked(
+    @ConnectedSocket() socket: RoomSocket,
+    @MessageBody() request: unknown,
+  ): Promise<RankedJoinResult> {
+    const { user } = socket.data;
+    if (!isRegistered(user)) return { ok: false, error: 'Make an account to play ranked.' };
+    const handling = isRecord(request) ? request['handling'] : undefined;
+    const error = handlingError(handling);
+    if (error !== null) return { ok: false, error };
+    const room = this.rooms.roomFor(user.id);
+    if (room && !room.ranked) return { ok: false, error: 'Leave your room to play ranked.' };
+    if (room?.status === 'playing') return { ok: false, error: "You're in a ranked match." };
+    if (room) this.leaveRoom(user.id);
+    const { rating } = await this.ranked.rating(user.id);
+    this.matchmaking.join(toPlayer(user, handling as HandlingSettings), rating, Date.now());
+    this.broadcastQueue();
+    return { ok: true };
+  }
+
+  @SubscribeMessage('ranked:leave')
+  leaveRanked(@ConnectedSocket() socket: RoomSocket): void {
+    this.leaveQueue(socket.data.user.id);
   }
 
   @SubscribeMessage('solo:start')
@@ -394,7 +460,8 @@ export class RoomsGateway
   private startRound(roomId: string): void {
     const players = this.rooms.seriesPlayers(roomId);
     if (!players) return;
-    const start = this.matches.start(roomId, players);
+    const variant = this.rooms.get(roomId)?.ranked ? 'ranked' : 'standard';
+    const start = this.matches.start(roomId, players, variant);
     this.server.to(roomChannel(roomId)).emit('match:start', start);
     this.server
       .to(matchWatchers(roomId))
@@ -427,9 +494,71 @@ export class RoomsGateway
 
   private finishSeries(roomId: string, winner: number | null): void {
     this.cancelNextRound(roomId);
-    this.matches.closeSeries(roomId, winner);
     const room = this.rooms.finish(roomId);
+    const playerIds = room?.series?.playerIds ?? [];
+    if (room?.ranked && winner !== null) {
+      this.settleRanked(roomId, playerIds, winner).catch((error: unknown) => {
+        this.logger.error('Settling a ranked match failed', error);
+        this.matches.closeSeries(roomId, winner);
+      });
+    } else {
+      this.matches.closeSeries(roomId, winner);
+    }
     if (room) this.broadcast(room);
+    if (room?.ranked) this.broadcastQueue();
+  }
+
+  // Both ratings move, then the match is saved with what it did to them.
+  private async settleRanked(roomId: string, playerIds: string[], winner: number): Promise<void> {
+    const winnerId = playerIds[winner];
+    const loserId = playerIds.find((id) => id !== winnerId);
+    if (winnerId === undefined || loserId === undefined) return;
+    const [won, lost] = await this.ranked.settle(winnerId, loserId);
+    const changes = playerIds.map((id) => (id === winnerId ? won.change : lost.change));
+    this.matches.closeSeries(roomId, winner, changes);
+    this.server.to(playerChannel(winnerId)).emit('ranked:result', won);
+    this.server.to(playerChannel(loserId)).emit('ranked:result', lost);
+  }
+
+  // Those waiting the longest first, each in a ranked room with the opponent the queue found.
+  // Both see who they're up against before the first round starts.
+  private async matchmake(): Promise<void> {
+    const pairs = this.matchmaking.match(
+      Date.now(),
+      (id) => this.presence.isOnline(id) && this.rooms.roomFor(id) === null,
+    );
+    for (const players of pairs) {
+      const room = this.rooms.createRanked(players);
+      for (const { id } of players) {
+        this.server.in(playerChannel(id)).socketsJoin(roomChannel(room.id));
+      }
+      const found = await this.ranked.matchFound(
+        room.id,
+        players.map((player) => player.id),
+      );
+      for (const { id } of players) this.server.to(playerChannel(id)).emit('ranked:found', found);
+      this.broadcast(room);
+      this.roundTimers.set(
+        room.id,
+        setTimeout(() => {
+          this.roundTimers.delete(room.id);
+          this.startRound(room.id);
+        }, VS_SCREEN_MS),
+      );
+    }
+    if (pairs.length > 0) this.broadcastQueue();
+  }
+
+  private leaveQueue(playerId: string): void {
+    if (this.matchmaking.leave(playerId)) this.broadcastQueue();
+  }
+
+  private queueStatus(): RankedQueueStatus {
+    return { queued: this.matchmaking.size, playing: this.rooms.playersInMatches(true) };
+  }
+
+  private broadcastQueue(): void {
+    this.server.to(RANKED).emit('ranked:status', this.queueStatus());
   }
 
   private cancelNextRound(roomId: string): void {

@@ -8,6 +8,7 @@ import { typeOrmOptions } from './database/typeorm-options';
 import { GameSettingsModule } from './game-settings/game-settings.module';
 import { GamesModule } from './games/games.module';
 import { HealthModule } from './health/health.module';
+import { RankedModule } from './ranked/ranked.module';
 import { RoomsModule } from './rooms/rooms.module';
 import { SettingsModule } from './settings/settings.module';
 import { UsersModule } from './users/users.module';
@@ -31,6 +32,7 @@ import { UsersModule } from './users/users.module';
     GameSettingsModule,
     GamesModule,
     HealthModule,
+    RankedModule,
     RoomsModule,
     SettingsModule,
     UsersModule,

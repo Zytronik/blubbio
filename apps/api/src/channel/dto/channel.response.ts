@@ -5,12 +5,12 @@ import {
   type FriendsOverview,
   type NewsItem,
   type PlayerActivity,
-  type PlayerCard,
   type SoloMode,
   type Variant,
 } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { VARIANTS } from '../../game-settings/dto/game-mode.param';
+import { PlayerCardResponse } from '../../users/dto/player-card.response';
 
 export class ChannelStatsResponse implements ChannelStats {
   online: number;
@@ -36,17 +36,6 @@ export class NewsItemResponse implements NewsItem {
   rank: number;
   result: number;
   at: string;
-}
-
-export class PlayerCardResponse implements PlayerCard {
-  id: string;
-  username: string;
-
-  @ApiProperty({ type: 'string', nullable: true })
-  avatarUrl: string | null;
-
-  @ApiProperty({ type: 'string', nullable: true, description: 'ISO country code' })
-  country: string | null;
 }
 
 // `PlayerActivity` is a union; Swagger gets its fields side by side.
