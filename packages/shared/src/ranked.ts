@@ -132,11 +132,14 @@ export interface RankedMatchFound {
 }
 
 export interface RankedQueueStatus {
-  // ms the player has been waiting; null when not in the queue
-  waited: number | null;
   queued: number;
   // Seated in a ranked match
   playing: number;
+}
+
+export interface RankedOverview extends RankedQueueStatus {
+  // ms the asking player has been waiting; null when they're not in the queue
+  waited: number | null;
 }
 
 export interface RankedResult {
@@ -150,19 +153,17 @@ export interface RankedJoinRequest {
   handling: HandlingSettings;
 }
 
-export type RankedJoinResult =
-  | { ok: true; status: RankedQueueStatus }
-  | { ok: false; error: string };
+export type RankedJoinResult = { ok: true } | { ok: false; error: string };
 
 export interface RankedClientEvents {
-  'ranked:watch': (ack: (status: RankedQueueStatus) => void) => void;
+  'ranked:watch': (ack: (overview: RankedOverview) => void) => void;
   'ranked:unwatch': () => void;
   'ranked:join': (request: RankedJoinRequest, ack: (result: RankedJoinResult) => void) => void;
   'ranked:leave': () => void;
 }
 
 export interface RankedServerEvents {
-  // To the ranked page and to those in the queue
+  // To the ranked page
   'ranked:status': (status: RankedQueueStatus) => void;
   'ranked:found': (found: RankedMatchFound) => void;
   'ranked:result': (result: RankedResult) => void;
