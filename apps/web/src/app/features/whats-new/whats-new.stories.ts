@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { storyApp } from '../../../stories/story-app';
+import { writeText } from '../../core/storage/storage';
 import { WhatsNew } from './whats-new';
 
 const meta: Meta<WhatsNew> = {
@@ -15,7 +16,7 @@ export const AfterAnUpdate: Story = {
   decorators: [
     storyApp({
       session: null,
-      init: (): void => localStorage.setItem('blubbio.seenVersion', '0.0.0'),
+      init: (): void => writeText('blubbio.seenVersion', '0.0.0'),
     }),
   ],
 };

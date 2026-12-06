@@ -10,6 +10,7 @@ import {
 import { rateAt, rateGraph } from '@blubbio/game';
 import { css } from 'styled-system/css';
 import { formatGameTime } from '../../../../core/game/format-time';
+import { readText, writeText } from '../../../../core/storage/storage';
 
 const WIDTH = 1000;
 const HEIGHT = 100;
@@ -54,19 +55,7 @@ const READINGS: Readonly<Record<GraphReading, { label: string; unit: string }>> 
 const READING_KEY = 'blubbio.replayGraph';
 
 function readReading(): GraphReading {
-  try {
-    return localStorage.getItem(READING_KEY) === 'shots' ? 'shots' : 'cleared';
-  } catch {
-    return 'cleared';
-  }
-}
-
-function writeReading(reading: GraphReading): void {
-  try {
-    localStorage.setItem(READING_KEY, reading);
-  } catch {
-    // Storage off: the next replay starts with bubbles cleared again.
-  }
+  return readText(READING_KEY) === 'shots' ? 'shots' : 'cleared';
 }
 
 // The seek bar: bubbles cleared or shots per second over the game, averaged over ±window, with
@@ -442,7 +431,7 @@ export class RateGraph {
 
   protected flip(): void {
     this.reading.set(this.other());
-    writeReading(this.reading());
+    writeText(READING_KEY, this.reading());
   }
 
   protected setWindow(event: Event): void {
