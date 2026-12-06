@@ -1,13 +1,8 @@
-import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { API_PREFIX } from '@blubbio/shared';
-import cookieParser from 'cookie-parser';
-import type { NextFunction, Request, Response } from 'express';
+import { configureApp } from './app-setup';
 import { AppModule } from './app.module';
-import { SocketAdapter } from './common/socket-adapter';
-import { validationException } from './common/validation-errors';
-import { setupSwagger } from './swagger';
 
 function corsOrigins(): string[] {
   return (process.env['CORS_ORIGINS'] ?? '')
@@ -18,29 +13,8 @@ function corsOrigins(): string[] {
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  // A submitted game carries every input: more than the default 100 kB for long games.
-  app.useBodyParser('json', { limit: '1mb' });
   app.enableShutdownHooks();
-
-  app.setGlobalPrefix(API_PREFIX);
-  app.use(cookieParser());
-  const origins = corsOrigins();
-  if (origins.length > 0) app.enableCors({ origin: origins, credentials: true });
-  app.useWebSocketAdapter(new SocketAdapter(app, origins));
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      exceptionFactory: validationException,
-    }),
-  );
-  setupSwagger(app);
-  // Every route is under /api, so the bare domain sends people to the API docs instead of a 404.
-  app.use((request: Request, response: Response, next: NextFunction): void => {
-    if (request.method === 'GET' && request.path === '/') response.redirect(`/${API_PREFIX}`);
-    else next();
-  });
+  configureApp(app, corsOrigins());
 
   const port = Number(process.env['PORT'] ?? 3000);
   // All interfaces: inside the DigitalOcean container, not only localhost.
