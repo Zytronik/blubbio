@@ -106,7 +106,7 @@ Clear size is the main source of attack; combo adds a little, capped.
 Built as v1's idea: a burning bubble multiplies a clear only off a wall (×2 by default), attack
 and points alike, and burns out when it lands. `burning: { perBag, everyBags, multiplier }`
 (`perBag` 0: off). Which bubbles burn comes from the bubble RNG, and the queue's border shows the
-color of the next burning one in a bag after the current one, changing only when a bag starts. On in versus, one per bag, to
+color of the current bag's burning one until the bag is used up. On in versus, one per bag, to
 playtest. Still open: whether a burning bubble should stay burning on the board, to set up.
 
 ### Rainbow meter

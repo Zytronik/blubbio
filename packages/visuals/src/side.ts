@@ -1,4 +1,4 @@
-import { type GameState, burningAfterThisBag } from '@blubbio/game';
+import type { GameState } from '@blubbio/game';
 import { type Draw, dealtBubble } from './draw';
 import { GAP, type Layout, SIDE } from './layout';
 
@@ -37,17 +37,17 @@ export function drawRainbowMeter(draw: Draw, { settings, rainbow }: GameState): 
     .stroke({ width: 0.1, color: palette.line });
 }
 
-// The border takes the color of the next burning bubble in a bag after the current one.
+// The border takes the color of the current bag's burning bubble.
 export function drawQueue(draw: Draw, state: GameState, { boardWidth }: Layout): void {
   const left = boardWidth + GAP;
   const { previewSize, rules } = state.settings;
   const { graphics, palette } = draw;
-  const coming = burningAfterThisBag(state);
+  const { bagBurning } = state;
   graphics
     .roundRect(left, 0, SIDE, previewSize * 2.6 + 0.6, 0.5)
     .stroke(
-      coming
-        ? { width: 0.25, color: palette.bubbles[coming.color] ?? palette.burning }
+      bagBurning !== null
+        ? { width: 0.25, color: palette.bubbles[bagBurning] ?? palette.burning }
         : { width: 0.1, color: palette.line },
     );
   state.queue.slice(0, previewSize).forEach((queued, index) => {

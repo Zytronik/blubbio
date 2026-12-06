@@ -8,7 +8,6 @@ import {
   advance,
   aimGuideAt,
   bubblesLeft,
-  burningAfterThisBag,
   createGame,
   previewShot,
   step,
@@ -415,13 +414,23 @@ describe('burning bubbles', () => {
     expect(bags).toEqual([0, 2, 0, 2]);
   });
 
-  it('always has the next burning bubble queued in a bag after the current one', () => {
-    const settings = { ...EMPTY, burning: { perBag: 1, everyBags: 3, fromBag: 1 } };
+  it("keeps the current bag's burning color until the bag is used up", () => {
+    const bagSize = 6;
+    const settings = {
+      ...EMPTY,
+      rules: { ...EMPTY.rules, bagSize },
+      burning: { perBag: 1, everyBags: 2, fromBag: 1 },
+    };
     let state = createGame(settings, DEFAULT_HANDLING, 2);
-    for (let shot = 0; shot < 12 && state.status === 'playing'; shot++) {
-      expect(burningAfterThisBag(state)?.burning).toBe(true);
-      state = step(state, { t: shot, type: 'shoot' }).state;
+    const seen: (number | null)[] = [];
+    for (let taken = 0; taken < bagSize * 2 && state.status === 'playing'; taken++) {
+      if (state.current.burning) expect(state.bagBurning).toBe(state.current.color);
+      if (taken % bagSize !== 0) expect(state.bagBurning).toBe(seen.at(-1));
+      seen.push(state.bagBurning);
+      state = step(state, { t: taken, type: 'shoot' }).state;
     }
+    expect(seen).toHaveLength(bagSize * 2);
+    expect(seen.slice(bagSize, bagSize * 2).every((color) => color === null)).toBe(true);
   });
 
   it('keeps burning while held', () => {

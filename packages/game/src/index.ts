@@ -11,7 +11,6 @@ export {
   type PlayerInput,
   advance,
   aimGuideAt,
-  burningAfterThisBag,
   bubblesLeft,
   createGame,
   currentLevel,

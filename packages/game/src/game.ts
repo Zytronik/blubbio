@@ -42,6 +42,8 @@ export interface GameState {
   queue: Bubble[];
   // Bags dealt so far, for which of them burn
   bags: number;
+  // The current bag's first burning bubble, kept until the bag is used up
+  bagBurning: Color | null;
   rng: { bubbles: Rng; garbage: Rng };
   aim: Aim;
   incoming: IncomingGarbage[];
@@ -134,6 +136,7 @@ export function createGame(
     held: false,
     queue: [],
     bags: 0,
+    bagBurning: null,
     rng: seedStreams(seed),
     aim: { angle: STRAIGHT_UP, since: 0, left: false, right: false, toggle: false },
     incoming: [],
@@ -270,18 +273,17 @@ function cloneState(state: GameState): GameState {
 }
 
 function takeNextBubble(state: GameState): void {
-  const { previewSize, burning } = state.settings;
+  const { previewSize, rules } = state.settings;
   while (state.queue.length <= previewSize) dealBag(state);
   const next = state.queue.shift();
-  if (next !== undefined) state.current = next;
-  // With burning on, the queue always holds the next burning bubble in a bag after the current
-  // one, so the queue's border can show it a whole bag ahead.
-  while (burning.perBag > 0 && burningAfterThisBag(state) === undefined) dealBag(state);
-}
-
-// The first burning bubble in the bags after the current bubble's; the queue ends with a whole bag.
-export function burningAfterThisBag({ queue, settings }: GameState): Bubble | undefined {
-  return queue.slice(queue.length % settings.rules.bagSize).find(({ burning }) => burning);
+  if (next === undefined) return;
+  state.current = next;
+  // The queue ends with a whole bag, so this is how much of the current bubble's bag is left.
+  const left = state.queue.length % rules.bagSize;
+  if (left === rules.bagSize - 1) {
+    const bag = [next, ...state.queue.slice(0, left)];
+    state.bagBurning = bag.find(({ burning }) => burning)?.color ?? null;
+  }
 }
 
 // Burning bubbles are picked after the bag's colors, so with burning off the colors come as
