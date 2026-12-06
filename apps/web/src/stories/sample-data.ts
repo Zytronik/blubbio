@@ -801,7 +801,7 @@ export const NEWS: NewsItem[] = [
 export const STANDING: RankedStanding = {
   rating: 1512,
   deviation: 64,
-  provisional: false,
+  unranked: false,
   rank: 'b_plus',
   rankAt: 1470,
   previous: { rank: 'b_minus', at: 1410 },
@@ -812,11 +812,11 @@ export const STANDING: RankedStanding = {
   won: 21,
 };
 
-export const PROVISIONAL_STANDING: RankedStanding = {
+export const UNRANKED_STANDING: RankedStanding = {
   ...STANDING,
   rating: 1688,
   deviation: 241,
-  provisional: true,
+  unranked: true,
   rank: 's_minus',
   rankAt: 1660,
   previous: { rank: 'a_plus', at: 1590 },

@@ -25,7 +25,7 @@ export class RankedStandingResponse implements RankedStanding {
   deviation: number;
 
   @ApiProperty({ description: 'Unsure rating: no rank of their own yet, nor a place' })
-  provisional: boolean;
+  unranked: boolean;
 
   @ApiProperty({ enum: RANK_IDS, description: 'Their rank, or the one they are probably at' })
   rank: RankId;

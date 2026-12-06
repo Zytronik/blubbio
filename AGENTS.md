@@ -139,8 +139,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 - Rules in `packages/shared/src/ranked.ts` and `glicko.ts`: Glicko-2 (`rate`, one match per
   period; a day away grows the deviation, `idle`), v1's 16 ranks by share of ranked players
-  (`RANKS`, `ladderOf`; `FIXED_LADDER` until `MIN_LADDER_PLAYERS`), provisional while the
-  deviation is at least `PROVISIONAL_DEVIATION`, and matchmaking (`pairQueue`: the longest waiting
+  (`RANKS`, `ladderOf`; `FIXED_LADDER` until `MIN_LADDER_PLAYERS`), unranked while the
+  deviation is at least `UNRANKED_DEVIATION`, and matchmaking (`pairQueue`: the longest waiting
   first, the rating gap growing with the wait).
 - API: `RankedService` (`ranked_ratings`, one row per player from their first ranked match; the
   ladder in memory; `GET /api/ranked/me|games|leaderboard`), the profile's `ranked` standing.
@@ -217,7 +217,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - One module per feature. Request DTOs `*.body.ts` / `*.query.ts` implement the shared type;
   responses `*.response.ts`.
 - Schema only via migrations (`npm run migration:generate -w api --
-  src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES`. Never point
+src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES`. Never point
   local dev at prod.
 
 ## Web

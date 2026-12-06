@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { PROVISIONAL_STANDING, STANDING } from '../../../../stories/sample-data';
+import { UNRANKED_STANDING, STANDING } from '../../../../stories/sample-data';
 import { RankedResult } from './ranked-result';
 
 const meta: Meta<RankedResult> = {
@@ -40,8 +40,8 @@ export const Lost: Story = {
     },
   },
 };
-export const StillProvisional: Story = {
+export const StillUnranked: Story = {
   args: {
-    result: { won: true, change: 120, before: PROVISIONAL_STANDING, after: PROVISIONAL_STANDING },
+    result: { won: true, change: 120, before: UNRANKED_STANDING, after: UNRANKED_STANDING },
   },
 };

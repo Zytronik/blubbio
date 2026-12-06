@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FIXED_LADDER,
   MIN_LADDER_PLAYERS,
-  PROVISIONAL_DEVIATION,
+  UNRANKED_DEVIATION,
   RANKS,
   ladderOf,
   pairQueue,
@@ -38,14 +38,14 @@ describe('ranks', () => {
       rankAt: 1470,
       previous: { rank: 'b_minus', at: 1410 },
       next: { rank: 'a_minus', at: 1530 },
-      provisional: false,
+      unranked: false,
     });
     expect(
       rankProgress({ ...standing, globalPlace: 1, nationalPlace: 1, played: 1, won: 1 }),
     ).toBeCloseTo(0.5, 1);
-    expect(
-      standingOf({ rating: 1500, deviation: PROVISIONAL_DEVIATION }, FIXED_LADDER).provisional,
-    ).toBe(true);
+    expect(standingOf({ rating: 1500, deviation: UNRANKED_DEVIATION }, FIXED_LADDER).unranked).toBe(
+      true,
+    );
     expect(standingOf({ rating: 3000, deviation: 50 }, FIXED_LADDER).next).toBeNull();
     expect(standingOf({ rating: 500, deviation: 50 }, FIXED_LADDER).previous).toBeNull();
   });

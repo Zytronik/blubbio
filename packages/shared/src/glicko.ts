@@ -11,7 +11,8 @@ export const NEW_RATING: Readonly<Rating> = { rating: 1500, deviation: 350, vola
 
 // How much the volatility may change; Glickman suggests 0.3 to 1.2.
 const TAU = 0.5;
-const SCALE = 173.7178;
+// Glicko-2's own scale: rating points per unit
+export const GLICKO_SCALE = 173.7178;
 const EPSILON = 0.000001;
 
 function g(phi: number): number {
@@ -24,15 +25,16 @@ function expected(mu: number, opponentMu: number, opponentPhi: number): number {
 
 // The chance that `player` beats `opponent`, 0–1
 export function winChance(player: Rating, opponent: Rating): number {
-  const phi = Math.hypot(player.deviation, opponent.deviation) / SCALE;
-  return expected(player.rating / SCALE, opponent.rating / SCALE, phi);
+  const phi = Math.hypot(player.deviation, opponent.deviation) / GLICKO_SCALE;
+  return expected(player.rating / GLICKO_SCALE, opponent.rating / GLICKO_SCALE, phi);
 }
 
 // A rating after `periods` without a game: only its deviation grows, up to a new player's.
 export function idle(rating: Rating, periods: number): Rating {
   if (periods <= 0) return rating;
-  const phi = rating.deviation / SCALE;
-  const grown = Math.sqrt(phi * phi + periods * rating.volatility * rating.volatility) * SCALE;
+  const phi = rating.deviation / GLICKO_SCALE;
+  const grown =
+    Math.sqrt(phi * phi + periods * rating.volatility * rating.volatility) * GLICKO_SCALE;
   return { ...rating, deviation: Math.min(NEW_RATING.deviation, grown) };
 }
 
@@ -42,12 +44,12 @@ export function rate(
   results: readonly { opponent: Rating; score: number }[],
 ): Rating {
   if (results.length === 0) return idle(player, 1);
-  const mu = (player.rating - NEW_RATING.rating) / SCALE;
-  const phi = player.deviation / SCALE;
+  const mu = (player.rating - NEW_RATING.rating) / GLICKO_SCALE;
+  const phi = player.deviation / GLICKO_SCALE;
   const sigma = player.volatility;
   const games = results.map(({ opponent, score }) => {
-    const opponentMu = (opponent.rating - NEW_RATING.rating) / SCALE;
-    const opponentPhi = opponent.deviation / SCALE;
+    const opponentMu = (opponent.rating - NEW_RATING.rating) / GLICKO_SCALE;
+    const opponentPhi = opponent.deviation / GLICKO_SCALE;
     return { g: g(opponentPhi), e: expected(mu, opponentMu, opponentPhi), score };
   });
   const v = 1 / games.reduce((sum, game) => sum + game.g * game.g * game.e * (1 - game.e), 0);
@@ -89,8 +91,8 @@ export function rate(
   const newPhi = 1 / Math.sqrt(1 / (phiStar * phiStar) + 1 / v);
   const newMu = mu + newPhi * newPhi * improvement;
   return {
-    rating: newMu * SCALE + NEW_RATING.rating,
-    deviation: Math.min(NEW_RATING.deviation, newPhi * SCALE),
+    rating: newMu * GLICKO_SCALE + NEW_RATING.rating,
+    deviation: Math.min(NEW_RATING.deviation, newPhi * GLICKO_SCALE),
     volatility,
   };
 }

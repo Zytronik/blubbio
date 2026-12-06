@@ -26,9 +26,10 @@ export type RankId = (typeof RANKS)[number]['id'];
 
 // Round wins that take a ranked match
 export const RANKED_FIRST_TO = 2;
-// Until a rating is this sure, the player is provisional: no rank of their own, only where
-// they're probably at, and not on the leaderboards.
-export const PROVISIONAL_DEVIATION = 200;
+// Until a rating is this sure, the player is unranked: no rank of their own, only where
+// they're probably at, no place and not on the leaderboard. New players start unranked, and
+// those away long enough become it again: the deviation grows each day without a match.
+export const UNRANKED_DEVIATION = 200;
 // With fewer ranked players than this, ranks follow FIXED_LADDER instead of the players.
 export const MIN_LADDER_PLAYERS = 20;
 // Glicko ratings where each rank starts with the players spread around 1500 (σ 300), worst first
@@ -71,14 +72,14 @@ export interface RankStep {
 export interface RankedStanding {
   rating: number;
   deviation: number;
-  provisional: boolean;
-  // Their rank, or while provisional the one they're probably at
+  unranked: boolean;
+  // Their rank, or while unranked the one they're probably at
   rank: RankId;
   // Where their rank starts: below it they drop to `previous`
   rankAt: number;
   previous: RankStep | null;
   next: RankStep | null;
-  // Places among ranked players; null while provisional
+  // Places among ranked players; null while unranked
   globalPlace: number | null;
   nationalPlace: number | null;
   played: number;
@@ -90,7 +91,7 @@ export function standingOf(
   ladder: RankLadder,
 ): Pick<
   RankedStanding,
-  'rating' | 'deviation' | 'provisional' | 'rank' | 'rankAt' | 'previous' | 'next'
+  'rating' | 'deviation' | 'unranked' | 'rank' | 'rankAt' | 'previous' | 'next'
 > {
   const index = rankIndex(rating, ladder);
   const step = (at: number): RankStep | null => {
@@ -101,7 +102,7 @@ export function standingOf(
   return {
     rating: Math.round(rating),
     deviation: Math.round(deviation),
-    provisional: deviation >= PROVISIONAL_DEVIATION,
+    unranked: deviation >= UNRANKED_DEVIATION,
     rank: RANKS[index]?.id ?? 'e_minus',
     rankAt: Math.round(ladder[index] ?? 0),
     previous: step(index - 1),

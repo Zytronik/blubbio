@@ -20,15 +20,20 @@ import { RankBadge } from '../../../components/rank-badge/rank-badge';
         <section [class]="styles.player" [attr.aria-label]="player.username">
           <app-avatar [url]="player.avatarUrl" size="md" />
           <span [class]="styles.name">{{ player.username }}</span>
-          <app-rank-badge [rank]="player.standing.rank" size="lg" />
+          @if (player.standing.unranked) {
+            <span [class]="styles.unranked">Unranked</span>
+            <span [class]="styles.probably">
+              Probably around <app-rank-badge [rank]="player.standing.rank" size="md" />
+            </span>
+          } @else {
+            <app-rank-badge [rank]="player.standing.rank" size="lg" />
+          }
           <span [class]="styles.rating">
             {{ player.standing.rating }}
             <span [class]="styles.muted">±{{ player.standing.deviation }}</span>
           </span>
           <span [class]="styles.muted">
-            @if (player.standing.globalPlace === null) {
-              Provisional
-            } @else {
+            @if (player.standing.globalPlace !== null) {
               #{{ player.standing.globalPlace }} global
             }
           </span>
@@ -62,6 +67,8 @@ export class VsScreen {
     player: css({ display: 'flex', flexDir: 'column', alignItems: 'center', gap: 'field' }),
     name: css({ textStyle: 'heading.sub' }),
     rating: css({ textStyle: 'body.label' }),
+    unranked: css({ textStyle: 'heading.screen', layerStyle: 'muted' }),
+    probably: css({ display: 'flex', alignItems: 'center', gap: 'field', textStyle: 'body.small' }),
     versus: css({ textStyle: 'heading.hero', layerStyle: 'muted' }),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
   };

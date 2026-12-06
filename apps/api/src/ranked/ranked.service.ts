@@ -2,8 +2,9 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   FIXED_LADDER,
+  GLICKO_SCALE,
   NEW_RATING,
-  PROVISIONAL_DEVIATION,
+  UNRANKED_DEVIATION,
   RANKED_LEADERBOARD_SIZE,
   RANKS,
   idle,
@@ -21,7 +22,7 @@ import {
   type RankedStanding,
   type Rating,
 } from '@blubbio/shared';
-import { DataSource, IsNull, LessThan, Not, Repository } from 'typeorm';
+import { DataSource, IsNull, Not, Repository, type SelectQueryBuilder } from 'typeorm';
 import { GameEntity } from '../games/game.entity';
 import { toPlayerCard } from '../users/player-card';
 import { UserEntity } from '../users/user.entity';
@@ -29,6 +30,10 @@ import { RankedRatingEntity } from './ranked-rating.entity';
 
 // A rating period: a day away grows the deviation once.
 const DAY_MS = 86_400_000;
+const LADDER_REFRESH_MS = 3_600_000;
+
+// The deviation now, in SQL, as `idle` grows it: once per whole day since the last match
+const DEVIATION_NOW = `LEAST(${NEW_RATING.deviation}, SQRT(POWER(ranked.deviation, 2) + FLOOR(EXTRACT(EPOCH FROM (NOW() - ranked.lastPlayedAt)) / ${DAY_MS / 1000}) * POWER(ranked.volatility * ${GLICKO_SCALE}, 2)))`;
 
 function ratingNow(row: RankedRatingEntity, now: number): Rating {
   const { rating, deviation, volatility, lastPlayedAt } = row;
@@ -43,6 +48,7 @@ function ratingNow(row: RankedRatingEntity, now: number): Rating {
 @Injectable()
 export class RankedService implements OnModuleInit {
   private ladder: RankLadder = FIXED_LADDER;
+  private ladderAt = 0;
 
   constructor(
     @InjectRepository(RankedRatingEntity)
@@ -122,15 +128,13 @@ export class RankedService implements OnModuleInit {
     country: string | null,
   ): Promise<RankedLeaderboardEntry[]> {
     if (scope === 'national' && country === null) return [];
-    const rows = await this.ratings.find({
-      where: {
-        deviation: LessThan(PROVISIONAL_DEVIATION),
-        user: { bannedAt: IsNull(), ...(scope === 'national' ? { country: country ?? '' } : {}) },
-      },
-      relations: { user: true },
-      order: { rating: 'DESC' },
-      take: RANKED_LEADERBOARD_SIZE,
-    });
+    await this.freshLadder();
+    const query = this.rankedPlayers()
+      .addSelect('user')
+      .orderBy('ranked.rating', 'DESC')
+      .take(RANKED_LEADERBOARD_SIZE);
+    if (scope === 'national') query.andWhere('user.country = :country', { country });
+    const rows = await query.getMany();
     return rows.map((row, index) => ({
       place: index + 1,
       player: toPlayerCard(row.user),
@@ -187,17 +191,15 @@ export class RankedService implements OnModuleInit {
   }
 
   private async standingOf(row: RankedRatingEntity): Promise<RankedStanding> {
+    await this.freshLadder();
     const standing = standingOf(ratingNow(row, Date.now()), this.ladder);
     const { played, won } = row;
-    if (standing.provisional)
+    if (standing.unranked)
       return { ...standing, globalPlace: null, nationalPlace: null, played, won };
     const ahead = (national: boolean): Promise<number> => {
-      const query = this.ratings
-        .createQueryBuilder('ranked')
-        .innerJoin('ranked.user', 'user')
-        .where('ranked.deviation < :provisional', { provisional: PROVISIONAL_DEVIATION })
-        .andWhere('ranked.rating > :rating', { rating: row.rating })
-        .andWhere('user.bannedAt IS NULL');
+      const query = this.rankedPlayers().andWhere('ranked.rating > :rating', {
+        rating: row.rating,
+      });
       if (national) query.andWhere('user.country = :country', { country: row.user.country });
       return query.getCount();
     };
@@ -214,12 +216,26 @@ export class RankedService implements OnModuleInit {
     };
   }
 
+  // Ranked now: sure enough after the days they've been away, and not banned
+  private rankedPlayers(): SelectQueryBuilder<RankedRatingEntity> {
+    return this.ratings
+      .createQueryBuilder('ranked')
+      .innerJoin('ranked.user', 'user')
+      .where(`${DEVIATION_NOW} < :unranked`, { unranked: UNRANKED_DEVIATION })
+      .andWhere('user.bannedAt IS NULL');
+  }
+
+  // Players drop out of the ladder as days pass, not only with results.
+  private async freshLadder(): Promise<void> {
+    if (Date.now() - this.ladderAt > LADDER_REFRESH_MS) await this.refreshLadder();
+  }
+
   private async refreshLadder(): Promise<void> {
-    const rows = await this.ratings.find({
-      select: { rating: true },
-      where: { deviation: LessThan(PROVISIONAL_DEVIATION) },
-      order: { rating: 'DESC' },
-    });
-    this.ladder = ladderOf(rows.map((row) => row.rating));
+    const rows = await this.rankedPlayers()
+      .select('ranked.rating', 'rating')
+      .orderBy('ranked.rating', 'DESC')
+      .getRawMany<{ rating: number }>();
+    this.ladder = ladderOf(rows.map((row) => Number(row.rating)));
+    this.ladderAt = Date.now();
   }
 }

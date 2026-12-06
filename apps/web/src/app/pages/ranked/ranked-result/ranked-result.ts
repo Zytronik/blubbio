@@ -28,12 +28,12 @@ export class RankedResult {
     return change >= 0 ? `+${change}` : `${change}`;
   });
 
-  // Only a rank of their own counts: a provisional one is a guess.
+  // Only a rank of their own counts: an unranked player's is a guess.
   protected readonly rankChange = computed(() => {
     const { before, after } = this.result();
-    if (after.provisional || before.rank === after.rank) return null;
+    if (after.unranked || before.rank === after.rank) return null;
     const name = rankOf(after.rank).name;
-    if (before.provisional) return `Ranked at ${name}`;
+    if (before.unranked) return `Ranked at ${name}`;
     return after.rating > before.rating ? `Up to ${name}` : `Down to ${name}`;
   });
 

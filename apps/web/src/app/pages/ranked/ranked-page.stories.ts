@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import {
   MATCH_FOUND,
-  PROVISIONAL_STANDING,
+  UNRANKED_STANDING,
   RANKED_GAMES,
   RANKED_LEADERBOARD,
   STANDING,
@@ -38,7 +38,7 @@ export const InTheQueue: Story = {
 export const NewPlayer: Story = {
   decorators: [
     storyApp({
-      api: { ...API, 'GET ranked/me': PROVISIONAL_STANDING, 'GET ranked/games': [] },
+      api: { ...API, 'GET ranked/me': UNRANKED_STANDING, 'GET ranked/games': [] },
       socket: { 'ranked:watch': OVERVIEW },
     }),
   ],
