@@ -2,10 +2,12 @@ import { SPRINT_SETTINGS, VERSUS_SETTINGS } from '@blubbio/game';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { RoomGame } from './room-game';
+import { storyApp } from '../../../../../stories/story-app';
 
 const meta: Meta<RoomGame> = {
   title: 'Pages/Room/Features/Room game',
   component: RoomGame,
+  decorators: [storyApp()],
   args: { game: { mode: 'standard', settings: VERSUS_SETTINGS }, canManage: true },
 };
 export default meta;

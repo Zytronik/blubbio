@@ -9,6 +9,7 @@ import {
   withSetting,
 } from '@blubbio/shared';
 import { SettingEditor } from './setting-editor';
+import { storyApp } from '../../../stories/story-app';
 
 function field(key: SettingKey): SettingField {
   const found = SETTING_FIELDS.find((candidate) => candidate.key === key);
@@ -25,6 +26,7 @@ function shown(key: SettingKey, value: unknown): { field: SettingField; entry: S
 const meta: Meta<SettingEditor> = {
   title: 'Features/Setting editor',
   component: SettingEditor,
+  decorators: [storyApp()],
   render: (args) => ({
     props: args,
     template: `<app-setting-editor [field]="field" [entry]="entry" />`,
