@@ -3,7 +3,7 @@ import {
   HOLD,
   LEVEL_BY,
   MESSINESS,
-  type AttackRule,
+  type AttackRow,
   type AttackTable,
   type BurningSettings,
   type Floating,
@@ -16,7 +16,7 @@ import {
   type MessinessLevel,
   type MessinessTable,
   type MessinessWeights,
-  type ModTable,
+  type PointsRow,
   type RainbowSettings,
   type ScoreTable,
 } from '@blubbio/game';
@@ -59,21 +59,60 @@ class MessinessWeightsResponse implements MessinessWeights {
   v1: number;
 }
 
-class AttackRuleResponse implements AttackRule {
-  flat: number;
+class AttackRowResponse implements AttackRow {
+  rows: number;
+
+  @ApiProperty({ description: '% of the combo before the clear added in rows, rounded down' })
   perCombo: number;
-  perHalfCombo: number;
+
+  @ApiProperty({ description: 'The most rows the clear sends with its combo' })
+  maxRows: number;
+
+  @ApiProperty({ enum: MESSINESS })
+  messiness: Messiness;
+
+  @ApiProperty({ enum: MESSINESS, description: 'When the clear also dropped floating bubbles' })
+  droppedMessiness: Messiness;
 }
 
 class AttackTableResponse implements AttackTable {
-  byExtraBubbles: AttackRuleResponse[];
-  perfectClear: number;
+  @ApiProperty({
+    type: [AttackRowResponse],
+    description: 'By clear size from clearSize; the last for anything bigger',
+  })
+  bySize: AttackRowResponse[];
 
-  @ApiProperty({ description: '% of a clear (rows, or points) a burning bubble makes off a wall' })
-  burningClear: number;
+  @ApiProperty({
+    type: [AttackRowResponse],
+    description: "In place of bySize for a burning bubble's clear off a wall",
+  })
+  burningBySize: AttackRowResponse[];
+
+  @ApiProperty({ description: 'Rows a perfect clear adds' })
+  perfectClear: number;
 }
 
-class ScoreTableResponse extends AttackTableResponse implements ScoreTable {
+class PointsRowResponse implements PointsRow {
+  points: number;
+
+  @ApiProperty({ description: 'Points per combo before the clear' })
+  perCombo: number;
+}
+
+class ScoreTableResponse implements ScoreTable {
+  @ApiProperty({
+    type: [PointsRowResponse],
+    description: 'By clear size from clearSize; the last for anything bigger',
+  })
+  bySize: PointsRowResponse[];
+
+  @ApiProperty({
+    type: [PointsRowResponse],
+    description: "In place of bySize for a burning bubble's clear off a wall",
+  })
+  burningBySize: PointsRowResponse[];
+
+  perfectClear: number;
   perBubble: number;
   perDropped: number;
   bounceClear: number;
@@ -127,62 +166,7 @@ class LevelResponse implements Level {
   pushRows: number;
 
   @ApiProperty({ description: '%' })
-  aimLine: number;
-
-  @ApiProperty({ description: '%' })
-  landing: number;
-
-  @ApiProperty({ description: '%' })
   scoreMultiplier: number;
-}
-
-class ModResponse {
-  @ApiProperty({ description: '% of the points' })
-  multiplier: number;
-}
-
-class MessinessModResponse extends ModResponse {
-  @ApiProperty({ enum: MESSINESS })
-  messiness: Messiness;
-}
-
-class RushModResponse extends ModResponse {
-  garbageDelay: number;
-}
-
-class PressureModResponse extends ModResponse {
-  pushEvery: number;
-  pushRows: number;
-}
-
-class ShortQueueModResponse extends ModResponse {
-  previewSize: number;
-}
-
-class ModTableResponse implements ModTable {
-  @ApiProperty({ type: ModResponse, nullable: true })
-  noLanding: ModResponse | null;
-
-  @ApiProperty({ type: ModResponse, nullable: true })
-  noAimLine: ModResponse | null;
-
-  @ApiProperty({ type: MessinessModResponse, nullable: true })
-  messy: MessinessModResponse | null;
-
-  @ApiProperty({ type: MessinessModResponse, nullable: true })
-  easy: MessinessModResponse | null;
-
-  @ApiProperty({ type: RushModResponse, nullable: true })
-  rush: RushModResponse | null;
-
-  @ApiProperty({ type: PressureModResponse, nullable: true })
-  pressure: PressureModResponse | null;
-
-  @ApiProperty({ type: ModResponse, nullable: true })
-  noHold: ModResponse | null;
-
-  @ApiProperty({ type: ShortQueueModResponse, nullable: true })
-  shortQueue: ShortQueueModResponse | null;
 }
 
 export class GameSettingsResponse implements GameSettings {
@@ -196,7 +180,7 @@ export class GameSettingsResponse implements GameSettings {
   @ApiProperty({ description: "% of the shot's path the aim line covers; only drawn" })
   aimLength: number;
 
-  @ApiProperty({ description: '% of the landing bubble the levels show; only drawn' })
+  @ApiProperty({ description: '% of the landing bubble shown; only drawn' })
   landingBubble: number;
 
   burning: BurningResponse;
@@ -238,8 +222,6 @@ export class GameSettingsResponse implements GameSettings {
     description: 'Where on the levels (ms, each a level start) a run may start; empty: only at 0',
   })
   headStarts: number[];
-
-  mods: ModTableResponse;
 }
 
 export class ModeSettingsResponse implements ModeSettings {

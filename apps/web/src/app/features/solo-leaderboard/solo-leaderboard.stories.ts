@@ -30,8 +30,8 @@ export const Global: Story = {
     }),
   ],
 };
-export const HighscoreMods: Story = {
-  args: { mode: 'highscore', variant: 'rising', extras: ['mods'] },
+export const Highscore: Story = {
+  args: { mode: 'highscore', variant: 'rising' },
   decorators: [
     storyApp({
       api: {

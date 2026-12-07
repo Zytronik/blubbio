@@ -1,4 +1,4 @@
-import type { GameSettings, HandlingSettings } from '@blubbio/game';
+import type { AttackRow, GameSettings, HandlingSettings } from '@blubbio/game';
 import { isAdmin, isRegistered, type SessionUser } from './auth';
 import { type SettingField, gameSettingsError, usesSetting } from './game-settings';
 import type { GameMode } from './games';
@@ -52,13 +52,20 @@ export function roomSetting(mode: LobbyMode, field: SettingField): boolean {
   );
 }
 
+function silent(row: AttackRow): AttackRow {
+  return { ...row, rows: 0, perCombo: 0, maxRows: 0 };
+}
+
 export function roundSettings({ mode, settings }: RoomGame): GameSettings {
   if (!isRace(mode)) return settings;
   const { attack } = settings;
-  const silent = { flat: 0, perCombo: 0, perHalfCombo: 0 };
   return {
     ...settings,
-    attack: { ...attack, byExtraBubbles: attack.byExtraBubbles.map(() => silent), perfectClear: 0 },
+    attack: {
+      bySize: attack.bySize.map(silent),
+      burningBySize: attack.burningBySize.map(silent),
+      perfectClear: 0,
+    },
   };
 }
 
@@ -187,8 +194,7 @@ export function seriesWinner(wins: readonly number[], firstTo: number): number |
 }
 
 export type SeriesNext =
-  | { over: false; series: RoomSeries }
-  | { over: true; series: RoomSeries; winner: number | null };
+  { over: false; series: RoomSeries } | { over: true; series: RoomSeries; winner: number | null };
 
 export function afterRound(
   series: RoomSeries,

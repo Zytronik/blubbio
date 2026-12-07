@@ -15,24 +15,6 @@ Like Tetris blitz, the level goes up with the bubbles you clear: messier rows, s
 delays, then rows pushed on a timer, and more points per clear. The better you play, the harder it
 gets, and the more each clear is worth.
 
-## Mods
-
-Highscore can offer mods, to turn on before a run. Each makes the game harder (or easier) and
-changes your points by its own %:
-
-| Mod         | Does                           |
-| ----------- | ------------------------------ |
-| No landing  | Hides the landing bubble       |
-| No aim line | Hides the aim line             |
-| Messy       | Messier rows                   |
-| Easy        | Cleaner rows, for fewer points |
-| Rush        | Garbage lands sooner           |
-| Pressure    | Rows pushed on a timer         |
-| No hold     | Turns hold off                 |
-| Short queue | A shorter preview              |
-
-The leaderboard shows which mods a run used.
-
 ## What's saved
 
 Only runs that last the full {highscore.timeLimit} are saved, with their replay. A run that tops out early

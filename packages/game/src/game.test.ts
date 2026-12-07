@@ -6,7 +6,6 @@ import {
   type GameInput,
   type GameState,
   advance,
-  aimGuideAt,
   bubblesLeft,
   createGame,
   previewShot,
@@ -15,7 +14,6 @@ import {
 } from './game';
 import { applyHeadStart } from './head-start';
 import { createMatch, nextRoundRainbow } from './match';
-import { applyMods } from './mods';
 import { applyOptions } from './options';
 import { GAME_RULES_VERSION, type Replay, replayStates } from './replay';
 import { randomInt } from './rng';
@@ -25,14 +23,12 @@ import {
   type GameSettings,
   DEFAULT_ATTACK,
   DEFAULT_MESSINESS,
-  DEFAULT_MODS,
   DEFAULT_RAINBOW,
   DEFAULT_SCORE,
   type Level,
   MESSINESS,
   type Messiness,
   type MessinessWeights,
-  SPRINT_SETTINGS,
 } from './settings';
 import { summarizeReplay } from './summary';
 import { type Bubbles, withBubbles } from './testing';
@@ -74,12 +70,9 @@ const SETTINGS: GameSettings = {
       garbageDelay: 4000,
       pushEvery: null,
       pushRows: 1,
-      aimLine: 100,
-      landing: 100,
       scoreMultiplier: 100,
     },
   ],
-  mods: SPRINT_SETTINGS.mods,
   headStarts: [],
 };
 
@@ -311,7 +304,7 @@ describe('shooting', () => {
       bubbles: [{ row: 1, col: 2, color: 5 }],
     });
     expect(after.stats).toMatchObject({ cleared: 3, dropped: 1, perfectClears: 1 });
-    expect(events).toContainEqual({ type: 'attack', rows: 7 });
+    expect(events).toContainEqual({ type: 'attack', rows: 7, messiness: 'regular' });
   });
 
   it('queues perfectClearRows of garbage on a board its own perfect clear emptied', () => {
@@ -440,7 +433,7 @@ describe('burning bubbles', () => {
     return step({ ...state, aim: { ...state.aim, angle } }, { t: 0, type: 'shoot' }).state;
   };
 
-  it('multiplies the attack and points of a clear off a wall', () => {
+  it('sends and scores by the burning rows for a clear off a wall', () => {
     const bounced = gameWith(FULL_ROW, 1, SCORED);
     expect(
       previewShot({ ...bounced, aim: { ...bounced.aim, angle: 20_000 } }, 0).bounces,
@@ -448,8 +441,21 @@ describe('burning bubbles', () => {
     const plain = shootAt(20_000, false).stats;
     const burned = shootAt(20_000, true).stats;
     expect(plain.cleared).toBe(9);
-    expect(burned.attack).toBe(plain.attack * 2);
-    expect(burned.score).toBe(plain.score * 2);
+    const { attack, score } = SCORED;
+    expect(plain.attack).toBe((attack.bySize[6]?.rows ?? 0) + attack.perfectClear);
+    expect(burned.attack).toBe((attack.burningBySize[6]?.rows ?? 0) + attack.perfectClear);
+    expect(burned.score - plain.score).toBe(
+      (score.burningBySize[6]?.points ?? 0) - (score.bySize[6]?.points ?? 0),
+    );
+  });
+
+  it('sends at most its row of the attack table allows, before the perfect clear', () => {
+    const { attack } = SCORED;
+    const burningBySize = attack.burningBySize.map((row) => ({ ...row, maxRows: 3 }));
+    const capped = { ...SCORED, attack: { ...attack, burningBySize } };
+    const state = gameWith(FULL_ROW, 1, capped, true);
+    const after = step({ ...state, aim: { ...state.aim, angle: 20_000 } }, { t: 0, type: 'shoot' });
+    expect(after.state.stats.attack).toBe(3 + attack.perfectClear);
   });
 
   it("does nothing more for a burning clear that didn't bounce", () => {
@@ -551,7 +557,17 @@ describe('garbage', () => {
     }).state;
     const { state: after, events } = step(state, { t: 1, type: 'shoot' });
     expect(after.incoming).toHaveLength(0);
-    expect(events).toContainEqual({ type: 'attack', rows: 5 });
+    expect(events).toContainEqual({ type: 'attack', rows: 5, messiness: 'bad' });
+  });
+
+  it("comes as messy as the attack chose, not the receiver's level", () => {
+    const [clean, worst] = (['clean', 'worst'] as const).map((messiness) =>
+      step(gameWith({}, 1), { t: 0, type: 'garbage', rows: 3, messiness }).state.incoming.flatMap(
+        (row) => row.groupSizes,
+      ),
+    );
+    expect(clean.some((size) => size > 1)).toBe(true);
+    expect(worst.every((size) => size === 1)).toBe(true);
   });
 
   it('is queued as it arrives and lands up to three rows at a time', () => {
@@ -645,16 +661,13 @@ describe('levels, points and the time limit', () => {
     expect(summarizeReplay(replay)).toMatchObject({ status: 'won', duration: 120_000 });
   });
 
-  it('goes up a level by time, fading the aim towards the next', () => {
+  it('goes up a level by time', () => {
     const settings: GameSettings = {
       ...EMPTY,
-      levels: withLevels({}, { from: 1000, aimLine: 0, landing: 50, scoreMultiplier: 200 }),
+      levels: withLevels({}, { from: 1000, scoreMultiplier: 200 }),
     };
-    const state = createGame(settings, DEFAULT_HANDLING, 1);
-    expect(aimGuideAt(state, 500)).toEqual({ line: 0.5, landing: 0.75 });
-    const later = advance(state, 1000).state;
+    const later = advance(createGame(settings, DEFAULT_HANDLING, 1), 1000).state;
     expect(later).toMatchObject({ level: 1, levelFrom: 1000, stats: { level: 2 } });
-    expect(aimGuideAt(later, 5000)).toEqual({ line: 0, landing: 0.5 });
   });
 
   it('goes up a level by bubbles cleared, after scoring the clear', () => {
@@ -699,18 +712,6 @@ describe('levels, points and the time limit', () => {
     expect(state).toMatchObject({ hold: null, current: { color: 3 } });
   });
 
-  it('turns mods into settings, each scaling the points', () => {
-    const offered = { ...EMPTY, mods: { ...EMPTY.mods, ...DEFAULT_MODS } };
-    const modded = applyMods(offered, ['messy', 'noAimLine', 'noHold']);
-    expect(modded.hold).toBe('off');
-    expect(modded.levels).toEqual(
-      withLevels({ messiness: 'worst', aimLine: 0, scoreMultiplier: 138 }),
-    );
-    expect(applyMods(offered, ['noHold', 'messy', 'noAimLine'])).toEqual(modded);
-    expect(() => applyMods(EMPTY, ['noHold'])).toThrow(RangeError);
-    expect(() => applyMods(offered, ['messy', 'easy'])).toThrow(RangeError);
-  });
-
   it('starts a run further along the levels', () => {
     const levels = withLevels({}, { from: 30_000, messiness: 'bad' }, { from: 60_000 });
     const offered = { ...EMPTY, levels, headStarts: [30_000] };
@@ -725,16 +726,9 @@ describe('levels, points and the time limit', () => {
     expect(() => applyHeadStart({ ...offered, levelBy: 'cleared' }, 30_000)).toThrow(RangeError);
   });
 
-  it('applies the mods, then the head start', () => {
-    const offered = {
-      ...EMPTY,
-      mods: { ...EMPTY.mods, ...DEFAULT_MODS },
-      levels: withLevels({}, { from: 30_000 }),
-      headStarts: [30_000],
-    };
-    expect(applyOptions(offered, { mods: ['noHold'], headStart: 30_000 })).toEqual(
-      applyHeadStart(applyMods(offered, ['noHold']), 30_000),
-    );
+  it('applies the head start', () => {
+    const offered = { ...EMPTY, levels: withLevels({}, { from: 30_000 }), headStarts: [30_000] };
+    expect(applyOptions(offered, { headStart: 30_000 })).toEqual(applyHeadStart(offered, 30_000));
   });
 
   it('ends a run where a pushed row killed it, after the last input', () => {

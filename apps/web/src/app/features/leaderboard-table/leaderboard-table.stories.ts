@@ -30,8 +30,8 @@ export default meta;
 type Story = StoryObj<LeaderboardTable>;
 
 export const Top: Story = {};
-export const PointsWithMods: Story = {
-  args: { mode: 'highscore', board: HIGHSCORE_LEADERBOARD, extras: ['mods'] },
+export const Points: Story = {
+  args: { mode: 'highscore', board: HIGHSCORE_LEADERBOARD },
 };
 export const SurvivalHeadStarts: Story = {
   args: { mode: 'survival', board: SURVIVAL_LEADERBOARD, extras: ['headStart'] },

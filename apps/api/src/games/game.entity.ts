@@ -1,4 +1,4 @@
-import type { ModId, PlayStats } from '@blubbio/game';
+import type { PlayStats } from '@blubbio/game';
 import type { GameMode, GameResult } from '@blubbio/shared';
 import {
   Column,
@@ -53,9 +53,6 @@ export class GameEntity {
   @ManyToOne(() => ModeSettingsEntity, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'settings_id', foreignKeyConstraintName: 'FK_games_settings' })
   settings: ModeSettingsEntity | null;
-
-  @Column({ type: 'text', array: true, default: () => "'{}'" })
-  mods: ModId[];
 
   @Column({ name: 'head_start_ms', type: 'integer', default: 0 })
   headStartMs: number;

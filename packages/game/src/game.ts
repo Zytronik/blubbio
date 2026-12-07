@@ -22,7 +22,14 @@ import {
   rowBelowFromGarbage,
 } from './garbage';
 import { type Rng, seedStreams, takeRandom } from './rng';
-import type { AttackTable, GameSettings, HandlingSettings, Level, ScoreTable } from './settings';
+import type {
+  AttackRow,
+  GameSettings,
+  HandlingSettings,
+  Level,
+  Messiness,
+  ScoreTable,
+} from './settings';
 import { type ShotPath, traceShot } from './shot';
 import type { Ms, Tenths } from './units';
 
@@ -81,7 +88,8 @@ export type PlayerInput =
   | { t: number; type: 'press' | 'release'; control: AimControl }
   | { t: number; type: 'center' | 'mirror' | 'shoot' | 'hold' | 'rainbow' };
 
-export type GameInput = PlayerInput | { t: number; type: 'garbage'; rows: number };
+export type GameInput =
+  PlayerInput | { t: number; type: 'garbage'; rows: number; messiness?: Messiness };
 
 export interface RemovedBubble extends CellRef {
   color: Color;
@@ -98,7 +106,7 @@ export type GameEvent =
     }
   | { type: 'cleared'; bubbles: RemovedBubble[]; burned: boolean }
   | { type: 'dropped'; bubbles: RemovedBubble[] }
-  | { type: 'attack'; rows: number }
+  | { type: 'attack'; rows: number; messiness: Messiness }
   | { type: 'garbageQueued'; rows: number }
   | { type: 'garbageLanded'; at: number }
   | { type: 'hold' }
@@ -186,7 +194,7 @@ export function step(state: GameState, input: GameInput): StepResult {
       events.push({ type: 'rainbow' });
       break;
     case 'garbage':
-      receiveGarbage(next, input.rows, events);
+      receiveGarbage(next, input.rows, input.messiness, events);
       break;
   }
   return { state: next, events };
@@ -217,18 +225,6 @@ export function currentLevel({ settings, level }: GameState): Level {
 export function timeLeft({ settings, endedAt }: GameState, t: number): number | null {
   if (settings.timeLimit === null) return null;
   return Math.max(0, settings.timeLimit - (endedAt ?? t));
-}
-
-export function aimGuideAt(state: GameState, t: number): { line: number; landing: number } {
-  const level = currentLevel(state);
-  const next = state.settings.levels[state.level + 1] ?? level;
-  const span = next.from - level.from;
-  const progress =
-    state.settings.levelBy === 'time' && span > 0
-      ? Math.min(1, Math.max(0, (t - level.from) / span))
-      : 0;
-  const mix = (from: number, to: number): number => (from + (to - from) * progress) / 100;
-  return { line: mix(level.aimLine, next.aimLine), landing: mix(level.landing, next.landing) };
 }
 
 export function bubblesLeft({ settings, stats }: GameState): number | null {
@@ -370,13 +366,13 @@ function levelUp(state: GameState, at: number): void {
   state.stats.level = Math.max(state.stats.level, state.level + 1);
 }
 
-function attackFor(table: AttackTable, extra: number, combo: number, perfect: boolean): number {
-  const { byExtraBubbles: rules, perfectClear } = table;
-  const rule = rules[Math.min(extra, rules.length - 1)];
-  const rows = rule
-    ? rule.flat + rule.perCombo * combo + rule.perHalfCombo * Math.floor(combo / 2)
-    : 0;
-  return perfect ? rows + perfectClear : rows;
+function bySize<Row>(rows: Row[], extra: number): Row | undefined {
+  return rows[Math.min(extra, rows.length - 1)];
+}
+
+function attackRows(row: AttackRow | undefined, combo: number, perfect: number): number {
+  const rows = row ? Math.min(row.rows + Math.floor((row.perCombo * combo) / 100), row.maxRows) : 0;
+  return rows + perfect;
 }
 
 interface Clear {
@@ -385,16 +381,19 @@ interface Clear {
   dropped: number;
   bounced: boolean;
   perfect: boolean;
+  burned: boolean;
 }
 
 function pointsFor(table: ScoreTable, clear: Clear, combo: number, multiplier: number): number {
-  const { extra, cleared, dropped, bounced, perfect } = clear;
+  const { extra, cleared, dropped, bounced, perfect, burned } = clear;
+  const row = bySize(burned ? table.burningBySize : table.bySize, extra);
   const base =
-    attackFor(table, extra, combo, perfect) +
+    (row ? row.points + row.perCombo * combo : 0) +
+    (perfect ? table.perfectClear : 0) +
     table.perBubble * cleared +
     table.perDropped * dropped +
     (bounced ? table.bounceClear : 0);
-  return Math.floor((base * multiplier) / 10_000);
+  return Math.floor((base * multiplier) / 100);
 }
 
 function end(state: GameState, status: GameOutcome, at: number, events: GameEvent[]): void {
@@ -460,17 +459,17 @@ function rewardClear(state: GameState, clear: ShotClear, events: GameEvent[]): v
   const { color, path, cleared, dropped, burned } = clear;
   const perfect = isBoardEmpty(board);
   const extra = cleared - settings.rules.clearSize;
-  const attack = Math.floor(
-    (attackFor(settings.attack, extra, state.combo, perfect) *
-      (burned ? settings.attack.burningClear : 100)) /
-      100,
-  );
+  const { attack: table } = settings;
+  const row = bySize(burned ? table.burningBySize : table.bySize, extra);
+  const attack = attackRows(row, state.combo, perfect ? table.perfectClear : 0);
+  const messiness =
+    (dropped > 0 ? row?.droppedMessiness : row?.messiness) ?? currentLevel(state).messiness;
   if (settings.score) {
     stats.score += pointsFor(
       settings.score,
-      { extra, cleared, dropped, bounced: path.bounces > 0, perfect },
+      { extra, cleared, dropped, bounced: path.bounces > 0, perfect, burned },
       state.combo,
-      currentLevel(state).scoreMultiplier * (burned ? settings.score.burningClear : 100),
+      currentLevel(state).scoreMultiplier,
     );
   }
   state.combo++;
@@ -485,7 +484,7 @@ function rewardClear(state: GameState, clear: ShotClear, events: GameEvent[]): v
   stats.attack += attack;
   const cancelled = Math.min(attack, state.incoming.length);
   state.incoming.splice(state.incoming.length - cancelled, cancelled);
-  if (attack > cancelled) events.push({ type: 'attack', rows: attack - cancelled });
+  if (attack > cancelled) events.push({ type: 'attack', rows: attack - cancelled, messiness });
 
   if (bubblesLeft(state) === 0) {
     end(state, 'won', state.t, events);
@@ -527,12 +526,17 @@ function refill(state: GameState, events: GameEvent[]): void {
   if (missing > 0) queueGarbage(state, missing, events);
 }
 
-function receiveGarbage(state: GameState, rows: number, events: GameEvent[]): void {
+function receiveGarbage(
+  state: GameState,
+  rows: number,
+  messiness: Messiness | undefined,
+  events: GameEvent[],
+): void {
   if (!Number.isInteger(rows) || rows < 1) {
     throw new RangeError(`Garbage comes in whole rows, not ${rows}`);
   }
   state.stats.garbageReceived += rows;
-  queueGarbage(state, rows, events);
+  queueGarbage(state, rows, events, messiness);
 }
 
 function nextLanding(state: GameState): number {
@@ -552,8 +556,12 @@ function landRow(state: GameState, events: GameEvent[]): void {
   if (reachesDeathRows(state.board, state.settings.rules)) end(state, 'lost', row.landsAt, events);
 }
 
-function queueGarbage(state: GameState, rows: number, events: GameEvent[]): void {
-  const { messiness } = currentLevel(state);
+function queueGarbage(
+  state: GameState,
+  rows: number,
+  events: GameEvent[],
+  messiness: Messiness = currentLevel(state).messiness,
+): void {
   for (let added = 0; added < rows; added++) {
     const last = state.incoming.at(-1);
     const below = last

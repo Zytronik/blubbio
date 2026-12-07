@@ -30,8 +30,7 @@ import { FormButton } from '../../ui/form-button/form-button';
 import { WikiHint } from './ui/wiki-hint/wiki-hint';
 import { choiceLabel, numberOf } from '../../core/game/choice-labels';
 import { LevelsEditor } from '../levels-editor/levels-editor';
-import { ModsEditor } from './ui/mods-editor/mods-editor';
-import { RulesEditor } from '../rules-editor/rules-editor';
+import { ATTACK_COLUMNS, POINTS_COLUMNS, RulesEditor } from './ui/rules-editor/rules-editor';
 import { MenuSound } from '../../core/audio/menu-sound';
 
 const COMPACT = tableRecipe({ density: 'compact' });
@@ -69,7 +68,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
 @Component({
   selector: 'app-setting-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuSound, LevelsEditor, RulesEditor, ModsEditor, FormButton, WikiHint],
+  imports: [MenuSound, LevelsEditor, RulesEditor, FormButton, WikiHint],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.text">
@@ -270,8 +269,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
       } @else if (attack(); as table) {
         <app-rules-editor
           [table]="table"
-          unit="Rows"
-          [values]="attackLimits.rows"
+          [columns]="attackColumns"
           [perfectClear]="attackLimits.perfectClear"
           [labelledBy]="labelId()"
           (changed)="changed.emit($event)"
@@ -280,8 +278,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
         <div [class]="styles.score">
           <app-rules-editor
             [table]="table"
-            unit="Points"
-            [values]="points"
+            [columns]="pointsColumns"
             [perfectClear]="points"
             [labelledBy]="labelId()"
             (changed)="changed.emit($event)"
@@ -303,8 +300,6 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
             }
           </div>
         </div>
-      } @else if (mods(); as mods) {
-        <app-mods-editor [mods]="mods" [labelledBy]="labelId()" (changed)="changed.emit($event)" />
       }
     </div>
   `,
@@ -345,10 +340,6 @@ export class SettingEditor {
     const entry = this.entry();
     return entry.kind === 'score' ? (entry.value ?? DEFAULT_SCORE) : null;
   });
-  protected readonly mods = computed(() => {
-    const entry = this.entry();
-    return entry.kind === 'mods' ? entry.value : null;
-  });
   protected readonly starts = computed(() => {
     const entry = this.entry();
     return entry.kind === 'startList' ? entry.value : null;
@@ -376,6 +367,8 @@ export class SettingEditor {
   protected readonly defaultRainbow = DEFAULT_RAINBOW;
   protected readonly burningParts = BURNING_PARTS;
   protected readonly scoreExtras = SCORE_EXTRAS;
+  protected readonly attackColumns = ATTACK_COLUMNS;
+  protected readonly pointsColumns = POINTS_COLUMNS;
   protected readonly numberOf = numberOf;
   protected readonly choiceLabel = choiceLabel;
 

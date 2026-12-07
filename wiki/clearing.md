@@ -18,7 +18,7 @@ count. In [sprint](sprint.md) they do count towards the bubbles you need to win.
 ## Wall bounces
 
 A shot can bounce off the side walls on its way up. A bounce on its own gives you nothing extra,
-except with a [burning bubble](burning-bubbles.md), which multiplies a clear made off a wall.
+except with a [burning bubble](burning-bubbles.md), whose clear off a wall sends and scores more.
 
 ## Game design
 

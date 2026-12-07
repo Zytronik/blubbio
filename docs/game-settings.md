@@ -43,13 +43,13 @@ All global, but `landingBubble`.
 - `hold`: `off`, `once` (a swap waits for the next shot) or `infinite`.
 - `aimLength`: how much of the shot's path the aim line covers, in %, fading out along it. Only
   drawn, never played, so changing it changes no game.
-- `landingBubble` (lobby only, 0 elsewhere): how much of the landing bubble shows, in % of what
-  the level shows. Only drawn, like `aimLength`.
+- `landingBubble` (lobby only, 0 elsewhere): how much of the landing bubble shows, in %. Only
+  drawn, like `aimLength`.
 - `burning`: burning bubbles. `perBag` of them burn in bag `fromBag` (from 1) and every
   `everyBags`-th bag after it (`perBag` 0: none, at most the bag size), picked by the bubble RNG
   after the bag's colors, so with none the colors come as before. A burning bubble that clears off
-  a wall (one bounce or more) multiplies that clear's attack by the attack table's `burningClear`
-  % and its points by the points table's; a clear without a bounce counts as usual. It burns out
+  a wall (one bounce or more) sends and scores by the attack and points tables' `burningBySize`
+  rows; a clear without a bounce counts as usual. It burns out
   when it lands: on the board it's an ordinary bubble. The queue always holds the next one past
   the preview, and the preview's border takes its color.
 - `rainbow`: the rainbow meter, or null for none. In tenths: it's
@@ -82,21 +82,19 @@ Survival is all levels: rows pushed ever faster are what ends a run, so its last
 
 - `levelBy`: what a level's `from` counts, game time (ms) or bubbles cleared and dropped.
 - `levels`: the first starts at 0, each later one after the one before. Each level sets:
-  - `messiness`: of every row that comes in while it lasts (refills, pushed rows, garbage).
-  - `garbageDelay`: ms before such a row lands. Versus needs at least
+  - `messiness`: of the rows the board adds itself while it lasts (refills, pushed rows, perfect
+    clear rows); garbage brings the attack's.
+  - `garbageDelay`: ms before an incoming row lands. Versus needs at least
     `MIN_VERSUS_GARBAGE_DELAY_MS` on every level, for lag.
   - `pushEvery` and `pushRows`: rows pushed in on a timer, a bubble shooter's falling speed;
     `pushEvery` null pushes none. A level that starts pushing pushes first `pushEvery` after it
     starts; one that keeps pushing carries on from the last push at its own pace.
-  - `aimLine` and `landing`: how much of the aim line and of the landing bubble shows, in %. Levels
-    by time fade them towards the next level's values.
-    How far the line reaches is `aimLength`, and the landing bubble is scaled by `landingBubble`.
   - `scoreMultiplier`: % of the points.
 
 - `headStarts` (survival): where on the levels a player may start a run, in ms, each where a
   level starts (levels by time only); empty offers none. `applyHeadStart`
   (`packages/game/src/head-start.ts`) makes the level there the first, at 0, and moves the later
-  ones as much earlier. Like mods, the engine never sees a head start, only the settings it makes;
+  ones as much earlier. The engine never sees a head start, only the settings it makes;
   a run ranks by the time it reached: its head start plus how long it lasted.
 
 When several things fall due at once, they happen in this order: the time limit, a row landing, a
@@ -113,14 +111,17 @@ is what's saved and played, so it can still be edited by hand.
 
 - `maxGarbageAtOnce` (ranked): rows that land together; the next ones wait another delay.
 - `perfectClearRows` (ranked): garbage rows a perfect clear queues on the player's own board, with
-  the current level's messiness and garbage delay, like any incoming row (an attack can cancel
+  the current level's messiness and garbage delay (an attack can cancel
   them).
 - `messiness` (fixed): what each messiness level means, in colors and pairs per row. A game with
   fewer colors than a level asks for draws from the colors it has.
-- `attack` (ranked): rows sent for a clear, by bubbles past `clearSize`: `flat`, plus `perCombo`
-  × combo, plus `perHalfCombo` × ⌊combo / 2⌋; the last row counts for every bigger clear. Plus
-  `perfectClear` for an empty board, and `burningClear` % for a burning bubble's clear off a
-  wall.
+- `attack` (ranked): what a clear sends, by its size from `clearSize` (`bySize`, the last row
+  for every bigger clear; `burningBySize` for a burning bubble's clear off a wall): `rows`, plus
+  `perCombo` % of the combo before it, rounded down, at most the row's `maxRows`, plus
+  `perfectClear` for an empty board. The
+  rows come at the row's `messiness`, or its `droppedMessiness` when the clear also dropped
+  floating bubbles: the receiver queues them at that, not at their level's. The garbage input
+  carries it, so replays keep it (rules version 4).
 
 ## Score
 
@@ -128,29 +129,10 @@ Highscore uses these: a run needs a time limit and points. Survival has neither:
 dying, never on time or bubbles cleared.
 
 - `timeLimit`: ms. When it runs out, the game is won at that time. Versus has none.
-- `score`: points for a clear, or null for none. It has the attack table's shape, in points, plus
+- `score`: points for a clear, or null for none. Like the attack table, by clear size
+  (`bySize`, `burningBySize`): `points` plus `perCombo` points per combo, plus `perfectClear`,
   `perBubble` (each bubble cleared), `perDropped` (each bubble that falls) and `bounceClear` (a
   clear off a wall). A clear scores ⌊(table + bubbles + dropped + bounce) × level % ÷ 100⌋.
-
-## Mods
-
-`mods`: the mods a mode offers players before a game, each with its own % of the points, or null
-when not offered. `applyMods` (`packages/game/src/mods.ts`) turns the chosen ones into plain
-settings, so the engine, replays and watchers never see mods.
-
-| Mod          | Does                                      | Its values              |
-| ------------ | ----------------------------------------- | ----------------------- |
-| `noLanding`  | Hides the landing bubble                  |                         |
-| `noAimLine`  | Hides the aim line                        |                         |
-| `messy`      | Every level's messiness                   | `messiness`             |
-| `easy`       | Every level's messiness; not with `messy` | `messiness`             |
-| `rush`       | Every level's garbage delay               | `garbageDelay`          |
-| `pressure`   | Pushes rows on every level                | `pushEvery`, `pushRows` |
-| `noHold`     | Turns hold off                            |                         |
-| `shortQueue` | A shorter preview, never a longer one     | `previewSize`           |
-
-Each mod scales every level's `scoreMultiplier` in turn, in `MOD_IDS` order, so the same mods
-always give the same total.
 
 ## To review after playtests
 
@@ -170,9 +152,6 @@ Notes for the settings page review, collected while the levels came in:
   when it's 1. Decide whether pushes should skip it.
 - **Levels in versus** run on each board's own clock or count. By bubbles cleared, the better player
   gets the harder level. Worth deciding before ranked uses levels.
-- **Mod conflicts** are fixed in code (`MOD_CONFLICTS`); an admin can only stop offering a mod.
-- **How faded the guides start** (the aim line at 50 %, the landing bubble at 30 %) is in the
-  renderer, not the settings.
 - **The incoming-garbage meter** fills over the current level's delay, also for rows queued in the
   level before.
 - **The messiness levels** `copyClean` and `v1` exist to compare against; prune them once the new

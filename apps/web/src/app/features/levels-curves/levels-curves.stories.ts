@@ -13,8 +13,6 @@ const SURVIVAL: Curves = {
     garbageDelay: flat(1000),
     pushEvery: { from: 8000, to: 1000, start: 0, end: 390_000, shape: 'geometric' },
     pushRows: { from: 1, to: 3, start: 180_000, end: 300_000, shape: 'linear' },
-    aimLine: flat(100),
-    landing: flat(100),
     scoreMultiplier: flat(100),
   },
   messiness: [
@@ -48,8 +46,7 @@ export const NoPushing: Story = {
         ...SURVIVAL.curves,
         pushEvery: null,
         pushRows: flat(1),
-        aimLine: { from: 100, to: 0, start: 0, end: 90_000, shape: 'fastStart' },
-        landing: { from: 100, to: 0, start: 30_000, end: 90_000, shape: 'slowStart' },
+        scoreMultiplier: { from: 100, to: 200, start: 0, end: 90_000, shape: 'fastStart' },
       },
       messiness: [{ from: 0, messiness: 'regular' }],
     },

@@ -101,7 +101,7 @@ describe('matches', () => {
   it('send attacks to the opponent as garbage at the same moment', () => {
     const match = matchWith([[{ 0: { 3: 1, 4: 1 } }, 1]]);
     const { state, events } = stepMatch(match, { seat: 0, input: { t: 500, type: 'shoot' } });
-    expect(eventsOf(events, 0)).toContainEqual({ type: 'attack', rows: 7 });
+    expect(eventsOf(events, 0)).toContainEqual({ type: 'attack', rows: 7, messiness: 'bad' });
     expect(eventsOf(events, 1)).toContainEqual({ type: 'garbageQueued', rows: 7 });
     const target = boardOf(state, 1);
     expect(target.stats.garbageReceived).toBe(7);
@@ -119,12 +119,12 @@ describe('matches', () => {
       ]),
       { seat: 0, input: { t: 0, type: 'shoot' } },
     ).state;
-    expect(boardOf(attacked, 1).incoming).toHaveLength(2);
+    expect(boardOf(attacked, 1).incoming).toHaveLength(1);
 
     const { state, events } = stepMatch(attacked, { seat: 1, input: { t: 100, type: 'shoot' } });
-    expect(eventsOf(events, 1)).toContainEqual({ type: 'attack', rows: 5 });
+    expect(eventsOf(events, 1)).toContainEqual({ type: 'attack', rows: 6, messiness: 'bad' });
     expect(boardOf(state, 1).incoming).toHaveLength(VERSUS_SETTINGS.perfectClearRows);
-    expect(boardOf(state, 0).incoming).toHaveLength(5);
+    expect(boardOf(state, 0).incoming).toHaveLength(6);
   });
 
   it('end with the first knockout and ignore inputs after it', () => {
@@ -258,7 +258,7 @@ describe('rollback', () => {
       input: { t: 800, type: 'hold' },
     }).timeline;
     const { events } = insertInput(later, { seat: 0, input: { t: 500, type: 'shoot' } });
-    expect(eventsOf(events, 0)).toContainEqual({ type: 'attack', rows: 7 });
+    expect(eventsOf(events, 0)).toContainEqual({ type: 'attack', rows: 7, messiness: 'bad' });
     expect(eventsOf(events, 1)).not.toContainEqual({ type: 'hold' });
   });
 

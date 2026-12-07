@@ -1,7 +1,7 @@
 # Burning bubbles
 
-Some bubbles in the queue burn. Clear with one off a wall and that clear's attack and points are
-multiplied, doubled by default. The queue's border shows the color of the burning bubble in the
+Some bubbles in the queue burn. Clear with one off a wall and that clear sends and scores by
+burning rows of its own, about twice a plain clear's. The queue's border shows the color of the burning bubble in the
 bag you're playing.
 
 ## How they work
@@ -10,8 +10,9 @@ bag you're playing.
   burn (`burning`), picked at random from the same seed as the colors.
 - **Seeing them coming.** The queue's border takes the color of the burning bubble in the bag
   you're playing, and keeps it until the bag is used up. Get a pair of that color ready on a wall.
-- **The bonus.** A burning bubble that clears after bouncing off a wall at least once multiplies
-  the clear's attack and points, by the attack and points tables' own %. A clear without a bounce
+- **The bonus.** A burning bubble that clears after bouncing off a wall at least once sends and
+  scores by the burning rows of the attack and points tables, so even a clear of three sends
+  rows. A clear without a bounce
   counts as usual.
 - **Burning out.** Once it lands, it's an ordinary bubble.
 

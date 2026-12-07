@@ -24,17 +24,13 @@ export default meta;
 type Story = StoryObj<GameView>;
 
 export const Sprint: Story = {};
-export const HighscoreWithMods: Story = {
-  args: {
-    mode: 'highscore',
-    settings: HIGHSCORE_MODE_SETTINGS,
-    options: { mods: ['noAimLine'], headStart: 0 },
-  },
+export const Highscore: Story = {
+  args: { mode: 'highscore', settings: HIGHSCORE_MODE_SETTINGS },
 };
 export const SurvivalHeadStart: Story = {
   args: {
     mode: 'survival',
     settings: SURVIVAL_HEAD_START_SETTINGS,
-    options: { mods: [], headStart: 120_000 },
+    options: { headStart: 120_000 },
   },
 };

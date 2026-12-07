@@ -3,8 +3,6 @@ import {
   HOLD,
   LEVEL_BY,
   MESSINESS,
-  MOD_CONFLICTS,
-  MOD_IDS,
   type AttackTable,
   type BurningSettings,
   type GameRules,
@@ -12,8 +10,6 @@ import {
   type Level,
   type MessinessTable,
   type MessinessWeights,
-  type ModId,
-  type ModTable,
   type RainbowSettings,
   type ScoreTable,
   type SoloOptions,
@@ -38,15 +34,7 @@ export interface GameSettingsUpdate {
   settings: GameSettings;
 }
 
-export const SETTING_GROUPS = [
-  'Board',
-  'Bubbles',
-  'Rows',
-  'Levels',
-  'Garbage',
-  'Score',
-  'Mods',
-] as const;
+export const SETTING_GROUPS = ['Board', 'Bubbles', 'Rows', 'Levels', 'Garbage', 'Score'] as const;
 export type SettingGroup = (typeof SETTING_GROUPS)[number];
 
 interface Range {
@@ -66,8 +54,7 @@ export type SettingKind =
   | { kind: 'startList' }
   | { kind: 'burning' }
   | { kind: 'rainbow' }
-  | { kind: 'score' }
-  | { kind: 'mods' };
+  | { kind: 'score' };
 
 export type SettingEntry =
   | { kind: 'whole'; value: number }
@@ -81,8 +68,7 @@ export type SettingEntry =
   | { kind: 'startList'; value: number[] }
   | { kind: 'burning'; value: BurningSettings }
   | { kind: 'rainbow'; value: RainbowSettings | null }
-  | { kind: 'score'; value: ScoreTable | null }
-  | { kind: 'mods'; value: ModTable };
+  | { kind: 'score'; value: ScoreTable | null };
 
 type SettingValueOf<K extends SettingKey> = K extends keyof GameRules
   ? GameRules[K]
@@ -109,10 +95,10 @@ export type SettingField = FieldSpec & { key: SettingKey };
 
 const MESSINESS_LIMITS = { colors: { min: 1, max: 7 }, pairs: { min: 0, max: 8 } } as const;
 export const ATTACK_LIMITS = {
-  rules: { min: 1, max: 6 },
-  rows: { min: 0, max: 20 },
+  sizes: { min: 1, max: 20 },
+  rows: { min: 0, max: 30 },
+  perCombo: { min: 0, max: 1000 },
   perfectClear: { min: 0, max: 30 },
-  burningClear: { min: 0, max: 1000 },
 } as const;
 export const LEVEL_LIMITS = {
   levels: { min: 1, max: 100 },
@@ -120,7 +106,6 @@ export const LEVEL_LIMITS = {
   garbageDelay: { min: 0, max: 10_000 },
   pushEvery: { min: 500, max: 600_000 },
   pushRows: { min: 1, max: 10 },
-  shown: { min: 0, max: 100 },
   scoreMultiplier: { min: 0, max: 1000 },
 } as const;
 export const HEAD_START_LIMITS = {
@@ -139,7 +124,6 @@ export const RAINBOW_LIMITS = {
   percent: { min: 0, max: 100 },
 } as const;
 export const SCORE_LIMITS = { points: { min: 0, max: 100_000 } } as const;
-export const MOD_LIMITS = { multiplier: { min: 0, max: 1000 } } as const;
 export const PREVIEW_LIMITS = { min: 0, max: 8 } as const;
 export const MIN_VERSUS_GARBAGE_DELAY_MS = INPUT_GRACE_MS.max + 300;
 
@@ -309,7 +293,6 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<Setti
       modes: ['highscore'],
     },
     score: { label: 'Points', group: 'Score', scope: 'mode', kind: 'score', modes: ['highscore'] },
-    mods: { label: 'Mods', group: 'Mods', scope: 'mode', kind: 'mods', modes: ['highscore'] },
   };
 
 export const SETTING_FIELDS: readonly SettingField[] = Object.entries(FIELDS).map(
@@ -375,44 +358,58 @@ function messinessError(value: unknown): string | null {
   return null;
 }
 
-function rulesError(
-  value: Record<string, unknown>,
+function bySizeError(
+  value: unknown,
   name: string,
-  values: Range,
-  perfectClear: Range,
+  isRow: (row: Record<string, unknown>) => boolean,
 ): string | null {
-  const { byExtraBubbles: rules } = value;
-  const count = ATTACK_LIMITS.rules;
-  if (!Array.isArray(rules) || rules.length < count.min || rules.length > count.max) {
-    return `The ${name} table has ${count.min} to ${count.max} rows.`;
+  const { sizes } = ATTACK_LIMITS;
+  if (!Array.isArray(value) || value.length < sizes.min || value.length > sizes.max) {
+    return `The ${name} has ${sizes.min} to ${sizes.max} clear sizes.`;
   }
-  const valid = rules.every(
-    (rule: unknown) =>
-      isRecord(rule) &&
-      hasOnlyKeys(rule, ['flat', 'perCombo', 'perHalfCombo']) &&
-      ['flat', 'perCombo', 'perHalfCombo'].every((part) => isWholeIn(rule[part], values)),
+  return value.every((row: unknown) => isRecord(row) && isRow(row))
+    ? null
+    : `A row of the ${name} is out of range.`;
+}
+
+function isAttackRow(row: Record<string, unknown>): boolean {
+  return (
+    hasOnlyKeys(row, ['rows', 'perCombo', 'maxRows', 'messiness', 'droppedMessiness']) &&
+    isWholeIn(row['rows'], ATTACK_LIMITS.rows) &&
+    isWholeIn(row['maxRows'], ATTACK_LIMITS.rows) &&
+    row['maxRows'] >= row['rows'] &&
+    isWholeIn(row['perCombo'], ATTACK_LIMITS.perCombo) &&
+    isOneOf(MESSINESS, row['messiness']) &&
+    isOneOf(MESSINESS, row['droppedMessiness'])
   );
-  if (!valid) return rangeError(`Every ${name} value`, values);
-  if (!isWholeIn(value['perfectClear'], perfectClear)) {
-    return rangeError(`The ${name} for a perfect clear`, perfectClear);
-  }
-  if (!isWholeIn(value['burningClear'], ATTACK_LIMITS.burningClear)) {
-    return rangeError(`The ${name} % of a burning clear off a wall`, ATTACK_LIMITS.burningClear);
-  }
-  return null;
+}
+
+function isPointsRow(row: Record<string, unknown>): boolean {
+  const { points } = SCORE_LIMITS;
+  return (
+    hasOnlyKeys(row, ['points', 'perCombo']) &&
+    isWholeIn(row['points'], points) &&
+    isWholeIn(row['perCombo'], points)
+  );
 }
 
 function attackError(value: unknown): string | null {
-  if (!isRecord(value) || !hasOnlyKeys(value, ['byExtraBubbles', 'perfectClear', 'burningClear'])) {
+  if (!isRecord(value) || !hasOnlyKeys(value, ['bySize', 'burningBySize', 'perfectClear'])) {
     return 'The attack table is missing.';
   }
-  return rulesError(value, 'attack', ATTACK_LIMITS.rows, ATTACK_LIMITS.perfectClear);
+  return (
+    bySizeError(value['bySize'], 'attack table', isAttackRow) ??
+    bySizeError(value['burningBySize'], 'burning attack table', isAttackRow) ??
+    (isWholeIn(value['perfectClear'], ATTACK_LIMITS.perfectClear)
+      ? null
+      : rangeError('The rows for a perfect clear', ATTACK_LIMITS.perfectClear))
+  );
 }
 
 const SCORE_KEYS = [
-  'byExtraBubbles',
+  'bySize',
+  'burningBySize',
   'perfectClear',
-  'burningClear',
   'perBubble',
   'perDropped',
   'bounceClear',
@@ -422,11 +419,14 @@ function scoreError(value: unknown): string | null {
   if (value === null) return null;
   if (!isRecord(value) || !hasOnlyKeys(value, SCORE_KEYS)) return 'The points table is missing.';
   const { points } = SCORE_LIMITS;
-  const extra = ['perBubble', 'perDropped', 'bounceClear'].find(
+  const extra = ['perfectClear', 'perBubble', 'perDropped', 'bounceClear'].find(
     (key) => !isWholeIn(value[key], points),
   );
   if (extra !== undefined) return rangeError('Every points value', points);
-  return rulesError(value, 'points', points, points);
+  return (
+    bySizeError(value['bySize'], 'points table', isPointsRow) ??
+    bySizeError(value['burningBySize'], 'burning points table', isPointsRow)
+  );
 }
 
 const LEVEL_KEYS = [
@@ -435,8 +435,6 @@ const LEVEL_KEYS = [
   'garbageDelay',
   'pushEvery',
   'pushRows',
-  'aimLine',
-  'landing',
   'scoreMultiplier',
 ];
 
@@ -448,8 +446,6 @@ function levelError(value: unknown, number: number): string | null {
     [value['from'], limits.from, 'starts at'],
     [value['garbageDelay'], limits.garbageDelay, 'garbage delay'],
     [value['pushRows'], limits.pushRows, 'rows pushed'],
-    [value['aimLine'], limits.shown, 'aim line'],
-    [value['landing'], limits.shown, 'landing bubble'],
     [value['scoreMultiplier'], limits.scoreMultiplier, 'points'],
   ];
   const wrong = checks.find(([entry, range]) => !isWholeIn(entry, range));
@@ -542,73 +538,13 @@ function rainbowError(value: unknown): string | null {
     : rangeError('The rainbow meter at the start', start);
 }
 
-const isMessiness = (value: unknown): boolean => isOneOf(MESSINESS, value);
-const wholeIn =
-  (range: Range) =>
-  (value: unknown): boolean =>
-    isWholeIn(value, range);
-
-const MOD_PARAMS: Readonly<Record<ModId, Readonly<Record<string, (value: unknown) => boolean>>>> = {
-  noLanding: {},
-  noAimLine: {},
-  messy: { messiness: isMessiness },
-  easy: { messiness: isMessiness },
-  rush: { garbageDelay: wholeIn(LEVEL_LIMITS.garbageDelay) },
-  pressure: {
-    pushEvery: wholeIn(LEVEL_LIMITS.pushEvery),
-    pushRows: wholeIn(LEVEL_LIMITS.pushRows),
-  },
-  noHold: {},
-  shortQueue: { previewSize: wholeIn(PREVIEW_LIMITS) },
-};
-
-function modsError(value: unknown): string | null {
-  if (!isRecord(value) || !hasOnlyKeys(value, MOD_IDS)) return 'The mods are missing.';
-  for (const id of MOD_IDS) {
-    const mod = value[id];
-    if (mod === null) continue;
-    const params = Object.entries(MOD_PARAMS[id]);
-    if (!isRecord(mod) || !hasOnlyKeys(mod, ['multiplier', ...params.map(([key]) => key)])) {
-      return `The mod "${id}" is missing.`;
-    }
-    if (!isWholeIn(mod['multiplier'], MOD_LIMITS.multiplier)) {
-      return rangeError(`The points of "${id}"`, MOD_LIMITS.multiplier);
-    }
-    if (!params.every(([key, valid]) => valid(mod[key]))) {
-      return `A value of the mod "${id}" is out of range.`;
-    }
-  }
-  return null;
-}
-
-export const MOD_NAMES: Readonly<Record<ModId, string>> = {
-  noLanding: 'No landing',
-  noAimLine: 'No aim line',
-  messy: 'Messy',
-  easy: 'Easy',
-  rush: 'Rush',
-  pressure: 'Pressure',
-  noHold: 'No hold',
-  shortQueue: 'Short queue',
-};
-
 export function chosenOptionsError(
   settings: GameSettings,
-  { mods, headStart }: Record<keyof SoloOptions, unknown>,
+  { headStart }: Record<keyof SoloOptions, unknown>,
 ): string | null {
-  if (headStart !== 0 && !settings.headStarts.includes(headStart as number)) {
-    return "This head start isn't offered.";
-  }
-  if (!Array.isArray(mods)) return 'The mods are missing.';
-  const chosen: unknown[] = mods;
-  if (chosen.some((mod) => !isOneOf(MOD_IDS, mod) || settings.mods[mod] === null)) {
-    return "One of these mods isn't offered.";
-  }
-  if (new Set(chosen).size !== chosen.length) return 'Each mod counts once.';
-  const conflict = MOD_CONFLICTS.find(([a, b]) => chosen.includes(a) && chosen.includes(b));
-  return conflict
-    ? `${MOD_NAMES[conflict[0]]} and ${MOD_NAMES[conflict[1]]} don't go together.`
-    : null;
+  return headStart === 0 || settings.headStarts.includes(headStart as number)
+    ? null
+    : "This head start isn't offered.";
 }
 
 export function settingError(field: SettingField, value: unknown): string | null {
@@ -639,8 +575,6 @@ export function settingError(field: SettingField, value: unknown): string | null
       return rainbowError(value);
     case 'score':
       return scoreError(value);
-    case 'mods':
-      return modsError(value);
   }
 }
 
@@ -757,8 +691,7 @@ export function withGlobalSettings(settings: GameSettings, from: object): GameSe
 }
 
 export type GlobalSave =
-  | { ok: true; value: ModeSettings[] }
-  | { ok: false; error: string; variant: ModeSettings };
+  { ok: true; value: ModeSettings[] } | { ok: false; error: string; variant: ModeSettings };
 
 export function withGlobalEverywhere(global: unknown, all: readonly ModeSettings[]): GlobalSave {
   const value: ModeSettings[] = [];

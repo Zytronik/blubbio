@@ -11,7 +11,8 @@ next one combo 1, and so on, until a shot clears nothing.
 
 ## What it does
 
-- **Attack.** The [attack table](glossary.md#attack-table) adds rows for your combo.
+- **Attack.** The [attack table](glossary.md#attack-table) adds a share of your combo in rows,
+  set per clear size, up to the most rows each size may send.
 - **Points.** In [highscore](highscore.md), the points table does the same.
 - **The rainbow meter.** A clear fills the [rainbow meter](rainbow-meter.md) by its size and by
   the combo after it.
@@ -38,4 +39,5 @@ In Tetris, a single line clear at a high combo sends a lot of cheese. Should the
 game? That thought led to the idea of the garbage you send having its own
 [messiness](messiness.md).
 
-_Open: the attack table hasn't changed yet._
+_Built: the attack table adds a % of the combo per clear size, and the attack sets its own
+messiness. Combo itself doesn't make garbage messier: bigger clears send cleaner rows._

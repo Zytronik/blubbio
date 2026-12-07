@@ -22,8 +22,6 @@ const SURVIVAL: LevelCurves = {
     garbageDelay: flat(1000),
     pushEvery: PUSH_EVERY,
     pushRows: { from: 1, to: 3, start: 180_000, end: 300_000, shape: 'linear' },
-    aimLine: flat(100),
-    landing: flat(100),
     scoreMultiplier: flat(100),
   },
   messiness: [
@@ -79,8 +77,6 @@ describe('level curves', () => {
       garbageDelay: 1000,
       pushEvery: null,
       pushRows: 1,
-      aimLine: 100,
-      landing: 100,
       scoreMultiplier: 100,
     };
     const levels: Level[] = [
@@ -106,9 +102,9 @@ describe('level curves', () => {
     expect(
       levelCurvesError({ ...SURVIVAL, curves: { ...SURVIVAL.curves, pushRows: backwards } }),
     ).toMatch('ends after it starts');
-    const fading = { from: 100, to: 0, start: 0, end: 60_000, shape: 'geometric' } as const;
+    const fading = { from: 1000, to: 0, start: 0, end: 60_000, shape: 'geometric' } as const;
     expect(
-      levelCurvesError({ ...SURVIVAL, curves: { ...SURVIVAL.curves, aimLine: fading } }),
+      levelCurvesError({ ...SURVIVAL, curves: { ...SURVIVAL.curves, garbageDelay: fading } }),
     ).toMatch('above 0');
     expect(levelCurvesError({ ...SURVIVAL, messiness: [] })).toMatch('starts at 0');
     const late = [...SURVIVAL.messiness, { from: 60_000, messiness: 'bad' as const }];

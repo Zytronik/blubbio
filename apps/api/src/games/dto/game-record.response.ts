@@ -1,11 +1,4 @@
-import {
-  GAME_OUTCOMES,
-  MOD_IDS,
-  type ClearCounts,
-  type GameOutcome,
-  type ModId,
-  type PlayStats,
-} from '@blubbio/game';
+import { GAME_OUTCOMES, type ClearCounts, type GameOutcome, type PlayStats } from '@blubbio/game';
 import { GAME_MODES, type GameMode, type GameRecord, type SoloBest } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -59,9 +52,6 @@ export class GameRecordResponse implements GameRecord {
   duration: number;
 
   stats: PlayStatsResponse;
-
-  @ApiProperty({ enum: MOD_IDS, isArray: true })
-  mods: ModId[];
 
   @ApiProperty({ description: 'Where on the levels the run started (ms); 0 from the start' })
   headStart: number;

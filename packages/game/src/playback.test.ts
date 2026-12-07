@@ -96,6 +96,8 @@ describe('input encoding', () => {
     const inputs: GameInput[] = [
       ...randomInputs(3, 200),
       { t: 60_000, type: 'garbage', rows: 40 },
+      { t: 60_000, type: 'garbage', rows: 3, messiness: 'copyClean' },
+      { t: 60_000, type: 'garbage', rows: 1, messiness: 'v1' },
       { t: 60_000, type: 'shoot' },
       { t: 60_001, type: 'rainbow' },
     ];
@@ -106,7 +108,7 @@ describe('input encoding', () => {
 
   it('refuses text that is not a list of inputs', () => {
     expect(decodeInputs('', 10)).toEqual([]);
-    for (const text of ['12', 'I', '5Z', '5K', '5K0.', '5I3.', '5I ', '5I5I']) {
+    for (const text of ['12', 'I', '5Z', '5K', '5K0.', '5K3S.', '5KM.', '5I3.', '5I ', '5I5I']) {
       expect(decodeInputs(text, text === '5I5I' ? 1 : 10)).toBeNull();
     }
   });

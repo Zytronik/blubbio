@@ -2,7 +2,6 @@ import {
   type GameOutcome,
   type GameSummary,
   type HandlingSettings,
-  type ModId,
   type PlayStats,
   type PlayerInput,
   type SoloOptions,
@@ -109,7 +108,6 @@ export interface GameRecord {
   status: GameOutcome;
   duration: number;
   stats: PlayStats;
-  mods: ModId[];
   headStart: number;
   playedAt: string;
   best: SoloBest | null;
@@ -121,7 +119,6 @@ export interface SoloLeaderboardEntry {
   avatarUrl: string | null;
   result: number;
   shotsPerSecond: number;
-  mods: ModId[];
   headStart: number;
   achievedAt: string;
   replayGameId: string | null;

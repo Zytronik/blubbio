@@ -11,7 +11,6 @@ export {
   type GameState,
   type PlayerInput,
   advance,
-  aimGuideAt,
   bubblesLeft,
   canHold,
   createGame,
@@ -54,16 +53,14 @@ export {
 } from './playback';
 export { GAME_RULES_VERSION, type Replay } from './replay';
 export { applyHeadStart } from './head-start';
-export { applyMods } from './mods';
 export { NO_OPTIONS, type SoloOptions, applyOptions } from './options';
 export { MAX_SEED } from './rng';
 export {
-  type AttackRule,
+  type AttackRow,
   type AttackTable,
   type BurningSettings,
   DEFAULT_RAINBOW,
   DEFAULT_HANDLING,
-  DEFAULT_MODS,
   DEFAULT_SCORE,
   FLOATING,
   HOLD,
@@ -76,16 +73,13 @@ export {
   type Level,
   type LevelBy,
   MESSINESS,
-  MOD_CONFLICTS,
   type Messiness,
   type MessinessWeights,
   type MessinessLevel,
   type MessinessTable,
   type RainbowSettings,
-  MOD_IDS,
-  type ModId,
-  type ModTable,
   SPRINT_SETTINGS,
+  type PointsRow,
   type ScoreTable,
   VERSUS_SETTINGS,
 } from './settings';

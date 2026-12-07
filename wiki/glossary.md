@@ -8,7 +8,7 @@ with its name in the code.
 ### Aim line
 
 The line showing your shot's path from the launcher, off the walls, fading out along the way. How
-much of the path it covers: `aimLength`, in %. Levels can fade it out.
+much of the path it covers: `aimLength`, in %.
 
 ### Aim limits
 
@@ -25,9 +25,9 @@ Rows of garbage a clear sends. See [garbage](garbage.md).
 
 ### Attack table
 
-How many rows a clear sends, by bubbles past the clear size and by combo, plus a bonus for a
-perfect clear and the % a burning bubble off a wall makes of the clear: `attack`. See
-[garbage](garbage.md#attack).
+What a clear sends, by its size: rows, plus a % of the combo up to a most, at a messiness, and a cleaner one
+when the clear also drops bubbles. A burning bubble's clear off a wall has rows of its own, and a
+perfect clear adds a bonus: `attack`. See [garbage](garbage.md#attack).
 
 ### Bag
 
@@ -40,9 +40,9 @@ The bubbles a sprint needs, cleared and dropped: `clearTarget`.
 
 ### Burning bubble
 
-A bubble that multiplies its clear's attack and points when it clears off a wall:
-`burning` (how many per bag, from which bag, and how many bags apart). The multiplier is in the
-attack and points tables. See [burning bubbles](burning-bubbles.md).
+A bubble whose clear off a wall sends and scores by the burning rows of the attack and points
+tables: `burning` (how many per bag, from which bag, and how many bags apart). See [burning
+bubbles](burning-bubbles.md).
 
 ### Cancelling
 
@@ -125,13 +125,13 @@ A rainbow left on the board after a shot that cleared nothing. It matches every 
 
 ### Landing bubble
 
-The faint bubble where your shot will stick: `landingBubble`, in % of what the level shows. Off in
-every mode; only a room's host can turn it on. Levels can fade it out.
+The faint bubble where your shot will stick: `landingBubble`, in %. Off in every mode; only a
+room's host can turn it on.
 
 ### Level
 
-A stretch of a game with its own messiness, garbage delay, rows pushed on a timer, aim guides and
-points: `levels`. What starts the next one, game time or bubbles cleared: `levelBy`.
+A stretch of a game with its own messiness, garbage delay, rows pushed on a timer and points:
+`levels`. What starts the next one, game time or bubbles cleared: `levelBy`.
 
 ### Messiness
 
@@ -142,11 +142,6 @@ level means: `messiness`. See [messiness](messiness.md).
 
 The messiness of the rows a game starts with: `prefillMessiness`. Each row draws its own, by the
 share each level gets.
-
-### Mods
-
-Choices a player makes before a highscore run, each changing the points by its own %: `mods`. See
-[highscore](highscore.md#mods).
 
 ### Perfect clear
 

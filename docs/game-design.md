@@ -33,9 +33,11 @@ Things that may look like bugs or loose ends but are meant that way.
   missing rows could become its own setting.
 - **Lag costs the laggy player.** An input that reaches the server later than the player's input
   grace counts later; their opponent's game is never held back or changed by it.
-- **The attack table is unfinished.** It's v1's, where a 5+ clear can send less than a clear of 4.
-  For v2 we had a new table in mind: less combo scaling, plus burning bubbles and the rainbow meter
-  (which did scale with combo). Revisit with multiplayer.
+- **The attack table goes by clear size** (rules version 4). Each size sends rows, plus a % of the
+  combo, at a messiness of its own: bigger clears send cleaner rows, and a clear that also drops
+  floating bubbles cleaner still, not more. Combo no longer decides how messy garbage is; it feeds
+  the rainbow meter. A burning bubble's clear off a wall has its own rows, so even a clear of three
+  sends something. Garbage comes at the attack's messiness, not the receiver's level.
 - **Floating bubbles** can stay, drop, or drop and count toward the sprint goal. v1 and v2 only had
   stay or drop as a setting.
 - **Clear size is a setting** though a bubble shooter clears in threes: it was hard-coded before,
@@ -56,18 +58,19 @@ Things that may look like bugs or loose ends but are meant that way.
 ## Next
 
 Proposals, each decided in its own plan before it's built. The engine already has the levers they
-need: levels by time or by bubbles cleared, rows pushed on a timer, fading aim guides, points and
-mods ([game settings](game-settings.md)).
+need: levels by time or by bubbles cleared, rows pushed on a timer and points
+([game settings](game-settings.md)).
 
 ### Highscore
 
 Two minutes, as many points as possible. Five prototypes were played side by side (Steady, Rising,
 Timed, Fading and Mods); **Rising** won the playtest and is the only one left: like tetr.io's
 blitz, the level goes up with bubbles cleared: messier rows, shorter delays, then rows pushed on a
-timer, and more points per clear. Mods stay a setting highscore can offer.
+timer, and more points per clear. Mods and fading aim guides were taken out with the other
+prototypes.
 
 Only runs that last the full two minutes are saved, with their replay, as in sprint. More ideas:
-**sudden death** (a shot that clears nothing costs a row, ×1.3 as a mod), an **accuracy
+**sudden death** (a shot that clears nothing costs a row), an **accuracy
 multiplier** (shots that clear nothing lower it, clears raise it back: clean play over spam) and a
 **daily seed** (everyone plays the same seed that day, on its own small leaderboard).
 
@@ -93,7 +96,8 @@ Every run that ends by dying is saved, with its replay, as in the other modes.
 
 ### Attack table v2
 
-Clear size is the main source of attack; combo adds a little, capped.
+The idea v2 had; what's built is in the decisions above. Clear size is the main source of attack;
+combo adds a little, capped.
 
 - **By clear size:** 3 → 0, 4 → 1, 5 → 2, 6 → 3, 7 → 4, 8 → 5, 9 → 6, 10 or more → 7 rows.
 - **Combo:** +0 at 0–1, +1 at 2–3, +2 at 4–6, +3 from 7, the bonus only on clears of 4 or more.
@@ -103,8 +107,9 @@ Clear size is the main source of attack; combo adds a little, capped.
 
 ### Burning bubbles
 
-Built as v1's idea: a burning bubble multiplies a clear only off a wall (×2 by default), attack
-and points alike, and burns out when it lands. `burning: { perBag, everyBags, multiplier }`
+Built from v1's idea: a burning bubble's clear counts only off a wall, by the attack and points
+tables' burning rows (about twice a plain clear's, and never nothing), and it burns out when it
+lands. `burning: { perBag, everyBags, fromBag }`
 (`perBag` 0: off). Which bubbles burn comes from the bubble RNG, and the queue's border shows the
 color of the current bag's burning one until the bag is used up. On in versus, one per bag, to
 playtest. Still open: whether a burning bubble should stay burning on the board, to set up.

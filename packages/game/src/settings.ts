@@ -13,8 +13,8 @@ export type MessinessTable = Readonly<Record<Messiness, MessinessLevel>>;
 export const DEFAULT_MESSINESS: MessinessTable = {
   copyClean: { colors: 4, pairs: 3 },
   clean: { colors: 4, pairs: 3 },
-  regular: { colors: 5, pairs: 1 },
-  bad: { colors: 5, pairs: 0 },
+  regular: { colors: 5, pairs: 2 },
+  bad: { colors: 6, pairs: 1 },
   worst: { colors: 7, pairs: 0 },
   v1: { colors: 7, pairs: 1 },
 };
@@ -22,42 +22,93 @@ export const DEFAULT_MESSINESS: MessinessTable = {
 export const FLOATING = ['stay', 'drop', 'count'] as const;
 export type Floating = (typeof FLOATING)[number];
 
-export interface AttackRule {
-  flat: number;
+export interface AttackRow {
+  rows: number;
   perCombo: number;
-  perHalfCombo: number;
+  maxRows: number;
+  messiness: Messiness;
+  droppedMessiness: Messiness;
 }
 
 export interface AttackTable {
-  byExtraBubbles: AttackRule[];
+  bySize: AttackRow[];
+  burningBySize: AttackRow[];
   perfectClear: number;
-  burningClear: Percent;
 }
 
+const attackRow = (
+  rows: number,
+  perCombo: number,
+  maxRows: number,
+  messiness: Messiness,
+  droppedMessiness: Messiness,
+): AttackRow => ({ rows, perCombo, maxRows, messiness, droppedMessiness });
+
 export const DEFAULT_ATTACK: AttackTable = {
-  byExtraBubbles: [
-    { flat: 0, perCombo: 0, perHalfCombo: 1 },
-    { flat: 2, perCombo: 1, perHalfCombo: 1 },
-    { flat: 2, perCombo: 1, perHalfCombo: 0 },
+  bySize: [
+    attackRow(0, 50, 4, 'bad', 'regular'),
+    attackRow(1, 100, 5, 'bad', 'regular'),
+    attackRow(2, 100, 6, 'regular', 'clean'),
+    attackRow(2, 100, 6, 'regular', 'clean'),
+    attackRow(3, 100, 7, 'regular', 'clean'),
+    attackRow(3, 100, 7, 'clean', 'copyClean'),
+    attackRow(4, 100, 8, 'clean', 'copyClean'),
+    attackRow(4, 100, 8, 'clean', 'copyClean'),
+    attackRow(5, 100, 9, 'clean', 'copyClean'),
+    attackRow(5, 100, 9, 'copyClean', 'copyClean'),
+    attackRow(6, 100, 10, 'copyClean', 'copyClean'),
+    attackRow(6, 100, 10, 'copyClean', 'copyClean'),
+    attackRow(7, 100, 11, 'copyClean', 'copyClean'),
+    attackRow(8, 100, 12, 'copyClean', 'copyClean'),
+  ],
+  burningBySize: [
+    attackRow(1, 100, 5, 'bad', 'regular'),
+    attackRow(2, 200, 6, 'bad', 'regular'),
+    attackRow(4, 200, 8, 'regular', 'clean'),
+    attackRow(4, 200, 8, 'regular', 'clean'),
+    attackRow(6, 200, 10, 'regular', 'clean'),
+    attackRow(6, 200, 10, 'clean', 'copyClean'),
+    attackRow(8, 200, 12, 'clean', 'copyClean'),
+    attackRow(8, 200, 12, 'clean', 'copyClean'),
+    attackRow(10, 200, 14, 'clean', 'copyClean'),
+    attackRow(10, 200, 14, 'copyClean', 'copyClean'),
+    attackRow(12, 200, 16, 'copyClean', 'copyClean'),
+    attackRow(12, 200, 16, 'copyClean', 'copyClean'),
+    attackRow(14, 200, 18, 'copyClean', 'copyClean'),
+    attackRow(16, 200, 20, 'copyClean', 'copyClean'),
   ],
   perfectClear: 7,
-  burningClear: 200,
 };
 
-export interface ScoreTable extends AttackTable {
+export interface PointsRow {
+  points: number;
+  perCombo: number;
+}
+
+export interface ScoreTable {
+  bySize: PointsRow[];
+  burningBySize: PointsRow[];
+  perfectClear: number;
   perBubble: number;
   perDropped: number;
   bounceClear: number;
 }
 
+const BIG_CLEAR: PointsRow = { points: 250, perCombo: 30 };
+const BURNING_BIG_CLEAR: PointsRow = { points: 500, perCombo: 60 };
+
 export const DEFAULT_SCORE: ScoreTable = {
-  byExtraBubbles: [
-    { flat: 30, perCombo: 10, perHalfCombo: 0 },
-    { flat: 100, perCombo: 20, perHalfCombo: 0 },
-    { flat: 250, perCombo: 30, perHalfCombo: 0 },
+  bySize: [
+    { points: 30, perCombo: 10 },
+    { points: 100, perCombo: 20 },
+    ...Array.from({ length: 12 }, () => BIG_CLEAR),
+  ],
+  burningBySize: [
+    { points: 60, perCombo: 20 },
+    { points: 200, perCombo: 40 },
+    ...Array.from({ length: 12 }, () => BURNING_BIG_CLEAR),
   ],
   perfectClear: 1000,
-  burningClear: 200,
   perBubble: 10,
   perDropped: 20,
   bounceClear: 50,
@@ -72,8 +123,6 @@ export interface Level {
   garbageDelay: Ms;
   pushEvery: Ms | null;
   pushRows: number;
-  aimLine: Percent;
-  landing: Percent;
   scoreMultiplier: Percent;
 }
 
@@ -83,60 +132,7 @@ const FIRST_LEVEL: Level = {
   garbageDelay: 1000,
   pushEvery: null,
   pushRows: 1,
-  aimLine: 100,
-  landing: 100,
   scoreMultiplier: 100,
-};
-
-export const MOD_IDS = [
-  'noLanding',
-  'noAimLine',
-  'messy',
-  'easy',
-  'rush',
-  'pressure',
-  'noHold',
-  'shortQueue',
-] as const;
-export type ModId = (typeof MOD_IDS)[number];
-
-interface Mod {
-  multiplier: Percent;
-}
-
-export interface ModTable {
-  noLanding: Mod | null;
-  noAimLine: Mod | null;
-  messy: (Mod & { messiness: Messiness }) | null;
-  easy: (Mod & { messiness: Messiness }) | null;
-  rush: (Mod & { garbageDelay: Ms }) | null;
-  pressure: (Mod & { pushEvery: Ms; pushRows: number }) | null;
-  noHold: Mod | null;
-  shortQueue: (Mod & { previewSize: number }) | null;
-}
-
-export const MOD_CONFLICTS: readonly (readonly [ModId, ModId])[] = [['messy', 'easy']];
-
-const NO_MODS: ModTable = {
-  noLanding: null,
-  noAimLine: null,
-  messy: null,
-  easy: null,
-  rush: null,
-  pressure: null,
-  noHold: null,
-  shortQueue: null,
-};
-
-export const DEFAULT_MODS: { readonly [K in ModId]: NonNullable<ModTable[K]> } = {
-  noLanding: { multiplier: 106 },
-  noAimLine: { multiplier: 112 },
-  messy: { multiplier: 115, messiness: 'worst' },
-  easy: { multiplier: 60, messiness: 'clean' },
-  rush: { multiplier: 110, garbageDelay: 500 },
-  pressure: { multiplier: 120, pushEvery: 10_000, pushRows: 1 },
-  noHold: { multiplier: 108 },
-  shortQueue: { multiplier: 105, previewSize: 1 },
 };
 
 export interface BurningSettings {
@@ -217,7 +213,6 @@ export interface GameSettings {
   rainbow: RainbowSettings | null;
   levelBy: LevelBy;
   levels: Level[];
-  mods: ModTable;
   headStarts: Ms[];
 }
 
@@ -242,7 +237,6 @@ export const SPRINT_SETTINGS: GameSettings = {
   rainbow: DEFAULT_RAINBOW,
   levelBy: 'time',
   levels: [FIRST_LEVEL],
-  mods: NO_MODS,
   headStarts: [],
 };
 

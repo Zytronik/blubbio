@@ -1,11 +1,9 @@
 import {
   DEFAULT_HANDLING,
-  DEFAULT_MODS,
   DEFAULT_SCORE,
   GAME_RULES_VERSION,
   type GameSettings,
   type Level,
-  type ModId,
   NO_OPTIONS,
   type PlayerInput,
   SPRINT_SETTINGS,
@@ -94,20 +92,14 @@ function sprint(
     avatarUrl,
     result: time,
     shotsPerSecond: Math.round(200_000 / time) / 100,
-    mods: [],
     headStart: 0,
     achievedAt: '2026-12-02T18:00:00Z',
     replayGameId,
   };
 }
 
-function highscore(
-  rank: number,
-  username: string,
-  points: number,
-  mods: ModId[],
-): SoloLeaderboardEntry {
-  return { ...sprint(rank, username, 40_000), result: points, shotsPerSecond: 2.1, mods };
+function highscore(rank: number, username: string, points: number): SoloLeaderboardEntry {
+  return { ...sprint(rank, username, 40_000), result: points, shotsPerSecond: 2.1 };
 }
 
 function survival(
@@ -148,10 +140,10 @@ export const NO_SPRINTS: SoloLeaderboard = { entries: [], you: null };
 
 export const HIGHSCORE_LEADERBOARD: SoloLeaderboard = {
   entries: [
-    highscore(1, 'Zytronik', 48_210, ['noAimLine', 'messy', 'noHold']),
-    highscore(2, 'simitomorrow', 41_930, ['pressure']),
-    highscore(3, 'bubblequeen', 30_455, []),
-    highscore(4, 'popcorn', 12_880, ['easy']),
+    highscore(1, 'Zytronik', 48_210),
+    highscore(2, 'simitomorrow', 41_930),
+    highscore(3, 'bubblequeen', 30_455),
+    highscore(4, 'popcorn', 12_880),
   ],
   you: null,
 };
@@ -590,7 +582,6 @@ const HIGHSCORE_SETTINGS: GameSettings = {
   clearTarget: null,
   timeLimit: 120_000,
   score: DEFAULT_SCORE,
-  mods: DEFAULT_MODS,
 };
 
 export const HIGHSCORE_MODE_SETTINGS: ModeSettings = {
@@ -609,7 +600,7 @@ export const HIGHSCORE_SEASONS: Season[] = [
 export const HIGHSCORE_RESULT: GameResult = {
   mode: 'highscore',
   settingsId: HIGHSCORE_MODE_SETTINGS.id,
-  options: { mods: ['noAimLine', 'pressure'], headStart: 0 },
+  options: NO_OPTIONS,
   replay: { ...SPRINT_RESULT.replay, settings: HIGHSCORE_SETTINGS, duration: 120_000 },
   summary: {
     ...SPRINT_RESULT.summary,
@@ -626,8 +617,6 @@ const SURVIVAL_LEVELS: Level[] = [
   garbageDelay: 1000,
   pushEvery,
   pushRows: index >= 10 ? 3 : index >= 6 ? 2 : 1,
-  aimLine: 100,
-  landing: 100,
   scoreMultiplier: 100,
 }));
 
@@ -684,7 +673,7 @@ export const SURVIVAL_RESULT: GameResult = {
 export const SURVIVAL_HEAD_START_RESULT: GameResult = {
   ...SURVIVAL_RESULT,
   settingsId: SURVIVAL_HEAD_START_SETTINGS.id,
-  options: { mods: [], headStart: 120_000 },
+  options: { headStart: 120_000 },
   summary: {
     ...SURVIVAL_RESULT.summary,
     duration: 75_000,
