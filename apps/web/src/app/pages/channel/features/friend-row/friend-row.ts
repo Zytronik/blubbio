@@ -37,15 +37,14 @@ function activityText(activity: PlayerActivity, now: number): string {
         [attr.aria-label]="online() ? 'Online' : 'Offline'"
         role="img"
       ></span>
-      <div [class]="styles.text">
-        <app-player-name
-          [username]="friend().username"
-          [avatarUrl]="friend().avatarUrl"
-          picture="start"
-          [class]="styles.name"
-        />
+      <app-player-name
+        [username]="friend().username"
+        [avatarUrl]="friend().avatarUrl"
+        picture="start"
+        [class]="styles.name"
+      >
         <span [class]="styles.activity">{{ activity() }}</span>
-      </div>
+      </app-player-name>
     </div>
     @if (action(); as action) {
       <a appButton size="sm" [routerLink]="action.link">{{ action.label }}</a>
@@ -70,7 +69,6 @@ export class FriendRow {
     who: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
     online: css({ w: 'dot', h: 'dot', flexShrink: '0', rounded: 'full', bg: 'status.success' }),
     offline: css({ w: 'dot', h: 'dot', flexShrink: '0', rounded: 'full', bg: 'fg.subtle' }),
-    text: css({ display: 'flex', flexDir: 'column' }),
     name: css({ textStyle: 'body.label' }),
     activity: css({ textStyle: 'body.small', layerStyle: 'muted' }),
   };
