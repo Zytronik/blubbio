@@ -32,7 +32,7 @@ export class SettingsForm {
 
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'section' }),
-    group: css({ display: 'flex', flexDir: 'column', minW: '0', p: '0', borderWidth: '0' }),
+    group: css({ display: 'flex', flexDir: 'column', minW: '0', p: '0', border: 'none' }),
     heading: css({ textStyle: 'heading.sub' }),
   };
 
