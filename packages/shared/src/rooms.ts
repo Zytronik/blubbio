@@ -72,6 +72,7 @@ export function roundSettings({ mode, settings }: RoomGame): GameSettings {
       bySize: attack.bySize.map(silent),
       burningBySize: attack.burningBySize.map(silent),
       perfectClear: 0,
+      maxRows: 0,
     },
   };
 }

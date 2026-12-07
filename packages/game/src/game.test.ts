@@ -464,6 +464,13 @@ describe('burning bubbles', () => {
     );
   });
 
+  it('sends at most the most rows of the attack table', () => {
+    const capped = { ...SCORED, attack: { ...SCORED.attack, maxRows: 10 } };
+    const state = gameWith(FULL_ROW, 1, capped, true);
+    const after = step({ ...state, aim: { ...state.aim, angle: 20_000 } }, { t: 0, type: 'shoot' });
+    expect(after.state.stats.attack).toBe(10);
+  });
+
   it("does nothing more for a burning clear that didn't bounce", () => {
     expect(shootAt(STRAIGHT_UP, true).stats).toEqual(shootAt(STRAIGHT_UP, false).stats);
   });

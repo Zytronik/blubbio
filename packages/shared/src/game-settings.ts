@@ -126,6 +126,7 @@ export const ATTACK_LIMITS = {
   // % of the combo
   perCombo: { min: 0, max: 1000 },
   perfectClear: { min: 0, max: 30 },
+  maxRows: { min: 0, max: 30 },
 } as const;
 export const LEVEL_LIMITS = {
   levels: { min: 1, max: 100 },
@@ -432,7 +433,10 @@ function isPointsRow(row: Record<string, unknown>): boolean {
 }
 
 function attackError(value: unknown): string | null {
-  if (!isRecord(value) || !hasOnlyKeys(value, ['bySize', 'burningBySize', 'perfectClear'])) {
+  if (
+    !isRecord(value) ||
+    !hasOnlyKeys(value, ['bySize', 'burningBySize', 'perfectClear', 'maxRows'])
+  ) {
     return 'The attack table is missing.';
   }
   return (
@@ -440,7 +444,10 @@ function attackError(value: unknown): string | null {
     bySizeError(value['burningBySize'], 'burning attack table', isAttackRow) ??
     (isWholeIn(value['perfectClear'], ATTACK_LIMITS.perfectClear)
       ? null
-      : rangeError('The rows for a perfect clear', ATTACK_LIMITS.perfectClear))
+      : rangeError('The rows for a perfect clear', ATTACK_LIMITS.perfectClear)) ??
+    (isWholeIn(value['maxRows'], ATTACK_LIMITS.maxRows)
+      ? null
+      : rangeError('The most rows a clear sends', ATTACK_LIMITS.maxRows))
   );
 }
 

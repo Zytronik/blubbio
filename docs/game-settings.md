@@ -120,7 +120,8 @@ is what's saved and played, so it can still be edited by hand.
   fewer colors than a level asks for draws from the colors it has.
 - `attack` (ranked): what a clear sends, by its size from `clearSize` (`bySize`, the last row
   for every bigger clear; `burningBySize` for a burning bubble's clear off a wall): `rows`, plus
-  `perCombo` % of the combo before it, rounded down, plus `perfectClear` for an empty board. The
+  `perCombo` % of the combo before it, rounded down, plus `perfectClear` for an empty board, at
+  most `maxRows` in all. The
   rows come at the row's `messiness`, or its `droppedMessiness` when the clear also dropped
   floating bubbles: the receiver queues them at that, not at their level's. The garbage input
   carries it, so replays keep it (rules version 4).

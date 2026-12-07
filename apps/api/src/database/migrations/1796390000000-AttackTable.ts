@@ -51,6 +51,7 @@ const DEFAULT_ATTACK = {
     attackRow([Math.max(1, rows * 2), perCombo * 2, ...messiness]),
   ),
   perfectClear: 7,
+  maxRows: 16,
 };
 
 // Cleaner garbage: `regular` keeps two pairs, `bad` one.
@@ -90,6 +91,7 @@ function attackFrom(old: OldTable): Record<string, unknown> {
     bySize: sizesOf(old, (rule, size) => rowAt(plain(rule), size)),
     burningBySize: sizesOf(old, (rule, size) => rowAt(burning(plain(rule)), size)),
     perfectClear: old.perfectClear,
+    maxRows: 30,
   };
 }
 

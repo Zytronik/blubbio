@@ -27,7 +27,8 @@ Rows of garbage a clear sends. See [garbage](garbage.md).
 
 What a clear sends, by its size: rows, plus a % of the combo, at a messiness, and a cleaner one
 when the clear also drops bubbles. A burning bubble's clear off a wall has rows of its own, and a
-perfect clear adds a bonus: `attack`. See [garbage](garbage.md#attack).
+perfect clear adds a bonus. No clear sends more than the table's most rows, however long the combo:
+`attack`. See [garbage](garbage.md#attack).
 
 ### Bag
 

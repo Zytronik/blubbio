@@ -38,6 +38,8 @@ export interface AttackTable {
   burningBySize: AttackRow[];
   // Rows a perfect clear adds
   perfectClear: number;
+  // The most rows one clear sends, combo and perfect clear included
+  maxRows: number;
 }
 
 const attackRow = (
@@ -82,6 +84,7 @@ export const DEFAULT_ATTACK: AttackTable = {
     attackRow(16, 200, 'copyClean', 'copyClean'),
   ],
   perfectClear: 7,
+  maxRows: 16,
 };
 
 // Points for a clear, by its size like the attack table: `points` plus `perCombo` points per

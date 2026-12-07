@@ -266,13 +266,27 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
           }
         </div>
       } @else if (attack(); as table) {
-        <app-rules-editor
-          [table]="table"
-          [columns]="attackColumns"
-          [perfectClear]="attackLimits.perfectClear"
-          [labelledBy]="labelId()"
-          (changed)="changed.emit($event)"
-        />
+        <div [class]="styles.score">
+          <app-rules-editor
+            [table]="table"
+            [columns]="attackColumns"
+            [perfectClear]="attackLimits.perfectClear"
+            [labelledBy]="labelId()"
+            (changed)="changed.emit($event)"
+          />
+          <label [class]="styles.check">
+            Most rows per clear
+            <input
+              #most
+              type="number"
+              [class]="styles.number"
+              [min]="attackLimits.maxRows.min"
+              [max]="attackLimits.maxRows.max"
+              [value]="table.maxRows"
+              (input)="changed.emit({ ...table, maxRows: numberOf(most.value) })"
+            />
+          </label>
+        </div>
       } @else if (score(); as table) {
         <div [class]="styles.score">
           <app-rules-editor
