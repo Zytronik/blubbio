@@ -22,7 +22,8 @@ export interface ToggleOption<Id> {
           size="sm"
           [tone]="option.on ? 'primary' : 'secondary'"
           [attr.aria-pressed]="option.on"
-          [disabled]="option.disabled"
+          [disabled]="option.disabled || disabled() || pending() !== null"
+          [pending]="pending() === option.id"
           (click)="toggled.emit(option.id)"
         >
           {{ option.label }}
@@ -34,6 +35,8 @@ export interface ToggleOption<Id> {
 export class ToggleGroup<Id extends string | number> {
   readonly options = input.required<ToggleOption<Id>[]>();
   readonly labelledBy = input.required<string>();
+  readonly disabled = input(false);
+  readonly pending = input<Id | null>(null);
   readonly toggled = output<Id>();
 
   protected readonly list = css({ display: 'flex', flexWrap: 'wrap', gap: 'field' });

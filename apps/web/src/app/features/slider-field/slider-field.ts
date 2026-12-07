@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { css } from 'styled-system/css';
-import { setting } from 'styled-system/recipes';
+import { setting, spinner } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
 import { MenuSound } from '../../core/audio/menu-sound';
 
@@ -32,17 +32,21 @@ let nextSliderId = 0;
         step="1"
         [value]="value()"
         [attr.aria-valuetext]="text()"
-        [disabled]="disabled()"
+        [disabled]="disabled() || pending()"
+        [attr.aria-busy]="pending() || null"
         (input)="set($event)"
         (change)="committed.emit(value())"
       />
       <output [for]="id" [class]="number">{{ text() }}</output>
+      @if (pending()) {
+        <span [class]="spinnerStyles" aria-hidden="true"></span>
+      }
       <button
         type="button"
         appButton
         tone="ghost"
         size="sm"
-        [disabled]="disabled() || value() === defaultValue()"
+        [disabled]="disabled() || pending() || value() === defaultValue()"
         (click)="reset()"
       >
         Reset
@@ -59,6 +63,7 @@ export class SliderField {
   readonly unit = input('');
   readonly format = input<(value: number) => string>();
   readonly disabled = input(false);
+  readonly pending = input(false);
   readonly inline = input(false);
   readonly value = model.required<number>();
   readonly committed = output<number>();
@@ -73,8 +78,10 @@ export class SliderField {
     w: 'slider',
     accentColor: 'accent.default',
     cursor: 'pointer',
+    _disabled: { opacity: 'inactive', cursor: 'not-allowed' },
   });
   protected readonly number = css({ textStyle: 'body.label' });
+  protected readonly spinnerStyles = spinner();
 
   protected set(event: Event): void {
     if (event.target instanceof HTMLInputElement) this.value.set(Number(event.target.value));

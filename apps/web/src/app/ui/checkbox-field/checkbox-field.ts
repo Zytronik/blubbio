@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
-import { checkbox, setting } from 'styled-system/recipes';
+import { checkbox, setting, spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 
 const ROW = setting();
@@ -26,9 +26,13 @@ let nextCheckboxId = 0;
         [id]="id"
         [class]="box"
         [checked]="checked()"
-        [disabled]="disabled()"
+        [disabled]="disabled() || pending()"
+        [attr.aria-busy]="pending() || null"
         (change)="toggle($event)"
       />
+      @if (pending()) {
+        <span [class]="spinnerStyles" aria-hidden="true"></span>
+      }
     </div>
   `,
 })
@@ -36,12 +40,14 @@ export class CheckboxField {
   readonly label = input.required<string>();
   readonly hint = input<string>();
   readonly disabled = input(false);
+  readonly pending = input(false);
   readonly inline = input(false);
   readonly checked = model.required<boolean>();
 
   protected readonly id = `checkbox-${nextCheckboxId++}`;
   protected readonly styles = computed(() => (this.inline() ? INLINE : ROW));
   protected readonly box = checkbox();
+  protected readonly spinnerStyles = spinner();
 
   protected toggle(event: Event): void {
     if (event.target instanceof HTMLInputElement) this.checked.set(event.target.checked);

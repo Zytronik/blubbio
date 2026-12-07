@@ -20,7 +20,12 @@ const SCOPES: Tab[] = [
   imports: [Tabs, PlayerName, RankBadge],
   host: { '[class]': 'styles.root' },
   template: `
-    <app-tabs label="Leaderboard" [tabs]="scopes" [(selected)]="scope" />
+    <app-tabs
+      label="Leaderboard"
+      [tabs]="scopes"
+      [pending]="board.isLoading()"
+      [(selected)]="scope"
+    />
     <div role="tabpanel" [attr.aria-labelledby]="'tab-' + scope()" [class]="styles.panel">
       @if (board.hasValue()) {
         @if (board.value().length === 0) {

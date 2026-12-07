@@ -19,6 +19,8 @@ import {
   roomSettingsError,
   seatedPlayers,
   type Room,
+  type LobbyMode,
+  type RoomGame as Game,
   type RoomSettings,
   type SessionUser,
 } from '@blubbio/shared';
@@ -41,7 +43,7 @@ import { scoreLine, seriesScore } from '../../core/rooms/series-score';
 import { copyText } from '../../core/toasts/copy-text';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
-import { RoomGame } from './features/room-game/room-game';
+import { type RoomChange, RoomGame } from './features/room-game/room-game';
 import { PlayerRow } from './ui/player-row/player-row';
 
 @Component({
@@ -186,7 +188,7 @@ import { PlayerRow } from './ui/player-row/player-row';
               <p [class]="styles.muted">Only the host can change these.</p>
             }
             <form [class]="styles.name" (ngSubmit)="saveName()">
-              <app-form-field label="Room name">
+              <app-form-field label="Room name" [pending]="changing() === 'name'">
                 <input
                   appFieldControl
                   [formControl]="name"
@@ -203,8 +205,9 @@ import { PlayerRow } from './ui/player-row/player-row';
               [max]="limits.firstTo.max"
               [defaultValue]="limits.firstTo.min"
               [disabled]="!canManage()"
+              [pending]="changing() === 'firstTo'"
               [value]="room.settings.firstTo"
-              (committed)="update({ firstTo: $event })"
+              (committed)="update('firstTo', $event)"
             />
             <app-slider-field
               label="Room size"
@@ -213,21 +216,24 @@ import { PlayerRow } from './ui/player-row/player-row';
               [max]="limits.players.max"
               [defaultValue]="limits.players.max"
               [disabled]="!canManage()"
+              [pending]="changing() === 'maxPlayers'"
               [value]="room.settings.maxPlayers"
-              (committed)="update({ maxPlayers: $event })"
+              (committed)="update('maxPlayers', $event)"
             />
             <app-checkbox-field
               label="Private room"
               hint="Not listed: players join with the invite link or the code."
               [checked]="room.settings.isPrivate"
               [disabled]="!canManage()"
-              (checkedChange)="update({ isPrivate: $event })"
+              [pending]="changing() === 'isPrivate'"
+              (checkedChange)="update('isPrivate', $event)"
             />
             <app-room-game
               [game]="room.game"
               [canManage]="canManage()"
-              (modeChanged)="rooms.changeMode($event)"
-              (saved)="rooms.updateGame($event)"
+              [changing]="changing()"
+              (modeChanged)="changeMode($event)"
+              (saved)="saveGame($event)"
             />
           </section>
 
@@ -288,6 +294,7 @@ export class RoomPage implements OnInit {
     return scoreLine(playerIds.map((id, seat) => `${nameOf(id)} ${wins[seat] ?? 0}`));
   });
   protected readonly starting = signal(false);
+  protected readonly changing = signal<RoomChange | null>(null);
   private readonly joined = signal(false);
   protected readonly gettingReady = signal(false);
 
@@ -357,9 +364,35 @@ export class RoomPage implements OnInit {
     else await this.router.navigateByUrl('/multi/rooms');
   }
 
-  protected async update(change: Partial<RoomSettings>): Promise<void> {
+  protected async update<K extends keyof RoomSettings>(
+    key: K,
+    value: RoomSettings[K],
+  ): Promise<void> {
     const room = this.rooms.room();
-    if (room) await this.rooms.updateSettings({ ...room.settings, ...change });
+    if (!room) return;
+    await this.whileChanging(key, () =>
+      this.rooms.updateSettings({ ...room.settings, [key]: value }),
+    );
+  }
+
+  protected changeMode(mode: LobbyMode): Promise<boolean> {
+    return this.whileChanging(mode, () => this.rooms.changeMode(mode));
+  }
+
+  protected saveGame(game: Game): Promise<boolean> {
+    return this.whileChanging('game', () => this.rooms.updateGame(game));
+  }
+
+  private async whileChanging(
+    change: RoomChange,
+    request: () => Promise<boolean>,
+  ): Promise<boolean> {
+    this.changing.set(change);
+    try {
+      return await request();
+    } finally {
+      this.changing.set(null);
+    }
   }
 
   protected async saveName(): Promise<void> {
@@ -367,8 +400,11 @@ export class RoomPage implements OnInit {
     const name = this.name.value.trim();
     this.name.markAsTouched();
     if (!room || this.name.invalid || name === room.settings.name) return;
-    if (await this.rooms.updateSettings({ ...room.settings, name })) this.name.markAsPristine();
-    else this.name.setValue(room.settings.name);
+    if (
+      await this.whileChanging('name', () => this.rooms.updateSettings({ ...room.settings, name }))
+    ) {
+      this.name.markAsPristine();
+    } else this.name.setValue(room.settings.name);
   }
 
   protected async start(): Promise<void> {

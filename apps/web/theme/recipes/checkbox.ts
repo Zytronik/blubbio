@@ -7,6 +7,6 @@ export const checkbox = defineRecipe({
     h: 'spinner',
     accentColor: 'accent.default',
     cursor: 'pointer',
-    _disabled: { cursor: 'not-allowed' },
+    _disabled: { opacity: 'inactive', cursor: 'not-allowed' },
   },
 });
