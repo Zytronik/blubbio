@@ -58,18 +58,19 @@ Things that may look like bugs or loose ends but are meant that way.
 ## Next
 
 Proposals, each decided in its own plan before it's built. The engine already has the levers they
-need: levels by time or by bubbles cleared, rows pushed on a timer, fading aim guides, points and
-mods ([game settings](game-settings.md)).
+need: levels by time or by bubbles cleared, rows pushed on a timer and points
+([game settings](game-settings.md)).
 
 ### Highscore
 
 Two minutes, as many points as possible. Five prototypes were played side by side (Steady, Rising,
 Timed, Fading and Mods); **Rising** won the playtest and is the only one left: like tetr.io's
 blitz, the level goes up with bubbles cleared: messier rows, shorter delays, then rows pushed on a
-timer, and more points per clear. Mods stay a setting highscore can offer.
+timer, and more points per clear. Mods and fading aim guides were taken out with the other
+prototypes.
 
 Only runs that last the full two minutes are saved, with their replay, as in sprint. More ideas:
-**sudden death** (a shot that clears nothing costs a row, ×1.3 as a mod), an **accuracy
+**sudden death** (a shot that clears nothing costs a row), an **accuracy
 multiplier** (shots that clear nothing lower it, clears raise it back: clean play over spam) and a
 **daily seed** (everyone plays the same seed that day, on its own small leaderboard).
 

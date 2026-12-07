@@ -22,8 +22,6 @@ played with.
 - **The landing bubble** shows where the shot will stick. It's off, but a room's host can turn it on
   (`landingBubble`).
 
-Some modes fade the guides out as a game goes on, and some [mods](highscore.md#mods) turn them off.
-
 ## The flight
 
 A shot flies straight and bounces off the side walls (a [wall bounce](clearing.md#wall-bounces)).

@@ -8,7 +8,7 @@ with its name in the code.
 ### Aim line
 
 The line showing your shot's path from the launcher, off the walls, fading out along the way. How
-much of the path it covers: `aimLength`, in %. Levels can fade it out.
+much of the path it covers: `aimLength`, in %.
 
 ### Aim limits
 
@@ -125,13 +125,13 @@ A rainbow left on the board after a shot that cleared nothing. It matches every 
 
 ### Landing bubble
 
-The faint bubble where your shot will stick: `landingBubble`, in % of what the level shows. Off in
-every mode; only a room's host can turn it on. Levels can fade it out.
+The faint bubble where your shot will stick: `landingBubble`, in %. Off in every mode; only a
+room's host can turn it on.
 
 ### Level
 
-A stretch of a game with its own messiness, garbage delay, rows pushed on a timer, aim guides and
-points: `levels`. What starts the next one, game time or bubbles cleared: `levelBy`.
+A stretch of a game with its own messiness, garbage delay, rows pushed on a timer and points:
+`levels`. What starts the next one, game time or bubbles cleared: `levelBy`.
 
 ### Messiness
 
@@ -142,11 +142,6 @@ level means: `messiness`. See [messiness](messiness.md).
 
 The messiness of the rows a game starts with: `prefillMessiness`. Each row draws its own, by the
 share each level gets.
-
-### Mods
-
-Choices a player makes before a highscore run, each changing the points by its own %: `mods`. See
-[highscore](highscore.md#mods).
 
 ### Perfect clear
 

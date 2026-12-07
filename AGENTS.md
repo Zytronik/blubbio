@@ -56,9 +56,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   functions engines may round differently. `step` never changes the state it gets.
 - Tunables (attack table, messiness, delays) live in `GameSettings` as data, never in code:
   every replay carries its settings, so changing them never breaks one. What each does and which
-  modes use it: `docs/game-settings.md`. A game's `levels` change its rows, delays, pushed rows,
-  aim guides and points as it goes; a player's options (mods, head start) only ever become
-  settings (`applyOptions`).
+  modes use it: `docs/game-settings.md`. A game's `levels` change its rows, delays, pushed rows
+  and points as it goes; a player's options (a head start) only ever become settings
+  (`applyOptions`).
 - A mode has one or more variants (`MODE_VARIANTS`, the first is the default): highscore's
   `rising`, survival's `classic`, sprint's `standard` and versus' `ranked`. Each setting has a scope
   (`SettingField.scope`): `global` (one value for every variant, the Global tab), `mode`, `lobby`
@@ -215,9 +215,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   mode decides this anew. The submission carries the game's end (`duration`), since a run can end
   after its last input; the server plays to it, at most the time limit or `MAX_SOLO_DURATION_MS`.
 - Options (`SoloOptions`, `packages/game`) are the player's picks before a run, among those the
-  variant offers (`chosenOptionsError`): mods on highscore, a head start (where on the levels to
-  start) on survival. `applyOptions` makes them plain settings, so the replay keeps those;
-  `games.mods` and `games.head_start_ms` keep the choice for the leaderboard's columns.
+  variant offers (`chosenOptionsError`): a head start (where on the levels to start) on survival.
+  `applyOptions` makes them plain settings, so the replay keeps those; `games.head_start_ms`
+  keeps the choice for the leaderboard's column.
 - All modes: `games` (one row per finished game, stats as jsonb). Solo modes: `solo_bests`, one row
   per player and season, indexed by `result` (`soloResult`: a sprint's time, a highscore's points,
   the time a survival run reached; which is better: `SOLO_RANKING`), which the leaderboards read.
