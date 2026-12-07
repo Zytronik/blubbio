@@ -31,3 +31,10 @@ with radius 1.9; its angles are where the two meet.
 - The rainbow meter fills the space under the hold box from the bottom, faint until it's full.
 - The queue's border takes the color of the current bag's burning bubble. A line marks the first
   bubble of each bag, and the queue always ends with a whole bag.
+
+## Effects
+
+- The engine places a shot bubble at once; it never flies. So the shot shows as a streak along
+  its path (`shot.path`, then the cell it lands in), in the bubble's color with a light core,
+  strongest where it lands, gone in `STREAK_MS`, with a flash on the landing cell.
+- Cleared bubbles grow and fade; dropped ones fall as they fade (`POP_MS`).
