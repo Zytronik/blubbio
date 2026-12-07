@@ -65,7 +65,7 @@ export const tokens = defineTokens({
     toast: { value: '480px' },
     dialog: { value: '520px' },
     dialogMax: { value: '85dvh' },
-    settings: { value: '760px' },
+    page: { value: '1080px' },
     keySlot: { value: '112px' },
     slider: { value: '200px' },
     numberInput: { value: '96px' },

@@ -47,7 +47,7 @@ export class Screen {
       flexDir: 'column',
       gap: 'section',
       w: 'full',
-      maxW: 'settings',
+      maxW: 'page',
       minH: 'screen',
       p: 'section',
     }),
