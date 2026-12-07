@@ -10,7 +10,8 @@ by its size, plus a share of your [combo](combo.md), up to the most rows that si
 wall sends by rows of its own, so even a plain clear of three sends something. A [perfect
 clear](glossary.md#perfect-clear), leaving your board empty, sends extra rows on top. In ranked,
 garbage then comes back onto your own board ({versus/ranked.perfectClearRows} per perfect clear),
-so it never stays empty.
+so it never stays empty. The longer a match goes, the more a level may multiply every attack (its
+[attack multiplier](glossary.md#attack-multiplier)), so a long match escalates.
 
 ## Incoming garbage
 

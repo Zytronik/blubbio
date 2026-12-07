@@ -23,6 +23,11 @@ on the aim toggle.
 
 Rows of garbage a clear sends. See [garbage](garbage.md).
 
+### Attack multiplier
+
+How much bigger every attack gets as a game goes on, in %: 150 sends half as many rows again, rounded
+down. Set per level, so a match can escalate: `attackMultiplier`.
+
 ### Attack table
 
 What a clear sends, by its size: rows, plus a % of the combo up to a most, at a messiness, and a cleaner one
@@ -130,7 +135,8 @@ room's host can turn it on.
 
 ### Level
 
-A stretch of a game with its own messiness, garbage delay, rows pushed on a timer and points:
+A stretch of a game with its own messiness, garbage delay, rows pushed on a timer, points and
+attack multiplier:
 `levels`. What starts the next one, game time or bubbles cleared: `levelBy`.
 
 ### Messiness
