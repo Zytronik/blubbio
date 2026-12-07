@@ -16,6 +16,5 @@ export interface PublicProfile {
   avatarUrl: string | null;
   bannerUrl: string | null;
   joinedAt: string;
-  // Null until their first ranked match
   ranked: RankedStanding | null;
 }

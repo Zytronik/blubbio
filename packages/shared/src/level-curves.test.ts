@@ -15,8 +15,6 @@ function flat(value: number): Curve {
 
 const PUSH_EVERY: Curve = { from: 8000, to: 1000, start: 0, end: 390_000, shape: 'geometric' };
 
-// Survival's first template as curves: a row every 8 s down to 1 s by 6:30, more rows per push
-// from 3:00 to 5:00, messier every minute
 const SURVIVAL: LevelCurves = {
   every: 30_000,
   until: 390_000,

@@ -1,20 +1,18 @@
 import type { AccountRole } from './auth';
 import type { SoloMode, Variant } from './games';
 import type { PlayerIdentity, Room } from './rooms';
+import type { IsoTime } from './units';
 
 export interface RunningGame {
   player: PlayerIdentity;
   mode: SoloMode;
   variant: Variant;
-  // ISO time
-  startedAt: string;
+  startedAt: IsoTime;
 }
 
 export interface AdminRoom extends Room {
-  // ISO times; `gameStartedAt` only while a game is on.
-  createdAt: string;
-  gameStartedAt: string | null;
-  // Players kicked from it, who can't come back.
+  createdAt: IsoTime;
+  gameStartedAt: IsoTime | null;
   kicked: number;
 }
 
@@ -26,15 +24,12 @@ export interface AdminUser {
   email: string | null;
   role: AccountRole;
   country: string | null;
-  // ISO times
-  createdAt: string;
-  bannedAt: string | null;
+  createdAt: IsoTime;
+  bannedAt: IsoTime | null;
 }
 
 export interface AdminUsersQuery {
-  // Part of the username or email; empty for everyone
   search: string;
-  // From 1, newest accounts first
   page: number;
 }
 

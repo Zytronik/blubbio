@@ -15,11 +15,6 @@ import { isOneOf, isRecord, isWholeIn } from './guards';
 import type { MatchEnd, MatchSnapshot, MatchStart, MatchTick } from './match';
 import { handlingError } from './settings';
 
-// Admins watch solo games and room matches live. Both are deterministic: the seed, the handling
-// and the inputs are enough to play them again.
-
-// A solo game's start, reported by the player's tab; again on a restart. `settingsId` is the
-// `ModeSettings` it plays, before the options the player picked.
 export interface SoloStart extends SoloOptions {
   mode: SoloMode;
   settingsId: number;
@@ -27,14 +22,11 @@ export interface SoloStart extends SoloOptions {
   handling: HandlingSettings;
 }
 
-// The inputs since the last report, and the game time they're complete up to: a watcher can play
-// up to `t` knowing no earlier input is missing.
 export interface SoloProgress {
   t: number;
   inputs: PlayerInput[];
 }
 
-// `settings`: with the options applied, as the game plays them
 export interface LiveSolo extends RunningGame, SoloStart, SoloProgress {
   settings: GameSettings;
 }
@@ -42,7 +34,8 @@ export interface LiveSolo extends RunningGame, SoloStart, SoloProgress {
 export type WatchSoloResult = { ok: true; game: LiveSolo } | { ok: false; error: string };
 
 export type WatchMatchResult =
-  { ok: true; snapshot: MatchSnapshot; usernames: string[] } | { ok: false; error: string };
+  | { ok: true; snapshot: MatchSnapshot; usernames: string[] }
+  | { ok: false; error: string };
 
 export interface WatchClientEvents {
   'solo:start': (start: SoloStart) => void;
@@ -53,7 +46,6 @@ export interface WatchClientEvents {
   'watch:stop': () => void;
 }
 
-// To watchers only, so a player's own match never hears another room's.
 export interface WatchServerEvents {
   'watched:solo': (game: LiveSolo) => void;
   'watched:progress': (progress: SoloProgress) => void;
@@ -64,7 +56,6 @@ export interface WatchServerEvents {
   'watched:matchEnd': (end: MatchEnd) => void;
 }
 
-// Admins watch every game; players watch their friends' solo games (and join their rooms).
 export function canWatch(user: Pick<SessionUser, 'role'>, isFriend = false): boolean {
   return isAdmin(user) || isFriend;
 }

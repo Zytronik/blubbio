@@ -23,13 +23,8 @@ import type { GameMode, Variant } from './games';
 import { type Parsed, isOneOf, isRecord, isWholeIn, parserFrom } from './guards';
 import { INPUT_GRACE_MS } from './match';
 
-// Every setting by one flat name: rules keys and the other keys of `GameSettings` don't share
-// names.
 export type SettingKey = keyof GameRules | Exclude<keyof GameSettings, 'rules'>;
 
-// One version of a mode variant's settings, which admins edit. A save that changes them starts a
-// new one; a solo leaderboard is one version's, a season. `savedBy`: a username, null for the
-// first.
 export interface ModeSettings {
   id: number;
   mode: GameMode;
@@ -62,7 +57,6 @@ interface Range {
 export type SettingKind =
   | ({ kind: 'whole' } & Range)
   | ({ kind: 'decimal'; step: number } & Range)
-  // null: none (no clear target, so the game never ends by clearing)
   | ({ kind: 'wholeOrNone'; none: string } & Range)
   | { kind: 'choice'; options: readonly string[] }
   | { kind: 'messiness' }
@@ -75,7 +69,6 @@ export type SettingKind =
   | { kind: 'score' }
   | { kind: 'mods' };
 
-// Each kind with the value it edits
 export type SettingEntry =
   | { kind: 'whole'; value: number }
   | { kind: 'decimal'; value: number }
@@ -95,7 +88,6 @@ type SettingValueOf<K extends SettingKey> = K extends keyof GameRules
   ? GameRules[K]
   : GameSettings[Exclude<K, keyof GameRules>];
 
-// The kinds whose value can hold a key's value: FIELDS may only give a key one of them.
 type KindsFor<V> = SettingEntry extends infer E
   ? E extends { kind: infer K; value: infer W }
     ? [V] extends [W]
@@ -104,12 +96,9 @@ type KindsFor<V> = SettingEntry extends infer E
     : never
   : never;
 
-// Where a setting is set: once for every mode (`global`), per mode variant (`mode`), only in
-// lobbies (`lobby`, admin modes play the default) or nowhere (`fixed`).
 export const SETTING_SCOPES = ['global', 'mode', 'lobby', 'fixed'] as const;
 export type SettingScope = (typeof SETTING_SCOPES)[number];
 
-// `modes`: the only modes that use it, and whose admin page shows it; every mode when left out
 type FieldSpec = SettingKind & {
   label: string;
   group: SettingGroup;
@@ -123,21 +112,17 @@ export const ATTACK_LIMITS = {
   rules: { min: 1, max: 6 },
   rows: { min: 0, max: 20 },
   perfectClear: { min: 0, max: 30 },
-  // %, also of points
   burningClear: { min: 0, max: 1000 },
 } as const;
 export const LEVEL_LIMITS = {
   levels: { min: 1, max: 100 },
-  // ms, or bubbles
   from: { min: 0, max: 3_600_000 },
   garbageDelay: { min: 0, max: 10_000 },
   pushEvery: { min: 500, max: 600_000 },
   pushRows: { min: 1, max: 10 },
-  // aim line and landing bubble
   shown: { min: 0, max: 100 },
   scoreMultiplier: { min: 0, max: 1000 },
 } as const;
-// `at`: ms into the levels
 export const HEAD_START_LIMITS = {
   starts: { min: 0, max: 10 },
   at: { min: 1, max: LEVEL_LIMITS.from.max },
@@ -147,7 +132,6 @@ export const BURNING_LIMITS = {
   everyBags: { min: 1, max: 20 },
   fromBag: { min: 1, max: 100 },
 } as const;
-// In tenths of the meter; `start` also at most `full`
 export const RAINBOW_LIMITS = {
   full: { min: 10, max: 1000 },
   fill: { min: 0, max: 1000 },
@@ -157,11 +141,8 @@ export const RAINBOW_LIMITS = {
 export const SCORE_LIMITS = { points: { min: 0, max: 100_000 } } as const;
 export const MOD_LIMITS = { multiplier: { min: 0, max: 1000 } } as const;
 export const PREVIEW_LIMITS = { min: 0, max: 8 } as const;
-// Garbage must land later than a late input can still arrive, plus some of the player's lag.
 export const MIN_VERSUS_GARBAGE_DELAY_MS = INPUT_GRACE_MS.max + 300;
 
-// Every key once, in the order the admin page shows them. The limits keep the renderer and the
-// engine in shapes they draw and play well: 7 colors is the palette.
 const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<SettingValueOf<K>> } } =
   {
     columns: { label: 'Columns', group: 'Board', scope: 'lobby', kind: 'whole', min: 4, max: 16 },
@@ -346,13 +327,11 @@ function holderOf(settings: object, key: SettingKey): unknown {
   return 'rules' in settings ? settings.rules : undefined;
 }
 
-// Of settings, or of a body not parsed yet
 export function settingValue(settings: object, key: SettingKey): unknown {
   const holder = holderOf(settings, key);
   return isRecord(holder) ? holder[key] : undefined;
 }
 
-// FIELDS gives every key a kind its value fits, so the pair is sound.
 export function settingEntry(settings: GameSettings, field: SettingField): SettingEntry {
   return { kind: field.kind, value: settingValue(settings, field.key) } as SettingEntry;
 }
@@ -396,7 +375,6 @@ function messinessError(value: unknown): string | null {
   return null;
 }
 
-// The attack table's shape; the score table uses it in points.
 function rulesError(
   value: Record<string, unknown>,
   name: string,
@@ -570,7 +548,6 @@ const wholeIn =
   (value: unknown): boolean =>
     isWholeIn(value, range);
 
-// What each mod needs besides its multiplier
 const MOD_PARAMS: Readonly<Record<ModId, Readonly<Record<string, (value: unknown) => boolean>>>> = {
   noLanding: {},
   noAimLine: {},
@@ -615,8 +592,6 @@ export const MOD_NAMES: Readonly<Record<ModId, string>> = {
   shortQueue: 'Short queue',
 };
 
-// Null when a player may play with these options: mods offered, each once and none in conflict,
-// and a head start offered, or none
 export function chosenOptionsError(
   settings: GameSettings,
   { mods, headStart }: Record<keyof SoloOptions, unknown>,
@@ -684,7 +659,6 @@ function fieldsError(value: Record<string, unknown>): string | null {
 
 type Check = (settings: GameSettings) => string | null;
 
-// What each mode needs to end, and to play fair over the network
 const MODE_NEEDS: Readonly<Record<GameMode, Check>> = {
   sprint: (settings) =>
     settings.clearTarget === null ? 'A sprint needs bubbles to win, or it never ends.' : null,
@@ -710,7 +684,6 @@ const MODE_NEEDS: Readonly<Record<GameMode, Check>> = {
   },
 };
 
-// What has to hold between fields in every mode
 function consistencyError(settings: GameSettings): string | null {
   const { rules } = settings;
   if (settings.prefillRows >= rules.rows) return 'Rows at the start must leave a row empty.';
@@ -726,7 +699,6 @@ function consistencyError(settings: GameSettings): string | null {
   return between === undefined ? null : `The head start at ${between} ms doesn't begin a level.`;
 }
 
-// Fixed settings, and in admin modes the lobby-only ones, keep their default.
 function scopeError(settings: GameSettings, place: SettingsPlace): string | null {
   const kept = SETTING_FIELDS.find(
     (field) =>
@@ -740,10 +712,8 @@ function scopeError(settings: GameSettings, place: SettingsPlace): string | null
     : `${kept.label} is only changed in lobbies.`;
 }
 
-// Admins tune the modes; a lobby's host may also change the lobby-only settings.
 export type SettingsPlace = 'admin' | 'lobby';
 
-// Every setting there, each within its limits
 function fieldsShapeError(value: unknown): string | null {
   if (!isRecord(value) || !isRecord(value['rules'])) return 'The settings are missing.';
   const { rules, ...rest } = value;
@@ -779,7 +749,6 @@ export function gameSettingsError(
   return parsed.ok ? null : parsed.error;
 }
 
-// `settings` with every global setting taken from `from`
 export function withGlobalSettings(settings: GameSettings, from: object): GameSettings {
   return SETTING_FIELDS.filter((field) => field.scope === 'global').reduce(
     (merged, field) => withSetting(merged, field.key, settingValue(from, field.key)),
@@ -791,7 +760,6 @@ export type GlobalSave =
   | { ok: true; value: ModeSettings[] }
   | { ok: false; error: string; variant: ModeSettings };
 
-// Every variant with these global settings, unless one of them can't play with them
 export function withGlobalEverywhere(global: unknown, all: readonly ModeSettings[]): GlobalSave {
   const value: ModeSettings[] = [];
   for (const variant of all) {
@@ -803,7 +771,6 @@ export function withGlobalEverywhere(global: unknown, all: readonly ModeSettings
   return { ok: true, value };
 }
 
-// JSON with sorted keys, so equal settings read the same whatever order their keys came in
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (!isRecord(value)) return JSON.stringify(value);

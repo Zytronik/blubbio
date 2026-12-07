@@ -1,9 +1,9 @@
 import type { HandlingSettings } from '@blubbio/game';
 import type { LeaderboardScope } from './games';
 import type { PlayerCard } from './social';
+import type { Ms } from '@blubbio/game';
+import type { BySeat } from './units';
 
-// Ranks from worst to best, with v1's letters. `top`: the share of ranked players (%) a rank
-// starts at, counted from the best, as in v1.
 export const RANKS = [
   { id: 'e_minus', glyph: 'ε', name: 'E-', top: 100 },
   { id: 'e_plus', glyph: 'Ε', name: 'E+', top: 95 },
@@ -24,26 +24,16 @@ export const RANKS = [
 ] as const;
 export type RankId = (typeof RANKS)[number]['id'];
 
-// Round wins that take a ranked match
 export const RANKED_FIRST_TO = 3;
-// Until a rating is this sure, the player is unranked: no rank of their own, only where
-// they're probably at, no place and not on the leaderboard. New players start unranked, and
-// those away long enough become it again: the deviation grows each day without a match.
 export const UNRANKED_DEVIATION = 200;
-// With fewer ranked players than this, ranks follow FIXED_LADDER instead of the players.
 export const MIN_LADDER_PLAYERS = 20;
-// Glicko ratings where each rank starts with the players spread around 1500 (σ 300), worst first
 export const FIXED_LADDER: readonly number[] = [
   0, 1010, 1120, 1200, 1270, 1340, 1410, 1470, 1530, 1590, 1660, 1720, 1790, 1870, 1990, 2200,
 ];
-// How long both players see who they're up against before the first round
 export const VS_SCREEN_MS = 5000;
 
-// By rank, worst first: the rating each one starts at
 export type RankLadder = readonly number[];
 
-// Where each rank starts among `ratings` of every ranked player, best first: a rank starts at the
-// rating of the player at its `top` share.
 export function ladderOf(ratingsBestFirst: readonly number[]): RankLadder {
   const count = ratingsBestFirst.length;
   if (count < MIN_LADDER_PLAYERS) return FIXED_LADDER;
@@ -64,25 +54,18 @@ export function rankIndex(rating: number, ladder: RankLadder): number {
 
 export interface RankStep {
   rank: RankId;
-  // The rating where it starts
   at: number;
 }
 
-// A player's ranked standing, as their profile and the ranked page show it. Ratings are rounded.
 export interface RankedStanding {
   rating: number;
   deviation: number;
   unranked: boolean;
-  // Their rank, or while unranked the one they're probably at
   rank: RankId;
-  // Where their rank starts: below it they drop to `previous`
   rankAt: number;
   previous: RankStep | null;
   next: RankStep | null;
-  // Ranked at least once: an unranked player who was is shown where they're probably at,
-  // a new one isn't.
   wasRanked: boolean;
-  // Places among ranked players; null while unranked
   globalPlace: number | null;
   nationalPlace: number | null;
   played: number;
@@ -113,7 +96,6 @@ export function standingOf(
   };
 }
 
-// How far a rating is from its rank's start to the next one's, 0–1
 export function rankProgress({ rating, rankAt, next }: RankedStanding): number {
   if (!next) return 1;
   return Math.min(1, Math.max(0, (rating - rankAt) / (next.at - rankAt)));
@@ -123,28 +105,23 @@ export function rankOf(rank: RankId): (typeof RANKS)[number] {
   return RANKS.find(({ id }) => id === rank) ?? RANKS[0];
 }
 
-// Someone in a ranked match, as the screen before it shows them
 export interface RankedPlayer extends PlayerCard {
   standing: RankedStanding;
 }
 
 export interface RankedMatchFound {
   roomId: string;
-  // By seat
-  players: RankedPlayer[];
-  // The chance the first seat wins, 0–1
+  players: BySeat<RankedPlayer>;
   firstWinChance: number;
 }
 
 export interface RankedQueueStatus {
   queued: number;
-  // Seated in a ranked match
   playing: number;
 }
 
 export interface RankedOverview extends RankedQueueStatus {
-  // ms the asking player has been waiting; null when they're not in the queue
-  waited: number | null;
+  waited: Ms | null;
 }
 
 export interface RankedResult {
@@ -168,7 +145,6 @@ export interface RankedClientEvents {
 }
 
 export interface RankedServerEvents {
-  // To the ranked page
   'ranked:status': (status: RankedQueueStatus) => void;
   'ranked:found': (found: RankedMatchFound) => void;
   'ranked:result': (result: RankedResult) => void;
@@ -189,18 +165,15 @@ export interface RankedLeaderboardEntry {
 
 export const RANKED_LEADERBOARD_SIZE = 50;
 
-// A ranked match of the player's, newest first on their page
 export interface RankedGame {
   gameId: string;
   opponent: PlayerCard | null;
   won: boolean;
-  // Round wins, the player's first
   score: [number, number];
   change: number;
   playedAt: string;
 }
 
-// Matchmaking: the rating gap two players may have grows the longer either has waited.
 const START_GAP = 100;
 const GAP_PER_SECOND = 15;
 
@@ -211,12 +184,9 @@ export function allowedGap(waitedMs: number): number {
 export interface QueueEntry {
   id: string;
   rating: number;
-  // ms since some fixed point, as `now`
-  since: number;
+  since: Ms;
 }
 
-// Pairs from the queue: the longest waiting first, each with the closest rating their gap
-// allows. Returns ids by pair.
 export function pairQueue(queue: readonly QueueEntry[], now: number): [string, string][] {
   const waiting = queue.toSorted((a, b) => a.since - b.since);
   const paired = new Set<string>();
