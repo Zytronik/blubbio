@@ -13,6 +13,7 @@ import {
   type Role,
   type RankedClientEvents,
   type RoomClientEvents,
+  type RoomServerEvents,
   type WatchClientEvents,
 } from '@blubbio/shared';
 import { applicationConfig } from '@storybook/angular-vite';
@@ -39,11 +40,13 @@ type ClientEvent = keyof (RoomClientEvents &
   RankedClientEvents);
 
 type FakeSocket = Partial<Record<ClientEvent, unknown>>;
+type FakeEvents = Partial<Record<keyof RoomServerEvents, unknown>>;
 
 interface StoryApp {
   session?: Role | null;
   api?: FakeApi;
   socket?: FakeSocket;
+  events?: FakeEvents;
   init?: () => void;
 }
 
@@ -62,12 +65,15 @@ function fakeApi(answers: FakeApi): HttpInterceptorFn {
   };
 }
 
-function fakeSocket(acks: FakeSocket): SocketService {
+function fakeSocket(acks: FakeSocket, events: FakeEvents): SocketService {
+  const pushed = new Map<string, unknown>(Object.entries(events));
   const emitWithAck = (event: ClientEvent): Promise<unknown> =>
     event in acks ? Promise.resolve(acks[event]) : new Promise<never>(() => undefined);
   const socket = {
     connected: true,
-    on: (): void => undefined,
+    on: (event: string, handler: (payload: unknown) => void): void => {
+      if (pushed.has(event)) queueMicrotask(() => handler(pushed.get(event)));
+    },
     off: (): void => undefined,
     emit: (): void => undefined,
     connect: (): void => undefined,
@@ -81,6 +87,7 @@ export function storyApp({
   session = 'user',
   api = {},
   socket = {},
+  events = {},
   init,
 }: StoryApp = {}): ReturnType<typeof applicationConfig> {
   const answers: FakeApi = {
@@ -97,7 +104,7 @@ export function storyApp({
     providers: [
       provideRouter([{ path: '**', children: [] }], withComponentInputBinding()),
       provideHttpClient(withInterceptors([fakeApi(answers)])),
-      { provide: SocketService, useValue: fakeSocket(socket) },
+      { provide: SocketService, useValue: fakeSocket(socket, events) },
       provideAppInitializer(async (): Promise<void> => {
         init?.();
         const auth = inject(AuthStore);

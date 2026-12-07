@@ -9,7 +9,7 @@ import {
 
 const MAX_UNPACKED_BYTES = 100 * 1024 * 1024;
 
-async function gzip(text: string): Promise<Uint8Array> {
+export async function gzip(text: string): Promise<Uint8Array> {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
