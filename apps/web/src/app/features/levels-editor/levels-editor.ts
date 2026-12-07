@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { type Level, MESSINESS } from '@blubbio/game';
-import { LEVEL_LIMITS, type LevelCurves, curvesFromLevels } from '@blubbio/shared';
+import {
+  LEVEL_COUNT,
+  LEVEL_FIELDS,
+  LEVEL_NUMBER_KEYS,
+  type LevelCurves,
+  type LevelNumberKey,
+  curvesFromLevels,
+} from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
@@ -10,21 +17,11 @@ import { MenuSound } from '../../core/audio/menu-sound';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
-type NumberPart = 'from' | 'garbageDelay' | 'pushRows' | 'scoreMultiplier' | 'attackMultiplier';
-
-interface Column {
-  part: NumberPart;
-  label: string;
-  min: number;
-  max: number;
-}
-
-const COLUMNS: readonly Column[] = [
-  { part: 'garbageDelay', label: 'Garbage delay (ms)', ...LEVEL_LIMITS.garbageDelay },
-  { part: 'pushRows', label: 'Rows pushed', ...LEVEL_LIMITS.pushRows },
-  { part: 'scoreMultiplier', label: 'Points (%)', ...LEVEL_LIMITS.scoreMultiplier },
-  { part: 'attackMultiplier', label: 'Attack (%)', ...LEVEL_LIMITS.attackMultiplier },
-];
+const COLUMNS = LEVEL_NUMBER_KEYS.filter((part) => part !== 'from').map((part) => ({
+  part,
+  label: LEVEL_FIELDS[part].label,
+  ...LEVEL_FIELDS[part].range,
+}));
 
 function pushEveryOf(text: string): number | null {
   return text.trim() === '' ? null : Number(text);
@@ -41,9 +38,9 @@ function pushEveryOf(text: string): number | null {
         <thead>
           <tr>
             <th [class]="styles.cell" scope="col">Level</th>
-            <th [class]="styles.cell" scope="col">Starts at (ms or bubbles)</th>
-            <th [class]="styles.cell" scope="col">Messiness</th>
-            <th [class]="styles.cell" scope="col">Push every (ms)</th>
+            <th [class]="styles.cell" scope="col">{{ fields.from.label }}</th>
+            <th [class]="styles.cell" scope="col">{{ fields.messiness.label }}</th>
+            <th [class]="styles.cell" scope="col">{{ fields.pushEvery.label }}</th>
             @for (column of columns; track column.part) {
               <th [class]="styles.cell" scope="col">{{ column.label }}</th>
             }
@@ -60,8 +57,8 @@ function pushEveryOf(text: string): number | null {
                   type="number"
                   [class]="styles.number"
                   [attr.aria-label]="'Level ' + (index + 1) + ' starts at'"
-                  [min]="limits.from.min"
-                  [max]="limits.from.max"
+                  [min]="fields.from.range.min"
+                  [max]="fields.from.range.max"
                   [readOnly]="first"
                   [value]="level.from"
                   (input)="setNumber(index, 'from', from.value)"
@@ -89,8 +86,8 @@ function pushEveryOf(text: string): number | null {
                   placeholder="Off"
                   [class]="styles.number"
                   [attr.aria-label]="'Level ' + (index + 1) + ' push every'"
-                  [min]="limits.pushEvery.min"
-                  [max]="limits.pushEvery.max"
+                  [min]="fields.pushEvery.range.min"
+                  [max]="fields.pushEvery.range.max"
                   [value]="level.pushEvery ?? ''"
                   (input)="set(index, { pushEvery: pushEveryOf(push.value) })"
                 />
@@ -122,7 +119,7 @@ function pushEveryOf(text: string): number | null {
       </table>
     </div>
     <div [class]="styles.actions">
-      @if (levels().length < limits.levels.max) {
+      @if (levels().length < levelCount.max) {
         <button type="button" appButton tone="secondary" size="sm" (click)="add()">
           Add a level
         </button>
@@ -149,7 +146,8 @@ export class LevelsEditor {
   readonly changed = output<Level[]>();
 
   protected readonly columns = COLUMNS;
-  protected readonly limits = LEVEL_LIMITS;
+  protected readonly fields = LEVEL_FIELDS;
+  protected readonly levelCount = LEVEL_COUNT;
   protected readonly messinessOptions = MESSINESS;
   protected readonly choiceLabel = choiceLabel;
   protected readonly pushEveryOf = pushEveryOf;
@@ -172,7 +170,7 @@ export class LevelsEditor {
     );
   }
 
-  protected setNumber(index: number, part: NumberPart, text: string): void {
+  protected setNumber(index: number, part: LevelNumberKey, text: string): void {
     this.set(index, { [part]: numberOf(text) });
   }
 

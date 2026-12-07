@@ -8,6 +8,7 @@ export * from './games';
 export * from './guards';
 export * from './health';
 export * from './level-curves';
+export * from './level-fields';
 export * from './match';
 export * from './match-client';
 export * from './match-referee';

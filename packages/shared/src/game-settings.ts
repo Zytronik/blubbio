@@ -18,6 +18,7 @@ import {
 import type { GameMode, Variant } from './games';
 import { type Parsed, isOneOf, isRecord, isWholeIn, parserFrom } from './guards';
 import { INPUT_GRACE_MS } from './match';
+import { LEVEL_FIELDS, LEVEL_KEYS, type LevelField, type LevelKey } from './level-fields';
 
 export type SettingKey = keyof GameRules | Exclude<keyof GameSettings, 'rules'>;
 
@@ -101,18 +102,10 @@ export const ATTACK_LIMITS = {
   perCombo: { min: 0, max: 1000 },
   perfectClear: { min: 0, max: 30 },
 } as const;
-export const LEVEL_LIMITS = {
-  levels: { min: 1, max: 100 },
-  from: { min: 0, max: 3_600_000 },
-  garbageDelay: { min: 0, max: 10_000 },
-  pushEvery: { min: 500, max: 600_000 },
-  pushRows: { min: 1, max: 10 },
-  scoreMultiplier: { min: 0, max: 1000 },
-  attackMultiplier: { min: 0, max: 1000 },
-} as const;
+export const LEVEL_COUNT = { min: 1, max: 100 } as const;
 export const HEAD_START_LIMITS = {
   starts: { min: 0, max: 10 },
-  at: { min: 1, max: LEVEL_LIMITS.from.max },
+  at: { min: 1, max: LEVEL_FIELDS.from.range.max },
 } as const;
 export const BURNING_LIMITS = {
   perBag: { min: 0, max: 10 },
@@ -431,41 +424,33 @@ function scoreError(value: unknown): string | null {
   );
 }
 
-const LEVEL_KEYS = [
-  'from',
-  'messiness',
-  'garbageDelay',
-  'pushEvery',
-  'pushRows',
-  'scoreMultiplier',
-  'attackMultiplier',
-];
+function levelFieldError(key: LevelKey, value: unknown, level: string): string | null {
+  const field: LevelField = LEVEL_FIELDS[key];
+  switch (field.kind) {
+    case 'messiness':
+      return isOneOf(MESSINESS, value) ? null : `Choose a messiness for ${level}.`;
+    case 'numberOrNone':
+      return value === null || isWholeIn(value, field.range)
+        ? null
+        : rangeError(`The ${field.name} of ${level}`, field.range);
+    case 'number':
+      return isWholeIn(value, field.range)
+        ? null
+        : rangeError(`The ${field.name} of ${level}`, field.range);
+  }
+}
 
 function levelError(value: unknown, number: number): string | null {
-  const name = `Level ${number}`;
-  if (!isRecord(value) || !hasOnlyKeys(value, LEVEL_KEYS)) return `${name} is missing.`;
-  const limits = LEVEL_LIMITS;
-  const checks: [unknown, Range, string][] = [
-    [value['from'], limits.from, 'starts at'],
-    [value['garbageDelay'], limits.garbageDelay, 'garbage delay'],
-    [value['pushRows'], limits.pushRows, 'rows pushed'],
-    [value['scoreMultiplier'], limits.scoreMultiplier, 'points'],
-    [value['attackMultiplier'], limits.attackMultiplier, 'attack'],
-  ];
-  const wrong = checks.find(([entry, range]) => !isWholeIn(entry, range));
-  if (wrong) return rangeError(`The ${wrong[2]} of ${name.toLowerCase()}`, wrong[1]);
-  if (!isOneOf(MESSINESS, value['messiness'])) {
-    return `Choose a messiness for ${name.toLowerCase()}.`;
-  }
-  const { pushEvery } = value;
-  if (pushEvery !== null && !isWholeIn(pushEvery, limits.pushEvery)) {
-    return rangeError(`Pushing rows on ${name.toLowerCase()}`, limits.pushEvery);
+  if (!isRecord(value) || !hasOnlyKeys(value, LEVEL_KEYS)) return `Level ${number} is missing.`;
+  for (const key of LEVEL_KEYS) {
+    const error = levelFieldError(key, value[key], `level ${number}`);
+    if (error !== null) return error;
   }
   return null;
 }
 
 function levelsError(value: unknown): string | null {
-  const count = LEVEL_LIMITS.levels;
+  const count = LEVEL_COUNT;
   if (!Array.isArray(value) || value.length < count.min || value.length > count.max) {
     return `There are ${count.min} to ${count.max} levels.`;
   }
