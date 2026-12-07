@@ -403,6 +403,14 @@ function end(state: GameState, status: GameOutcome, at: number, events: GameEven
   events.push({ type: 'ended', status });
 }
 
+interface ShotClear {
+  color: Color;
+  path: ShotPath;
+  cleared: number;
+  dropped: number;
+  burned: boolean;
+}
+
 function shoot(state: GameState, events: GameEvent[]): void {
   const { settings, board, stats } = state;
   const { rules } = settings;
@@ -432,67 +440,72 @@ function shoot(state: GameState, events: GameEvent[]): void {
   stats.dropped += dropped.length;
 
   if (cleared.length > 0) {
-    const perfect = isBoardEmpty(board);
-    const extra = cleared.length - rules.clearSize;
-    const attack = Math.floor(
-      (attackFor(settings.attack, extra, state.combo, perfect) *
-        (burned ? settings.attack.burningClear : 100)) /
-        100,
+    rewardClear(
+      state,
+      { color, path, cleared: cleared.length, dropped: dropped.length, burned },
+      events,
     );
-    if (settings.score) {
-      const clear = {
-        extra,
-        cleared: cleared.length,
-        dropped: dropped.length,
-        bounced: path.bounces > 0,
-        perfect,
-      };
-      stats.score += pointsFor(
-        settings.score,
-        clear,
-        state.combo,
-        currentLevel(state).scoreMultiplier * (burned ? settings.score.burningClear : 100),
-      );
-    }
-    state.combo++;
-    stats.maxCombo = Math.max(stats.maxCombo, state.combo);
-    if (settings.rainbow) {
-      const { byExtraBubbles, byCombo, fromRainbow } = settings.rainbow;
-      const gain = upTo(byExtraBubbles, extra) + upTo(byCombo, state.combo);
-      fillRainbow(state, color === RAINBOW ? Math.floor((gain * fromRainbow) / 100) : gain);
-    }
-    if (path.bounces > 0) stats.wallBounceClears++;
-    if (perfect) stats.perfectClears++;
-    stats.attack += attack;
-    const cancelled = Math.min(attack, state.incoming.length);
-    state.incoming.splice(state.incoming.length - cancelled, cancelled);
-    if (attack > cancelled) events.push({ type: 'attack', rows: attack - cancelled });
-
-    if (bubblesLeft(state) === 0) {
-      end(state, 'won', state.t, events);
-      return;
-    }
-    if (perfect && settings.perfectClearRows > 0) {
-      queueGarbage(state, settings.perfectClearRows, events);
-    }
-    if (settings.levelBy === 'cleared') {
-      const counted = stats.cleared + stats.dropped;
-      while ((settings.levels[state.level + 1]?.from ?? Infinity) <= counted) {
-        levelUp(state, state.t);
-      }
-    }
   } else {
-    state.combo = 0;
-    fillRainbow(state, settings.rainbow?.perMiss ?? 0);
-    if (path.target.row >= rules.rows) {
-      end(state, 'lost', state.t, events);
-      return;
-    }
+    missed(state, path, events);
   }
+  if (state.status !== 'playing') return;
 
   refill(state, events);
   state.held = false;
   takeNextBubble(state);
+}
+
+function rewardClear(state: GameState, clear: ShotClear, events: GameEvent[]): void {
+  const { settings, board, stats } = state;
+  const { color, path, cleared, dropped, burned } = clear;
+  const perfect = isBoardEmpty(board);
+  const extra = cleared - settings.rules.clearSize;
+  const attack = Math.floor(
+    (attackFor(settings.attack, extra, state.combo, perfect) *
+      (burned ? settings.attack.burningClear : 100)) /
+      100,
+  );
+  if (settings.score) {
+    stats.score += pointsFor(
+      settings.score,
+      { extra, cleared, dropped, bounced: path.bounces > 0, perfect },
+      state.combo,
+      currentLevel(state).scoreMultiplier * (burned ? settings.score.burningClear : 100),
+    );
+  }
+  state.combo++;
+  stats.maxCombo = Math.max(stats.maxCombo, state.combo);
+  if (settings.rainbow) {
+    const { byExtraBubbles, byCombo, fromRainbow } = settings.rainbow;
+    const gain = upTo(byExtraBubbles, extra) + upTo(byCombo, state.combo);
+    fillRainbow(state, color === RAINBOW ? Math.floor((gain * fromRainbow) / 100) : gain);
+  }
+  if (path.bounces > 0) stats.wallBounceClears++;
+  if (perfect) stats.perfectClears++;
+  stats.attack += attack;
+  const cancelled = Math.min(attack, state.incoming.length);
+  state.incoming.splice(state.incoming.length - cancelled, cancelled);
+  if (attack > cancelled) events.push({ type: 'attack', rows: attack - cancelled });
+
+  if (bubblesLeft(state) === 0) {
+    end(state, 'won', state.t, events);
+    return;
+  }
+  if (perfect && settings.perfectClearRows > 0) {
+    queueGarbage(state, settings.perfectClearRows, events);
+  }
+  if (settings.levelBy === 'cleared') {
+    const counted = stats.cleared + stats.dropped;
+    while ((settings.levels[state.level + 1]?.from ?? Infinity) <= counted) {
+      levelUp(state, state.t);
+    }
+  }
+}
+
+function missed(state: GameState, path: ShotPath, events: GameEvent[]): void {
+  state.combo = 0;
+  fillRainbow(state, state.settings.rainbow?.perMiss ?? 0);
+  if (path.target.row >= state.settings.rules.rows) end(state, 'lost', state.t, events);
 }
 
 function upTo(list: number[], index: number): number {

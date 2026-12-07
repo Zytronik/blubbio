@@ -724,7 +724,7 @@ function fieldsShapeError(value: unknown): string | null {
   return fieldsError(flat);
 }
 
-const parseFields = parserFrom<GameSettings>(fieldsShapeError);
+const parseFields = parserFrom<GameSettings>(fieldsShapeError, SPRINT_SETTINGS);
 
 export function parseGameSettings(
   value: unknown,

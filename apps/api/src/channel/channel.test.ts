@@ -199,6 +199,23 @@ describe.skipIf(!hasTestDatabase)('channel', () => {
       }
     });
 
+    it('makes friends when both ask at the same moment', async () => {
+      const ann = await register(api(), 'Ann');
+      const ben = await register(api(), 'Ben');
+      await Promise.all([
+        call(api(), 'POST', '/friends', { token: ann.token, body: { username: 'Ben' } }),
+        call(api(), 'POST', '/friends', { token: ben.token, body: { username: 'Ann' } }),
+      ]);
+      for (const [player, friend] of [
+        [ann, 'Ben'],
+        [ben, 'Ann'],
+      ] as const) {
+        const { friends, incoming, outgoing } = await overview(api(), player);
+        expect(names(friends)).toEqual([friend]);
+        expect([...incoming, ...outgoing]).toEqual([]);
+      }
+    });
+
     it('refuses yourself, unknown and banned players', async () => {
       const ann = await register(api(), 'Ann');
       await ban(api(), await register(api(), 'Ben'));
