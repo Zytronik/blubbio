@@ -580,11 +580,11 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const found = new Promise<RankedMatchFound>((resolve) =>
         ann.socket.once('ranked:found', resolve),
       );
-      const started = new Promise((resolve) => ann.socket.once('match:start', resolve));
+      const firstRound = new Promise((resolve) => ann.socket.once('match:start', resolve));
       await ann.socket.emitWithAck('ranked:join', { handling });
       await ben.socket.emitWithAck('ranked:join', { handling });
       const { roomId } = await found;
-      await started;
+      await firstRound;
       const socket = await connect((await admin(api())).token);
       expect(await socket.emitWithAck('watch:match', roomId)).toMatchObject({
         ok: true,
