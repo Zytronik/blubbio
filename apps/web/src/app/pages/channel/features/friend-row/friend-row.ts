@@ -6,13 +6,16 @@ import { listItem } from 'styled-system/recipes';
 import { Avatar } from '../../../../ui/avatar/avatar';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { MenuSound } from '../../../../core/audio/menu-sound';
+import { timeAgo } from '../../../../core/dates/time-ago';
 import { GAME_MODE_NAMES } from '../../../../core/game/mode-names';
 import { FormButton } from '../../../../ui/form-button/form-button';
 
-function activityText(activity: PlayerActivity): string {
+function activityText(activity: PlayerActivity, now: number): string {
   switch (activity.kind) {
     case 'offline':
-      return 'Offline';
+      return activity.lastOnline === null
+        ? 'Offline'
+        : `Last online ${timeAgo(activity.lastOnline, now)}`;
     case 'menus':
       return 'In the menus';
     case 'solo':
@@ -51,7 +54,7 @@ export class FriendRow {
   readonly friend = input.required<Friend>();
 
   protected readonly online = computed(() => this.friend().activity.kind !== 'offline');
-  protected readonly activity = computed(() => activityText(this.friend().activity));
+  protected readonly activity = computed(() => activityText(this.friend().activity, Date.now()));
   protected readonly action = computed(() => {
     const { id, activity } = this.friend();
     if (activity.kind === 'solo') return { label: 'Watch', link: ['/watch', id] };

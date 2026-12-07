@@ -83,9 +83,9 @@ export class ChannelService {
   async friends(userId: string): Promise<FriendsOverview> {
     const { friends, incoming, outgoing } = await this.friendships.rows(userId);
     return {
-      friends: friends.map((friend) => ({
+      friends: friends.map(({ lastOnline, ...friend }) => ({
         ...friend,
-        activity: this.presence.activity(friend.id),
+        activity: this.presence.activity(friend.id, lastOnline),
       })),
       incoming,
       outgoing,

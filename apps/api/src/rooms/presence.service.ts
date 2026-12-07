@@ -1,5 +1,8 @@
-import { Injectable } from '@nestjs/common';
-import type { PlayerActivity } from '@blubbio/shared';
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { type IsoTime, type PlayerActivity, type SessionUser, isRegistered } from '@blubbio/shared';
+import { Repository } from 'typeorm';
+import { UserEntity } from '../users/user.entity';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
 
@@ -9,11 +12,21 @@ const AWAY_MS = 30_000;
 export class PresenceService {
   private readonly tabs = new Map<string, number>();
   private readonly recentlyLeft = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly logger = new Logger(PresenceService.name);
 
   constructor(
     private readonly rooms: RoomsService,
     private readonly runningGames: RunningGamesService,
+    @InjectRepository(UserEntity)
+    private readonly users: Repository<UserEntity>,
   ) {}
+
+  seen(player: SessionUser): void {
+    if (!isRegistered(player)) return;
+    this.users.update(player.id, { lastOnlineAt: new Date() }).catch((error: unknown) => {
+      this.logger.warn(`Couldn't keep when ${player.username} was last online: ${String(error)}`);
+    });
+  }
 
   connected(playerId: string): boolean {
     const tabs = this.tabs.get(playerId) ?? 0;
@@ -48,8 +61,8 @@ export class PresenceService {
     return this.runningGames.all().length + this.rooms.playersInMatches();
   }
 
-  activity(playerId: string): PlayerActivity {
-    if (!this.isOnline(playerId)) return { kind: 'offline' };
+  activity(playerId: string, lastOnline: IsoTime | null): PlayerActivity {
+    if (!this.isOnline(playerId)) return { kind: 'offline', lastOnline };
     const room = this.rooms.roomFor(playerId);
     if (room) {
       const playing =

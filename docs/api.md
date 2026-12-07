@@ -31,7 +31,8 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
 
 - **Users:** email is optional, and Postgres allows any number of NULLs in a unique index.
   `country` is an ISO 3166-1 alpha-2 code from the IP at registration, filled in at login for
-  accounts that have none. Deleting a user deletes their games, bests and tokens
+  accounts that have none. `last_online_at` is written when a player connects and when their last
+  tab closes, so a restart, which drops sockets without a goodbye, still leaves a recent time. Deleting a user deletes their games, bests and tokens
   (`ON DELETE CASCADE`). Before that, their name leaves the replays they shared with others, and
   afterwards the replays no game points to go too.
 - **Stored tokens** (refresh and reset) have UUID ids. A token whose id isn't a UUID isn't one of
