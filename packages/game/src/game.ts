@@ -237,20 +237,6 @@ export function timeLeft({ settings, endedAt }: GameState, t: number): number | 
   return Math.max(0, settings.timeLimit - (endedAt ?? t));
 }
 
-// How much of the aim line and of the landing bubble shows, from 0 to 1. Levels by time fade
-// towards the next level's.
-export function aimGuideAt(state: GameState, t: number): { line: number; landing: number } {
-  const level = currentLevel(state);
-  const next = state.settings.levels[state.level + 1] ?? level;
-  const span = next.from - level.from;
-  const progress =
-    state.settings.levelBy === 'time' && span > 0
-      ? Math.min(1, Math.max(0, (t - level.from) / span))
-      : 0;
-  const mix = (from: number, to: number): number => (from + (to - from) * progress) / 100;
-  return { line: mix(level.aimLine, next.aimLine), landing: mix(level.landing, next.landing) };
-}
-
 export function bubblesLeft({ settings, stats }: GameState): number | null {
   if (settings.clearTarget === null) return null;
   const counted = stats.cleared + (settings.floating === 'count' ? stats.dropped : 0);

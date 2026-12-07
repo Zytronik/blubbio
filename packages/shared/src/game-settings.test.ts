@@ -1,10 +1,4 @@
-import {
-  DEFAULT_MODS,
-  DEFAULT_SCORE,
-  type GameSettings,
-  SPRINT_SETTINGS,
-  VERSUS_SETTINGS,
-} from '@blubbio/game';
+import { DEFAULT_SCORE, SPRINT_SETTINGS, VERSUS_SETTINGS } from '@blubbio/game';
 import { describe, expect, it } from 'vitest';
 import {
   MIN_VERSUS_GARBAGE_DELAY_MS,
@@ -25,7 +19,6 @@ const HIGHSCORE = {
   clearTarget: null,
   timeLimit: 120_000,
   score: DEFAULT_SCORE,
-  mods: DEFAULT_MODS,
 };
 
 const [FIRST] = SPRINT_SETTINGS.levels;
@@ -38,10 +31,6 @@ const SURVIVAL = {
   ],
   headStarts: [60_000],
 };
-
-function modsError(mods: unknown, settings: GameSettings = HIGHSCORE): string | null {
-  return chosenOptionsError(settings, { mods, headStart: 0 });
-}
 
 function burning(change: object): object {
   return { ...VERSUS_SETTINGS, burning: { ...VERSUS_SETTINGS.burning, ...change } };
@@ -172,18 +161,13 @@ describe('game settings', () => {
     expect(levelsError(levels(0, 60_000, 30_000))).toMatch('after the one before');
     expect(levelsError([{ ...first, pushEvery: 100 }])).toMatch('Pushing rows');
     expect(levelsError([{ ...first, messiness: 'awful' }])).toMatch('messiness');
-    expect(levelsError([{ ...first, landing: 101 }])).toMatch('landing');
   });
 
-  it('checks the points and the mods', () => {
-    const scored = { ...SPRINT_SETTINGS, score: DEFAULT_SCORE, mods: DEFAULT_MODS };
+  it('checks the points', () => {
+    const scored = { ...SPRINT_SETTINGS, score: DEFAULT_SCORE };
     expect(gameSettingsError(scored, 'sprint')).toBeNull();
     const score = { ...DEFAULT_SCORE, perBubble: -1 };
     expect(gameSettingsError({ ...scored, score }, 'sprint')).toMatch('points');
-    const mods = { ...DEFAULT_MODS, rush: { multiplier: 110 } };
-    expect(gameSettingsError({ ...scored, mods }, 'sprint')).toMatch('rush');
-    const { noHold: _, ...fewer } = DEFAULT_MODS;
-    expect(gameSettingsError({ ...scored, mods: fewer }, 'sprint')).toMatch('noHold');
   });
 
   it('checks the burning bubbles', () => {
@@ -233,21 +217,11 @@ describe('game settings', () => {
     expect(gameSettingsError({ ...SURVIVAL, headStarts: [0] }, 'survival')).toMatch('head start');
   });
 
-  it('lets players choose only offered mods, once, and none in conflict', () => {
-    expect(modsError([])).toBeNull();
-    expect(modsError(['messy', 'noHold'])).toBeNull();
-    expect(modsError(['messy'], SPRINT_SETTINGS)).toMatch('offered');
-    expect(modsError(['fast'])).toMatch('offered');
-    expect(modsError(['messy', 'messy'])).toMatch('once');
-    expect(modsError(['messy', 'easy'])).toMatch("don't go together");
-    expect(modsError('messy')).toMatch('missing');
-  });
-
   it('lets players start only where a head start is offered', () => {
-    expect(chosenOptionsError(SURVIVAL, { mods: [], headStart: 0 })).toBeNull();
-    expect(chosenOptionsError(SURVIVAL, { mods: [], headStart: 60_000 })).toBeNull();
-    expect(chosenOptionsError(SURVIVAL, { mods: [], headStart: 30_000 })).toMatch('offered');
-    expect(chosenOptionsError(SPRINT_SETTINGS, { mods: [], headStart: 60_000 })).toMatch('offered');
+    expect(chosenOptionsError(SURVIVAL, { headStart: 0 })).toBeNull();
+    expect(chosenOptionsError(SURVIVAL, { headStart: 60_000 })).toBeNull();
+    expect(chosenOptionsError(SURVIVAL, { headStart: 30_000 })).toMatch('offered');
+    expect(chosenOptionsError(SPRINT_SETTINGS, { headStart: 60_000 })).toMatch('offered');
   });
 
   it('compares settings whatever the key order', () => {

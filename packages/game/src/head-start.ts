@@ -1,7 +1,7 @@
 import type { GameSettings } from './settings';
 
 // A run started further along the levels: the level starting at `at` ms comes first, at 0, and
-// the later ones come as much earlier. The engine never sees head starts, like mods.
+// the later ones come as much earlier. The engine never sees head starts.
 export function applyHeadStart(settings: GameSettings, at: number): GameSettings {
   if (at === 0) return settings;
   const first = settings.levels.findIndex((level) => level.from === at);

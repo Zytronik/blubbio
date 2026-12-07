@@ -1,7 +1,6 @@
 import {
   type GameState,
   type Point,
-  aimGuideAt,
   angleAt,
   cellCenter,
   previewShot,
@@ -56,12 +55,9 @@ export function drawAim(
   const { board, settings } = state;
 
   const shot = previewShot(state, t);
-  const guide = aimGuideAt(state, t);
   const [start] = shot.points;
-  if (start !== undefined && guide.line > 0) {
-    drawGuide(draw, shot.points, settings.aimLength / 100, 0.5 * guide.line);
-  }
-  const landing = guide.landing * (settings.landingBubble / 100);
+  if (start !== undefined) drawGuide(draw, shot.points, settings.aimLength / 100, 0.5);
+  const landing = settings.landingBubble / 100;
   if (start !== undefined && landing > 0) {
     dealtBubble(draw, cellCenter(board, shot.target), state.current, 0.3 * landing);
   }

@@ -137,10 +137,6 @@ export interface Level {
   // `pushRows` rows pushed in every `pushEvery` ms; null: none
   pushEvery: number | null;
   pushRows: number;
-  // How much of the aim line and of the landing bubble shows, in %. Levels by time fade them
-  // towards the next level's.
-  aimLine: number;
-  landing: number;
   // % of the score table's points
   scoreMultiplier: number;
 }
@@ -151,64 +147,7 @@ const FIRST_LEVEL: Level = {
   garbageDelay: 1000,
   pushEvery: null,
   pushRows: 1,
-  aimLine: 100,
-  landing: 100,
   scoreMultiplier: 100,
-};
-
-// Mods a player may turn on before a game, each worth `multiplier` % of the points.
-export const MOD_IDS = [
-  'noLanding',
-  'noAimLine',
-  'messy',
-  'easy',
-  'rush',
-  'pressure',
-  'noHold',
-  'shortQueue',
-] as const;
-export type ModId = (typeof MOD_IDS)[number];
-
-interface Mod {
-  multiplier: number;
-}
-
-// The mods a mode offers; null: not offered
-export interface ModTable {
-  noLanding: Mod | null;
-  noAimLine: Mod | null;
-  messy: (Mod & { messiness: Messiness }) | null;
-  easy: (Mod & { messiness: Messiness }) | null;
-  rush: (Mod & { garbageDelay: number }) | null;
-  pressure: (Mod & { pushEvery: number; pushRows: number }) | null;
-  noHold: Mod | null;
-  shortQueue: (Mod & { previewSize: number }) | null;
-}
-
-// Mods that can't be on together
-export const MOD_CONFLICTS: readonly (readonly [ModId, ModId])[] = [['messy', 'easy']];
-
-const NO_MODS: ModTable = {
-  noLanding: null,
-  noAimLine: null,
-  messy: null,
-  easy: null,
-  rush: null,
-  pressure: null,
-  noHold: null,
-  shortQueue: null,
-};
-
-// What a mod does once offered, before admins tune it
-export const DEFAULT_MODS: { readonly [K in ModId]: NonNullable<ModTable[K]> } = {
-  noLanding: { multiplier: 106 },
-  noAimLine: { multiplier: 112 },
-  messy: { multiplier: 115, messiness: 'worst' },
-  easy: { multiplier: 60, messiness: 'clean' },
-  rush: { multiplier: 110, garbageDelay: 500 },
-  pressure: { multiplier: 120, pushEvery: 10_000, pushRows: 1 },
-  noHold: { multiplier: 108 },
-  shortQueue: { multiplier: 105, previewSize: 1 },
 };
 
 // `perBag` bubbles burn in bag `fromBag` (from 1) and every `everyBags`-th bag after it (0: none).
@@ -297,7 +236,7 @@ export interface GameSettings {
   hold: Hold;
   // % of the shot's path the aim line covers, fading out along it; only drawn, never played
   aimLength: number;
-  // How much of the landing bubble shows, in % of what the level shows; only drawn, never played
+  // How much of the landing bubble shows, in %; only drawn, never played
   landingBubble: number;
   burning: BurningSettings;
   // null: no rainbow meter
@@ -305,7 +244,6 @@ export interface GameSettings {
   levelBy: LevelBy;
   // The first from 0, in order
   levels: Level[];
-  mods: ModTable;
   // Where on the levels (ms, each a level's start) a player may start a run; empty: only at 0
   headStarts: number[];
 }
@@ -331,7 +269,6 @@ export const SPRINT_SETTINGS: GameSettings = {
   rainbow: DEFAULT_RAINBOW,
   levelBy: 'time',
   levels: [FIRST_LEVEL],
-  mods: NO_MODS,
   headStarts: [],
 };
 

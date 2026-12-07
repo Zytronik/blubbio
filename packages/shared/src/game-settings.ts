@@ -3,8 +3,6 @@ import {
   HOLD,
   LEVEL_BY,
   MESSINESS,
-  MOD_CONFLICTS,
-  MOD_IDS,
   type AttackTable,
   type BurningSettings,
   type GameRules,
@@ -12,8 +10,6 @@ import {
   type Level,
   type MessinessTable,
   type MessinessWeights,
-  type ModId,
-  type ModTable,
   type RainbowSettings,
   type ScoreTable,
   type SoloOptions,
@@ -43,15 +39,7 @@ export interface GameSettingsUpdate {
   settings: GameSettings;
 }
 
-export const SETTING_GROUPS = [
-  'Board',
-  'Bubbles',
-  'Rows',
-  'Levels',
-  'Garbage',
-  'Score',
-  'Mods',
-] as const;
+export const SETTING_GROUPS = ['Board', 'Bubbles', 'Rows', 'Levels', 'Garbage', 'Score'] as const;
 export type SettingGroup = (typeof SETTING_GROUPS)[number];
 
 interface Range {
@@ -72,8 +60,7 @@ export type SettingKind =
   | { kind: 'startList' }
   | { kind: 'burning' }
   | { kind: 'rainbow' }
-  | { kind: 'score' }
-  | { kind: 'mods' };
+  | { kind: 'score' };
 
 // Each kind with the value it edits
 export type SettingEntry =
@@ -88,8 +75,7 @@ export type SettingEntry =
   | { kind: 'startList'; value: number[] }
   | { kind: 'burning'; value: BurningSettings }
   | { kind: 'rainbow'; value: RainbowSettings | null }
-  | { kind: 'score'; value: ScoreTable | null }
-  | { kind: 'mods'; value: ModTable };
+  | { kind: 'score'; value: ScoreTable | null };
 
 type SettingValueOf<K extends SettingKey> = K extends keyof GameRules
   ? GameRules[K]
@@ -134,8 +120,6 @@ export const LEVEL_LIMITS = {
   garbageDelay: { min: 0, max: 10_000 },
   pushEvery: { min: 500, max: 600_000 },
   pushRows: { min: 1, max: 10 },
-  // aim line and landing bubble
-  shown: { min: 0, max: 100 },
   scoreMultiplier: { min: 0, max: 1000 },
 } as const;
 // `at`: ms into the levels
@@ -156,7 +140,6 @@ export const RAINBOW_LIMITS = {
   percent: { min: 0, max: 100 },
 } as const;
 export const SCORE_LIMITS = { points: { min: 0, max: 100_000 } } as const;
-export const MOD_LIMITS = { multiplier: { min: 0, max: 1000 } } as const;
 export const PREVIEW_LIMITS = { min: 0, max: 8 } as const;
 // Garbage must land later than a late input can still arrive, plus some of the player's lag.
 export const MIN_VERSUS_GARBAGE_DELAY_MS = INPUT_GRACE_MS.max + 300;
@@ -329,7 +312,6 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<Setti
       modes: ['highscore'],
     },
     score: { label: 'Points', group: 'Score', scope: 'mode', kind: 'score', modes: ['highscore'] },
-    mods: { label: 'Mods', group: 'Mods', scope: 'mode', kind: 'mods', modes: ['highscore'] },
   };
 
 export const SETTING_FIELDS: readonly SettingField[] = Object.entries(FIELDS).map(
@@ -475,8 +457,6 @@ const LEVEL_KEYS = [
   'garbageDelay',
   'pushEvery',
   'pushRows',
-  'aimLine',
-  'landing',
   'scoreMultiplier',
 ];
 
@@ -488,8 +468,6 @@ function levelError(value: unknown, number: number): string | null {
     [value['from'], limits.from, 'starts at'],
     [value['garbageDelay'], limits.garbageDelay, 'garbage delay'],
     [value['pushRows'], limits.pushRows, 'rows pushed'],
-    [value['aimLine'], limits.shown, 'aim line'],
-    [value['landing'], limits.shown, 'landing bubble'],
     [value['scoreMultiplier'], limits.scoreMultiplier, 'points'],
   ];
   const wrong = checks.find(([entry, range]) => !isWholeIn(entry, range));
@@ -582,76 +560,14 @@ function rainbowError(value: unknown): string | null {
     : rangeError('The rainbow meter at the start', start);
 }
 
-const isMessiness = (value: unknown): boolean => isOneOf(MESSINESS, value);
-const wholeIn =
-  (range: Range) =>
-  (value: unknown): boolean =>
-    isWholeIn(value, range);
-
-// What each mod needs besides its multiplier
-const MOD_PARAMS: Readonly<Record<ModId, Readonly<Record<string, (value: unknown) => boolean>>>> = {
-  noLanding: {},
-  noAimLine: {},
-  messy: { messiness: isMessiness },
-  easy: { messiness: isMessiness },
-  rush: { garbageDelay: wholeIn(LEVEL_LIMITS.garbageDelay) },
-  pressure: {
-    pushEvery: wholeIn(LEVEL_LIMITS.pushEvery),
-    pushRows: wholeIn(LEVEL_LIMITS.pushRows),
-  },
-  noHold: {},
-  shortQueue: { previewSize: wholeIn(PREVIEW_LIMITS) },
-};
-
-function modsError(value: unknown): string | null {
-  if (!isRecord(value) || !hasOnlyKeys(value, MOD_IDS)) return 'The mods are missing.';
-  for (const id of MOD_IDS) {
-    const mod = value[id];
-    if (mod === null) continue;
-    const params = Object.entries(MOD_PARAMS[id]);
-    if (!isRecord(mod) || !hasOnlyKeys(mod, ['multiplier', ...params.map(([key]) => key)])) {
-      return `The mod "${id}" is missing.`;
-    }
-    if (!isWholeIn(mod['multiplier'], MOD_LIMITS.multiplier)) {
-      return rangeError(`The points of "${id}"`, MOD_LIMITS.multiplier);
-    }
-    if (!params.every(([key, valid]) => valid(mod[key]))) {
-      return `A value of the mod "${id}" is out of range.`;
-    }
-  }
-  return null;
-}
-
-export const MOD_NAMES: Readonly<Record<ModId, string>> = {
-  noLanding: 'No landing',
-  noAimLine: 'No aim line',
-  messy: 'Messy',
-  easy: 'Easy',
-  rush: 'Rush',
-  pressure: 'Pressure',
-  noHold: 'No hold',
-  shortQueue: 'Short queue',
-};
-
-// Null when a player may play with these options: mods offered, each once and none in conflict,
-// and a head start offered, or none
+// Null when a player may play with these options: a head start offered, or none
 export function chosenOptionsError(
   settings: GameSettings,
-  { mods, headStart }: Record<keyof SoloOptions, unknown>,
+  { headStart }: Record<keyof SoloOptions, unknown>,
 ): string | null {
-  if (headStart !== 0 && !settings.headStarts.includes(headStart as number)) {
-    return "This head start isn't offered.";
-  }
-  if (!Array.isArray(mods)) return 'The mods are missing.';
-  const chosen: unknown[] = mods;
-  if (chosen.some((mod) => !isOneOf(MOD_IDS, mod) || settings.mods[mod] === null)) {
-    return "One of these mods isn't offered.";
-  }
-  if (new Set(chosen).size !== chosen.length) return 'Each mod counts once.';
-  const conflict = MOD_CONFLICTS.find(([a, b]) => chosen.includes(a) && chosen.includes(b));
-  return conflict
-    ? `${MOD_NAMES[conflict[0]]} and ${MOD_NAMES[conflict[1]]} don't go together.`
-    : null;
+  return headStart === 0 || settings.headStarts.includes(headStart as number)
+    ? null
+    : "This head start isn't offered.";
 }
 
 export function settingError(field: SettingField, value: unknown): string | null {
@@ -682,8 +598,6 @@ export function settingError(field: SettingField, value: unknown): string | null
       return rainbowError(value);
     case 'score':
       return scoreError(value);
-    case 'mods':
-      return modsError(value);
   }
 }
 

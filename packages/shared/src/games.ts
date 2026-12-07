@@ -2,7 +2,6 @@ import {
   type GameOutcome,
   type GameSummary,
   type HandlingSettings,
-  type ModId,
   type PlayStats,
   type PlayerInput,
   type SoloOptions,
@@ -125,7 +124,6 @@ export interface GameRecord {
   status: GameOutcome;
   duration: number;
   stats: PlayStats;
-  mods: ModId[];
   headStart: number;
   playedAt: string;
   best: SoloBest | null;
@@ -138,7 +136,6 @@ export interface SoloLeaderboardEntry {
   // As `soloResult` counts it
   result: number;
   shotsPerSecond: number;
-  mods: ModId[];
   headStart: number;
   achievedAt: string;
   // The game to watch at `/replays/:gameId`; null when it has no replay or is a guest's own

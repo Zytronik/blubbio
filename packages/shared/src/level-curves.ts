@@ -19,14 +19,7 @@ export interface Curve {
   shape: CurveShape;
 }
 
-export const CURVE_PARTS = [
-  'garbageDelay',
-  'pushEvery',
-  'pushRows',
-  'aimLine',
-  'landing',
-  'scoreMultiplier',
-] as const;
+export const CURVE_PARTS = ['garbageDelay', 'pushEvery', 'pushRows', 'scoreMultiplier'] as const;
 export type CurvePart = (typeof CURVE_PARTS)[number];
 
 // `pushEvery` null: no rows pushed on any level
@@ -50,8 +43,6 @@ const LIMITS: Readonly<Record<CurvePart, { min: number; max: number }>> = {
   garbageDelay: LEVEL_LIMITS.garbageDelay,
   pushEvery: LEVEL_LIMITS.pushEvery,
   pushRows: LEVEL_LIMITS.pushRows,
-  aimLine: LEVEL_LIMITS.shown,
-  landing: LEVEL_LIMITS.shown,
   scoreMultiplier: LEVEL_LIMITS.scoreMultiplier,
 };
 
@@ -59,8 +50,6 @@ const NAMES: Readonly<Record<CurvePart, string>> = {
   garbageDelay: 'garbage delay',
   pushEvery: 'push timer',
   pushRows: 'rows pushed',
-  aimLine: 'aim line',
-  landing: 'landing bubble',
   scoreMultiplier: 'points',
 };
 
@@ -95,8 +84,6 @@ export function levelsFromCurves({ every, until, curves, messiness }: LevelCurve
       garbageDelay: curveAt(curves.garbageDelay, from),
       pushEvery: curves.pushEvery === null ? null : curveAt(curves.pushEvery, from),
       pushRows: curveAt(curves.pushRows, from),
-      aimLine: curveAt(curves.aimLine, from),
-      landing: curveAt(curves.landing, from),
       scoreMultiplier: curveAt(curves.scoreMultiplier, from),
     };
     const last = levels.at(-1);
@@ -127,8 +114,6 @@ export function curvesFromLevels(levels: readonly Level[]): LevelCurves | null {
       garbageDelay: line(first.garbageDelay, last.garbageDelay),
       pushEvery: pushFrom === null || pushTo === null ? null : line(pushFrom, pushTo),
       pushRows: line(first.pushRows, last.pushRows),
-      aimLine: line(first.aimLine, last.aimLine),
-      landing: line(first.landing, last.landing),
       scoreMultiplier: line(first.scoreMultiplier, last.scoreMultiplier),
     },
     messiness: levels

@@ -1,6 +1,5 @@
 import {
   MAX_SEED,
-  MOD_IDS,
   type GameSettings,
   type HandlingSettings,
   type PlayerInput,
@@ -71,14 +70,13 @@ export function canWatch(user: Pick<SessionUser, 'role'>, isFriend = false): boo
 
 export function parseSoloStart(value: unknown): SoloStart | null {
   if (!isRecord(value)) return null;
-  const { mode, settingsId, mods, headStart, seed, handling } = value;
+  const { mode, settingsId, headStart, seed, handling } = value;
   const validSeed = isWholeIn(seed, { min: 0, max: MAX_SEED });
   const validId = isWholeIn(settingsId, { min: 1, max: Number.MAX_SAFE_INTEGER });
-  const validMods = Array.isArray(mods) && mods.every((mod) => isOneOf(MOD_IDS, mod));
   const validStart = isWholeIn(headStart, { min: 0, max: MAX_SOLO_DURATION_MS });
-  const valid = isOneOf(SOLO_MODES, mode) && validId && validSeed && validMods && validStart;
+  const valid = isOneOf(SOLO_MODES, mode) && validId && validSeed && validStart;
   if (!valid || handlingError(handling) !== null) return null;
-  return { mode, settingsId, mods, headStart, seed, handling: handling as HandlingSettings };
+  return { mode, settingsId, headStart, seed, handling: handling as HandlingSettings };
 }
 
 export function parseSoloProgress(value: unknown): SoloProgress | null {
