@@ -23,9 +23,20 @@ export const Guest: Story = { args: { username: 'Guest-x7k2pq' } };
 export const WithPicture: Story = {
   args: { picture: 'start', avatarUrl: PROFILE.avatarUrl },
   play: async ({ canvasElement }) => {
-    const link = await within(canvasElement).findByRole('link', { name: 'Zytronik' });
-    await expect(link.querySelector('img')).not.toBeNull();
+    await within(canvasElement).findByRole('link', { name: 'Zytronik' });
+    const picture = canvasElement.querySelector('a[aria-hidden="true"]');
+    await expect(picture?.getAttribute('href')).toBe('/u/Zytronik');
+    await expect(picture?.querySelector('img')).not.toBeNull();
   },
+};
+export const WithLineBelow: Story = {
+  args: { picture: 'start', avatarUrl: PROFILE.avatarUrl },
+  render: (args) => ({
+    props: args,
+    template: `<app-player-name [username]="username" [picture]="picture" [avatarUrl]="avatarUrl">
+      <span>Last online 2 hours ago</span>
+    </app-player-name>`,
+  }),
 };
 export const PictureAtTheEnd: Story = {
   args: { picture: 'end', avatarUrl: PROFILE.avatarUrl, align: 'end' },

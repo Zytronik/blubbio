@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { isGuestName, type PublicProfile } from '@blubbio/shared';
-import { css, cx } from 'styled-system/css';
+import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { Avatar } from '../../ui/avatar/avatar';
 import { ProfileCard } from '../profile-card/profile-card';
@@ -24,23 +24,32 @@ const HOVER_DELAY_MS = 300;
   },
   template: `
     <ng-template #face>
-      @if (picture() === 'start') {
+      @if (guest()) {
         <app-avatar [url]="avatarUrl()" />
-      }
-      <span>{{ username() }}</span>
-      @if (picture() === 'end') {
-        <app-avatar [url]="avatarUrl()" />
+      } @else {
+        <a [routerLink]="['/u', username()]" tabindex="-1" aria-hidden="true" [class]="styles.face">
+          <app-avatar [url]="avatarUrl()" />
+        </a>
       }
     </ng-template>
-    @if (guest()) {
-      <span [class]="styles.plain"><ng-container [ngTemplateOutlet]="face" /></span>
-    } @else {
-      <a [routerLink]="['/u', username()]" [class]="styles.link">
+    <span [class]="styles.row">
+      @if (picture() === 'start') {
         <ng-container [ngTemplateOutlet]="face" />
-      </a>
-      @if (preview(); as profile) {
-        <app-profile-card [profile]="profile" [class]="cards[align()]" />
       }
+      <span [class]="styles.lines">
+        @if (guest()) {
+          <span>{{ username() }}</span>
+        } @else {
+          <a [routerLink]="['/u', username()]" [class]="styles.link">{{ username() }}</a>
+        }
+        <ng-content />
+      </span>
+      @if (picture() === 'end') {
+        <ng-container [ngTemplateOutlet]="face" />
+      }
+    </span>
+    @if (preview(); as profile) {
+      <app-profile-card [profile]="profile" [class]="cards[align()]" />
     }
   `,
 })
@@ -59,11 +68,10 @@ export class PlayerName {
 
   protected readonly styles = {
     root: css({ pos: 'relative', display: 'inline-block' }),
-    link: cx(
-      link({ tone: 'name' }),
-      css({ display: 'inline-flex', alignItems: 'center', gap: 'field' }),
-    ),
-    plain: css({ display: 'inline-flex', alignItems: 'center', gap: 'field' }),
+    row: css({ display: 'inline-flex', alignItems: 'center', gap: 'field' }),
+    lines: css({ display: 'flex', flexDir: 'column' }),
+    link: link({ tone: 'name' }),
+    face: css({ display: 'flex' }),
   };
   protected readonly cards = {
     start: css({ pos: 'absolute', start: '0', zIndex: 'overlay', w: 'panel' }),
