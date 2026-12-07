@@ -147,7 +147,7 @@ describe('playback', () => {
   it('plays each board of a match on its own, the same as the match', () => {
     for (const seed of [11, 12, 13]) {
       const replay = matchReplay(seed);
-      let match = createMatch(replay.settings, replay.handlings, replay.seed);
+      let match = createMatch(replay);
       const landed = replay.handlings.map(() => 0);
       const count = (events: GameEvent[][]): void =>
         events.forEach((list, seat) => {

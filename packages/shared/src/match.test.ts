@@ -170,7 +170,7 @@ function playOnline(seed: number, lag: number[], spikes: boolean): OnlineMatch {
 }
 
 function playedInOrder(start: MatchStart, inputs: SeatedInput[], t: number): MatchState {
-  const match = createMatch(start.settings, start.handlings, start.seed);
+  const match = createMatch(start);
   return advanceMatch(
     inputs.reduce((state, input) => stepMatch(state, input).state, match),
     t,

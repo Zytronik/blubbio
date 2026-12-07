@@ -7,7 +7,6 @@ import {
   createGame,
   step,
 } from './game';
-import { type MatchReplay, createMatch, matchResult, stepMatch } from './match';
 import { type Replay, checkRulesVersion } from './replay';
 
 export interface ClearCounts {
@@ -94,24 +93,6 @@ export function summarizeReplay(replay: Replay): GameSummary {
   }
   state = advance(state, Math.max(state.t, replay.duration)).state;
   return summarize(state, state.endedAt ?? replay.duration, counts);
-}
-
-export function summarizeMatch(replay: MatchReplay): GameSummary[] {
-  checkRulesVersion(replay);
-  let match = createMatch(replay.settings, replay.handlings, replay.seed, replay.rainbows);
-  const counts = replay.handlings.map(emptyShotCounts);
-  for (const input of replay.inputs) {
-    const result = stepMatch(match, input);
-    match = result.state;
-    result.events.forEach((events, seat) => {
-      const seatCounts = counts[seat];
-      if (seatCounts) countShots(seatCounts, events);
-    });
-  }
-  const end = matchResult(match)?.endedAt ?? replay.duration;
-  return match.boards.map((board, seat) =>
-    summarize(board, board.endedAt ?? end, counts[seat] ?? emptyShotCounts()),
-  );
 }
 
 function addCounts(a: ClearCounts, b: ClearCounts): ClearCounts {
