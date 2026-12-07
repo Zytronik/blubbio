@@ -3,6 +3,7 @@ import type { Routes } from '@angular/router';
 import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
 import { leaveGameGuard } from './core/game/leave-game.guard';
 import { AdminPage } from './pages/admin/admin-page';
+import { AdminRankedPage } from './pages/admin-ranked/admin-ranked-page';
 import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
 import { AdminSettingsPage } from './pages/admin-settings/admin-settings-page';
 import { AdminSoloPage } from './pages/admin-solo/admin-solo-page';
@@ -142,6 +143,7 @@ export const routes: Routes = [
         title: 'Watching a survival run · blubb.io',
         data: { mode: 'survival' },
       },
+      { path: 'ranked', component: AdminRankedPage, title: 'Running ranked matches · blubb.io' },
       { path: 'rooms', component: AdminRoomsPage, title: 'All rooms · blubb.io' },
       {
         path: 'rooms/:roomId',

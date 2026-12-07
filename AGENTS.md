@@ -103,8 +103,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 ## Admin
 
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
-  (`/admin/sprint`, `/admin/highscore`, `/admin/survival`), `/admin/rooms` (every room, private ones
-  too, with its players) and `/admin/settings` (the game settings: Global, then Ranked and each
+  (`/admin/sprint`, `/admin/highscore`, `/admin/survival`, `/admin/ranked` for the ranked matches
+  on), `/admin/rooms` (every room, private and ranked ones too, with its players) and `/admin/settings` (the game settings: Global, then Ranked and each
   solo mode's own). The pages reload every few
   seconds (`liveResource`, `core/api/live.ts`).
 - `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
@@ -116,8 +116,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
   blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
   session with its next refresh (≤ 15 min).
-- Admins watch running solo games (`/admin/<mode>/:playerId`) and room matches
-  (`/admin/rooms/:roomId`) live. Protocol in `packages/shared/src/watch.ts`; who may watch is
+- Admins watch running solo games (`/admin/<mode>/:playerId`) and room matches, ranked ones
+  included (`/admin/rooms/:roomId`), live. Protocol in `packages/shared/src/watch.ts`; who may watch is
   `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, settings id, options,
   seed, handling; again on restart), `solo:progress` every 250 ms (new inputs and the game time
   they're complete up to) and `solo:end`; `RunningGamesService` keeps it in memory. `SoloWatcher`
