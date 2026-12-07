@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.28.0](https://github.com/Zytronik/blubbio/compare/v1.27.0...v1.28.0) (2026-12-07)
+
+
+### Features
+
+* **visuals:** show a player's combo beside their board ([#259](https://github.com/Zytronik/blubbio/issues/259)) ([7c4e9aa](https://github.com/Zytronik/blubbio/commit/7c4e9aacf90b42d5c11a3addbbf0712586e2c946))
+
+
+### Bug Fixes
+
+* result screen stats for ranked rounds and clears ([#258](https://github.com/Zytronik/blubbio/issues/258)) ([9d7d540](https://github.com/Zytronik/blubbio/commit/9d7d540f76f895569736165c003e6277155c2540))
+
+
+### Refactoring
+
+* settings editor fixes from the quality review ([#257](https://github.com/Zytronik/blubbio/issues/257)) ([a4dc249](https://github.com/Zytronik/blubbio/commit/a4dc2493b2a1a96bb6d537635beccadda45d3491))
+
 ## [1.27.0](https://github.com/Zytronik/blubbio/compare/v1.26.0...v1.27.0) (2026-12-07)
 
 
