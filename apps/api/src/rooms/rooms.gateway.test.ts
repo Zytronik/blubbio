@@ -1,5 +1,6 @@
 import { type INestApplication, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import { VERSUS_SETTINGS } from '@blubbio/game';
 import {
   DEFAULT_SETTINGS,
@@ -23,6 +24,7 @@ import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { GamesService } from '../games/games.service';
 import { RankedService } from '../ranked/ranked.service';
+import { UserEntity } from '../users/user.entity';
 import { MatchService } from './match.service';
 import { MatchmakingService } from './matchmaking.service';
 import { PresenceService } from './presence.service';
@@ -82,6 +84,7 @@ const recordMatch = vi.fn(
       },
     },
     { provide: RankedService, useValue: {} },
+    { provide: getRepositoryToken(UserEntity), useValue: { update: () => Promise.resolve() } },
   ],
 })
 class TestRoomsModule {}
