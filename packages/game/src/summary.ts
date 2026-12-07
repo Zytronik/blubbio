@@ -98,7 +98,7 @@ export function summarizeReplay(replay: Replay): GameSummary {
 
 export function summarizeMatch(replay: MatchReplay): GameSummary[] {
   checkRulesVersion(replay);
-  let match = createMatch(replay.settings, replay.handlings, replay.seed);
+  let match = createMatch(replay.settings, replay.handlings, replay.seed, replay.rainbows);
   const counts = replay.handlings.map(emptyShotCounts);
   for (const input of replay.inputs) {
     const result = stepMatch(match, input);
