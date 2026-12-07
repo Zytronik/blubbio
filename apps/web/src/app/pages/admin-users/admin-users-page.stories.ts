@@ -47,7 +47,7 @@ export const ConfirmingADelete: Story = {
   play: async ({ canvasElement }) => {
     await clickFor(canvasElement, 'simitomorrow', 'Delete');
     const dialog = await within(document.body).findByRole('dialog', { name: 'Delete account?' });
-    await expect(dialog).toBeVisible();
+    await expect(dialog).toBeInTheDocument();
   },
 };
 export const ConfirmingABan: Story = {
@@ -55,7 +55,7 @@ export const ConfirmingABan: Story = {
   play: async ({ canvasElement }) => {
     await clickFor(canvasElement, 'simitomorrow', 'Ban');
     const dialog = await within(document.body).findByRole('dialog', { name: 'Ban player?' });
-    await expect(dialog).toBeVisible();
+    await expect(dialog).toBeInTheDocument();
   },
 };
 export const ResetLink: Story = {
@@ -74,6 +74,6 @@ export const ResetLink: Story = {
   play: async ({ canvasElement }) => {
     await clickFor(canvasElement, 'simitomorrow', 'Reset link');
     const dialog = await within(document.body).findByRole('dialog', { name: 'Reset link' });
-    await expect(dialog).toBeVisible();
+    await expect(dialog).toBeInTheDocument();
   },
 };

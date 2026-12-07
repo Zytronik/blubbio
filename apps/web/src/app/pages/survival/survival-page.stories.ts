@@ -33,5 +33,13 @@ export const Lobby: Story = { decorators: [playing(SURVIVAL_MODE_SETTINGS)] };
 export const HeadStarts: Story = { decorators: [playing(SURVIVAL_HEAD_START_SETTINGS)] };
 
 export const Loading: Story = {
-  decorators: [storyApp({ api: { 'GET game-settings/survival/classic': PENDING } })],
+  decorators: [
+    storyApp({
+      api: {
+        'GET game-settings/survival/classic': PENDING,
+        'GET solo/survival/seasons': SURVIVAL_SEASONS,
+        'GET solo/survival/leaderboard': SURVIVAL_LEADERBOARD,
+      },
+    }),
+  ],
 };

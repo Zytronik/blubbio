@@ -40,5 +40,13 @@ export const NoMods: Story = {
 };
 
 export const Loading: Story = {
-  decorators: [storyApp({ api: { 'GET game-settings/highscore/rising': PENDING } })],
+  decorators: [
+    storyApp({
+      api: {
+        'GET game-settings/highscore/rising': PENDING,
+        'GET solo/highscore/seasons': HIGHSCORE_SEASONS,
+        'GET solo/highscore/leaderboard': HIGHSCORE_LEADERBOARD,
+      },
+    }),
+  ],
 };
