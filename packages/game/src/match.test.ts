@@ -214,6 +214,33 @@ describe('matches', () => {
       match.boards.map((board) => board.status),
     );
   });
+
+  it('count a round from the rainbow meters its boards carried in', () => {
+    const rainbows = [VERSUS_SETTINGS.rainbow.full, VERSUS_SETTINGS.rainbow.full];
+    const inputs = randomMatchInputs(12).flatMap((seated, index) =>
+      index % 10 === 0
+        ? [seated, { ...seated, input: { t: seated.input.t, type: 'rainbow' } }]
+        : [seated],
+    );
+    const match = play(createMatch(BUSY, HANDLINGS, 12, rainbows), inputs);
+    const summaries = summarizeMatch({
+      rulesVersion: GAME_RULES_VERSION,
+      settings: BUSY,
+      handlings: HANDLINGS,
+      seed: 12,
+      inputs,
+      duration: inputs.at(-1)?.input.t ?? 0,
+      rainbows,
+    });
+    const counts = ({ shots, cleared, attack }: GameState['stats']): number[] => [
+      shots,
+      cleared,
+      attack,
+    ];
+    expect(summaries.map(({ stats }) => counts(stats))).toEqual(
+      match.boards.map(({ stats }) => counts(stats)),
+    );
+  });
 });
 
 describe('rollback', () => {
