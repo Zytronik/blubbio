@@ -8,15 +8,9 @@ export interface Draw {
   palette: Palette;
 }
 
-// Pixi splits a circle into segments by its radius in world units, about one bubble: too few
-// once the board is scaled to the screen, so bubbles had corners. These stay round at any size.
 const SEGMENTS_PER_TURN = 64;
 const DEG = Math.PI / 180;
 
-// The look of the old bubble overlay image (v2's bubbleOverlay.png), in shares of the radius
-// and in screen angles (0 to the right, clockwise): a light rim, a shine at the top right and a
-// shade at the bottom left. The shade is the bubble less a circle at (0.52, -1.43), radius 1.9;
-// the angles are where the two meet.
 const RIM = 0.06;
 const SHINE = { radius: 0.72, from: -67 * DEG, to: -28 * DEG, width: 0.1, alpha: 0.88 };
 const SHADE = {
@@ -25,8 +19,9 @@ const SHADE = {
   cut: { x: 0.52, y: -1.43, radius: 1.9, from: 141.6 * DEG, to: 78.4 * DEG },
 };
 
-// Points along a circle from `from` to `to` (radians), flat for `poly`
-export function arcPoints(at: Point, radius: number, from: number, to: number): number[] {
+type Radians = number;
+
+export function arcPoints(at: Point, radius: number, from: Radians, to: Radians): number[] {
   const steps = Math.max(2, Math.ceil((Math.abs(to - from) / (2 * Math.PI)) * SEGMENTS_PER_TURN));
   return Array.from({ length: steps + 1 }, (_, step) => {
     const angle = from + ((to - from) * step) / steps;
@@ -51,7 +46,6 @@ export function bubble(
   size = BUBBLE_SIZE,
 ): void {
   if (color === RAINBOW) {
-    // A wedge of every bubble color
     const turn = (2 * Math.PI) / palette.bubbles.length;
     palette.bubbles.forEach((wedge, index) => {
       const points = arcPoints(at, size, index * turn, (index + 1) * turn);
@@ -83,7 +77,6 @@ export function bubble(
   });
 }
 
-// A bubble from the queue, with a ring when it burns
 export function dealtBubble(
   draw: Draw,
   at: Point,
