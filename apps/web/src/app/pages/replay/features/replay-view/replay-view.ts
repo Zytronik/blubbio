@@ -460,7 +460,7 @@ export class ReplayView {
           this.renderers = renderers;
           const player = this.player();
           if (player) this.stopFrames = this.run(player);
-          return () => this.stopFrames?.();
+          return (): void => this.stopFrames?.();
         },
       );
     } catch {
