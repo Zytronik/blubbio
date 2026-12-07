@@ -74,22 +74,29 @@ export class FriendshipsService {
   async request(userId: string, username: string): Promise<void> {
     const other = await this.player(username);
     if (other.id === userId) throw new BadRequestException("You can't add yourself.");
-    const mine = await this.friendships.findOneBy({ requesterId: userId, addresseeId: other.id });
-    const theirs = await this.friendships.findOneBy({
-      requesterId: other.id,
-      addresseeId: userId,
-    });
-    if (mine?.acceptedAt || theirs?.acceptedAt) {
-      throw new ConflictException(`You and ${other.username} are friends already.`);
-    }
-    if (theirs) {
-      await this.friendships.update(
+    const pair = [userId, other.id].toSorted().join(':');
+    await this.friendships.manager.transaction(async (manager) => {
+      await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [pair]);
+      const rows = await manager.findBy(FriendshipEntity, [
+        { requesterId: userId, addresseeId: other.id },
         { requesterId: other.id, addresseeId: userId },
-        { acceptedAt: new Date() },
-      );
-      return;
-    }
-    if (!mine) await this.friendships.insert({ requesterId: userId, addresseeId: other.id });
+      ]);
+      const mine = rows.find((row) => row.requesterId === userId);
+      const theirs = rows.find((row) => row.requesterId === other.id);
+      if (mine?.acceptedAt || theirs?.acceptedAt) {
+        throw new ConflictException(`You and ${other.username} are friends already.`);
+      }
+      if (theirs) {
+        await manager.update(
+          FriendshipEntity,
+          { requesterId: other.id, addresseeId: userId },
+          { acceptedAt: new Date() },
+        );
+        return;
+      }
+      if (!mine)
+        await manager.insert(FriendshipEntity, { requesterId: userId, addresseeId: other.id });
+    });
   }
 
   async remove(userId: string, username: string): Promise<void> {
