@@ -84,7 +84,10 @@ const recordMatch = vi.fn(
       },
     },
     { provide: RankedService, useValue: {} },
-    { provide: getRepositoryToken(UserEntity), useValue: { update: () => Promise.resolve() } },
+    {
+      provide: getRepositoryToken(UserEntity),
+      useValue: { update: (): Promise<void> => Promise.resolve() },
+    },
   ],
 })
 class TestRoomsModule {}
