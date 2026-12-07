@@ -82,7 +82,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - A value admins tune is never typed into a page: `{mode.key}` or `{mode/variant.key}`
   (`fillWiki`, `WikiSettingsStore`) shows the live setting, so the page can't go stale. For that,
   `GET /api/game-settings/:mode/:variant` needs no session.
-- `<app-wiki-hint>` is the **?** for a page (`page`) or a setting (`setting`): the short form on
+- `<app-wiki-hint>` is the **?** for a setting's glossary entry (`setting`): the short form on
   hover or focus, the page on click.
 
 ## Accounts

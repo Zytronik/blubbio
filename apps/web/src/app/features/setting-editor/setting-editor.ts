@@ -27,7 +27,7 @@ import {
   table as tableRecipe,
 } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
-import { WikiHint } from '../../ui/wiki-hint/wiki-hint';
+import { WikiHint } from './ui/wiki-hint/wiki-hint';
 import { choiceLabel, numberOf } from '../../core/game/choice-labels';
 import { LevelsEditor } from '../levels-editor/levels-editor';
 import { ModsEditor } from './ui/mods-editor/mods-editor';

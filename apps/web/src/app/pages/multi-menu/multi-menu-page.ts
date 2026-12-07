@@ -1,16 +1,24 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { PagePlaceholder, type PageLink } from '../../features/page-placeholder/page-placeholder';
+import { MenuScreen, type MenuLink } from '../../features/menu-screen/menu-screen';
 
 @Component({
   selector: 'app-multi-menu-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PagePlaceholder],
-  template: `<app-page-placeholder title="Multiplayer" mode="multiplayer" [links]="links" />`,
+  imports: [MenuScreen],
+  template: `<app-menu-screen title="Multiplayer" mode="multiplayer" [links]="links" />`,
 })
 export class MultiMenuPage {
-  protected readonly links: PageLink[] = [
-    { label: 'Play ranked', path: '/multi/ranked', wiki: 'versus' },
-    { label: 'Room listing', path: '/multi/rooms', wiki: 'versus' },
+  protected readonly links: MenuLink[] = [
+    {
+      label: 'Play ranked',
+      path: '/multi/ranked',
+      text: 'Get matched with a player of your skill. Wins and losses move your rank.',
+    },
+    {
+      label: 'Room listing',
+      path: '/multi/rooms',
+      text: 'Join a room or open your own: versus or a race, with the settings you pick.',
+    },
     { label: 'Back', path: '/', back: true },
   ];
 }
