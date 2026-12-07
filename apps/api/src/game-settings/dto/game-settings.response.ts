@@ -3,7 +3,7 @@ import {
   HOLD,
   LEVEL_BY,
   MESSINESS,
-  type AttackRule,
+  type AttackRow,
   type AttackTable,
   type BurningSettings,
   type Floating,
@@ -17,6 +17,7 @@ import {
   type MessinessTable,
   type MessinessWeights,
   type ModTable,
+  type PointsRow,
   type RainbowSettings,
   type ScoreTable,
 } from '@blubbio/game';
@@ -60,21 +61,57 @@ class MessinessWeightsResponse implements MessinessWeights {
   v1: number;
 }
 
-class AttackRuleResponse implements AttackRule {
-  flat: number;
+class AttackRowResponse implements AttackRow {
+  rows: number;
+
+  @ApiProperty({ description: '% of the combo before the clear added in rows, rounded down' })
   perCombo: number;
-  perHalfCombo: number;
+
+  @ApiProperty({ enum: MESSINESS })
+  messiness: Messiness;
+
+  @ApiProperty({ enum: MESSINESS, description: 'When the clear also dropped floating bubbles' })
+  droppedMessiness: Messiness;
 }
 
 class AttackTableResponse implements AttackTable {
-  byExtraBubbles: AttackRuleResponse[];
-  perfectClear: number;
+  @ApiProperty({
+    type: [AttackRowResponse],
+    description: 'By clear size from clearSize; the last for anything bigger',
+  })
+  bySize: AttackRowResponse[];
 
-  @ApiProperty({ description: '% of a clear (rows, or points) a burning bubble makes off a wall' })
-  burningClear: number;
+  @ApiProperty({
+    type: [AttackRowResponse],
+    description: "In place of bySize for a burning bubble's clear off a wall",
+  })
+  burningBySize: AttackRowResponse[];
+
+  @ApiProperty({ description: 'Rows a perfect clear adds' })
+  perfectClear: number;
 }
 
-class ScoreTableResponse extends AttackTableResponse implements ScoreTable {
+class PointsRowResponse implements PointsRow {
+  points: number;
+
+  @ApiProperty({ description: 'Points per combo before the clear' })
+  perCombo: number;
+}
+
+class ScoreTableResponse implements ScoreTable {
+  @ApiProperty({
+    type: [PointsRowResponse],
+    description: 'By clear size from clearSize; the last for anything bigger',
+  })
+  bySize: PointsRowResponse[];
+
+  @ApiProperty({
+    type: [PointsRowResponse],
+    description: "In place of bySize for a burning bubble's clear off a wall",
+  })
+  burningBySize: PointsRowResponse[];
+
+  perfectClear: number;
   perBubble: number;
   perDropped: number;
   bounceClear: number;

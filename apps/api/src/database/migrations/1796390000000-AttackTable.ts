@@ -1,0 +1,136 @@
+import type { MigrationInterface, QueryRunner } from 'typeorm';
+
+interface OldRule {
+  flat: number;
+  perCombo: number;
+  perHalfCombo: number;
+}
+
+interface OldTable {
+  byExtraBubbles: OldRule[];
+  perfectClear: number;
+  burningClear: number;
+}
+
+type Row = [rows: number, perCombo: number, messiness: string, droppedMessiness: string];
+
+const SIZES = 14;
+
+const PLAIN: Row[] = [
+  [0, 50, 'bad', 'regular'],
+  [1, 100, 'bad', 'regular'],
+  [2, 100, 'regular', 'clean'],
+  [2, 100, 'regular', 'clean'],
+  [3, 100, 'regular', 'clean'],
+  [3, 100, 'clean', 'copyClean'],
+  [4, 100, 'clean', 'copyClean'],
+  [4, 100, 'clean', 'copyClean'],
+  [5, 100, 'clean', 'copyClean'],
+  [5, 100, 'copyClean', 'copyClean'],
+  [6, 100, 'copyClean', 'copyClean'],
+  [6, 100, 'copyClean', 'copyClean'],
+  [7, 100, 'copyClean', 'copyClean'],
+  [8, 100, 'copyClean', 'copyClean'],
+];
+
+const attackRow = ([rows, perCombo, messiness, droppedMessiness]: Row): Record<
+  string,
+  unknown
+> => ({
+  rows,
+  perCombo,
+  messiness,
+  droppedMessiness,
+});
+
+// Rules version 4's attack table, as ranked starts it: burning clears send twice a plain one's,
+// at least a row.
+const DEFAULT_ATTACK = {
+  bySize: PLAIN.map(attackRow),
+  burningBySize: PLAIN.map(([rows, perCombo, ...messiness]) =>
+    attackRow([Math.max(1, rows * 2), perCombo * 2, ...messiness]),
+  ),
+  perfectClear: 7,
+};
+
+function sizesOf<T>(old: OldTable, row: (rule: OldRule, size: number) => T): T[] {
+  return Array.from({ length: SIZES }, (_, size) => {
+    const rule = old.byExtraBubbles[Math.min(size, old.byExtraBubbles.length - 1)];
+    return row(rule ?? { flat: 0, perCombo: 0, perHalfCombo: 0 }, size);
+  });
+}
+
+// The same rows as before by clear size, the half combo as 50 %, a burning clear's multiplied
+// out; messiness as the default table has it.
+function attackFrom(old: OldTable): Record<string, unknown> {
+  const plain = (rule: OldRule): [number, number] => [
+    rule.flat,
+    rule.perCombo * 100 + rule.perHalfCombo * 50,
+  ];
+  const row = ([rows, perCombo]: [number, number], size: number): Record<string, unknown> => {
+    const [, , messiness, droppedMessiness] = PLAIN[size] ?? [0, 0, 'regular', 'regular'];
+    return { rows, perCombo, messiness, droppedMessiness };
+  };
+  const burning = ([rows, perCombo]: [number, number]): [number, number] => [
+    Math.floor((rows * old.burningClear) / 100),
+    Math.floor((perCombo * old.burningClear) / 100),
+  ];
+  return {
+    bySize: sizesOf(old, (rule, size) => row(plain(rule), size)),
+    burningBySize: sizesOf(old, (rule, size) => row(burning(plain(rule)), size)),
+    perfectClear: old.perfectClear,
+  };
+}
+
+function scoreFrom(old: OldTable & Record<string, unknown>): Record<string, unknown> {
+  const { byExtraBubbles, burningClear, ...rest } = old;
+  return {
+    ...rest,
+    bySize: sizesOf(old, (rule) => ({ points: rule.flat, perCombo: rule.perCombo })),
+    burningBySize: sizesOf(old, (rule) => ({
+      points: Math.floor((rule.flat * burningClear) / 100),
+      perCombo: Math.floor((rule.perCombo * burningClear) / 100),
+    })),
+  };
+}
+
+function isOld(table: unknown): table is OldTable & Record<string, unknown> {
+  return typeof table === 'object' && table !== null && 'byExtraBubbles' in table;
+}
+
+// Rules version 4 sends by clear size, with burning rows of its own and the messiness of the
+// attack. Every saved version gets the new shape in place: sprint and survival never send, and
+// highscore's points stay the same but for what a burning clear adds, so no leaderboard starts a
+// new season. Ranked then gets a version with the new attack table. Replays keep the old shape:
+// rules version 3 plays them.
+export class AttackTable1796390000000 implements MigrationInterface {
+  name = 'AttackTable1796390000000';
+
+  async up(queryRunner: QueryRunner): Promise<void> {
+    const rows: { id: number; settings: Record<string, unknown> }[] = await queryRunner.query(
+      `SELECT "id", "settings" FROM "mode_settings"`,
+    );
+    for (const { id, settings } of rows) {
+      const { attack, score } = settings;
+      if (!isOld(attack)) continue;
+      const converted = {
+        ...settings,
+        attack: attackFrom(attack),
+        score: isOld(score) ? scoreFrom(score) : score,
+      };
+      await queryRunner.query(`UPDATE "mode_settings" SET "settings" = $1 WHERE "id" = $2`, [
+        JSON.stringify(converted),
+        id,
+      ]);
+    }
+    await queryRunner.query(
+      `INSERT INTO "mode_settings" ("mode", "variant", "settings")
+       SELECT "mode", "variant", jsonb_set("settings", '{attack}', $1::jsonb) FROM "mode_settings"
+       WHERE "mode" = 'versus' AND "variant" = 'ranked' ORDER BY "id" DESC LIMIT 1`,
+      [JSON.stringify(DEFAULT_ATTACK)],
+    );
+  }
+
+  // Rules version 3 can't play the new tables; the versions stay, as games may name them.
+  async down(): Promise<void> {}
+}
