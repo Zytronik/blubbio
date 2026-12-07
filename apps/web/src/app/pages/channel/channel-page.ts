@@ -9,7 +9,6 @@ import {
 import type { NewsItem } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, listItem, spinner } from 'styled-system/recipes';
-import { Avatar } from '../../ui/avatar/avatar';
 import { FriendButton } from '../../features/friend-button/friend-button';
 import { PlayerName } from '../../features/player-name/player-name';
 import { Screen } from '../../ui/screen/screen';
@@ -38,7 +37,7 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
 @Component({
   selector: 'app-channel-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, Avatar, FriendButton, FriendRow, PlayerName, FormButton],
+  imports: [Screen, FriendButton, FriendRow, PlayerName, FormButton],
   template: `
     <app-screen title="Channel" back="/">
       <section aria-label="Stats" [class]="styles.stats">
@@ -63,8 +62,11 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
             @for (request of overview.incoming; track request.id) {
               <div [class]="styles.item">
                 <span [class]="styles.who">
-                  <app-avatar [url]="request.avatarUrl" />
-                  <app-player-name [username]="request.username" />
+                  <app-player-name
+                    [username]="request.username"
+                    [avatarUrl]="request.avatarUrl"
+                    picture="start"
+                  />
                   <span [class]="styles.muted">wants to be friends</span>
                 </span>
                 <span [class]="styles.actions">
@@ -89,8 +91,11 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
             @for (request of overview.outgoing; track request.id) {
               <div [class]="styles.item">
                 <span [class]="styles.who">
-                  <app-avatar [url]="request.avatarUrl" />
-                  <app-player-name [username]="request.username" />
+                  <app-player-name
+                    [username]="request.username"
+                    [avatarUrl]="request.avatarUrl"
+                    picture="start"
+                  />
                   <span [class]="styles.muted">hasn't answered yet</span>
                 </span>
                 <app-friend-button [username]="request.username" />
@@ -120,8 +125,11 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
           @for (player of results.value(); track player.id) {
             <div [class]="styles.item">
               <span [class]="styles.who">
-                <app-avatar [url]="player.avatarUrl" />
-                <app-player-name [username]="player.username" />
+                <app-player-name
+                  [username]="player.username"
+                  [avatarUrl]="player.avatarUrl"
+                  picture="start"
+                />
               </span>
               @if (auth.hasAccount() && player.username !== auth.user()?.username) {
                 <app-friend-button [username]="player.username" />
@@ -139,9 +147,13 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
           @for (item of news.value(); track item.id) {
             <div [class]="styles.item">
               <span [class]="styles.who">
-                <app-avatar [url]="item.avatarUrl" />
                 <span>
-                  <app-player-name [username]="item.username" [class]="styles.name" />
+                  <app-player-name
+                    [username]="item.username"
+                    [avatarUrl]="item.avatarUrl"
+                    picture="start"
+                    [class]="styles.name"
+                  />
                   {{ newsText(item) }}
                 </span>
               </span>

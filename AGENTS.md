@@ -281,7 +281,8 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
   Without their own, everyone gets the defaults (`core/profiles/default-images.ts`, files in
   `public/images`); pictures always through `<app-avatar>`.
 - Show players' names with `<app-player-name>`: registered players' link to `/u/:username`
-  with a preview card on hover (`GET /api/profiles/:username`); guests' are plain text.
+  with a preview card on hover (`GET /api/profiles/:username`); guests' are plain text. A picture
+  beside a name is part of it (`picture`, `avatarUrl`), so both hover and link alike.
 - Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`;
   menu links and buttons get `appMenuSound` (`back` for the way back).
 - A game starts once it has loaded: `GameLoader` (Pixi, the boards' font, the sounds) behind
