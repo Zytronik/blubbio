@@ -280,8 +280,7 @@ export const SPRINT_SETTINGS: GameSettings = {
   headStarts: [],
 };
 
-// A first guess to tune in playtests. The garbage delay hides lag: it must stay above the input grace
-// plus a player's lag, or late inputs start moving bubbles that already landed.
+// What ranked started from; admins tune it since.
 export const VERSUS_SETTINGS: GameSettings = {
   ...SPRINT_SETTINGS,
   floating: 'drop',

@@ -43,7 +43,6 @@ export class TokenService {
       const { sub, username, role, country } = payload;
       if (typeof sub !== 'string' || typeof username !== 'string' || !isOneOf(ROLES, role))
         return null;
-      // Tokens from before countries existed have none.
       return { id: sub, username, role, country: isCountryCode(country) ? country : null };
     } catch {
       return null;

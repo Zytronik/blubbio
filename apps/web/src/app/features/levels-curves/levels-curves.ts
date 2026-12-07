@@ -276,7 +276,7 @@ export class LevelsCurves {
     if (messiness) this.setStep(index, { messiness });
   }
 
-  // A step after the last, as a first guess
+  // A step after the last
   protected addStep(): void {
     const steps = this.curves().messiness;
     const last = steps.at(-1);
