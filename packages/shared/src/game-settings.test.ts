@@ -149,8 +149,16 @@ describe('game settings', () => {
   });
 
   it('checks the tables', () => {
-    const attack = { byExtraBubbles: [], perfectClear: 7 };
+    const attack = { ...SPRINT_SETTINGS.attack, bySize: [] };
     expect(gameSettingsError({ ...SPRINT_SETTINGS, attack }, 'sprint')).toMatch('attack table');
+    const [first] = SPRINT_SETTINGS.attack.burningBySize;
+    const burningBySize = [{ ...first, droppedMessiness: 'filthy' }];
+    expect(
+      gameSettingsError(
+        { ...SPRINT_SETTINGS, attack: { ...SPRINT_SETTINGS.attack, burningBySize } },
+        'sprint',
+      ),
+    ).toMatch('burning attack table');
     const messiness = { ...SPRINT_SETTINGS.messiness, clean: { colors: 4 } };
     expect(gameSettingsError({ ...SPRINT_SETTINGS, messiness }, 'sprint')).toMatch('clean');
   });

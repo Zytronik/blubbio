@@ -1,4 +1,4 @@
-import type { GameSettings, HandlingSettings } from '@blubbio/game';
+import type { AttackRow, GameSettings, HandlingSettings } from '@blubbio/game';
 import { isAdmin, isRegistered, type SessionUser } from './auth';
 import { type SettingField, gameSettingsError, usesSetting } from './game-settings';
 import type { GameMode } from './games';
@@ -62,10 +62,14 @@ export function roomSetting(mode: LobbyMode, field: SettingField): boolean {
 export function roundSettings({ mode, settings }: RoomGame): GameSettings {
   if (!isRace(mode)) return settings;
   const { attack } = settings;
-  const silent = { flat: 0, perCombo: 0, perHalfCombo: 0 };
+  const silent = (row: AttackRow): AttackRow => ({ ...row, rows: 0, perCombo: 0 });
   return {
     ...settings,
-    attack: { ...attack, byExtraBubbles: attack.byExtraBubbles.map(() => silent), perfectClear: 0 },
+    attack: {
+      bySize: attack.bySize.map(silent),
+      burningBySize: attack.burningBySize.map(silent),
+      perfectClear: 0,
+    },
   };
 }
 
@@ -202,8 +206,7 @@ export function seriesWinner(wins: readonly number[], firstTo: number): number |
 
 // Another round, or the end with its winner: a seat, or null when the host ended it
 export type SeriesNext =
-  | { over: false; series: RoomSeries }
-  | { over: true; series: RoomSeries; winner: number | null };
+  { over: false; series: RoomSeries } | { over: true; series: RoomSeries; winner: number | null };
 
 // A knockout counts for its winner (a draw for no one) and ends the series once someone has won
 // `firstTo`; a player leaving ends it for the other, the host ending it for no one.

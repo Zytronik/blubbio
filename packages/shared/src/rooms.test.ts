@@ -155,7 +155,8 @@ describe('room games', () => {
     expect(roundSettings({ mode: 'standard', settings: VERSUS_SETTINGS })).toBe(VERSUS_SETTINGS);
     const race = roundSettings({ mode: 'sprint', settings: SPRINT_SETTINGS });
     expect(race.attack.perfectClear).toBe(0);
-    expect(race.attack.byExtraBubbles.every((rule) => rule.flat + rule.perCombo === 0)).toBe(true);
+    const rows = [...race.attack.bySize, ...race.attack.burningBySize];
+    expect(rows.every((row) => row.rows + row.perCombo === 0)).toBe(true);
   });
 
   it('let hosts set what their mode plays, but no attack in a race', () => {

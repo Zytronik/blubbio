@@ -120,11 +120,12 @@ export type SettingField = FieldSpec & { key: SettingKey };
 
 const MESSINESS_LIMITS = { colors: { min: 1, max: 7 }, pairs: { min: 0, max: 8 } } as const;
 export const ATTACK_LIMITS = {
-  rules: { min: 1, max: 6 },
-  rows: { min: 0, max: 20 },
+  // Clear sizes in each list, the last for anything bigger
+  sizes: { min: 1, max: 20 },
+  rows: { min: 0, max: 30 },
+  // % of the combo
+  perCombo: { min: 0, max: 1000 },
   perfectClear: { min: 0, max: 30 },
-  // %, also of points
-  burningClear: { min: 0, max: 1000 },
 } as const;
 export const LEVEL_LIMITS = {
   levels: { min: 1, max: 100 },
@@ -396,45 +397,57 @@ function messinessError(value: unknown): string | null {
   return null;
 }
 
-// The attack table's shape; the score table uses it in points.
-function rulesError(
-  value: Record<string, unknown>,
+// A list by clear size, as the attack and points tables have two of
+function bySizeError(
+  value: unknown,
   name: string,
-  values: Range,
-  perfectClear: Range,
+  isRow: (row: Record<string, unknown>) => boolean,
 ): string | null {
-  const { byExtraBubbles: rules } = value;
-  const count = ATTACK_LIMITS.rules;
-  if (!Array.isArray(rules) || rules.length < count.min || rules.length > count.max) {
-    return `The ${name} table has ${count.min} to ${count.max} rows.`;
+  const { sizes } = ATTACK_LIMITS;
+  if (!Array.isArray(value) || value.length < sizes.min || value.length > sizes.max) {
+    return `The ${name} has ${sizes.min} to ${sizes.max} clear sizes.`;
   }
-  const valid = rules.every(
-    (rule: unknown) =>
-      isRecord(rule) &&
-      hasOnlyKeys(rule, ['flat', 'perCombo', 'perHalfCombo']) &&
-      ['flat', 'perCombo', 'perHalfCombo'].every((part) => isWholeIn(rule[part], values)),
+  return value.every((row: unknown) => isRecord(row) && isRow(row))
+    ? null
+    : `A row of the ${name} is out of range.`;
+}
+
+function isAttackRow(row: Record<string, unknown>): boolean {
+  return (
+    hasOnlyKeys(row, ['rows', 'perCombo', 'messiness', 'droppedMessiness']) &&
+    isWholeIn(row['rows'], ATTACK_LIMITS.rows) &&
+    isWholeIn(row['perCombo'], ATTACK_LIMITS.perCombo) &&
+    isOneOf(MESSINESS, row['messiness']) &&
+    isOneOf(MESSINESS, row['droppedMessiness'])
   );
-  if (!valid) return rangeError(`Every ${name} value`, values);
-  if (!isWholeIn(value['perfectClear'], perfectClear)) {
-    return rangeError(`The ${name} for a perfect clear`, perfectClear);
-  }
-  if (!isWholeIn(value['burningClear'], ATTACK_LIMITS.burningClear)) {
-    return rangeError(`The ${name} % of a burning clear off a wall`, ATTACK_LIMITS.burningClear);
-  }
-  return null;
+}
+
+function isPointsRow(row: Record<string, unknown>): boolean {
+  const { points } = SCORE_LIMITS;
+  return (
+    hasOnlyKeys(row, ['points', 'perCombo']) &&
+    isWholeIn(row['points'], points) &&
+    isWholeIn(row['perCombo'], points)
+  );
 }
 
 function attackError(value: unknown): string | null {
-  if (!isRecord(value) || !hasOnlyKeys(value, ['byExtraBubbles', 'perfectClear', 'burningClear'])) {
+  if (!isRecord(value) || !hasOnlyKeys(value, ['bySize', 'burningBySize', 'perfectClear'])) {
     return 'The attack table is missing.';
   }
-  return rulesError(value, 'attack', ATTACK_LIMITS.rows, ATTACK_LIMITS.perfectClear);
+  return (
+    bySizeError(value['bySize'], 'attack table', isAttackRow) ??
+    bySizeError(value['burningBySize'], 'burning attack table', isAttackRow) ??
+    (isWholeIn(value['perfectClear'], ATTACK_LIMITS.perfectClear)
+      ? null
+      : rangeError('The rows for a perfect clear', ATTACK_LIMITS.perfectClear))
+  );
 }
 
 const SCORE_KEYS = [
-  'byExtraBubbles',
+  'bySize',
+  'burningBySize',
   'perfectClear',
-  'burningClear',
   'perBubble',
   'perDropped',
   'bounceClear',
@@ -444,11 +457,14 @@ function scoreError(value: unknown): string | null {
   if (value === null) return null;
   if (!isRecord(value) || !hasOnlyKeys(value, SCORE_KEYS)) return 'The points table is missing.';
   const { points } = SCORE_LIMITS;
-  const extra = ['perBubble', 'perDropped', 'bounceClear'].find(
+  const extra = ['perfectClear', 'perBubble', 'perDropped', 'bounceClear'].find(
     (key) => !isWholeIn(value[key], points),
   );
   if (extra !== undefined) return rangeError('Every points value', points);
-  return rulesError(value, 'points', points, points);
+  return (
+    bySizeError(value['bySize'], 'points table', isPointsRow) ??
+    bySizeError(value['burningBySize'], 'burning points table', isPointsRow)
+  );
 }
 
 const LEVEL_KEYS = [
@@ -788,8 +804,7 @@ export function withGlobalSettings(settings: GameSettings, from: object): GameSe
 }
 
 export type GlobalSave =
-  | { ok: true; value: ModeSettings[] }
-  | { ok: false; error: string; variant: ModeSettings };
+  { ok: true; value: ModeSettings[] } | { ok: false; error: string; variant: ModeSettings };
 
 // Every variant with these global settings, unless one of them can't play with them
 export function withGlobalEverywhere(global: unknown, all: readonly ModeSettings[]): GlobalSave {
