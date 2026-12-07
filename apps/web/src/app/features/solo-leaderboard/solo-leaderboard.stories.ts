@@ -30,9 +30,9 @@ export const Global: Story = {
     }),
   ],
 };
-// Points, best first, with each run's mods
-export const HighscoreMods: Story = {
-  args: { mode: 'highscore', variant: 'rising', extras: ['mods'] },
+// Points, best first
+export const Highscore: Story = {
+  args: { mode: 'highscore', variant: 'rising' },
   decorators: [
     storyApp({
       api: {

@@ -23,8 +23,6 @@ const LEVERS: readonly { part: CurvePart; label: string }[] = [
   { part: 'garbageDelay', label: 'Garbage delay (ms)' },
   { part: 'pushEvery', label: 'Push every (ms)' },
   { part: 'pushRows', label: 'Rows pushed' },
-  { part: 'aimLine', label: 'Aim line (%)' },
-  { part: 'landing', label: 'Landing bubble (%)' },
   { part: 'scoreMultiplier', label: 'Points (%)' },
 ];
 

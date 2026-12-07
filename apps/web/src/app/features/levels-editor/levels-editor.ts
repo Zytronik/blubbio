@@ -9,7 +9,7 @@ import { LevelsCurves } from '../levels-curves/levels-curves';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
-type NumberPart = 'from' | 'garbageDelay' | 'pushRows' | 'aimLine' | 'landing' | 'scoreMultiplier';
+type NumberPart = 'from' | 'garbageDelay' | 'pushRows' | 'scoreMultiplier';
 
 interface Column {
   part: NumberPart;
@@ -21,8 +21,6 @@ interface Column {
 const COLUMNS: readonly Column[] = [
   { part: 'garbageDelay', label: 'Garbage delay (ms)', ...LEVEL_LIMITS.garbageDelay },
   { part: 'pushRows', label: 'Rows pushed', ...LEVEL_LIMITS.pushRows },
-  { part: 'aimLine', label: 'Aim line (%)', ...LEVEL_LIMITS.shown },
-  { part: 'landing', label: 'Landing bubble (%)', ...LEVEL_LIMITS.shown },
   { part: 'scoreMultiplier', label: 'Points (%)', ...LEVEL_LIMITS.scoreMultiplier },
 ];
 

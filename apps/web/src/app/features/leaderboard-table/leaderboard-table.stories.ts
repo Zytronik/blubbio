@@ -31,9 +31,9 @@ type Story = StoryObj<LeaderboardTable>;
 
 // The last time was set before replays were kept.
 export const Top: Story = {};
-// Points instead of times, and the mods each run was played with
-export const PointsWithMods: Story = {
-  args: { mode: 'highscore', board: HIGHSCORE_LEADERBOARD, extras: ['mods'] },
+// Points instead of times
+export const Points: Story = {
+  args: { mode: 'highscore', board: HIGHSCORE_LEADERBOARD },
 };
 // The time each run reached, and where it started
 export const SurvivalHeadStarts: Story = {

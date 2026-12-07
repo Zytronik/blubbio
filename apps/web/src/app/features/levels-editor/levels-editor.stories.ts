@@ -10,8 +10,6 @@ const FIRST: Level = {
   garbageDelay: 1000,
   pushEvery: null,
   pushRows: 1,
-  aimLine: 100,
-  landing: 100,
   scoreMultiplier: 100,
 };
 
@@ -38,7 +36,7 @@ export const Rising: Story = {
       FIRST,
       { ...FIRST, from: 40, garbageDelay: 900, scoreMultiplier: 125 },
       { ...FIRST, from: 90, messiness: 'bad', pushEvery: 12_000, scoreMultiplier: 150 },
-      { ...FIRST, from: 150, messiness: 'worst', pushEvery: 7000, pushRows: 2, aimLine: 0 },
+      { ...FIRST, from: 150, messiness: 'worst', pushEvery: 7000, pushRows: 2 },
     ],
   },
 };

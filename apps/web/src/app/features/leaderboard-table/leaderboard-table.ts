@@ -1,8 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { ModId } from '@blubbio/game';
-import { MOD_NAMES, type SoloLeaderboard, type SoloMode } from '@blubbio/shared';
+import { type SoloLeaderboard, type SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { table as tableRecipe } from 'styled-system/recipes';
 import { formatResult } from '../../core/game/format-result';
@@ -20,8 +19,8 @@ const RESULT_HEADS: Readonly<Record<SoloMode, string>> = {
   survival: 'Survived',
 };
 
-// Columns some variants add: each run's mods, or where it started
-export type LeaderboardExtra = 'mods' | 'headStart';
+// Columns some variants add: where each run started
+export type LeaderboardExtra = 'headStart';
 
 @Component({
   selector: 'app-leaderboard-table',
@@ -38,9 +37,6 @@ export type LeaderboardExtra = 'mods' | 'headStart';
             <th scope="col" [class]="styles.head">Player</th>
             <th scope="col" [class]="styles.numberHead">{{ resultHead() }}</th>
             <th scope="col" [class]="styles.numberHead">Shots/s</th>
-            @if (withMods()) {
-              <th scope="col" [class]="styles.modsHead">Mods</th>
-            }
             @if (withStart()) {
               <th scope="col" [class]="styles.numberHead">Start</th>
             }
@@ -60,9 +56,6 @@ export type LeaderboardExtra = 'mods' | 'headStart';
               </td>
               <td [class]="styles.number">{{ result(entry.result) }}</td>
               <td [class]="styles.number">{{ entry.shotsPerSecond.toFixed(2) }}</td>
-              @if (withMods()) {
-                <td [class]="styles.mods">{{ modNames(entry.mods) }}</td>
-              }
               @if (withStart()) {
                 <td [class]="styles.number">{{ start(entry.headStart) }}</td>
               }
@@ -89,7 +82,6 @@ export class LeaderboardTable {
   readonly empty = input.required<string>();
   readonly extras = input<readonly LeaderboardExtra[]>([]);
 
-  protected readonly withMods = computed(() => this.extras().includes('mods'));
   protected readonly withStart = computed(() => this.extras().includes('headStart'));
   // Runs that started further along reached their time, not survived it.
   protected readonly resultHead = computed(() =>
@@ -106,14 +98,6 @@ export class LeaderboardTable {
     head: TABLE.head,
     numberHead: TABLE.numberHead,
     cell: TABLE.cell,
-    modsHead: css({
-      py: '8',
-      ps: 'stack',
-      textAlign: 'start',
-      textStyle: 'body.small',
-      layerStyle: 'muted',
-    }),
-    mods: css({ py: '8', ps: 'stack', textStyle: 'body.small', layerStyle: 'muted' }),
     player: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
     when: css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
     hidden: css({ srOnly: true }),
@@ -133,10 +117,6 @@ export class LeaderboardTable {
 
   protected start(headStart: number): string {
     return formatClock(headStart);
-  }
-
-  protected modNames(mods: readonly ModId[]): string {
-    return mods.length === 0 ? 'None' : mods.map((mod) => MOD_NAMES[mod]).join(', ');
   }
 
   protected ago(iso: string): string {

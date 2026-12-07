@@ -1,10 +1,8 @@
-import { MOD_IDS, type ModId } from '@blubbio/game';
 import {
   SOLO_LEADERBOARD_SIZE,
   SOLO_RANKING,
   type SoloLeaderboardEntry,
   type SoloMode,
-  isOneOf,
   isRecord,
 } from '@blubbio/shared';
 import { readJson, writeJson } from '../storage/storage';
@@ -19,25 +17,23 @@ const KEYS: Readonly<Record<SoloMode, string>> = {
 // `settingsId`: the season. Sprints saved before seasons have none: they're the first season's.
 type GuestBest = Pick<
   SoloLeaderboardEntry,
-  'result' | 'shotsPerSecond' | 'mods' | 'headStart' | 'achievedAt'
+  'result' | 'shotsPerSecond' | 'headStart' | 'achievedAt'
 > & { settingsId?: number };
 
-// Sprints saved before highscore kept their time as `time`, and had no mods. Runs saved before
-// survival had no head start.
+// Sprints saved before highscore kept their time as `time`. Runs saved before survival had no
+// head start; runs saved with mods keep them, unread.
 function parse(value: unknown): GuestBest | null {
   if (!isRecord(value)) return null;
-  const { shotsPerSecond, achievedAt, settingsId, mods = [], headStart = 0 } = value;
+  const { shotsPerSecond, achievedAt, settingsId, headStart = 0 } = value;
   const result = value['result'] ?? value['time'];
   const valid =
     typeof result === 'number' &&
     typeof shotsPerSecond === 'number' &&
     typeof achievedAt === 'string' &&
     (settingsId === undefined || typeof settingsId === 'number') &&
-    typeof headStart === 'number' &&
-    Array.isArray(mods) &&
-    mods.every((mod) => isOneOf(MOD_IDS, mod));
+    typeof headStart === 'number';
   if (!valid) return null;
-  return { result, shotsPerSecond, achievedAt, settingsId, mods: mods as ModId[], headStart };
+  return { result, shotsPerSecond, achievedAt, settingsId, headStart };
 }
 
 function loadAll(mode: SoloMode): GuestBest[] {

@@ -30,7 +30,6 @@ import { FormButton } from '../../ui/form-button/form-button';
 import { WikiHint } from './ui/wiki-hint/wiki-hint';
 import { choiceLabel, numberOf } from '../../core/game/choice-labels';
 import { LevelsEditor } from '../levels-editor/levels-editor';
-import { ModsEditor } from './ui/mods-editor/mods-editor';
 import { ATTACK_COLUMNS, POINTS_COLUMNS, RulesEditor } from './ui/rules-editor/rules-editor';
 
 const COMPACT = tableRecipe({ density: 'compact' });
@@ -70,7 +69,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
 @Component({
   selector: 'app-setting-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LevelsEditor, RulesEditor, ModsEditor, FormButton, WikiHint],
+  imports: [LevelsEditor, RulesEditor, FormButton, WikiHint],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.text">
@@ -299,8 +298,6 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
             }
           </div>
         </div>
-      } @else if (mods(); as mods) {
-        <app-mods-editor [mods]="mods" [labelledBy]="labelId()" (changed)="changed.emit($event)" />
       }
     </div>
   `,
@@ -341,10 +338,6 @@ export class SettingEditor {
   protected readonly score = computed(() => {
     const entry = this.entry();
     return entry.kind === 'score' ? (entry.value ?? DEFAULT_SCORE) : null;
-  });
-  protected readonly mods = computed(() => {
-    const entry = this.entry();
-    return entry.kind === 'mods' ? entry.value : null;
   });
   protected readonly starts = computed(() => {
     const entry = this.entry();

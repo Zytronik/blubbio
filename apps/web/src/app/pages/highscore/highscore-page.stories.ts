@@ -1,4 +1,3 @@
-import { SPRINT_SETTINGS } from '@blubbio/game';
 import type { ModeSettings } from '@blubbio/shared';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import {
@@ -28,14 +27,4 @@ export default meta;
 
 type Story = StoryObj<HighscorePage>;
 
-// Settings that offer mods show the mod picker and a Mods column.
 export const Lobby: Story = { decorators: [playing(HIGHSCORE_MODE_SETTINGS)] };
-
-export const NoMods: Story = {
-  decorators: [
-    playing({
-      ...HIGHSCORE_MODE_SETTINGS,
-      settings: { ...HIGHSCORE_MODE_SETTINGS.settings, mods: SPRINT_SETTINGS.mods },
-    }),
-  ],
-};

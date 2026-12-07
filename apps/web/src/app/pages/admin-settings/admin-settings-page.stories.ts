@@ -40,13 +40,13 @@ export const Sprint: Story = {
   },
 };
 
-// Highscore's own: its points and the mods it offers.
+// Highscore's own: its time limit and points.
 export const Highscore: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Highscore' }));
-    await expect(await canvas.findByRole('group', { name: 'Mods' })).toBeVisible();
+    await expect(await canvas.findByRole('group', { name: 'Score' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Save highscore' })).toBeDisabled();
   },
 };
