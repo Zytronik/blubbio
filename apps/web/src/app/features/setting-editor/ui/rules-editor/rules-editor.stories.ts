@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { DEFAULT_SCORE, SPRINT_SETTINGS } from '@blubbio/game';
+import { DEFAULT_SCORE, SPRINT_SETTINGS, type AttackRow, type PointsRow } from '@blubbio/game';
 import { ATTACK_LIMITS, SCORE_LIMITS } from '@blubbio/shared';
-import { RulesEditor } from './rules-editor';
+import { expect, within } from 'storybook/test';
+import { ATTACK_COLUMNS, POINTS_COLUMNS, RulesEditor } from './rules-editor';
 
-const meta: Meta<RulesEditor> = {
-  title: 'Features/Rules editor',
+const meta: Meta<RulesEditor<AttackRow>> = {
+  title: 'Features/Setting editor/UI/Rules editor',
   component: RulesEditor,
   args: {
     table: SPRINT_SETTINGS.attack,
-    unit: 'Rows',
-    values: ATTACK_LIMITS.rows,
+    columns: ATTACK_COLUMNS,
     perfectClear: ATTACK_LIMITS.perfectClear,
     labelledBy: 'rules',
   },
@@ -17,8 +17,7 @@ const meta: Meta<RulesEditor> = {
     props: args,
     template: `<app-rules-editor
       [table]="table"
-      [unit]="unit"
-      [values]="values"
+      [columns]="columns"
       [perfectClear]="perfectClear"
       [labelledBy]="labelledBy"
     />`,
@@ -26,27 +25,24 @@ const meta: Meta<RulesEditor> = {
 };
 export default meta;
 
-type Story = StoryObj<RulesEditor>;
+type Story = StoryObj<RulesEditor<AttackRow>>;
 
-export const Attack: Story = {};
-export const Points: Story = {
-  args: {
-    table: DEFAULT_SCORE,
-    unit: 'Points',
-    values: SCORE_LIMITS.points,
-    perfectClear: SCORE_LIMITS.points,
+// Rows, % per combo and the two messiness levels for every clear size, burning ones after
+export const Attack: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('rowheader', { name: '16+' })).toBeVisible();
+    await expect(canvas.getByRole('rowheader', { name: 'Burning 3' })).toBeVisible();
+    await expect(
+      canvas.getByRole('combobox', { name: 'Burning 3 Messiness with a drop' }),
+    ).toBeVisible();
   },
 };
-// The most rows a table may have: no Add a row
-export const Full: Story = {
+
+export const Points: StoryObj<RulesEditor<PointsRow>> = {
   args: {
-    table: {
-      ...SPRINT_SETTINGS.attack,
-      byExtraBubbles: Array.from({ length: ATTACK_LIMITS.rules.max }, () => ({
-        flat: 1,
-        perCombo: 0,
-        perHalfCombo: 0,
-      })),
-    },
+    table: DEFAULT_SCORE,
+    columns: POINTS_COLUMNS,
+    perfectClear: SCORE_LIMITS.points,
   },
 };

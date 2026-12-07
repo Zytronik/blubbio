@@ -1,10 +1,15 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import type { AttackRule, AttackTable } from '@blubbio/game';
-import { ATTACK_LIMITS } from '@blubbio/shared';
+import {
+  MESSINESS,
+  SPRINT_SETTINGS,
+  type AttackRow,
+  type Messiness,
+  type PointsRow,
+} from '@blubbio/game';
+import { ATTACK_LIMITS, SCORE_LIMITS } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
-import { FormButton } from '../../ui/form-button/form-button';
-import { numberOf } from '../../core/game/choice-labels';
+import { choiceLabel, numberOf } from '../../../../core/game/choice-labels';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
@@ -13,144 +18,199 @@ interface Range {
   max: number;
 }
 
-const PARTS = ['flat', 'perCombo', 'perHalfCombo'] as const satisfies readonly (keyof AttackRule)[];
-const PART_LABELS: Readonly<Record<keyof AttackRule, string>> = {
-  flat: '',
-  perCombo: '× combo',
-  perHalfCombo: '× ⌊combo / 2⌋',
-};
+// A column of the table: a number in a range, or a messiness level
+export type RulesColumn<Row> =
+  | {
+      kind: 'number';
+      label: string;
+      range: Range;
+      get: (row: Row) => number;
+      set: (row: Row, value: number) => Row;
+    }
+  | {
+      kind: 'messiness';
+      label: string;
+      get: (row: Row) => Messiness;
+      set: (row: Row, value: Messiness) => Row;
+    };
 
-// What a clear is worth by its size: the attack table in rows, the score table in points. The
-// rest of the table it's part of stays as it is.
+export interface RulesTable<Row> {
+  bySize: Row[];
+  burningBySize: Row[];
+  perfectClear: number;
+}
+
+export const ATTACK_COLUMNS: readonly RulesColumn<AttackRow>[] = [
+  {
+    kind: 'number',
+    label: 'Rows',
+    range: ATTACK_LIMITS.rows,
+    get: (row) => row.rows,
+    set: (row, rows) => ({ ...row, rows }),
+  },
+  {
+    kind: 'number',
+    label: '% per combo',
+    range: ATTACK_LIMITS.perCombo,
+    get: (row) => row.perCombo,
+    set: (row, perCombo) => ({ ...row, perCombo }),
+  },
+  {
+    kind: 'messiness',
+    label: 'Messiness',
+    get: (row) => row.messiness,
+    set: (row, messiness) => ({ ...row, messiness }),
+  },
+  {
+    kind: 'messiness',
+    label: 'Messiness with a drop',
+    get: (row) => row.droppedMessiness,
+    set: (row, droppedMessiness) => ({ ...row, droppedMessiness }),
+  },
+];
+
+export const POINTS_COLUMNS: readonly RulesColumn<PointsRow>[] = [
+  {
+    kind: 'number',
+    label: 'Points',
+    range: SCORE_LIMITS.points,
+    get: (row) => row.points,
+    set: (row, points) => ({ ...row, points }),
+  },
+  {
+    kind: 'number',
+    label: 'Per combo',
+    range: SCORE_LIMITS.points,
+    get: (row) => row.perCombo,
+    set: (row, perCombo) => ({ ...row, perCombo }),
+  },
+];
+
+type List = 'bySize' | 'burningBySize';
+
+const LISTS: readonly { key: List; prefix: string }[] = [
+  { key: 'bySize', prefix: '' },
+  { key: 'burningBySize', prefix: 'Burning ' },
+];
+
+// Admin modes play the default clear size; a lobby that changes it shifts every row.
+const CLEAR_SIZE = SPRINT_SETTINGS.rules.clearSize;
+
+// What each clear is worth by its size, plain and by a burning bubble off a wall, and what a
+// perfect clear adds: the attack table in rows, the points table in points. The rest of the
+// table it's part of stays as it is.
 @Component({
   selector: 'app-rules-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton],
   host: { '[class]': 'styles.root' },
   template: `
     <table [class]="styles.table" [attr.aria-labelledby]="labelledBy()">
       <thead>
         <tr>
           <th [class]="styles.cell" scope="col">Clear</th>
-          @for (part of parts; track part) {
-            <th [class]="styles.cell" scope="col">{{ partLabel(part) }}</th>
+          @for (column of columns(); track column.label) {
+            <th [class]="styles.cell" scope="col">{{ column.label }}</th>
           }
-          <th [class]="styles.cell" scope="col">
-            <span [class]="styles.hidden">Remove</span>
-          </th>
         </tr>
       </thead>
-      <tbody>
-        @for (rule of table().byExtraBubbles; track $index; let index = $index, last = $last) {
-          <tr>
-            <th [class]="styles.cell" scope="row">{{ extraLabel(index, last) }}</th>
-            @for (part of parts; track part) {
-              <td [class]="styles.cell">
-                <input
-                  #amount
-                  type="number"
-                  [class]="styles.number"
-                  [attr.aria-label]="extraLabel(index, last) + ' ' + partLabel(part)"
-                  [min]="values().min"
-                  [max]="values().max"
-                  [value]="rule[part]"
-                  (input)="setRule(index, part, amount.value)"
-                />
-              </td>
-            }
-            <td [class]="styles.cell">
-              @if (table().byExtraBubbles.length > rules.min) {
-                <button type="button" appButton tone="ghost" size="sm" (click)="removeRule(index)">
-                  Remove
-                </button>
+      @for (list of lists; track list.key) {
+        <tbody>
+          @for (row of table()[list.key]; track $index; let index = $index, last = $last) {
+            <tr>
+              <th [class]="styles.cell" scope="row">{{ sizeLabel(list.prefix, index, last) }}</th>
+              @for (column of columns(); track column.label) {
+                <td [class]="styles.cell">
+                  @if (column.kind === 'number') {
+                    <input
+                      #amount
+                      type="number"
+                      [class]="styles.number"
+                      [attr.aria-label]="sizeLabel(list.prefix, index, last) + ' ' + column.label"
+                      [min]="column.range.min"
+                      [max]="column.range.max"
+                      [value]="column.get(row)"
+                      (input)="setRow(list.key, index, column.set(row, numberOf(amount.value)))"
+                    />
+                  } @else {
+                    <select
+                      #messiness
+                      [class]="styles.select"
+                      [attr.aria-label]="sizeLabel(list.prefix, index, last) + ' ' + column.label"
+                      (change)="setMessiness(list.key, index, row, column.set, messiness)"
+                    >
+                      @for (option of messinessOptions; track option) {
+                        <option [value]="option" [selected]="option === column.get(row)">
+                          {{ choiceLabel(option) }}
+                        </option>
+                      }
+                    </select>
+                  }
+                </td>
               }
-            </td>
-          </tr>
-        }
+            </tr>
+          }
+        </tbody>
+      }
+      <tbody>
+        <tr>
+          <th [class]="styles.cell" scope="row">Perfect clear bonus</th>
+          <td [class]="styles.cell">
+            <input
+              #perfect
+              type="number"
+              aria-label="Perfect clear bonus"
+              [class]="styles.number"
+              [min]="perfectClear().min"
+              [max]="perfectClear().max"
+              [value]="table().perfectClear"
+              (input)="changed.emit({ ...table(), perfectClear: numberOf(perfect.value) })"
+            />
+          </td>
+        </tr>
       </tbody>
     </table>
-    <div [class]="styles.footer">
-      @if (table().byExtraBubbles.length < rules.max) {
-        <button type="button" appButton tone="secondary" size="sm" (click)="addRule()">
-          Add a row
-        </button>
-      }
-      <label [class]="styles.check">
-        Perfect clear
-        <input
-          #perfect
-          type="number"
-          [class]="styles.number"
-          [min]="perfectClear().min"
-          [max]="perfectClear().max"
-          [value]="table().perfectClear"
-          (input)="changed.emit({ ...table(), perfectClear: numberOf(perfect.value) })"
-        />
-      </label>
-      <label [class]="styles.check">
-        Burning clear off a wall (%)
-        <input
-          #burning
-          type="number"
-          [class]="styles.number"
-          [min]="burningClear.min"
-          [max]="burningClear.max"
-          [value]="table().burningClear"
-          (input)="changed.emit({ ...table(), burningClear: numberOf(burning.value) })"
-        />
-      </label>
-    </div>
   `,
 })
-export class RulesEditor {
-  readonly table = input.required<AttackTable>();
-  // "Rows" or "Points"
-  readonly unit = input.required<string>();
-  readonly values = input.required<Range>();
+export class RulesEditor<Row> {
+  readonly table = input.required<RulesTable<Row>>();
+  readonly columns = input.required<readonly RulesColumn<Row>[]>();
   readonly perfectClear = input.required<Range>();
   readonly labelledBy = input.required<string>();
-  readonly changed = output<AttackTable>();
+  readonly changed = output<RulesTable<Row>>();
 
-  protected readonly parts = PARTS;
-  protected readonly rules = ATTACK_LIMITS.rules;
-  protected readonly burningClear = ATTACK_LIMITS.burningClear;
+  protected readonly lists = LISTS;
+  protected readonly messinessOptions = MESSINESS;
   protected readonly numberOf = numberOf;
+  protected readonly choiceLabel = choiceLabel;
   protected readonly styles = {
-    root: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
+    root: css({ display: 'flex', flexDir: 'column', gap: 'field', overflowX: 'auto' }),
     table: COMPACT.root,
     cell: COMPACT.cell,
     number: inputRecipe({ width: 'number' }),
-    footer: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'stack' }),
-    check: css({ display: 'flex', alignItems: 'center', gap: 'field', textStyle: 'body.small' }),
-    hidden: css({ srOnly: true }),
+    select: inputRecipe({ width: 'auto' }),
   };
 
-  protected partLabel(part: keyof AttackRule): string {
-    return part === 'flat' ? this.unit() : PART_LABELS[part];
-  }
-
   // The last row counts for every bigger clear too.
-  protected extraLabel(index: number, last: boolean): string {
-    return `+${index}${last ? ' or more' : ''}`;
+  protected sizeLabel(prefix: string, index: number, last: boolean): string {
+    return `${prefix}${CLEAR_SIZE + index}${last ? '+' : ''}`;
   }
 
-  protected setRule(index: number, part: keyof AttackRule, text: string): void {
+  protected setRow(list: List, index: number, row: Row): void {
     const table = this.table();
-    const byExtraBubbles = table.byExtraBubbles.map((rule, at) =>
-      at === index ? { ...rule, [part]: numberOf(text) } : rule,
-    );
-    this.changed.emit({ ...table, byExtraBubbles });
+    this.changed.emit({
+      ...table,
+      [list]: table[list].map((current, at) => (at === index ? row : current)),
+    });
   }
 
-  protected addRule(): void {
-    const table = this.table();
-    const last = table.byExtraBubbles.at(-1) ?? { flat: 0, perCombo: 0, perHalfCombo: 0 };
-    this.changed.emit({ ...table, byExtraBubbles: [...table.byExtraBubbles, { ...last }] });
-  }
-
-  protected removeRule(index: number): void {
-    const table = this.table();
-    const byExtraBubbles = table.byExtraBubbles.filter((_, at) => at !== index);
-    this.changed.emit({ ...table, byExtraBubbles });
+  protected setMessiness(
+    list: List,
+    index: number,
+    row: Row,
+    set: (row: Row, value: Messiness) => Row,
+    select: HTMLSelectElement,
+  ): void {
+    const messiness = MESSINESS[select.selectedIndex];
+    if (messiness) this.setRow(list, index, set(row, messiness));
   }
 }
