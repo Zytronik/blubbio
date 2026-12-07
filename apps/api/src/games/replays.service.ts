@@ -14,7 +14,7 @@ import {
 } from '@blubbio/shared';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
-import { LessThan, Repository } from 'typeorm';
+import { type EntityManager, LessThan, Repository } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 import { GameEntity } from './game.entity';
 import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
@@ -120,9 +120,8 @@ export class ReplaysService {
     };
   }
 
-  // Before the account goes: their name leaves the replays they shared with others.
-  async forgetPlayer(userId: string): Promise<void> {
-    await this.replays.query(
+  async forgetPlayer(userId: string, manager: EntityManager): Promise<void> {
+    await manager.query(
       `UPDATE "replays" SET "players" = (
          SELECT jsonb_agg(
            CASE WHEN player->>'userId' = $1
@@ -135,9 +134,8 @@ export class ReplaysService {
     );
   }
 
-  // After the account went: the replays none of the remaining games point to.
-  async removeUnused(): Promise<void> {
-    await this.replays.query(
+  async removeUnused(manager: EntityManager): Promise<void> {
+    await manager.query(
       `DELETE FROM "replays" WHERE NOT EXISTS (
          SELECT 1 FROM "games" WHERE "games"."replay_id" = "replays"."id")`,
     );

@@ -7,7 +7,6 @@ export const PASSWORD = 'correct horse';
 export interface Account {
   user: SessionUser;
   token: string;
-  // The refresh cookie, as a Cookie header sends it
   cookie: string;
 }
 
@@ -37,7 +36,6 @@ export async function login(api: TestApi, username: string, password = PASSWORD)
   return { user: reply.body.user, token: reply.body.accessToken, cookie: reply.refreshCookie };
 }
 
-// Admins are made in the database, as `npm run user:create` makes no admins either.
 export async function admin(api: TestApi, username = 'Boss'): Promise<Account> {
   await register(api, username);
   await api.dataSource.query(`UPDATE "users" SET "role" = 'admin' WHERE "username" = $1`, [

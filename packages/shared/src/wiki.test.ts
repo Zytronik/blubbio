@@ -16,7 +16,6 @@ const pages = new Map(
   ]),
 );
 const glossary = pages.get('glossary.md') ?? '';
-// Reference pages, with no design of their own
 const WITHOUT_DESIGN = ['glossary.md', 'history.md'];
 
 function anchors(markdown: string): string[] {

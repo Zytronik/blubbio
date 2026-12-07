@@ -23,7 +23,6 @@ export type GameSocket = Socket<
   RoomClientEvents & MatchClientEvents & WatchClientEvents & RankedClientEvents
 >;
 
-// How long to wait for the server's answer to an event, and what to say when it doesn't come
 export const ANSWER_TIMEOUT_MS = 8000;
 export const NO_ANSWER = "The server didn't answer. Are you online?";
 
@@ -36,7 +35,6 @@ export class SocketService {
   });
 
   constructor() {
-    // The server checks the token only when connecting: an expired one gets refreshed first.
     this.socket.on('connect_error', (error) => {
       if (error.message !== 'unauthorized') return;
       void this.auth.refresh().then((token) => {

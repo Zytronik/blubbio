@@ -13,7 +13,6 @@ export interface FinishedRound {
   end: MatchEnd;
 }
 
-// The match played in the player's room, from its start until the player closes its results.
 @Injectable({ providedIn: 'root' })
 export class MatchService {
   private readonly socket = inject(SocketService).socket;
@@ -22,13 +21,9 @@ export class MatchService {
   private readonly rooms = inject(RoomsStore);
   private syncing = false;
 
-  // Changes with every input: the versus view reads it each frame. Those in the room who
-  // don't play watch.
   readonly session = signal<MatchPlayback | null>(null);
   readonly end = signal<MatchEnd | null>(null);
-  // This match's rounds that have ended, the last one included; only those seen from the start
   readonly rounds = signal<FinishedRound[]>([]);
-  // By seat, kept when a player leaves the room
   readonly usernames = signal<string[]>([]);
 
   constructor() {
@@ -54,7 +49,6 @@ export class MatchService {
       const room = this.rooms.room();
       untracked(() => {
         if (room === null) this.close();
-        // Already playing when the room is shown: after a reload or in another tab
         else if (room.status === 'playing' && this.session() === null) void this.sync();
       });
     });
@@ -71,7 +65,6 @@ export class MatchService {
     const seat = playerIds.indexOf(this.auth.user()?.id ?? '');
     const room = this.rooms.room();
     const players = room?.players ?? [];
-    // A match's first round starts before the room says it's playing.
     if (room?.status !== 'playing') this.rounds.set([]);
     this.usernames.set(
       playerIds.map((id) => players.find((player) => player.id === id)?.username ?? 'Player'),
@@ -95,7 +88,6 @@ export class MatchService {
       const result = await this.socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('match:sync');
       const session = this.session();
       if (!result.ok) {
-        // Over while this player was away
         if (session && this.end() === null) this.close();
       } else if (session && session.start.startsAt === result.snapshot.start.startsAt) {
         session.resync(result.snapshot);
@@ -103,7 +95,6 @@ export class MatchService {
         this.begin(result.snapshot);
       }
     } catch {
-      // Asked again on the next desync or reconnect
     } finally {
       this.syncing = false;
     }

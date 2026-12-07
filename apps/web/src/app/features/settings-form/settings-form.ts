@@ -5,7 +5,6 @@ import { css } from 'styled-system/css';
 import type { SettingGroupFields } from '../../core/game/setting-groups';
 import { SettingEditor } from '../setting-editor/setting-editor';
 
-// The given settings by group, each with its editor
 @Component({
   selector: 'app-settings-form',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -3,16 +3,12 @@ import { type SettingKey, SETTING_FIELDS, settingValue } from './game-settings';
 import { GAME_MODES, type GameMode, type Variant, defaultVariant, isVariantOf } from './games';
 import { isOneOf } from './guards';
 
-// The wiki's pages are markdown (`wiki/` at the repo root): a `#` title, a first paragraph that is
-// the page's short form, then the rest. Glossary entries are `###` headings.
-
 export interface WikiEntry {
   anchor: string;
   title: string;
   summary: string;
 }
 
-// GitHub's heading anchors, so links between pages work on GitHub and in the game alike
 export function slug(heading: string): string {
   return heading
     .trim()
@@ -25,11 +21,14 @@ export function wikiTitle(markdown: string): string {
   return /^# (.+)$/m.exec(markdown)?.[1]?.trim() ?? '';
 }
 
-export function wikiSummary(markdown: string): string {
-  return firstParagraph(markdown.replace(/^# .+$/m, ''));
+export function wikiBody(markdown: string): string {
+  return markdown.replace(/^# .+$/m, '');
 }
 
-// The glossary entry naming a setting's key in code style; null unless exactly one does
+export function wikiSummary(markdown: string): string {
+  return firstParagraph(wikiBody(markdown));
+}
+
 export function glossaryEntry(glossary: string, key: string): WikiEntry | null {
   const naming = glossary
     .split(/^### /m)
@@ -41,7 +40,6 @@ export function glossaryEntry(glossary: string, key: string): WikiEntry | null {
   return { anchor: slug(heading), title: heading.trim(), summary: firstParagraph(body.join('\n')) };
 }
 
-// As plain text: links keep their words, emphasis and code marks go
 function firstParagraph(markdown: string): string {
   const paragraph = markdown
     .split(/\n\s*\n/)
@@ -53,8 +51,6 @@ function firstParagraph(markdown: string): string {
     .replace(/\s+/g, ' ');
 }
 
-// A setting a page shows as it is now: `{mode.key}` (the mode's default variant) or
-// `{mode/variant.key}`, filled in from the live settings, so the page never goes stale.
 const PLACEHOLDER = /\{(\w+)(?:\/(\w+))?\.(\w+)\}/g;
 
 export interface WikiSetting {
@@ -67,8 +63,9 @@ export function wikiSetting(placeholder: string): WikiSetting | null {
   const [, mode, variant, key] = new RegExp(PLACEHOLDER.source).exec(placeholder) ?? [];
   if (!isOneOf(GAME_MODES, mode)) return null;
   const chosen = variant ?? defaultVariant(mode);
-  if (!isVariantOf(mode, chosen) || !SETTING_FIELDS.some((field) => field.key === key)) return null;
-  return { mode, variant: chosen, key: key as SettingKey };
+  const field = SETTING_FIELDS.find((candidate) => candidate.key === key);
+  if (!isVariantOf(mode, chosen) || !field) return null;
+  return { mode, variant: chosen, key: field.key };
 }
 
 export function wikiSettings(markdown: string): WikiSetting[] {
@@ -77,7 +74,6 @@ export function wikiSettings(markdown: string): WikiSetting[] {
     .filter((setting) => setting !== null);
 }
 
-// `settingsOf` gives a variant's settings, or null while they aren't known: those show as "…".
 export function fillWiki(
   markdown: string,
   settingsOf: (mode: GameMode, variant: Variant) => GameSettings | null,

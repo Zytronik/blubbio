@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CountryLookup } from '../common/country-lookup';
-import { SoloBestEntity } from '../games/solo-best.entity';
 import { UserEntity } from '../users/user.entity';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -15,12 +14,7 @@ import { TokenService } from './token.service';
 @Global()
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      UserEntity,
-      RefreshTokenEntity,
-      PasswordResetTokenEntity,
-      SoloBestEntity,
-    ]),
+    TypeOrmModule.forFeature([UserEntity, RefreshTokenEntity, PasswordResetTokenEntity]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

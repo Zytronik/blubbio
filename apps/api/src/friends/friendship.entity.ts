@@ -9,7 +9,6 @@ import {
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 
-// A friend request, and once the other side accepts it, a friendship: one row either way.
 @Entity('friendships')
 @Index('IDX_friendships_addressee', ['addresseeId'])
 export class FriendshipEntity {
@@ -27,7 +26,6 @@ export class FriendshipEntity {
   @JoinColumn({ name: 'addressee_id', foreignKeyConstraintName: 'FK_friendships_addressee' })
   addressee: UserEntity;
 
-  // Null while it's a request
   @Column({ name: 'accepted_at', type: 'timestamptz', nullable: true })
   acceptedAt: Date | null;
 

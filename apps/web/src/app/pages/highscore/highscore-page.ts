@@ -42,9 +42,7 @@ export class HighscorePage {
   private readonly gameSettings = inject(GameSettingsApiService);
 
   protected readonly variant = defaultVariant('highscore');
-  // Kept from run to run
   protected readonly mods = signal<ModId[]>([]);
-  // The mods the settings offer, with their multipliers
   protected readonly modSettings = resource({
     loader: () => this.gameSettings.current('highscore', this.variant),
   });

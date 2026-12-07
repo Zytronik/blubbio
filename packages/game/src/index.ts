@@ -1,5 +1,6 @@
 export { type Aim, angleAt } from './aim';
-export { type Color, type Point, RAINBOW, ROW_HEIGHT, cellCenter } from './board';
+export type { Ms, Percent, Tenths } from './units';
+export { type CellRef, type Color, type Point, RAINBOW, ROW_HEIGHT, cellCenter } from './board';
 export {
   GAME_OUTCOMES,
   type AimControl,

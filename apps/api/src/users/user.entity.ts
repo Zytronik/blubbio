@@ -31,9 +31,11 @@ export class UserEntity {
   @Column({ name: 'banned_at', type: 'timestamptz', nullable: true })
   bannedAt: Date | null;
 
-  // ISO 3166-1 alpha-2, from the IP at registration
   @Column({ type: 'varchar', length: 2, nullable: true })
   country: string | null;
+
+  @Column({ name: 'last_online_at', type: 'timestamptz', nullable: true })
+  lastOnlineAt: Date | null;
 
   @Column({ name: 'avatar_url', type: 'varchar', length: 512, nullable: true })
   avatarUrl: string | null;

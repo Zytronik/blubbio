@@ -40,16 +40,12 @@ type Story = StoryObj<GameStage>;
 
 export const NewGame: Story = {};
 export const WithBanner: Story = { args: { driver: still('Finished!') } };
-// Counts down to the time limit and shows the points.
 export const Highscore: Story = {
   args: { mode: 'highscore', driver: still(null, HIGHSCORE_MODE_SETTINGS.settings, 45_000) },
 };
-// Counts up, with the level but no points
 export const Survival: Story = {
   args: { mode: 'survival', driver: still(null, SURVIVAL_MODE_SETTINGS.settings, 95_000) },
 };
-// Burning bubbles ringed in the launcher, hold and preview; the preview's border has the color of
-// the next one past it.
 export const BurningBubbles: Story = {
   args: {
     driver: shown(step(createGame(BURNING, DEFAULT_HANDLING, 3), { t: 0, type: 'hold' }).state),
@@ -58,7 +54,6 @@ export const BurningBubbles: Story = {
 
 const JOKER = createGame(VERSUS_SETTINGS, DEFAULT_HANDLING, 3);
 
-// A full meter under the hold box, the rainbow in the launcher and a joker left on the board
 export const RainbowMeter: Story = {
   args: {
     driver: shown({

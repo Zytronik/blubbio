@@ -1,7 +1,6 @@
 import { type Color, emptyBoard } from './board';
 import type { GameState } from './game';
 
-// Colors by row, then column
 export type Bubbles = Record<number, Record<number, Color>>;
 
 export function withBubbles(

@@ -10,11 +10,9 @@ interface Control {
   command: ReplayCommand;
   label: string;
   keys: string;
-  // SVG paths in a 24 × 24 box
   icon: string;
 }
 
-// Which rounds there are to move to, for a match of several
 interface RoundSteps {
   previous: boolean;
   next: boolean;
@@ -48,7 +46,6 @@ const CONTROLS: readonly Control[] = [
   { command: 'forward', label: '5 s forward', keys: 'L', icon: 'M4 18l8.5-6L4 6zm9-12v12l8.5-6z' },
 ];
 
-// Arced arrows, outside the buttons that move within a round
 const PREVIOUS_ROUND: RoundControl = {
   direction: -1,
   label: 'Previous round',
@@ -61,11 +58,8 @@ const NEXT_ROUND: RoundControl = {
   keys: 'Shift+N',
   icon: 'M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z',
 };
-// A list with a play mark: on to what comes next
 const AUTOPLAY_ICON = 'M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z';
 
-// The speed slider runs from -SPEED_STEPS to SPEED_STEPS: speed = 10^(position / SPEED_STEPS), so
-// 0.1× to 10× with 1× in the middle, where it snaps from SPEED_SNAP steps away.
 const SPEED_STEPS = 100;
 const SPEED_SNAP = 6;
 
@@ -78,8 +72,6 @@ function formatSpeed(speed: number): string {
   return `${speed < 1 ? speed.toFixed(2) : speed.toFixed(speed % 1 === 0 ? 0 : 2)}×`;
 }
 
-// The replay's transport bar: the time, the buttons in the middle, the speed on the right. Each
-// button's hover text names its key.
 @Component({
   selector: 'app-replay-controls',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -166,7 +158,6 @@ function formatSpeed(speed: number): string {
 export class ReplayControls {
   readonly playing = input(false);
   readonly disabled = input(false);
-  // "0:12.345 / 0:45.000"
   readonly time = input.required<string>();
   readonly speed = model(1);
 
@@ -175,9 +166,7 @@ export class ReplayControls {
     Math.round(Math.log10(this.speed()) * SPEED_STEPS),
   );
   protected readonly speedText = (position: number): string => formatSpeed(speedAt(position));
-  // Null for a game of one round: no round buttons
   readonly rounds = input<RoundSteps | null>(null);
-  // Whether a round played to its end goes on into the next
   readonly autoplay = model(true);
   readonly command = output<ReplayCommand>();
   readonly roundStep = output<-1 | 1>();
@@ -210,7 +199,6 @@ export class ReplayControls {
     }),
     buttons: css({ gridArea: 'buttons', display: 'flex', justifyContent: 'center', gap: 'field' }),
     icon: css({ w: 'icon', h: 'icon', fill: 'currentColor' }),
-    // Apart from the buttons that move: it changes how playing ends.
     apart: css({ display: 'flex', ps: 'stack' }),
     speed: css({ gridArea: 'speed', justifySelf: 'end' }),
   };

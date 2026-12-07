@@ -21,7 +21,6 @@ export function readKeyboard(
   const held = new Set<string>();
 
   const onKey = (event: KeyboardEvent): void => {
-    // Taken by an open dialog first
     if (isAllowedShortcut(event) || event.defaultPrevented) return;
     event.preventDefault();
     const action = actionOf.get(event.code);

@@ -1,5 +1,6 @@
 import { type INestApplication, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import { VERSUS_SETTINGS } from '@blubbio/game';
 import {
   DEFAULT_SETTINGS,
@@ -23,6 +24,7 @@ import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { GamesService } from '../games/games.service';
 import { RankedService } from '../ranked/ranked.service';
+import { UserEntity } from '../users/user.entity';
 import { MatchService } from './match.service';
 import { MatchmakingService } from './matchmaking.service';
 import { PresenceService } from './presence.service';
@@ -32,7 +34,6 @@ import { RunningGamesService } from './running-games.service';
 
 type Client = Socket<RoomServerEvents & MatchServerEvents, RoomClientEvents & MatchClientEvents>;
 
-// A player's access token is their id here: the fake token service knows them by it.
 const ANN: SessionUser = { id: 'ann', username: 'Ann', role: 'user', country: 'CH' };
 const BEN: SessionUser = { id: 'ben', username: 'Ben', role: 'user', country: 'CH' };
 const PLAYERS = [ANN, BEN];
@@ -48,12 +49,10 @@ const VERSUS: ModeSettings = {
   savedBy: null,
 };
 
-const recordMatch = vi.fn((..._match: Parameters<GamesService['recordMatch']>): Promise<void> =>
-  Promise.resolve(),
+const recordMatch = vi.fn(
+  (..._match: Parameters<GamesService['recordMatch']>): Promise<void> => Promise.resolve(),
 );
 
-// The real rooms, matches and presence, in memory as in production; whatever needs the
-// database answers with test data.
 @Module({
   providers: [
     RoomsGateway,
@@ -85,6 +84,10 @@ const recordMatch = vi.fn((..._match: Parameters<GamesService['recordMatch']>): 
       },
     },
     { provide: RankedService, useValue: {} },
+    {
+      provide: getRepositoryToken(UserEntity),
+      useValue: { update: (): Promise<void> => Promise.resolve() },
+    },
   ],
 })
 class TestRoomsModule {}
@@ -93,7 +96,6 @@ let app: INestApplication;
 let url: string;
 const clients: Client[] = [];
 
-// Rooms live in memory: every test gets its own server.
 beforeEach(async () => {
   recordMatch.mockClear();
   app = await NestFactory.create(TestRoomsModule, { logger: false });
@@ -102,7 +104,6 @@ beforeEach(async () => {
   url = await app.getUrl();
 });
 
-// Leaving first ends any match, so no round keeps ticking after its test.
 afterEach(async () => {
   for (const client of clients.splice(0)) {
     client.emit('room:leave');
@@ -138,7 +139,6 @@ function nextEnd(client: Client): Promise<MatchEnd> {
   return new Promise((resolve) => client.once('match:end', resolve));
 }
 
-// The next room update `wanted` accepts
 function nextRoom(client: Client, wanted: (room: Room) => boolean): Promise<Room> {
   return new Promise((resolve) => {
     const listener = (room: Room | null): void => {
@@ -155,7 +155,6 @@ function roomOf(result: RoomResult): Room {
   return result.room;
 }
 
-// Ann hosts, Ben joins, both are seated and ready, Ann starts the first round.
 async function startMatch(): Promise<{ ann: Client; ben: Client; room: Room }> {
   const ann = await signIn(ANN);
   const ben = await signIn(BEN);

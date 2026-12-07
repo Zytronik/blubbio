@@ -48,12 +48,10 @@ function bestEntry(best: SoloBestEntity, rank: number): SoloLeaderboardEntry {
   return toEntry(rank, best.user, best.result, best.shotsPerSecond, best.achievedAt, best.game);
 }
 
-// The SQL order of results, best first
 function direction(mode: SoloMode): 'ASC' | 'DESC' {
   return SOLO_RANKING[mode] === 'lowest' ? 'ASC' : 'DESC';
 }
 
-// A game's result in SQL, for the player's own list, as `soloResult` counts it
 function gameResult(mode: SoloMode): string {
   switch (mode) {
     case 'sprint':
@@ -84,7 +82,6 @@ export class SoloBestsService {
     private readonly news: Repository<NewsEntity>,
   ) {}
 
-  // In the season of the settings the game was played with
   async record(
     mode: SoloMode,
     game: GameEntity,
@@ -94,7 +91,6 @@ export class SoloBestsService {
     const result = resultOf(mode, game);
     const previous = await this.soloBests.findOneBy({ userId: game.userId, settingsId });
     const worse = SOLO_RANKING[mode] === 'lowest' ? '>' : '<';
-    // One statement, so two runs finishing at once can't replace a better result.
     await this.soloBests.query(
       `INSERT INTO "solo_bests"
          ("user_id", "settings_id", "game_id", "result", "shots_per_second", "achieved_at",
@@ -119,7 +115,6 @@ export class SoloBestsService {
     return { result, previousBest: previous?.result ?? null, rank };
   }
 
-  // Global: everyone's best. National: only the player's country; empty when it's unknown.
   async leaderboard(
     player: SessionUser,
     mode: SoloMode,
@@ -132,7 +127,6 @@ export class SoloBestsService {
     const bests = await this.soloBests.find({
       where,
       relations: { user: true, game: true },
-      // Every primary column: with a join and a limit, TypeORM pages by them.
       select: {
         userId: true,
         settingsId: true,
@@ -156,7 +150,6 @@ export class SoloBestsService {
     return { entries, you: own ? bestEntry(own, await this.rank(mode, own, scope)) : null };
   }
 
-  // The player's own finished games of the season, best first: their personal leaderboard.
   async own(player: SessionUser, mode: SoloMode, settingsId: number): Promise<SoloLeaderboard> {
     const games = await this.games
       .createQueryBuilder('game')
@@ -183,7 +176,6 @@ export class SoloBestsService {
     return { entries, you: null };
   }
 
-  // 1 + the bests ahead: better, or as good but earlier. Uses the result indexes.
   private async rank(mode: SoloMode, best: Best, scope: LeaderboardScope): Promise<number> {
     const better = SOLO_RANKING[mode] === 'lowest' ? '<' : '>';
     const query = this.soloBests

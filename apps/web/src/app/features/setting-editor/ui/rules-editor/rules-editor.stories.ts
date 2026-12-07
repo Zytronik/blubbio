@@ -27,7 +27,6 @@ export default meta;
 
 type Story = StoryObj<RulesEditor<AttackRow>>;
 
-// Rows, % per combo and the two messiness levels for every clear size, burning ones after
 export const Attack: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

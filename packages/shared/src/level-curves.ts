@@ -2,15 +2,9 @@ import type { Level, Messiness } from '@blubbio/game';
 import { LEVEL_LIMITS } from './game-settings';
 import { isWholeIn } from './guards';
 
-// An admin tool: it writes a level table, which is what's stored and played. It runs once in the
-// admin's browser, so it may use `**`; the engine only ever reads the whole numbers it gives.
-
 export const CURVE_SHAPES = ['linear', 'slowStart', 'fastStart', 'geometric'] as const;
 export type CurveShape = (typeof CURVE_SHAPES)[number];
 
-// One lever over the levels: `from` until `start`, then `shape` towards `to`, reached at `end` and
-// kept. `start` and `end` count as the levels do (ms or bubbles). Geometric changes by the same
-// ratio every step.
 export interface Curve {
   from: number;
   to: number;
@@ -29,7 +23,6 @@ export const CURVE_PARTS = [
 ] as const;
 export type CurvePart = (typeof CURVE_PARTS)[number];
 
-// `pushEvery` null: no rows pushed on any level
 export type Curves = Record<Exclude<CurvePart, 'pushEvery'>, Curve> & { pushEvery: Curve | null };
 
 export interface MessinessStep {
@@ -37,8 +30,6 @@ export interface MessinessStep {
   messiness: Messiness;
 }
 
-// A level starts every `every` (ms or bubbles) from 0 to `until`; equal neighbours merge.
-// `messiness`: where each one starts, the first at 0.
 export interface LevelCurves {
   every: number;
   until: number;
@@ -64,7 +55,6 @@ const NAMES: Readonly<Record<CurvePart, string>> = {
   scoreMultiplier: 'points',
 };
 
-// `p`: how far along, from 0 to 1
 const SHAPES: Readonly<Record<CurveShape, (from: number, to: number, p: number) => number>> = {
   linear: (from, to, p) => from + (to - from) * p,
   slowStart: (from, to, p) => from + (to - from) * p * p,
@@ -105,8 +95,6 @@ export function levelsFromCurves({ every, until, curves, messiness }: LevelCurve
   return levels;
 }
 
-// Straight lines from the first level to the last, with the levels' own step and messiness: a
-// start that generates the same table when the levels already were one.
 export function curvesFromLevels(levels: readonly Level[]): LevelCurves | null {
   const [first, second] = levels;
   const last = levels.at(-1);
@@ -153,7 +141,6 @@ function curveError(part: CurvePart, { from, to, start, end, shape }: Curve): st
   return null;
 }
 
-// Null when the curves make a level table the settings can take
 export function levelCurvesError({ every, until, curves, messiness }: LevelCurves): string | null {
   const { from, levels } = LEVEL_LIMITS;
   if (!isWholeIn(every, { min: 1, max: from.max })) {

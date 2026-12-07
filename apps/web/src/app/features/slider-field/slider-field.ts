@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, model, output } fr
 import { css } from 'styled-system/css';
 import { setting } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 const ROW = setting();
 const INLINE = setting({ inline: true });
@@ -11,7 +12,7 @@ let nextSliderId = 0;
 @Component({
   selector: 'app-slider-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton],
+  imports: [MenuSound, FormButton],
   host: { '[class]': 'styles().root' },
   template: `
     <div [class]="styles().text">
@@ -22,6 +23,7 @@ let nextSliderId = 0;
     </div>
     <div [class]="styles().control">
       <input
+        appMenuSound
         type="range"
         [id]="id"
         [class]="slider"
@@ -55,7 +57,6 @@ export class SliderField {
   readonly max = input.required<number>();
   readonly defaultValue = input.required<number>();
   readonly unit = input('');
-  // How the value reads, when the slider's steps aren't what it stands for (a speed, seconds)
   readonly format = input<(value: number) => string>();
   readonly disabled = input(false);
   readonly inline = input(false);

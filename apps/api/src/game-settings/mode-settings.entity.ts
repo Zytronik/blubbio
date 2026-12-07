@@ -11,8 +11,6 @@ import {
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 
-// What one variant of a mode plays, as an admin saved it; the latest per variant is played. A new
-// row only when it changes, so a solo leaderboard (a season) is the games of one row.
 @Entity('mode_settings')
 @Index('IDX_mode_settings_variant', ['mode', 'variant', 'id'])
 export class ModeSettingsEntity {
@@ -31,7 +29,6 @@ export class ModeSettingsEntity {
   @CreateDateColumn({ type: 'timestamptz' })
   since: Date;
 
-  // Null for the first ones, which a migration wrote, and once the admin's account is gone
   @Column({ name: 'saved_by', type: 'uuid', nullable: true })
   savedById: string | null;
 

@@ -1,5 +1,3 @@
-// Keeps the engine and renderer of the current rules version, so replays played under them stay
-// watchable after GAME_RULES_VERSION goes up. Run it before raising the version.
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +13,6 @@ if (existsSync(target)) throw new Error(`Rules version ${version} is already fro
 
 execSync('npm run build -w @blubbio/game -w @blubbio/visuals', { cwd: root, stdio: 'inherit' });
 
-// The renderer imports the engine of its own version, not today's.
 const copy = (from, to) => {
   const text = readFileSync(join(root, from), 'utf8')
     .replaceAll(/(["'])@blubbio\/game\1/g, "'./game.mjs'")
@@ -51,9 +48,7 @@ const versions = readdirSync(engines)
   .toSorted((a, b) => a - b);
 writeFileSync(
   join(engines, 'index.ts'),
-  `// Written by \`npm run game:freeze\`: the engines of earlier rules versions, loaded only to watch
-// replays played under them.
-import type { ReplayEngine } from '../app/core/replays/replay-engines';
+  `import type { ReplayEngine } from '../app/core/replays/replay-engines';
 
 export const FROZEN_ENGINES: Partial<Record<number, () => Promise<ReplayEngine>>> = {
 ${versions.map((v) => `  ${v}: () => import('./v${v}/engine').then((module) => module.engine),`).join('\n')}

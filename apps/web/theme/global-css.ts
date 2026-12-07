@@ -10,7 +10,6 @@ export const globalCss = defineGlobalStyles({
     WebkitTapHighlightColor: 'transparent',
   },
   a: { color: 'inherit', textDecoration: 'none' },
-  // Keeps the visible focus ring for keyboard users only.
   ':focus:not(:focus-visible)': { outline: 'none' },
   ':focus-visible': { layerStyle: 'focusRing' },
   '::selection': { bg: 'accent.default', color: 'fg.inverted' },

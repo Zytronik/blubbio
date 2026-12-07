@@ -19,13 +19,11 @@ export class GameSubmissionBody implements GameSubmission {
   @Min(1)
   settingsId: number;
 
-  // Which the settings offer, each once and none in conflict, is checked with the settings.
   @ApiProperty({ enum: MOD_IDS, isArray: true })
   @IsArray()
   @IsIn(MOD_IDS, { each: true })
   mods: ModId[];
 
-  // Whether the settings offer it is checked with the settings.
   @ApiProperty({ description: 'Where on the levels the run started (ms); 0 from the start' })
   @IsInt()
   @Min(0)

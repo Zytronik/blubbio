@@ -40,7 +40,6 @@ export class PlayerRow {
   readonly guest = input(false);
   readonly you = input(false);
   readonly connected = input(true);
-  // Plays the next match (ready or not), or watches it
   readonly seat = input<PlayerSeat>('playing');
 
   protected readonly styles = {

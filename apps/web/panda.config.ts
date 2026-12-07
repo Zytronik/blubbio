@@ -8,13 +8,9 @@ import { tokens } from './theme/tokens';
 
 export default defineConfig({
   preflight: true,
-  // Templates can't call `css()`, so styles live in the components' .ts files.
   include: ['./src/**/*.ts'],
   outdir: 'styled-system',
-  // .js instead of .mjs, which esbuild and TypeScript both resolve without extra config.
   outExtension: 'js',
-  // Utilities, patterns and conditions only: every token is ours (`theme/`), none from Panda's
-  // preset.
   presets: ['@pandacss/preset-base'],
   globalCss,
   conditions: {
@@ -50,7 +46,6 @@ export default defineConfig({
       },
     },
   },
-  // Recipes are often called with dynamic variants, which static extraction can't see.
   staticCss: {
     recipes: '*',
   },

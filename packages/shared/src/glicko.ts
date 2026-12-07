@@ -1,6 +1,3 @@
-// Glicko-2 (Glickman, "Example of the Glicko-2 system"), one match per rating period: ratings
-// move after every ranked match, as in v1.
-
 export interface Rating {
   rating: number;
   deviation: number;
@@ -9,9 +6,7 @@ export interface Rating {
 
 export const NEW_RATING: Readonly<Rating> = { rating: 1500, deviation: 350, volatility: 0.06 };
 
-// How much the volatility may change; Glickman suggests 0.3 to 1.2.
 const TAU = 0.5;
-// Glicko-2's own scale: rating points per unit
 export const GLICKO_SCALE = 173.7178;
 const EPSILON = 0.000001;
 
@@ -23,13 +18,11 @@ function expected(mu: number, opponentMu: number, opponentPhi: number): number {
   return 1 / (1 + Math.exp(-g(opponentPhi) * (mu - opponentMu)));
 }
 
-// The chance that `player` beats `opponent`, 0–1
 export function winChance(player: Rating, opponent: Rating): number {
   const phi = Math.hypot(player.deviation, opponent.deviation) / GLICKO_SCALE;
   return expected(player.rating / GLICKO_SCALE, opponent.rating / GLICKO_SCALE, phi);
 }
 
-// A rating after `periods` without a game: only its deviation grows, up to a new player's.
 export function idle(rating: Rating, periods: number): Rating {
   if (periods <= 0) return rating;
   const phi = rating.deviation / GLICKO_SCALE;
@@ -38,16 +31,17 @@ export function idle(rating: Rating, periods: number): Rating {
   return { ...rating, deviation: Math.min(NEW_RATING.deviation, grown) };
 }
 
-// `idle`'s deviation in SQL, for queries that rank players as they stand now. The arguments are SQL
-// expressions: the stored deviation and volatility, and the whole periods since the last game.
-export function idleDeviationSql(deviation: string, volatility: string, periods: string): string {
-  return `LEAST(${NEW_RATING.deviation}, SQRT(POWER(${deviation}, 2) + ${periods} * POWER(${volatility} * ${GLICKO_SCALE}, 2)))`;
+export function idleDeviationSql(
+  deviationSql: string,
+  volatilitySql: string,
+  periodsSql: string,
+): string {
+  return `LEAST(${NEW_RATING.deviation}, SQRT(POWER(${deviationSql}, 2) + ${periodsSql} * POWER(${volatilitySql} * ${GLICKO_SCALE}, 2)))`;
 }
 
-// `results`: each game of the period, the score 1 for a win and 0 for a loss.
 export function rate(
   player: Rating,
-  results: readonly { opponent: Rating; score: number }[],
+  results: readonly { opponent: Rating; score: 0 | 1 }[],
 ): Rating {
   if (results.length === 0) return idle(player, 1);
   const mu = (player.rating - NEW_RATING.rating) / GLICKO_SCALE;

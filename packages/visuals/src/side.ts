@@ -2,7 +2,6 @@ import { type GameState, canHold } from '@blubbio/game';
 import { type Draw, dealtBubble } from './draw';
 import { GAP, type Layout, SIDE } from './layout';
 
-// Faded while holding isn't allowed, as after a hold until the next shot
 export function drawHold(draw: Draw, state: GameState): void {
   const left = -(SIDE + GAP);
   const alpha = canHold(state) ? 1 : 0.3;
@@ -16,7 +15,6 @@ export function drawHold(draw: Draw, state: GameState): void {
 
 const METER = { width: 1.4, height: 10 };
 
-// Under the hold box, filling up from the bottom: faint until full
 export function drawRainbowMeter(draw: Draw, { settings, rainbow }: GameState): void {
   if (!settings.rainbow) return;
   const { graphics, palette } = draw;
@@ -39,7 +37,6 @@ export function drawRainbowMeter(draw: Draw, { settings, rainbow }: GameState): 
     .stroke({ width: 0.1, color: palette.line });
 }
 
-// The border takes the color of the current bag's burning bubble.
 export function drawQueue(draw: Draw, state: GameState, { boardWidth }: Layout): void {
   const left = boardWidth + GAP;
   const { previewSize, rules } = state.settings;
@@ -54,8 +51,8 @@ export function drawQueue(draw: Draw, state: GameState, { boardWidth }: Layout):
     );
   state.queue.slice(0, previewSize).forEach((queued, index) => {
     dealtBubble(draw, { x: left + SIDE / 2, y: 1.6 + index * 2.6 }, queued, 1, 1.1);
-    // A line before the first bubble of each bag; the queue ends with a whole bag.
-    if (index > 0 && (state.queue.length - index) % rules.bagSize === 0) {
+    const startsBag = index > 0 && (state.queue.length - index) % rules.bagSize === 0;
+    if (startsBag) {
       const y = 0.3 + index * 2.6;
       graphics
         .moveTo(left + 0.5, y)

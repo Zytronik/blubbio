@@ -1,18 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { isGuestName, type PublicProfile } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
+import { Avatar } from '../../ui/avatar/avatar';
 import { ProfileCard } from '../profile-card/profile-card';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { Delay } from '../../core/time/timers';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 const HOVER_DELAY_MS = 300;
 
 @Component({
   selector: 'app-player-name',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ProfileCard],
+  imports: [MenuSound, RouterLink, ProfileCard, Avatar, NgTemplateOutlet],
   host: {
     '[class]': 'styles.root',
     '(mouseenter)': 'showSoon()',
@@ -21,21 +24,50 @@ const HOVER_DELAY_MS = 300;
     '(focusout)': 'hide()',
   },
   template: `
-    @if (guest()) {
-      <span>{{ username() }}</span>
-    } @else {
-      <a [routerLink]="['/u', username()]" [class]="styles.link">{{ username() }}</a>
-      @if (preview(); as profile) {
-        <app-profile-card [profile]="profile" [class]="cards[align()]" />
+    <ng-template #face>
+      @if (guest()) {
+        <app-avatar [url]="avatarUrl()" />
+      } @else {
+        <a
+          appMenuSound
+          [routerLink]="['/u', username()]"
+          tabindex="-1"
+          aria-hidden="true"
+          [class]="styles.face"
+        >
+          <app-avatar [url]="avatarUrl()" />
+        </a>
       }
+    </ng-template>
+    <span [class]="styles.row">
+      @if (picture() === 'start') {
+        <ng-container [ngTemplateOutlet]="face" />
+      }
+      <span [class]="styles.lines">
+        @if (guest()) {
+          <span>{{ username() }}</span>
+        } @else {
+          <a appMenuSound [routerLink]="['/u', username()]" [class]="styles.link">{{
+            username()
+          }}</a>
+        }
+        <ng-content />
+      </span>
+      @if (picture() === 'end') {
+        <ng-container [ngTemplateOutlet]="face" />
+      }
+    </span>
+    @if (preview(); as profile) {
+      <app-profile-card [profile]="profile" [class]="cards[align()]" />
     }
   `,
 })
 export class PlayerName {
   readonly username = input.required<string>();
   readonly align = input<'start' | 'end'>('start');
-  // Guests' and deleted players' names: no profile to link to
   readonly plain = input(false);
+  readonly picture = input<'none' | 'start' | 'end'>('none');
+  readonly avatarUrl = input<string | null>(null);
 
   private readonly profiles = inject(ProfileService);
   protected readonly guest = computed(() => this.plain() || isGuestName(this.username()));
@@ -45,7 +77,10 @@ export class PlayerName {
 
   protected readonly styles = {
     root: css({ pos: 'relative', display: 'inline-block' }),
+    row: css({ display: 'inline-flex', alignItems: 'center', gap: 'field' }),
+    lines: css({ display: 'flex', flexDir: 'column' }),
     link: link({ tone: 'name' }),
+    face: css({ display: 'flex' }),
   };
   protected readonly cards = {
     start: css({ pos: 'absolute', start: '0', zIndex: 'overlay', w: 'panel' }),
@@ -68,10 +103,7 @@ export class PlayerName {
     const username = this.username();
     try {
       const profile = await this.profiles.get(username);
-      // Still hovering the same name: the mouse may have left while it loaded.
       if (this.hovering && username === this.username()) this.preview.set(profile);
-    } catch {
-      // No card then; the link still works.
-    }
+    } catch {}
   }
 }

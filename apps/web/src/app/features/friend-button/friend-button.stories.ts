@@ -16,7 +16,6 @@ export const NotFriends: Story = { args: { username: 'stranger' } };
 export const Friends: Story = { args: { username: 'simitomorrow' } };
 export const TheyAsked: Story = { args: { username: 'popcorn' } };
 export const YouAsked: Story = { args: { username: 'latecomer' } };
-// Nothing until the friends have loaded
 export const Loading: Story = {
   args: { username: 'stranger' },
   decorators: [storyApp({ api: { 'GET friends': PENDING } })],

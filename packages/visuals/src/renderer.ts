@@ -3,14 +3,12 @@ import type { Application, Container, Text } from 'pixi.js';
 import { drawAim } from './aim';
 import { drawBoard } from './board';
 import type { Draw } from './draw';
-import { type Effect, drawEffects, updateEffects } from './effects';
+import { type Effect, drawEffects, flyingTo, updateEffects } from './effects';
 import { drawIncoming } from './incoming';
 import { GAP, SIDE, TEXT_PX, TOP, layoutOf } from './layout';
 import type { Palette } from './palette';
 import { drawHold, drawQueue, drawRainbowMeter } from './side';
 
-// Pixi's batch pool is shared by every renderer on the page. Releasing it while another board
-// still draws hands that board destroyed batches (null textures), so only the last board does.
 let liveRenderers = 0;
 
 export class BoardRenderer {
@@ -21,27 +19,33 @@ export class BoardRenderer {
     private readonly world: Container,
     private readonly draw: Draw,
     private readonly garbageCount: Text,
+    private readonly hostSize: ResizeObserver,
   ) {}
 
-  // Pixi's code, before a board needs it
   static async preload(): Promise<void> {
     await import('pixi.js');
   }
 
   static async create(host: HTMLElement, palette: Palette): Promise<BoardRenderer> {
-    // Loaded with the first game, so Pixi isn't part of the app's first download.
     const { Application, Container, Graphics, Text } = await import('pixi.js');
     liveRenderers += 1;
     const app = new Application();
     await app.init({
-      resizeTo: host,
+      width: host.clientWidth,
+      height: host.clientHeight,
       backgroundAlpha: 0,
       antialias: true,
       autoDensity: true,
       resolution: window.devicePixelRatio,
       autoStart: false,
     });
+    app.canvas.style.position = 'absolute';
+    app.canvas.style.inset = '0';
     host.append(app.canvas);
+    const hostSize = new ResizeObserver(() => {
+      app.renderer.resize(host.clientWidth, host.clientHeight);
+    });
+    hostSize.observe(host);
     const world = new Container();
     const graphics = new Graphics();
     const garbageCount = new Text({
@@ -51,7 +55,7 @@ export class BoardRenderer {
     });
     world.addChild(graphics, garbageCount);
     app.stage.addChild(world);
-    return new BoardRenderer(app, world, { graphics, palette }, garbageCount);
+    return new BoardRenderer(app, world, { graphics, palette }, garbageCount, hostSize);
   }
 
   render(state: GameState, t: number, now: number, events: GameEvent[]): void {
@@ -68,7 +72,7 @@ export class BoardRenderer {
 
     drawHold(this.draw, state);
     drawRainbowMeter(this.draw, state);
-    drawBoard(this.draw, state, layout);
+    drawBoard(this.draw, state, layout, flyingTo(this.effects, now));
     drawAim(this.draw, state, layout, t);
     drawIncoming(this.draw, this.garbageCount, state, layout, t);
     drawEffects(this.draw, this.effects, now);
@@ -77,6 +81,7 @@ export class BoardRenderer {
   }
 
   destroy(): void {
+    this.hostSize.disconnect();
     liveRenderers -= 1;
     this.app.destroy(
       { removeView: true, releaseGlobalResources: liveRenderers === 0 },

@@ -1,5 +1,6 @@
 import { type GameInput, type GameState, createGame, step } from './game';
 import type { GameSettings, HandlingSettings } from './settings';
+import type { Tenths } from './units';
 
 export const GAME_RULES_VERSION = 4;
 
@@ -10,8 +11,7 @@ export interface Replay<Input extends GameInput = GameInput> {
   seed: number;
   inputs: Input[];
   duration: number;
-  // The rainbow meter at the start, when a round carried some in; else the settings' start
-  rainbow?: number;
+  rainbow?: Tenths;
 }
 
 export function checkRulesVersion({ rulesVersion }: { rulesVersion: number }): void {

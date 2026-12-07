@@ -4,10 +4,10 @@ import { LEVEL_LIMITS, MOD_LIMITS, MOD_NAMES, PREVIEW_LIMITS } from '@blubbio/sh
 import { css } from 'styled-system/css';
 import { checkbox, input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
 import { choiceLabel, numberOf } from '../../../../core/game/choice-labels';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
-// What a mod sets besides its points
 type Param =
   | { key: string; label: string; kind: 'number'; min: number; max: number }
   | { key: string; label: string; kind: 'messiness' };
@@ -33,15 +33,14 @@ const PARAMS: Readonly<Record<ModId, readonly Param[]>> = {
 interface Row {
   id: ModId;
   name: string;
-  // null: not offered
   mod: Readonly<Record<string, unknown>> | null;
   params: readonly Param[];
 }
 
-// The mods a variant offers players, each with its points multiplier and what it changes.
 @Component({
   selector: 'app-mods-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MenuSound],
   host: { '[class]': 'styles.root' },
   template: `
     <table [class]="styles.table" [attr.aria-labelledby]="labelledBy()">
@@ -59,6 +58,7 @@ interface Row {
             <th [class]="styles.cell" scope="row">{{ row.name }}</th>
             <td [class]="styles.cell">
               <input
+                appMenuSound
                 #offered
                 type="checkbox"
                 [class]="styles.box"
@@ -97,6 +97,7 @@ interface Row {
                         />
                       } @else {
                         <select
+                          appMenuSound
                           #choice
                           [class]="styles.select"
                           (change)="set(row.id, param.key, choice.value)"
@@ -148,7 +149,6 @@ export class ModsEditor {
     param: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
   };
 
-  // Offered again with the values it starts with
   protected offer(id: ModId, offered: boolean): void {
     this.changed.emit({ ...this.mods(), [id]: offered ? DEFAULT_MODS[id] : null });
   }

@@ -74,7 +74,6 @@ export function generateGarbageRow(
   const drawn: Color[] = [];
   while (drawn.length < colors && pool.length > 0) drawn.push(takeRandom(rng, pool));
   const chosen = drawn.toSorted((a, b) => a - b);
-  // Each chosen color is used once before any repeats, to spread them out.
   let palette = [...chosen];
 
   const cells: Cell[] = Array.from({ length }, () => null);
@@ -109,13 +108,11 @@ export function generateGarbageRow(
   for (let placed = 0; placed < length; placed++) {
     const col = takeRandom(rng, positions);
     const wantsPair = placed >= length - pairs;
-    // Only when every color would make a triple does garbage allow one: the smallest possible.
     const color =
       (wantsPair ? pick(col, 2) : null) ??
       pick(col, 1) ??
       smallestGroupColor(allColors, (option) => groupSize(col, option));
 
-    // Every group it touches merges into one.
     const touched = touchedGroups(col, color);
     const size = groupSize(col, color);
     const id = nextGroup++;

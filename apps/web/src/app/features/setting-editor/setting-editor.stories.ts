@@ -17,7 +17,6 @@ function field(key: SettingKey): SettingField {
   return found;
 }
 
-// The field with a value set as the editor gets it from the page
 function shown(key: SettingKey, value: unknown): { field: SettingField; entry: SettingEntry } {
   const edited = field(key);
   return { field: edited, entry: settingEntry(withSetting(VERSUS_SETTINGS, key, value), edited) };

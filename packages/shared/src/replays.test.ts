@@ -22,7 +22,6 @@ import {
   seatReplay,
 } from './replays';
 
-// Stands in for gzip: the format around the body is what's tested here.
 const compress: Compress = (text) =>
   Promise.resolve(Uint8Array.from(text, (char) => char.charCodeAt(0)));
 const decompress: Decompress = (bytes) => Promise.resolve(String.fromCharCode(...bytes));
@@ -50,7 +49,6 @@ const players: ReplayPlayer[] = [
 const file = replayFile('versus', '2026-12-04T09:41:12.000Z', players, [
   { boards: boardReplays(match), winner: 0 },
   { boards: boardReplays({ ...match, seed: 7, duration: 3000 }), winner: 1 },
-  // Carried a rainbow meter over from the round before
   { boards: boardReplays({ ...match, seed: 8, rainbows: [40, 0] }), winner: 0 },
 ]);
 

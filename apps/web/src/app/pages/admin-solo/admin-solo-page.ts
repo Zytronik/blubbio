@@ -11,14 +11,13 @@ import { formatSince, liveResource } from '../../core/api/live';
 import { ticker } from '../../core/time/timers';
 import { errorMessage } from '../../core/api/error-message';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
-import { MenuSound } from '../../core/audio/menu-sound';
 import { GAME_MODE_NAMES, VARIANT_NAMES } from '../../core/game/mode-names';
 import { FormButton } from '../../ui/form-button/form-button';
 
 @Component({
   selector: 'app-admin-solo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, PlayerName, DatePipe, RouterLink, MenuSound, FormButton],
+  imports: [Screen, PlayerName, DatePipe, RouterLink, FormButton],
   template: `
     <app-screen [title]="title()" [mode]="mode()" back="/admin">
       @if (games.status() === 'loading') {
@@ -42,7 +41,7 @@ import { FormButton } from '../../ui/form-button/form-button';
               </div>
               <div [class]="styles.side">
                 <span [class]="styles.time">{{ since(game.startedAt) }}</span>
-                <a appButton size="sm" appMenuSound [routerLink]="game.player.id">Watch</a>
+                <a appButton size="sm" [routerLink]="game.player.id">Watch</a>
               </div>
             </li>
           } @empty {
@@ -53,13 +52,10 @@ import { FormButton } from '../../ui/form-button/form-button';
     </app-screen>
   `,
 })
-// The running games of one solo mode
 export class AdminSoloPage {
-  // From the route
   readonly mode = input.required<SoloMode>();
 
   private readonly api = inject(AdminApiService);
-  // Wall-clock time, for how long things have run
   private readonly now = ticker(1000, Date.now);
   protected readonly games = liveResource(() => this.api.runningGames());
   protected readonly running = computed(

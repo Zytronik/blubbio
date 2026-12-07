@@ -7,9 +7,7 @@ import { decodeBase64Replay } from './replay-bytes';
 
 export interface LoadedReplay {
   file: ReplayFile;
-  // The board watched: the player whose game it is
   seat: number;
-  // Null for a replay opened from a file
   gameId: string | null;
 }
 

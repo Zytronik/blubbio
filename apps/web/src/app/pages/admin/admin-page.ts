@@ -7,13 +7,12 @@ import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { Screen } from '../../ui/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { liveResource } from '../../core/api/live';
-import { MenuSound } from '../../core/audio/menu-sound';
 import { FormButton } from '../../ui/form-button/form-button';
 
 @Component({
   selector: 'app-admin-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, RouterLink, MenuSound, FormButton],
+  imports: [Screen, RouterLink, FormButton],
   template: `
     <app-screen title="Admin" back="/">
       <ul [class]="styles.list" aria-label="Admin sections">
@@ -23,7 +22,7 @@ import { FormButton } from '../../ui/form-button/form-button';
               <span [class]="styles.name">{{ mode.label }}</span>
               <span [class]="styles.meta">{{ mode.summary }}</span>
             </div>
-            <a appButton size="sm" appMenuSound [routerLink]="mode.path">Open</a>
+            <a appButton size="sm" [routerLink]="mode.path">Open</a>
           </li>
         }
       </ul>
@@ -50,6 +49,14 @@ export class AdminPage {
             ? '…'
             : `${games.filter((game) => game.mode === mode).length} running`,
       })),
+      {
+        label: 'Ranked',
+        path: '/admin/ranked',
+        summary:
+          rooms === undefined
+            ? '…'
+            : `${rooms.filter((room) => room.ranked && room.status === 'playing').length} running`,
+      },
       {
         label: 'Rooms',
         path: '/admin/rooms',

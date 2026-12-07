@@ -9,7 +9,6 @@ import {
 import type { NewsItem } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, listItem, spinner } from 'styled-system/recipes';
-import { Avatar } from '../../ui/avatar/avatar';
 import { FriendButton } from '../../features/friend-button/friend-button';
 import { PlayerName } from '../../features/player-name/player-name';
 import { Screen } from '../../ui/screen/screen';
@@ -35,12 +34,10 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
   return `reached #${rank} in ${boardName(mode, variant)} with ${formatResult(mode, result)}`;
 }
 
-// What's going on: who's on, the newest top results, finding players, and friends with what
-// they're doing (watch their solo game, join their room).
 @Component({
   selector: 'app-channel-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, Avatar, FriendButton, FriendRow, PlayerName, FormButton],
+  imports: [Screen, FriendButton, FriendRow, PlayerName, FormButton],
   template: `
     <app-screen title="Channel" back="/">
       <section aria-label="Stats" [class]="styles.stats">
@@ -64,11 +61,14 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
           @if (friends.overview(); as overview) {
             @for (request of overview.incoming; track request.id) {
               <div [class]="styles.item">
-                <span [class]="styles.who">
-                  <app-avatar [url]="request.avatarUrl" />
-                  <app-player-name [username]="request.username" />
+                <app-player-name
+                  [username]="request.username"
+                  [avatarUrl]="request.avatarUrl"
+                  picture="start"
+                  [class]="styles.name"
+                >
                   <span [class]="styles.muted">wants to be friends</span>
-                </span>
+                </app-player-name>
                 <span [class]="styles.actions">
                   <app-friend-button [username]="request.username" />
                   <button
@@ -90,11 +90,14 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
             }
             @for (request of overview.outgoing; track request.id) {
               <div [class]="styles.item">
-                <span [class]="styles.who">
-                  <app-avatar [url]="request.avatarUrl" />
-                  <app-player-name [username]="request.username" />
+                <app-player-name
+                  [username]="request.username"
+                  [avatarUrl]="request.avatarUrl"
+                  picture="start"
+                  [class]="styles.name"
+                >
                   <span [class]="styles.muted">hasn't answered yet</span>
-                </span>
+                </app-player-name>
                 <app-friend-button [username]="request.username" />
               </div>
             }
@@ -122,8 +125,11 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
           @for (player of results.value(); track player.id) {
             <div [class]="styles.item">
               <span [class]="styles.who">
-                <app-avatar [url]="player.avatarUrl" />
-                <app-player-name [username]="player.username" />
+                <app-player-name
+                  [username]="player.username"
+                  [avatarUrl]="player.avatarUrl"
+                  picture="start"
+                />
               </span>
               @if (auth.hasAccount() && player.username !== auth.user()?.username) {
                 <app-friend-button [username]="player.username" />
@@ -140,13 +146,14 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
         @if (news.hasValue()) {
           @for (item of news.value(); track item.id) {
             <div [class]="styles.item">
-              <span [class]="styles.who">
-                <app-avatar [url]="item.avatarUrl" />
-                <span>
-                  <app-player-name [username]="item.username" [class]="styles.name" />
-                  {{ newsText(item) }}
-                </span>
-              </span>
+              <app-player-name
+                [username]="item.username"
+                [avatarUrl]="item.avatarUrl"
+                picture="start"
+                [class]="styles.name"
+              >
+                <span [class]="styles.text">{{ newsText(item) }}</span>
+              </app-player-name>
               <span [class]="styles.muted">{{ ago(item.at) }}</span>
             </div>
           } @empty {
@@ -210,11 +217,11 @@ export class ChannelPage {
     actions: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
     name: css({ textStyle: 'body.label' }),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
+    text: css({ textStyle: 'body.default' }),
     search: inputRecipe(),
   };
 
   constructor() {
-    // What friends are doing changes all the time.
     const { friends } = this;
     keepFresh(() => void friends.load());
   }

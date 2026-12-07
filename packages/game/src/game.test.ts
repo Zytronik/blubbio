@@ -87,7 +87,6 @@ const EMPTY: GameSettings = { ...SETTINGS, refillRows: 0 };
 
 const [FIRST] = SETTINGS.levels as [Level];
 
-// The first level changed, then each later one changed again from the one before
 function withLevels(...changes: Partial<Level>[]): Level[] {
   let level = FIRST;
   return changes.map((change) => (level = { ...level, ...change }));
@@ -105,7 +104,6 @@ function isBurning(bubbles: { burning: boolean }[]): number {
   return bubbles.filter(({ burning }) => burning).length;
 }
 
-// The first bag's colors
 function firstColors(state: GameState): number[] {
   return [state.current, ...state.queue].slice(0, 10).map(({ color }) => color);
 }
@@ -192,7 +190,6 @@ function botReplay(seed: number, shots: number): Replay {
         ]);
       }
     }
-    // The biggest clear, or else the shot that lands highest, to keep the board compact.
     const scored = aims.map((aim) => {
       let tried = state;
       let score = 0;
@@ -283,7 +280,6 @@ describe('shooting', () => {
   });
 
   it('slips through gaps narrower than a bubble thanks to its smaller flight hitbox', () => {
-    // Row 1 is small: columns 2 and 4 sit 2 radii either side of the cannon.
     const gap = { 1: { 2: 3, 4: 3 } };
     const through = step(gameWith(gap, 2), { t: 0, type: 'shoot' }).events[0];
     const blocked = step(gameWith(gap, 2, withRules({ flightHitbox: 1.1 })), {
@@ -305,7 +301,6 @@ describe('shooting', () => {
   });
 
   it('clears three of a color and drops what hung from them', () => {
-    // Row 1 is small: its column 3 sits under columns 3 and 4 of row 0.
     const state = gameWith({ 0: { 3: 1, 4: 1 }, 1: { 2: 5 } }, 1, { ...EMPTY, floating: 'drop' });
     const { state: after, events } = step(state, { t: 0, type: 'shoot' });
     expect(events).toContainEqual(
@@ -316,7 +311,6 @@ describe('shooting', () => {
       bubbles: [{ row: 1, col: 2, color: 5 }],
     });
     expect(after.stats).toMatchObject({ cleared: 3, dropped: 1, perfectClears: 1 });
-    // A clear of 3 and a perfect clear; the drop makes the rows cleaner.
     expect(events).toContainEqual({ type: 'attack', rows: 7, messiness: 'regular' });
   });
 
@@ -439,7 +433,6 @@ describe('burning bubbles', () => {
     expect(held.hold).toEqual({ color: 2, burning: true });
   });
 
-  // Row 0 all one color: a shot of it that lands under it clears the lot, a perfect clear.
   const FULL_ROW = { 0: Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((col) => [col, 1])) };
   const SCORED = { ...BURNING, score: DEFAULT_SCORE };
   const shootAt = (angle: number, burning: boolean): GameState => {
@@ -455,7 +448,6 @@ describe('burning bubbles', () => {
     const plain = shootAt(20_000, false).stats;
     const burned = shootAt(20_000, true).stats;
     expect(plain.cleared).toBe(9);
-    // A clear of 9, and a perfect clear
     const { attack, score } = SCORED;
     expect(plain.attack).toBe((attack.bySize[6]?.rows ?? 0) + attack.perfectClear);
     expect(burned.attack).toBe((attack.burningBySize[6]?.rows ?? 0) + attack.perfectClear);
@@ -482,8 +474,7 @@ describe('rainbow meter', () => {
   const METER = { ...EMPTY, rainbow: DEFAULT_RAINBOW };
 
   it('fills by clear size and combo, a little for a miss, up to full', () => {
-    // A clear of 3 at combo 1: 10 + 10
-    expect(shoot(gameWith({ 0: { 3: 1, 4: 1 } }, 1, METER)).rainbow).toBe(20);
+    expect(shoot(gameWith({ 0: { 3: 1, 4: 1 } }, 1, METER)).rainbow).toBe(10 + 10);
     expect(shoot(gameWith({}, 2, METER)).rainbow).toBe(5);
     expect(shoot(withMeter(gameWith({ 0: { 3: 1, 4: 1 } }, 1, METER), 195)).rainbow).toBe(200);
     expect(shoot(gameWith({ 0: { 3: 1, 4: 1 } }, 1)).rainbow).toBe(0);
@@ -499,11 +490,9 @@ describe('rainbow meter', () => {
   });
 
   it('clears every color group it touches as one clear', () => {
-    // Straight up it lands at row 1, column 3: next to the 1s and the 2s.
     const state = gameWith({ 0: { 0: 5, 2: 1, 3: 1, 4: 2, 5: 2 } }, RAINBOW, METER);
     const { stats } = shoot(state);
     expect(stats.cleared).toBe(5);
-    // As one clear of 5; two clears of 3 would send nothing.
     expect(stats.attack).toBe(2);
   });
 
@@ -594,7 +583,6 @@ describe('garbage', () => {
     const landings = queued.state.incoming.map((row) => row.landsAt);
     expect(landings).toEqual([4000, 4000, 4000, 8000]);
 
-    // A row arriving later joins the next landing while it has room.
     const more = step(queued.state, { t: 1000, type: 'garbage', rows: 3 }).state;
     expect(more.incoming.map((row) => row.landsAt)).toEqual([...landings, 8000, 8000, 12_000]);
 
@@ -619,7 +607,6 @@ describe('garbage', () => {
     const queued = step(gameWith({}, 2), { t: 0, type: 'garbage', rows: 20 }).state;
     const jumped = advance(queued, 30_000);
     let frames = { state: queued, events: [] as GameEvent[] };
-    // 16 ms frames until 30 s
     for (let t = 16; t <= 30_000; t += 16) {
       const next = advance(frames.state, t);
       frames = { state: next.state, events: [...frames.events, ...next.events] };
@@ -647,16 +634,13 @@ describe('garbage', () => {
 });
 
 describe('levels, points and the time limit', () => {
-  // Row 1 is small: its column 3 sits under columns 3 and 4 of row 0. Shooting color 1 straight
-  // up clears three and drops the 5: a perfect clear.
   const PERFECT = { 0: { 3: 1, 4: 1 }, 1: { 2: 5 } };
   const SCORED = { ...EMPTY, floating: 'drop', score: DEFAULT_SCORE } as const;
   const scoreOf = (settings: GameSettings): number =>
     step(gameWith(PERFECT, 1, settings), { t: 0, type: 'shoot' }).state.stats.score;
 
   it('scores a clear from the table, the bubbles and the level', () => {
-    // 30 for a clear of 3, 1000 for the perfect clear, 3 × 10 cleared and 1 × 20 dropped
-    expect(scoreOf(SCORED)).toBe(1080);
+    expect(scoreOf(SCORED)).toBe(30 + 1000 + 3 * 10 + 1 * 20);
     expect(scoreOf({ ...SCORED, levels: withLevels({ scoreMultiplier: 150 }) })).toBe(1620);
     expect(scoreOf(EMPTY)).toBe(0);
   });
@@ -742,7 +726,6 @@ describe('levels, points and the time limit', () => {
     const offered = { ...EMPTY, mods: { ...EMPTY.mods, ...DEFAULT_MODS } };
     const modded = applyMods(offered, ['messy', 'noAimLine', 'noHold']);
     expect(modded.hold).toBe('off');
-    // In MOD_IDS order: 100 → 112 (no aim line) → 128 (messy) → 138 (no hold)
     expect(modded.levels).toEqual(
       withLevels({ messiness: 'worst', aimLine: 0, scoreMultiplier: 138 }),
     );
@@ -807,7 +790,6 @@ describe('replays', () => {
 
   it('never change a state they step from', () => {
     const replay = randomReplay(99, 400);
-    // Frozen objects throw when written to, as test files run in strict mode.
     const frozen = replay.inputs.reduce(
       (state, input) => deepFreeze(step(state, input).state),
       deepFreeze(createGame(replay.settings, replay.handling, replay.seed)),

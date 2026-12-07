@@ -7,7 +7,6 @@ import { css } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
 import { ProfileService } from '../../core/profiles/profile.service';
-import { Avatar } from '../../ui/avatar/avatar';
 import { PlayerName } from '../player-name/player-name';
 
 function hidesBadge(route: ActivatedRouteSnapshot | null): boolean {
@@ -17,16 +16,19 @@ function hidesBadge(route: ActivatedRouteSnapshot | null): boolean {
 @Component({
   selector: 'app-user-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName, Avatar],
+  imports: [PlayerName],
   template: `
     @let user = auth.user();
     @if (user && !hidden()) {
       <div [class]="styles.root">
-        <div [class]="styles.who">
-          <app-player-name [username]="user.username" align="end" [class]="styles.name" />
-          <span [class]="styles.role">{{ roleLabel() }}</span>
-        </div>
-        <app-avatar [url]="avatarUrl()" />
+        <app-player-name
+          [username]="user.username"
+          [avatarUrl]="avatarUrl()"
+          picture="end"
+          align="end"
+          [class]="styles.name"
+        />
+        <span [class]="styles.role">{{ roleLabel() }}</span>
       </div>
     }
   `,
@@ -44,7 +46,6 @@ export class UserBadge {
     { initialValue: false },
   );
 
-  // Guests have no picture of their own.
   private readonly profile = resource({
     params: () => {
       const user = this.auth.user();
@@ -55,7 +56,6 @@ export class UserBadge {
     loader: ({ params }) => this.profiles.get(params.username),
   });
 
-  // The badge does without the picture when the profile can't load.
   protected readonly avatarUrl = computed(() =>
     this.profile.hasValue() ? (this.profile.value()?.avatarUrl ?? null) : null,
   );
@@ -67,14 +67,13 @@ export class UserBadge {
       end: '16',
       zIndex: 'raised',
       display: 'flex',
-      alignItems: 'center',
-      gap: 'stack',
+      flexDir: 'column',
+      alignItems: 'flex-end',
       py: '8',
       px: '16',
       bg: 'bg.surface',
       rounded: 'md',
     }),
-    who: css({ display: 'flex', flexDir: 'column' }),
     name: css({ textStyle: 'body.label' }),
     role: css({ textStyle: 'body.small', layerStyle: 'muted' }),
   };

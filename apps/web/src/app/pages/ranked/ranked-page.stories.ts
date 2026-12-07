@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import {
   MATCH_FOUND,
+  MATCH_SNAPSHOT,
+  ROOM,
   UNRANKED_STANDING,
   RANKED_GAMES,
   RANKED_LEADERBOARD,
@@ -77,6 +79,34 @@ export const Guest: Story = {
       session: 'guest',
       api: { 'GET ranked/leaderboard': RANKED_LEADERBOARD },
       socket: { 'ranked:watch': OVERVIEW },
+    }),
+  ],
+};
+
+const RANKED_ROOM = { ...ROOM, status: 'playing' as const, ranked: true };
+const IN_MATCH = {
+  'ranked:watch': OVERVIEW,
+  'match:sync': { ok: true, snapshot: MATCH_SNAPSHOT },
+  'clock:sync': 0,
+};
+
+export const InAMatch: Story = {
+  decorators: [storyApp({ api: API, socket: IN_MATCH, events: { 'room:update': RANKED_ROOM } })],
+};
+
+export const OpponentDropped: Story = {
+  decorators: [
+    storyApp({
+      api: API,
+      socket: IN_MATCH,
+      events: {
+        'room:update': {
+          ...RANKED_ROOM,
+          players: ROOM.players.map((player) =>
+            player.id === 'guest-2' ? { ...player, connected: false, reconnectBy: 12_000 } : player,
+          ),
+        },
+      },
     }),
   ],
 };

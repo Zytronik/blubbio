@@ -46,7 +46,6 @@ export class StartMenuPage {
     ];
   });
 
-  // For the count of friend requests
   constructor() {
     void this.friends.load();
   }

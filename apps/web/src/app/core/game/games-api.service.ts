@@ -18,7 +18,6 @@ export class GamesApiService {
     return firstValueFrom(this.http.post<GameRecord>(apiUrl('games'), submission));
   }
 
-  // A season is one variant's, so it's all a leaderboard needs.
   leaderboard(mode: SoloMode, scope: LeaderboardScope, season: number): Promise<SoloLeaderboard> {
     return firstValueFrom(
       this.http.get<SoloLeaderboard>(apiUrl(`solo/${mode}/leaderboard`), {

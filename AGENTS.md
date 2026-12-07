@@ -36,8 +36,10 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   or one explaining a cast. A rule that never fits a package is off in its `.oxlintrc.json`. When an agent needs correcting, prefer a
   rule there (with a message that says what to do instead) over a line here.
 - Prettier-formatted (`npm run format`).
-- Comments only for what code can't say (why, constraints, units): no restating names, no notes
-  on rules already in this file, and never a justification for a workaround: fix the cause.
+- No comments (`no-comments`), except in the API's migrations, which never change: what a comment
+  would say goes in a name, a type (`Ms`, `Percent`, `Tenths` from `packages/game`; `IsoTime`,
+  `BySeat` from `packages/shared`; `PerformanceTime` in the web app), a test, or `docs/` for the
+  why of a design (`api.md`, `web.md`, `visuals.md` for what each app's code can't say).
 - Everything crossing the network has a shared type in `packages/shared` (game data in
   `packages/game`); change it first.
 - Data from outside is parsed into its type, never checked and then cast: a shared `…Error`
@@ -101,8 +103,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 ## Admin
 
 - `/admin` (web, `adminGuard`): the game modes with what's running, then a page per mode
-  (`/admin/sprint`, `/admin/highscore`, `/admin/survival`), `/admin/rooms` (every room, private ones
-  too, with its players) and `/admin/settings` (the game settings: Global, then Ranked and each
+  (`/admin/sprint`, `/admin/highscore`, `/admin/survival`, `/admin/ranked` for the ranked matches
+  on), `/admin/rooms` (every room, private and ranked ones too, with its players) and `/admin/settings` (the game settings: Global, then Ranked and each
   solo mode's own). The pages reload every few
   seconds (`liveResource`, `core/api/live.ts`).
 - `/admin/users`: every account, searchable, with promote/demote, ban/unban, delete (with their
@@ -114,8 +116,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
   blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
   session with its next refresh (≤ 15 min).
-- Admins watch running solo games (`/admin/<mode>/:playerId`) and room matches
-  (`/admin/rooms/:roomId`) live. Protocol in `packages/shared/src/watch.ts`; who may watch is
+- Admins watch running solo games (`/admin/<mode>/:playerId`) and room matches, ranked ones
+  included (`/admin/rooms/:roomId`), live. Protocol in `packages/shared/src/watch.ts`; who may watch is
   `canWatch()`. A solo game streams itself (`GameView`): `solo:start` (mode, settings id, options,
   seed, handling; again on restart), `solo:progress` every 250 ms (new inputs and the game time
   they're complete up to) and `solo:end`; `RunningGamesService` keeps it in memory. `SoloWatcher`
@@ -136,10 +138,12 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   channel, profiles (`<app-friend-button>`) and the start menu's count of requests.
 - What friends do is `PlayerActivity` (`PresenceService`, from the sockets, rooms and running solo
   games): offline, menus, a solo game (watch it at `/watch/:playerId`: `canWatch` lets friends
-  watch) or a room (join it, as a watcher while it plays; a private one only by name, no id). The
+  watch) or a room (join it, as a watcher while it plays; a private one only by name, no id); an
+  offline friend shows when they were last online (`users.last_online_at`). The
   channel reloads it every few seconds. A friend coming online (not back from a reload) reaches
-  their friends as `friend:online`; `FriendAlerts` toasts it unless the player is in a game or
-  turned it off (`notifications` in their settings, on the Profile tab).
+  their friends as `friend:online`; `FriendAlerts` toasts it, after the game if the player is in
+  one (those who came online meanwhile in one toast), unless turned off (`notifications` in their
+  settings, on the Profile tab).
 
 ## Rooms
 
@@ -277,9 +281,13 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
   Without their own, everyone gets the defaults (`core/profiles/default-images.ts`, files in
   `public/images`); pictures always through `<app-avatar>`.
 - Show players' names with `<app-player-name>`: registered players' link to `/u/:username`
-  with a preview card on hover (`GET /api/profiles/:username`); guests' are plain text.
-- Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`;
-  menu links and buttons get `appMenuSound` (`back` for the way back).
+  with a preview card on hover (`GET /api/profiles/:username`); guests' are plain text. A picture
+  beside a name is part of it (`picture`, `avatarUrl`), so both hover and link alike.
+- Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`.
+  Every `appButton` plays the hover and click sounds itself (`sound="back"` for the way back);
+  everything else you can click (links, tabs, checkboxes, selects, sliders, `<summary>`) gets
+  `appMenuSound`, and the wiki's rendered links play them from `WikiPage`. The structure check
+  refuses a silent one.
 - A game starts once it has loaded: `GameLoader` (Pixi, the boards' font, the sounds) behind
   `<app-game-loading>`, then the boards; a solo game's countdown starts with its first frame. A
   versus match starts on the server's clock, so a room's Ready waits for the loader.
@@ -289,7 +297,8 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
   goes where its Back link goes (`backKey` where the way back is elsewhere), through `BackKey`
   (`core/navigation/back-key.ts`). Dialogs and key binding take the key first.
 - Screens that show boards draw them with `drawBoards` (`core/game/boards.ts`): they say each
-  frame which boards, times and events to show and whose sounds to play.
+  frame which boards, times and events to show and whose sounds to play. `MountedBoards` owns
+  their renderers: it creates them once laid out and destroys them, and the loop, with the screen.
 
 ## Git & releases
 

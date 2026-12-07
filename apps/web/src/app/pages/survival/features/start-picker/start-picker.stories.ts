@@ -18,5 +18,4 @@ export default meta;
 type Story = StoryObj<StartPicker>;
 
 export const FromTheStart: Story = {};
-// Two rows at a time, the worst rows
 export const AtThreeMinutes: Story = { args: { selected: 180_000 } };

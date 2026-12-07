@@ -20,8 +20,6 @@ import { UsersModule } from './users/users.module';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         ...typeOrmOptions(config.getOrThrow<string>('DATABASE_URL')),
-        // Migrations run before the app starts (the container's start command on DigitalOcean,
-        // `npm run dev` locally), never from the app itself.
         migrationsRun: false,
         extra: { max: 10 },
       }),

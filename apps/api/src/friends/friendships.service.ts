@@ -5,15 +5,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type PlayerCard, usernameKey } from '@blubbio/shared';
+import { type IsoTime, type PlayerCard, usernameKey } from '@blubbio/shared';
 import { Brackets, IsNull, Not, Repository } from 'typeorm';
 import { toPlayerCard } from '../users/player-card';
 import { UserEntity } from '../users/user.entity';
 import { FriendshipEntity } from './friendship.entity';
 
-// A player's friends and requests, before their activity is known
+export interface FriendCard extends PlayerCard {
+  lastOnline: IsoTime | null;
+}
+
 interface FriendRows {
-  friends: PlayerCard[];
+  friends: FriendCard[];
   incoming: PlayerCard[];
   outgoing: PlayerCard[];
 }
@@ -49,41 +52,53 @@ export class FriendshipsService {
         ),
       )
       .getMany();
-    const others = (keep: (row: FriendshipEntity) => boolean): PlayerCard[] =>
+    const others = (keep: (row: FriendshipEntity) => boolean): UserEntity[] =>
       rows
         .filter(keep)
-        .map((row) => toPlayerCard(row.requesterId === userId ? row.addressee : row.requester))
+        .map((row) => (row.requesterId === userId ? row.addressee : row.requester))
         .toSorted((a, b) => a.username.localeCompare(b.username));
     return {
-      friends: others((row) => row.acceptedAt !== null),
-      incoming: others((row) => row.acceptedAt === null && row.addresseeId === userId),
-      outgoing: others((row) => row.acceptedAt === null && row.requesterId === userId),
+      friends: others((row) => row.acceptedAt !== null).map((user) => ({
+        ...toPlayerCard(user),
+        lastOnline: user.lastOnlineAt?.toISOString() ?? null,
+      })),
+      incoming: others((row) => row.acceptedAt === null && row.addresseeId === userId).map(
+        toPlayerCard,
+      ),
+      outgoing: others((row) => row.acceptedAt === null && row.requesterId === userId).map(
+        toPlayerCard,
+      ),
     };
   }
 
-  // Asks them, or accepts when they asked first.
   async request(userId: string, username: string): Promise<void> {
     const other = await this.player(username);
     if (other.id === userId) throw new BadRequestException("You can't add yourself.");
-    const mine = await this.friendships.findOneBy({ requesterId: userId, addresseeId: other.id });
-    const theirs = await this.friendships.findOneBy({
-      requesterId: other.id,
-      addresseeId: userId,
-    });
-    if (mine?.acceptedAt || theirs?.acceptedAt) {
-      throw new ConflictException(`You and ${other.username} are friends already.`);
-    }
-    if (theirs) {
-      await this.friendships.update(
+    const pair = [userId, other.id].toSorted().join(':');
+    await this.friendships.manager.transaction(async (manager) => {
+      await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [pair]);
+      const rows = await manager.findBy(FriendshipEntity, [
+        { requesterId: userId, addresseeId: other.id },
         { requesterId: other.id, addresseeId: userId },
-        { acceptedAt: new Date() },
-      );
-      return;
-    }
-    if (!mine) await this.friendships.insert({ requesterId: userId, addresseeId: other.id });
+      ]);
+      const mine = rows.find((row) => row.requesterId === userId);
+      const theirs = rows.find((row) => row.requesterId === other.id);
+      if (mine?.acceptedAt || theirs?.acceptedAt) {
+        throw new ConflictException(`You and ${other.username} are friends already.`);
+      }
+      if (theirs) {
+        await manager.update(
+          FriendshipEntity,
+          { requesterId: other.id, addresseeId: userId },
+          { acceptedAt: new Date() },
+        );
+        return;
+      }
+      if (!mine)
+        await manager.insert(FriendshipEntity, { requesterId: userId, addresseeId: other.id });
+    });
   }
 
-  // Ends a friendship, or takes back or turns down a request.
   async remove(userId: string, username: string): Promise<void> {
     const other = await this.player(username);
     const { affected } = await this.friendships.delete([

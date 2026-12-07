@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { css } from 'styled-system/css';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 export interface Tab {
   id: string;
@@ -9,12 +10,14 @@ export interface Tab {
 @Component({
   selector: 'app-tabs',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MenuSound],
   template: `
     <div role="tablist" [attr.aria-label]="label()" [class]="styles.list">
       @for (tab of tabs(); track tab.id; let index = $index) {
         <button
           type="button"
           role="tab"
+          appMenuSound
           [id]="'tab-' + tab.id"
           [attr.aria-selected]="tab.id === selected()"
           [tabIndex]="tab.id === selected() ? 0 : -1"

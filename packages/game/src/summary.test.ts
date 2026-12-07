@@ -19,7 +19,7 @@ describe('summarizeReplay', () => {
   it('counts shots and shots per second', () => {
     const shots: GameInput[] = [100, 600, 1100, 1600].map((t) => ({ t, type: 'shoot' }));
     const { status, duration, stats } = summarizeReplay(replay(shots, 2000));
-    if (status !== 'playing') return; // A lucky seed may end the game on these shots.
+    if (status !== 'playing') return;
     expect(duration).toBe(2000);
     expect(stats.shots).toBe(4);
     expect(stats.shotsPerSecond).toBe(2);

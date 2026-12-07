@@ -31,7 +31,6 @@ export const WithTexts: Story = {
     ],
   },
 };
-// The wiki's short form of each mode, with its live settings
 export const FromTheWiki: Story = {
   args: {
     title: 'Singleplayer',

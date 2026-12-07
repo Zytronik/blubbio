@@ -12,7 +12,6 @@ export default meta;
 
 type Story = StoryObj<AdminRoomsPage>;
 
-// A public room waiting and a private one playing, with a kicked player.
 export const Rooms: Story = {
   decorators: [storyApp({ session: 'admin', api: { 'GET admin/rooms': ADMIN_ROOMS } })],
 };

@@ -13,11 +13,10 @@ import { CheckboxField } from '../../../../ui/checkbox-field/checkbox-field';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { formatGameTime } from '../../../../core/game/format-time';
 import { ToastStore } from '../../../../core/toasts/toast.store';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 
 interface SharedPlace {
-  // From 1, or null for a game of one round
   round: number | null;
-  // The watched board, or null for a game of one player
   seat: number | null;
   startAt: number | null;
 }
@@ -33,7 +32,7 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
 @Component({
   selector: 'app-share-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CheckboxField, FormButton],
+  imports: [MenuSound, CheckboxField, FormButton],
   host: { '[class]': 'styles.root', '(document:keydown.escape)': 'close($event)' },
   template: `
     <button
@@ -65,7 +64,13 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
         </div>
         <div [class]="styles.actions">
           @for (site of sites(); track site.name) {
-            <a [href]="site.href" target="_blank" rel="noopener noreferrer" [class]="styles.link">
+            <a
+              appMenuSound
+              [href]="site.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              [class]="styles.link"
+            >
               {{ site.name }}
             </a>
           }
@@ -76,11 +81,8 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
 })
 export class ShareMenu {
   readonly gameId = input.required<string>();
-  // Where the replay is now, in ms, for the start time
   readonly t = input(0);
-  // The round shown, from 1; null for a game of one round
   readonly round = input<number | null>(null);
-  // The board watched, so the link opens on the same side; null for a game of one player
   readonly seat = input<number | null>(null);
   readonly title = input.required<string>();
   readonly open = model(false);
@@ -111,7 +113,6 @@ export class ShareMenu {
     root: css({ pos: 'relative', display: 'flex', flexDir: 'column', alignItems: 'flex-end' }),
     menu: css({
       pos: 'absolute',
-      // Below the button, where it would be in the flow
       end: '0',
       zIndex: 'overlay',
       display: 'flex',
@@ -131,9 +132,7 @@ export class ShareMenu {
     try {
       await navigator.share({ title: this.title(), url: this.url() });
       this.open.set(false);
-    } catch {
-      // Closed without sharing
-    }
+    } catch {}
   }
 
   protected async copy(): Promise<void> {
@@ -146,7 +145,6 @@ export class ShareMenu {
     }
   }
 
-  // Taken here, so the key doesn't also leave the replay.
   protected close(event: Event): void {
     if (!this.open()) return;
     event.preventDefault();

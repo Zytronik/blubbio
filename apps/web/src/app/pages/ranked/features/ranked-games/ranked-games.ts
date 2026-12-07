@@ -2,16 +2,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { RankedGame } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { Avatar } from '../../../../ui/avatar/avatar';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { timeAgo } from '../../../../core/dates/time-ago';
 import { FormButton } from '../../../../ui/form-button/form-button';
 
-// The player's latest ranked matches, each with its replay
 @Component({
   selector: 'app-ranked-games',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Avatar, PlayerName, FormButton],
+  imports: [RouterLink, PlayerName, FormButton],
   template: `
     @if (games().length === 0) {
       <p [class]="styles.muted">No ranked matches yet.</p>
@@ -25,8 +23,11 @@ import { FormButton } from '../../../../ui/form-button/form-button';
             <span [class]="styles.opponent">
               vs
               @if (game.opponent; as opponent) {
-                <app-avatar [url]="opponent.avatarUrl" />
-                <app-player-name [username]="opponent.username" />
+                <app-player-name
+                  [username]="opponent.username"
+                  [avatarUrl]="opponent.avatarUrl"
+                  picture="start"
+                />
               } @else {
                 a deleted player
               }

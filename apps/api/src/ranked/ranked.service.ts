@@ -28,11 +28,9 @@ import { toPlayerCard } from '../users/player-card';
 import { UserEntity } from '../users/user.entity';
 import { RankedRatingEntity } from './ranked-rating.entity';
 
-// A rating period: a day away grows the deviation once.
 const DAY_MS = 86_400_000;
 const LADDER_REFRESH_MS = 3_600_000;
 
-// The deviation now, in SQL, as `idle` grows it: once per whole day since the last match
 const DEVIATION_NOW = idleDeviationSql(
   'ranked.deviation',
   'ranked.volatility',
@@ -51,8 +49,6 @@ function ratingNow(row: RankedRatingEntity, now: number): Rating {
   );
 }
 
-// Ratings, ranks and places. The ladder of ranks lives in memory: one API instance, and it only
-// changes with a ranked result.
 @Injectable()
 export class RankedService implements OnModuleInit {
   private ladder: RankLadder = FIXED_LADDER;
@@ -77,18 +73,15 @@ export class RankedService implements OnModuleInit {
     return row ? ratingNow(row, Date.now()) : NEW_RATING;
   }
 
-  // Null before their first ranked match
   async standing(userId: string): Promise<RankedStanding | null> {
     const row = await this.ratings.findOne({ where: { userId }, relations: { user: true } });
     return row && row.played > 0 ? this.standingOf(row) : null;
   }
 
-  // As a new player when they have no rating yet
   async standingOrNew(userId: string): Promise<RankedStanding> {
     return this.standingOf(await this.row(userId));
   }
 
-  // What both players see before their match
   async matchFound(roomId: string, playerIds: string[]): Promise<RankedMatchFound> {
     const rows = await Promise.all(playerIds.map((id) => this.row(id)));
     const players = await Promise.all(
@@ -105,8 +98,6 @@ export class RankedService implements OnModuleInit {
     };
   }
 
-  // The match is over: both ratings move and are saved together. A player plays one ranked match
-  // at a time, so nothing else changes their row between the read and the save.
   async settle(winnerId: string, loserId: string): Promise<[RankedResult, RankedResult]> {
     const [winner, loser] = await Promise.all([this.row(winnerId), this.row(loserId)]);
     const [winnerBefore, loserBefore] = await Promise.all([
@@ -161,7 +152,6 @@ export class RankedService implements OnModuleInit {
     }));
   }
 
-  // The player's latest ranked matches
   async games(userId: string, limit = 10): Promise<RankedGame[]> {
     const mine = await this.gameRows.find({
       where: { userId, ratingChange: Not(IsNull()) },
@@ -170,7 +160,6 @@ export class RankedService implements OnModuleInit {
       take: limit,
     });
     if (mine.length === 0) return [];
-    // Only games with a replay know their opponent. `where: []` would find every game.
     const shared = mine.flatMap(({ replayId, id }) =>
       replayId === null ? [] : [{ replayId, id: Not(id) }],
     );
@@ -243,7 +232,6 @@ export class RankedService implements OnModuleInit {
     return { globalPlace: global + 1, nationalPlace: national === null ? null : national + 1 };
   }
 
-  // Ranked now: sure enough after the days they've been away, and not banned
   private rankedPlayers(): SelectQueryBuilder<RankedRatingEntity> {
     return this.ratings
       .createQueryBuilder('ranked')
@@ -252,7 +240,6 @@ export class RankedService implements OnModuleInit {
       .andWhere('user.bannedAt IS NULL');
   }
 
-  // Players drop out of the ladder as days pass, not only with results.
   private async freshLadder(): Promise<void> {
     if (Date.now() - this.ladderAt > LADDER_REFRESH_MS) await this.refreshLadder();
   }

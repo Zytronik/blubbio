@@ -1,7 +1,6 @@
 import { Column, Entity, Index, JoinColumn, OneToOne, PrimaryColumn } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 
-// A player's Glicko-2 rating, from their first ranked match on
 @Entity('ranked_ratings')
 @Index('IDX_ranked_ratings_rating', ['rating'])
 export class RankedRatingEntity {
@@ -15,7 +14,6 @@ export class RankedRatingEntity {
   @Column({ type: 'double precision' })
   rating: number;
 
-  // As of `last_played_at`: it grows while the player is away.
   @Column({ type: 'double precision' })
   deviation: number;
 
@@ -31,7 +29,6 @@ export class RankedRatingEntity {
   @Column({ name: 'last_played_at', type: 'timestamptz' })
   lastPlayedAt: Date;
 
-  // When they first got a rank of their own; null until then
   @Column({ name: 'first_ranked_at', type: 'timestamptz', nullable: true })
   firstRankedAt: Date | null;
 }

@@ -12,7 +12,6 @@ export default meta;
 
 type Story = StoryObj<ReplayDrop>;
 
-// Nothing shows until a file is dragged over the window.
 export const Waiting: Story = {};
 export const Dragging: Story = {
   play: () => {

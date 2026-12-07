@@ -16,7 +16,6 @@ type Story = StoryObj<SettingsPage>;
 export const Registered: Story = {
   decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
 };
-// Guests have no profile tab.
 export const Guest: Story = { decorators: [storyApp({ session: 'guest' })] };
 export const RegisteredProfile: Story = {
   decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
@@ -24,5 +23,21 @@ export const RegisteredProfile: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Profile' }));
     await expect(await canvas.findByLabelText('Friends coming online')).toBeChecked();
+  },
+};
+export const Handling: Story = {
+  decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Handling' }));
+    await expect(await canvas.findByText('Aim speed')).toBeInTheDocument();
+  },
+};
+export const Audio: Story = {
+  decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Audio' }));
+    await expect(await canvas.findByText('Music')).toBeInTheDocument();
   },
 };

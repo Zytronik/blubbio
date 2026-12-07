@@ -1,7 +1,5 @@
 import { migrateTestDatabase, testDatabaseUrl } from './test-database';
 
-// The database tests need Postgres: CI has one, and locally they only run with
-// TEST_DATABASE_URL set (see docs/testing.md).
 export default async function setup(): Promise<void> {
   const url = testDatabaseUrl();
   if (url === null) {

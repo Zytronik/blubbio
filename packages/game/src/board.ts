@@ -1,7 +1,6 @@
 import type { GameRules } from './settings';
 
 export type Color = number;
-// A rainbow on the board, which matches every color
 export const RAINBOW: Color = -1;
 export type Cell = Color | null;
 
@@ -99,8 +98,6 @@ export function connectedCells(
   return found;
 }
 
-// What a shot of `color` at `target` clears: its group, jokers included, at `clearSize` or more.
-// A rainbow takes every color its jokers touch, each group on its own.
 export function clearedCells(
   board: Board,
   target: CellRef,

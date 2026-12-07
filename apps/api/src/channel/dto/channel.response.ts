@@ -38,10 +38,18 @@ export class NewsItemResponse implements NewsItem {
   at: string;
 }
 
-// `PlayerActivity` is a union; Swagger gets its fields side by side.
 class PlayerActivityResponse {
   @ApiProperty({ enum: ['offline', 'menus', 'solo', 'room'] })
   kind: 'offline' | 'menus' | 'solo' | 'room';
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    required: false,
+    description:
+      'kind offline: when they were last online (ISO time); null if not since it was kept',
+  })
+  lastOnline?: string | null;
 
   @ApiProperty({ enum: SOLO_MODES, required: false, description: 'kind solo' })
   mode?: SoloMode;

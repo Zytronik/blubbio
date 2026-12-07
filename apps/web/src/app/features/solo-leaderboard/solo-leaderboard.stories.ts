@@ -30,7 +30,6 @@ export const Global: Story = {
     }),
   ],
 };
-// Points, best first, with each run's mods
 export const HighscoreMods: Story = {
   args: { mode: 'highscore', variant: 'rising', extras: ['mods'] },
   decorators: [
@@ -42,7 +41,6 @@ export const HighscoreMods: Story = {
     }),
   ],
 };
-// The time each run reached, with where it started
 export const SurvivalHeadStart: Story = {
   args: { mode: 'survival', variant: 'classic', extras: ['headStart'] },
   decorators: [
@@ -54,7 +52,6 @@ export const SurvivalHeadStart: Story = {
     }),
   ],
 };
-// Guests' own times come from this browser.
 export const Guest: Story = {
   decorators: [storyApp({ session: 'guest', api: { 'GET solo/sprint/leaderboard': LEADERBOARD } })],
 };

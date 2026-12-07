@@ -28,18 +28,15 @@ export class ChannelApiService {
     );
   }
 
-  // Users only
   friends(): Promise<FriendsOverview> {
     return firstValueFrom(this.http.get<FriendsOverview>(apiUrl('friends')));
   }
 
-  // Asks them, or accepts their request.
   addFriend(username: string): Promise<FriendsOverview> {
     const body: FriendRequest = { username };
     return firstValueFrom(this.http.post<FriendsOverview>(apiUrl('friends'), body));
   }
 
-  // Ends the friendship, or takes back or turns down a request.
   removeFriend(username: string): Promise<FriendsOverview> {
     return firstValueFrom(
       this.http.delete<FriendsOverview>(apiUrl(`friends/${encodeURIComponent(username)}`)),

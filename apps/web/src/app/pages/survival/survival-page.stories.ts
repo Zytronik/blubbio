@@ -6,7 +6,7 @@ import {
   SURVIVAL_MODE_SETTINGS,
   SURVIVAL_SEASONS,
 } from '../../../stories/sample-data';
-import { storyApp } from '../../../stories/story-app';
+import { PENDING, storyApp } from '../../../stories/story-app';
 import { SurvivalPage } from './survival-page';
 
 function playing(settings: ModeSettings): ReturnType<typeof storyApp> {
@@ -30,5 +30,16 @@ type Story = StoryObj<SurvivalPage>;
 
 export const Lobby: Story = { decorators: [playing(SURVIVAL_MODE_SETTINGS)] };
 
-// Settings that offer head starts show the start picker and a Start column.
 export const HeadStarts: Story = { decorators: [playing(SURVIVAL_HEAD_START_SETTINGS)] };
+
+export const Loading: Story = {
+  decorators: [
+    storyApp({
+      api: {
+        'GET game-settings/survival/classic': PENDING,
+        'GET solo/survival/seasons': SURVIVAL_SEASONS,
+        'GET solo/survival/leaderboard': SURVIVAL_LEADERBOARD,
+      },
+    }),
+  ],
+};

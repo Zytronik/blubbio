@@ -4,7 +4,6 @@ import { Router } from '@angular/router';
 import { defaultRoomSettings } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { listItem, spinner } from 'styled-system/recipes';
-import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { FormButton } from '../../ui/form-button/form-button';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
@@ -16,19 +15,11 @@ import { RoomsStore } from '../../core/rooms/rooms.store';
 @Component({
   selector: 'app-room-listing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    ReactiveFormsModule,
-    Screen,
-    FormButton,
-    FormField,
-    FieldControl,
-    MenuSound,
-    PlayerName,
-  ],
+  imports: [ReactiveFormsModule, Screen, FormButton, FormField, FieldControl, PlayerName],
   template: `
     <app-screen title="Rooms" mode="rooms" back="/multi">
       <div [class]="styles.actions">
-        <button type="button" appButton appMenuSound [pending]="creating()" (click)="create()">
+        <button type="button" appButton [pending]="creating()" (click)="create()">
           Create room
         </button>
         <form [class]="styles.code" (ngSubmit)="joinByCode()">
@@ -42,7 +33,7 @@ import { RoomsStore } from '../../core/rooms/rooms.store';
               [class]="styles.codeInput"
             />
           </app-form-field>
-          <button type="submit" appButton tone="secondary" appMenuSound>Join</button>
+          <button type="submit" appButton tone="secondary">Join</button>
         </form>
       </div>
 
@@ -70,7 +61,6 @@ import { RoomsStore } from '../../core/rooms/rooms.store';
                 appButton
                 tone="secondary"
                 size="sm"
-                appMenuSound
                 [disabled]="room.status === 'playing' || room.players >= room.maxPlayers"
                 (click)="open(room.id)"
               >

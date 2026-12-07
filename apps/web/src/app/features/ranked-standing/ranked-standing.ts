@@ -3,7 +3,6 @@ import { rankProgress, type RankedStanding as Standing } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { RankBadge } from '../../ui/rank-badge/rank-badge';
 
-// A player's rank and rating, with how far they are from the ranks around it
 @Component({
   selector: 'app-ranked-standing',
   changeDetection: ChangeDetectionStrategy.OnPush,

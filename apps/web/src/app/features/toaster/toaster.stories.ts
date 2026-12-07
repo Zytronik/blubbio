@@ -13,7 +13,6 @@ export default meta;
 
 type Story = StoryObj<Toaster>;
 
-// The toasts leave after a few seconds; reload the story to see them again.
 export const WithToasts: Story = {
   decorators: [
     storyApp({

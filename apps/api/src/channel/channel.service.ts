@@ -33,7 +33,6 @@ export class ChannelService {
   ) {}
 
   async stats(): Promise<ChannelStats> {
-    // A match is one game: every player of it has a row with the same replay.
     const rows: unknown = await this.games.query(
       `SELECT COUNT(*) AS "games", COALESCE(SUM("duration_ms"), 0) AS "playtime" FROM (
          SELECT DISTINCT ON (COALESCE("replay_id", "id")) "duration_ms" FROM "games"
@@ -67,7 +66,6 @@ export class ChannelService {
     }));
   }
 
-  // Names that start with the query first
   async search(query: string): Promise<PlayerCard[]> {
     const wanted = query.trim();
     const users = await this.users.find({
@@ -85,9 +83,9 @@ export class ChannelService {
   async friends(userId: string): Promise<FriendsOverview> {
     const { friends, incoming, outgoing } = await this.friendships.rows(userId);
     return {
-      friends: friends.map((friend) => ({
+      friends: friends.map(({ lastOnline, ...friend }) => ({
         ...friend,
-        activity: this.presence.activity(friend.id),
+        activity: this.presence.activity(friend.id, lastOnline),
       })),
       incoming,
       outgoing,

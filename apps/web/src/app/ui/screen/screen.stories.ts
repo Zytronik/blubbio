@@ -22,4 +22,5 @@ export default meta;
 type Story = StoryObj<Screen>;
 
 export const Menu: Story = {};
+export const Reading: Story = { args: { title: 'Patch notes', mode: 'reading', back: '/' } };
 export const ModeWithBack: Story = { args: { title: 'Sprint', mode: 'sprint', back: '/solo' } };

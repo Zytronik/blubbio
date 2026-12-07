@@ -44,7 +44,6 @@ function modeOf(tab: string): GameMode | null {
   return GAME_MODES.find((mode) => mode === tab) ?? null;
 }
 
-// Which games the list shows; `season` only for sprints: the other modes' are a variant's each.
 interface Filter {
   mode: GameMode | null;
   season: number | null;
@@ -57,7 +56,6 @@ function resultOf(game: ProfileGame): string {
     return finished ? formatResult(mode, soloResult(mode, game, game)) : 'Topped out';
   }
   const result = { won: 'Won', lost: 'Lost', ended: 'Ended' }[game.status];
-  // A match of one round needs no score.
   const rounds = game.score.reduce((total, won) => total + won, 0);
   return rounds > 1 || game.status === 'ended' ? `${result} ${game.score.join('–')}` : result;
 }
@@ -164,12 +162,10 @@ export class ProfileGames {
   protected readonly seasons = resource({
     loader: () => this.gameSettings.seasons('sprint', 'standard'),
   });
-  // null: the current season
   protected readonly season = signal<number | null>(null);
   protected readonly shownSeason = computed(
     () => this.season() ?? this.seasons.value()?.[0]?.id ?? null,
   );
-  // Sprints wait for the seasons; without them (they failed) every sprint shows.
   private readonly filter = computed((): Filter | null => {
     const mode = modeOf(this.tab());
     if (mode !== 'sprint') return { mode, season: null };
@@ -253,7 +249,6 @@ export class ProfileGames {
     this.problem.set(null);
     try {
       const page = await this.api.profileGames(username, filter, before);
-      // Only if the list still shows what was asked for
       if (username !== this.username() || filter !== this.filter()) return;
       this.games.update((games) => [...games, ...page.games]);
       this.hasMore.set(page.hasMore);

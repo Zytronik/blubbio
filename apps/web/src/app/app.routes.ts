@@ -3,6 +3,7 @@ import type { Routes } from '@angular/router';
 import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
 import { leaveGameGuard } from './core/game/leave-game.guard';
 import { AdminPage } from './pages/admin/admin-page';
+import { AdminRankedPage } from './pages/admin-ranked/admin-ranked-page';
 import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
 import { AdminSettingsPage } from './pages/admin-settings/admin-settings-page';
 import { AdminSoloPage } from './pages/admin-solo/admin-solo-page';
@@ -26,7 +27,6 @@ import { ResetPasswordPage } from './pages/reset-password/reset-password-page';
 import { WelcomePage } from './pages/welcome/welcome-page';
 import { WikiIndexPage } from './pages/wiki-index/wiki-index-page';
 
-// Lazy: it brings the markdown renderer.
 function wikiPage(): Promise<Type<unknown>> {
   return import('./pages/wiki/wiki-page').then((module) => module.WikiPage);
 }
@@ -87,8 +87,6 @@ export const routes: Routes = [
         title: 'Room · blubb.io',
       },
       { path: 'u/:username', component: ProfilePage, title: 'Profile · blubb.io' },
-      // Loaded when watched, so the replay screen isn't part of the first download. It needs the
-      // whole screen, the badge's corner too.
       {
         path: 'replays/file',
         loadComponent: replayPage,
@@ -145,6 +143,7 @@ export const routes: Routes = [
         title: 'Watching a survival run · blubb.io',
         data: { mode: 'survival' },
       },
+      { path: 'ranked', component: AdminRankedPage, title: 'Running ranked matches · blubb.io' },
       { path: 'rooms', component: AdminRoomsPage, title: 'All rooms · blubb.io' },
       {
         path: 'rooms/:roomId',

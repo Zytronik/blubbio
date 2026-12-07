@@ -11,8 +11,6 @@ import {
   playerIdentity,
 } from '@blubbio/shared';
 
-// Solo games in progress, as the players' tabs report them, with their inputs so far for admins
-// to watch; in memory like the rooms.
 @Injectable()
 export class RunningGamesService {
   private readonly games = new Map<string, LiveSolo>();
@@ -35,7 +33,6 @@ export class RunningGamesService {
     return game ? { ...game, inputs: [...game.inputs] } : null;
   }
 
-  // `settings`: with the mods on
   start(
     user: SessionUser,
     start: SoloStart,
@@ -55,7 +52,6 @@ export class RunningGamesService {
     return { ...game, inputs: [] };
   }
 
-  // `false` when it doesn't follow on from what came before.
   progress(playerId: string, { t, inputs }: SoloProgress): boolean {
     const game = this.games.get(playerId);
     const [first] = inputs;

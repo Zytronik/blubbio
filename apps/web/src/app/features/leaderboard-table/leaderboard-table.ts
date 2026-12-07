@@ -7,7 +7,6 @@ import { css } from 'styled-system/css';
 import { table as tableRecipe } from 'styled-system/recipes';
 import { formatResult } from '../../core/game/format-result';
 import { formatClock } from '../../core/game/format-time';
-import { Avatar } from '../../ui/avatar/avatar';
 import { FormButton } from '../../ui/form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
 import { timeAgo } from '../../core/dates/time-ago';
@@ -20,13 +19,12 @@ const RESULT_HEADS: Readonly<Record<SoloMode, string>> = {
   survival: 'Survived',
 };
 
-// Columns some variants add: each run's mods, or where it started
 export type LeaderboardExtra = 'mods' | 'headStart';
 
 @Component({
   selector: 'app-leaderboard-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PlayerName, DatePipe, Avatar, FormButton],
+  imports: [RouterLink, PlayerName, DatePipe, FormButton],
   template: `
     @if (board().entries.length === 0) {
       <p [class]="styles.muted">{{ empty() }}</p>
@@ -54,8 +52,11 @@ export type LeaderboardExtra = 'mods' | 'headStart';
               <td [class]="styles.cell">{{ entry.rank }}</td>
               <td [class]="styles.cell">
                 <span [class]="styles.player">
-                  <app-avatar [url]="entry.avatarUrl" />
-                  <app-player-name [username]="entry.username" />
+                  <app-player-name
+                    [username]="entry.username"
+                    [avatarUrl]="entry.avatarUrl"
+                    picture="start"
+                  />
                 </span>
               </td>
               <td [class]="styles.number">{{ result(entry.result) }}</td>
@@ -91,7 +92,6 @@ export class LeaderboardTable {
 
   protected readonly withMods = computed(() => this.extras().includes('mods'));
   protected readonly withStart = computed(() => this.extras().includes('headStart'));
-  // Runs that started further along reached their time, not survived it.
   protected readonly resultHead = computed(() =>
     this.withStart() ? 'Reached' : RESULT_HEADS[this.mode()],
   );
