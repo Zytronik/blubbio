@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect, fn, userEvent } from 'storybook/test';
 import {
   HIGHSCORE_RESULT,
   SPRINT_RESULT,
@@ -40,5 +41,19 @@ export const ToppedOut: Story = {
   args: {
     result: { ...SPRINT_RESULT, summary: { ...SPRINT_RESULT.summary, status: 'lost' } },
     note: "This run isn't saved. Download the replay to keep it.",
+  },
+};
+
+const retried = fn();
+
+export const RetryKey: Story = {
+  render: (args) => ({
+    props: { ...args, retried },
+    template: `<app-solo-results [result]="result" [note]="note" (again)="retried()" />`,
+  }),
+  play: async () => {
+    retried.mockClear();
+    await userEvent.keyboard('r');
+    await expect(retried).toHaveBeenCalledTimes(1);
   },
 };
