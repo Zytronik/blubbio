@@ -5,20 +5,14 @@ import type { AudioService } from '../audio/audio.service';
 import { frameLoop } from '../time/timers';
 import { eventSounds } from './game-sounds';
 
-// What a screen shows in one frame, by renderer
 export interface BoardsFrame {
   boards: readonly (GameState | undefined)[];
-  // The game time (ms) each board shows
   times: readonly number[];
   events: readonly (GameEvent[] | undefined)[];
-  // The board whose sounds play; null: none
   followed: number | null;
-  // Followed, but silent while paused or too fast for sounds
   muted: boolean;
 }
 
-// Draws every frame `frame` gives until stopped; a null frame draws nothing. The renderers stay
-// the caller's to destroy.
 export function drawBoards(
   audio: AudioService,
   renderers: readonly BoardRenderer[],
@@ -51,7 +45,6 @@ function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
-// The text over each board ("3", "KO"), set every frame but only changed when it differs
 export function boardBanners(): WritableSignal<readonly (string | null)[]> {
   return signal<readonly (string | null)[]>([], { equal: sameItems });
 }

@@ -8,17 +8,14 @@ const LOSSES: Readonly<Record<GameMode, string>> = {
   versus: "You'll forfeit the match.",
 };
 
-// The game the player is in, so leaving it asks first. Watching a replay is not playing.
 @Injectable({ providedIn: 'root' })
 export class ActiveGameService {
   private readonly game = signal<GameMode | null>(null);
   readonly playing = computed(() => this.game() !== null);
   private answer: ((leave: boolean) => void) | null = null;
   private pending: Promise<boolean> | null = null;
-  // What leaving would cost, while the player is being asked
   readonly question = signal<string | null>(null);
 
-  // The browser shows its own dialog when the tab is closed or reloaded; its text can't be set.
   private readonly onUnload = (event: BeforeUnloadEvent): void => event.preventDefault();
 
   start(game: GameMode): void {
@@ -26,7 +23,6 @@ export class ActiveGameService {
     this.game.set(game);
   }
 
-  // Once the game is over, leaving costs nothing: a pending question is dropped.
   stop(): void {
     if (this.game() === null) return;
     this.forget();

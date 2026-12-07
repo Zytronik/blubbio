@@ -1,7 +1,5 @@
-// Rules AGENTS.md used to ask for in prose, as lint rules oxlint runs everywhere (jsPlugins).
 import path from 'node:path';
 
-// Engines may round these differently, so a replay could play out differently elsewhere.
 const UNSTABLE_MATH = new Set([
   'random',
   'sin',
@@ -71,7 +69,6 @@ const deterministic = {
   },
 };
 
-// Options: [{ forbidden: ['^@angular/', ...], reason: '…' }]
 const noImports = {
   meta: {
     type: 'problem',
@@ -100,8 +97,6 @@ const noImports = {
   },
 };
 
-// apps/web/src/app: core/ < ui/ < features/ < pages/. A page keeps its features and UI, and a
-// feature its UI (scripts/check-structure.mjs puts each component in its place).
 function layerOf(file) {
   const parts = file.split(path.sep);
   const app = parts.lastIndexOf('app');
@@ -161,8 +156,6 @@ const noRawTimers = {
   },
 };
 
-// localStorage / sessionStorage throw when storage is off: each use needs a try, which
-// core/storage/storage.ts has once.
 const STORAGES = new Set(['localStorage', 'sessionStorage']);
 const STORAGE_HOME = /core\/storage\/storage\.ts$/;
 
@@ -186,7 +179,6 @@ const noRawStorage = {
   },
 };
 
-// socket.on / socket.off: a listener a view adds by hand outlives it when the off is missed.
 const noRawSocketListeners = {
   meta: { type: 'problem' },
   create(context) {
@@ -212,8 +204,6 @@ const noRawSocketListeners = {
   },
 };
 
-// The rule that fires is right, or it's wrong for a whole package: turn it off in that package's
-// .oxlintrc.json, where the reason goes in the PR. A comment here only hides one case.
 const noDisableComments = {
   meta: { type: 'problem' },
   create(context) {
@@ -233,9 +223,6 @@ const noDisableComments = {
   },
 };
 
-// A comment that excuses the code under it asks for a fix instead: one that calls the code a
-// stopgap, or says why a cast is fine. The types say what a cast claims, or a parser checks it
-// (parserFrom).
 const EXCUSES =
   /\b(todo|fixme|hack|hacky|xxx|kludge|workaround|work around|for now|temporar(?:y|ily)|shortcut|first guess|quick fix)\b/i;
 const HOLDERS = [
@@ -305,6 +292,24 @@ const noExcuseComments = {
   },
 };
 
+const noComments = {
+  meta: { type: 'suggestion' },
+  create(context) {
+    return {
+      Program() {
+        for (const comment of context.sourceCode.getAllComments()) {
+          if (comment.value.startsWith('/ <reference')) continue;
+          context.report({
+            loc: comment.loc,
+            message:
+              'No comments here: say it in a name, a type (Ms, BySeat, IsoTime), a test, or docs/ for the why of a design.',
+          });
+        }
+      },
+    };
+  },
+};
+
 const isRegistered = {
   meta: { type: 'problem' },
   create(context) {
@@ -359,6 +364,7 @@ export default {
     'no-raw-socket-listeners': noRawSocketListeners,
     'no-disable-comments': noDisableComments,
     'no-excuse-comments': noExcuseComments,
+    'no-comments': noComments,
     'no-raw-storage': noRawStorage,
   },
 };

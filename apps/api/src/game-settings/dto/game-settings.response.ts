@@ -50,7 +50,6 @@ class MessinessTableResponse implements MessinessTable {
   v1: MessinessLevelResponse;
 }
 
-// % of the prefilled rows, adding up to 100
 class MessinessWeightsResponse implements MessinessWeights {
   copyClean: number;
   clean: number;
@@ -130,7 +129,6 @@ class BurningResponse implements BurningSettings {
   fromBag: number;
 }
 
-// In tenths of the meter
 class RainbowResponse implements RainbowSettings {
   full: number;
 

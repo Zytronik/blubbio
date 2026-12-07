@@ -26,7 +26,6 @@ export const semanticTokens = defineSemanticTokens({
       ranked: { value: '{colors.crimson.700}' },
       rooms: { value: '{colors.plum.700}' },
     },
-    // Each letter of the ranks, E (worst) to P (best)
     rank: {
       e: { value: '{colors.gray.500}' },
       d: { value: '{colors.green.500}' },
@@ -40,7 +39,6 @@ export const semanticTokens = defineSemanticTokens({
     accent: {
       default: { value: '{colors.teal.500}' },
     },
-    // The replay graph's two readings
     graph: {
       shots: { value: '{colors.teal.500}' },
       cleared: { value: '{colors.yellow.400}' },
@@ -53,10 +51,8 @@ export const semanticTokens = defineSemanticTokens({
       cyan: { value: '{colors.tint.cyan}' },
       magenta: { value: '{colors.tint.magenta}' },
       white: { value: '{colors.tint.white}' },
-      // Every bubble's rim and shine, and the shade at its bottom left
       rim: { value: '{colors.gray.50}' },
       shade: { value: '{colors.tint.shade}' },
-      // The ring of a burning bubble, in no bubble's color
       burning: { value: '{colors.tint.burning}' },
     },
     border: {

@@ -115,7 +115,6 @@ export class RankedPage {
   private readonly rooms = inject(RoomsStore);
   private readonly api = inject(RankedApiService);
 
-  // Each ranked result loads the player's standing, matches and the leaderboard again.
   protected readonly version = signal(0);
   protected readonly standing = resource({
     params: () => (this.auth.hasAccount() ? { version: this.version() } : undefined),
@@ -130,7 +129,6 @@ export class RankedPage {
     return room?.ranked ? room : null;
   });
   protected readonly inMatch = computed(() => this.room()?.status === 'playing');
-  // Until the first round starts; a match that ended before it has a result instead.
   protected readonly vs = computed(() =>
     this.ranked.result() === null ? this.ranked.found() : null,
   );
@@ -162,7 +160,6 @@ export class RankedPage {
     return this.ranked.join();
   }
 
-  // Leaving a match on loses it; the result follows.
   protected forfeit(): void {
     this.rooms.leave();
   }

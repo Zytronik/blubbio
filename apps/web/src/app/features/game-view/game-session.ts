@@ -46,7 +46,6 @@ export class GameSession {
   }
 
   act(event: ActionEvent): GameEvent[] {
-    // A key event can be timed just before the last frame the game was advanced to.
     const t = this.isRunning(event.time) ? Math.max(this.state.t, this.gameTime(event.time)) : null;
     return this.keys.read(event, t).flatMap((input) => this.apply(input));
   }

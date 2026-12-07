@@ -4,6 +4,7 @@ import { type SettingKey, glossaryEntry } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { wikiPage } from '../../../../core/wiki/wiki-pages';
 import { WikiSettingsStore } from '../../../../core/wiki/wiki-settings.store';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 
 interface HintTarget {
   page: string;
@@ -14,11 +15,10 @@ interface HintTarget {
 
 let hints = 0;
 
-// A ? linking to a setting's glossary entry, with its short form on hover or focus
 @Component({
   selector: 'app-wiki-hint',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [MenuSound, RouterLink],
   host: {
     '[class]': 'styles.root',
     '(mouseenter)': 'shown.set(true)',
@@ -29,6 +29,7 @@ let hints = 0;
   template: `
     @if (target(); as target) {
       <a
+        appMenuSound
         [routerLink]="['/wiki', target.page]"
         [fragment]="target.anchor"
         [attr.aria-label]="'About ' + target.title"
@@ -72,7 +73,6 @@ export class WikiHint {
       _focusVisible: { layerStyle: 'focusRing' },
     }),
     hidden: css({ display: 'none' }),
-    // Beside the ?, where it sits in the line
     tip: css({
       pos: 'absolute',
       zIndex: 'overlay',

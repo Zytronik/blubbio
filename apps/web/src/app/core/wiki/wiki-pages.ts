@@ -1,4 +1,4 @@
-import { wikiSummary, wikiTitle } from '@blubbio/shared';
+import { wikiBody, wikiSummary, wikiTitle } from '@blubbio/shared';
 import aiming from '../../../../../../wiki/aiming.md';
 import board from '../../../../../../wiki/board.md';
 import burningBubbles from '../../../../../../wiki/burning-bubbles.md';
@@ -24,13 +24,20 @@ export interface WikiPage {
   title: string;
   summary: string;
   markdown: string;
+  body: string;
 }
 
 function page(slug: string, group: WikiGroup, markdown: string): WikiPage {
-  return { slug, group, title: wikiTitle(markdown), summary: wikiSummary(markdown), markdown };
+  return {
+    slug,
+    group,
+    title: wikiTitle(markdown),
+    summary: wikiSummary(markdown),
+    markdown,
+    body: wikiBody(markdown),
+  };
 }
 
-// Every page in `wiki/`, in the index's order: Angular has no glob import.
 export const WIKI_PAGES: readonly WikiPage[] = [
   page('board', 'Basics', board),
   page('aiming', 'Basics', aiming),

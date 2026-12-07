@@ -11,7 +11,6 @@ import {
 import { ModeSettingsEntity } from '../game-settings/mode-settings.entity';
 import { UserEntity } from '../users/user.entity';
 
-// A new best that reached the top of a global leaderboard, for the channel's news
 @Entity('news')
 @Index('IDX_news_created', ['createdAt'])
 export class NewsEntity {
@@ -28,7 +27,6 @@ export class NewsEntity {
   @Column({ type: 'varchar', length: 16 })
   mode: SoloMode;
 
-  // The season, and through it the variant
   @Column({ name: 'settings_id', type: 'integer' })
   settingsId: number;
 
@@ -39,7 +37,6 @@ export class NewsEntity {
   @Column({ type: 'integer' })
   rank: number;
 
-  // As `soloResult` counts it
   @Column({ type: 'integer' })
   result: number;
 

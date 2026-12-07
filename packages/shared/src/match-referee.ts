@@ -19,19 +19,17 @@ import {
   type MatchTick,
   inputGrace,
 } from './match';
+import type { Ms } from '@blubbio/game';
+import type { BySeat } from './units';
 
-// The server's side of a match. It plays only inputs that can no longer be joined by earlier
-// ones, so its match is never rolled back and decides the result.
 export interface Referee {
   start: MatchStart;
-  // Every input before the horizon played, advanced to it
   state: MatchState;
   horizon: number;
   settled: SeatedInput[];
   pending: SeatedInput[];
   lastT: number[];
-  // By seat: how late the recent inputs arrived, in ms
-  lateness: number[][];
+  lateness: BySeat<Ms[]>;
 }
 
 export function createReferee(start: MatchStart): Referee {
@@ -42,7 +40,6 @@ export function createReferee(start: MatchStart): Referee {
     settled: [],
     pending: [],
     lastT: start.handlings.map(() => 0),
-    // No samples yet: the widest grace until a player's first input arrives.
     lateness: start.handlings.map(() => []),
   };
 }
@@ -51,8 +48,6 @@ export function refereeResult(referee: Referee): MatchResult | null {
   return matchResult(referee.state);
 }
 
-// `now` is game time. An input later than its player's grace is moved forward, so a lagging
-// player's own inputs land late instead of rolling back the opponent's past.
 export function acceptInput(
   referee: Referee,
   seat: number,

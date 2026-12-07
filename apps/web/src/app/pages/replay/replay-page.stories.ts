@@ -1,4 +1,10 @@
+import { inject } from '@angular/core';
+import { encodeReplayFile } from '@blubbio/shared';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect, within } from 'storybook/test';
+import { gzip } from '../../core/replays/replay-bytes';
+import { ReplayFileStore } from '../../core/replays/replay-file.store';
+import { SPRINT_REPLAY } from '../../../stories/sample-data';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { ReplayPage } from './replay-page';
 
@@ -16,7 +22,6 @@ export default meta;
 
 type Story = StoryObj<ReplayPage>;
 
-// The replay itself: see Replay view.
 export const Loading: Story = {
   decorators: [storyApp({ api: { 'GET games/game-1/replay': PENDING } })],
 };
@@ -29,8 +34,25 @@ export const NotKept: Story = {
     }),
   ],
 };
-// /replays/file with no file opened
 export const NoFile: Story = {
   args: { gameId: undefined },
   decorators: [storyApp()],
+};
+export const FromAFile: Story = {
+  args: { gameId: undefined },
+  decorators: [
+    storyApp({
+      init: () => {
+        const files = inject(ReplayFileStore);
+        void encodeReplayFile(SPRINT_REPLAY.file, gzip).then((bytes) =>
+          files.open(new Blob([bytes as BlobPart])),
+        );
+      },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('button', { name: 'Download' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
+  },
 };

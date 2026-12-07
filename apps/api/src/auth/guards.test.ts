@@ -6,7 +6,6 @@ import { type Route, httpRoutes } from '../testing/routes';
 import { useTestApi } from '../testing/test-api';
 import { hasTestDatabase } from '../testing/test-database';
 
-// What anyone may call without logging in. A route missing from here without a guard fails.
 const PUBLIC = [
   'GET /game-settings/:mode/:variant',
   'GET /health',
@@ -20,7 +19,6 @@ const PUBLIC = [
   'POST /auth/register',
 ];
 
-// Guards run before parameters are read, so any well-formed values do.
 function pathFor(route: Route): string {
   return route.path
     .replace(':id', '00000000-0000-4000-8000-000000000000')

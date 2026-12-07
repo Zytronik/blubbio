@@ -45,9 +45,7 @@ type Watch =
     }
   `,
 })
-// A solo game played again as it goes: admins watch anyone's, players their friends'.
 export class WatchSoloPage {
-  // From the route: the admin page it was opened from; none from the channel
   readonly mode = input<SoloMode | null>(null);
   readonly playerId = input.required<string>();
 
@@ -89,7 +87,6 @@ export class WatchSoloPage {
     return current.status === 'watching' ? current.watcher : null;
   }
 
-  // Loaded first, so a game watched from its start shows its countdown.
   private async join(): Promise<void> {
     try {
       await this.loader.load();

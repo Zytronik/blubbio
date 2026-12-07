@@ -42,9 +42,7 @@ export class SurvivalPage {
   private readonly gameSettings = inject(GameSettingsApiService);
 
   protected readonly variant = defaultVariant('survival');
-  // ms into the levels; kept from run to run
   protected readonly headStart = signal(0);
-  // The head starts the settings offer, with the levels they start at
   protected readonly startSettings = resource({
     loader: () => this.gameSettings.current('survival', this.variant),
   });

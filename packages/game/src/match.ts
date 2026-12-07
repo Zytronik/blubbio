@@ -9,6 +9,7 @@ import {
 } from './game';
 import { type Replay, checkRulesVersion } from './replay';
 import type { GameSettings, HandlingSettings } from './settings';
+import type { Tenths } from './units';
 
 export interface SeatedInput {
   seat: number;
@@ -22,7 +23,6 @@ export interface MatchState {
 
 export interface MatchStep {
   state: MatchState;
-  // One list per seat
   events: GameEvent[][];
 }
 
@@ -38,13 +38,11 @@ export interface MatchReplay {
   seed: number;
   inputs: SeatedInput[];
   duration: number;
-  // By seat, as in `Replay.rainbow`
-  rainbows?: number[];
+  rainbows?: Tenths[];
 }
 
 export interface MatchTimeline {
   inputs: SeatedInput[];
-  // states[i] comes before inputs[i]; the last one follows every input.
   states: MatchState[];
 }
 
@@ -63,15 +61,12 @@ export function createMatch(
   };
 }
 
-// The meter a board starts the next round with, from the one it ended this round with
 export function nextRoundRainbow(settings: GameSettings, meter: number): number {
   if (!settings.rainbow) return 0;
   const { full, start, carried } = settings.rainbow;
   return Math.min(full, start + Math.floor((meter * carried) / 100));
 }
 
-// The match ends with the knockout that leaves at most one board playing, or in a race when the
-// first board wins: reaches its clear target, or lasts its time limit.
 function decidedAt(boards: GameState[]): number | null {
   const ends = boards
     .map((board) => board.endedAt)
@@ -82,7 +77,6 @@ function decidedAt(boards: GameState[]): number | null {
   return won.length > 0 ? Math.min(...won, knockout ?? Infinity) : knockout;
 }
 
-// Of the boards that won at that moment, the most points; null for a tie
 function bestOf(boards: GameState[], seats: number[]): number | null {
   const points = seats.map((seat) => boards[seat]?.stats.score ?? 0);
   const best = Math.max(...points);
@@ -105,7 +99,6 @@ export function advanceMatch(match: MatchState, t: number): MatchStep {
   if (matchResult(match) !== null) return { state: match, events: match.boards.map(() => []) };
   const results = match.boards.map((board) => advance(board, t));
   const end = decidedAt(results.map((result) => result.state));
-  // A board that tops out after the deciding knockout was still playing when the match ended.
   if (end !== null && end < t) return advanceMatch(match, end);
   return {
     state: { t, boards: results.map((result) => result.state) },
@@ -118,7 +111,6 @@ export function stepMatch(match: MatchState, input: SeatedInput): MatchStep {
   return { state, events };
 }
 
-// Also says which inputs reached each board: the player's own and the garbage sent to it.
 function playMatchInput(
   match: MatchState,
   { seat, input }: SeatedInput,
@@ -137,7 +129,6 @@ function playMatchInput(
   applied[seat]?.push(input);
   for (const event of played.events) {
     if (event.type !== 'attack') continue;
-    // Free-for-all targeting is undecided; with two players this is the opponent.
     boards.forEach((target, i) => {
       if (i === seat || target.status !== 'playing') return;
       const { rows, messiness } = event;
@@ -151,7 +142,6 @@ function playMatchInput(
   return { state: { t: input.t, boards }, events, applied };
 }
 
-// Each board on its own, as a normal replay: what reached it, in order, until the match ended.
 export function boardReplays(replay: MatchReplay): Replay[] {
   checkRulesVersion(replay);
   let match = createMatch(replay.settings, replay.handlings, replay.seed, replay.rainbows);
@@ -182,7 +172,6 @@ function comesAfter(a: SeatedInput, b: SeatedInput): boolean {
   return (a.input.t - b.input.t || a.seat - b.seat) > 0;
 }
 
-// Match order: by time, then seat; a seat's own inputs keep the order they came in.
 function orderIndex(inputs: SeatedInput[], input: SeatedInput): number {
   let at = inputs.length;
   while (at > 0 && comesAfter(inputs[at - 1], input)) at--;
@@ -203,7 +192,6 @@ function replayFrom(
   inputs.slice(from).forEach((input, i) => {
     const before = states[from + i];
     if (!before) throw new RangeError(`The timeline has no state before input ${from + i}`);
-    // Advanced first, so the events are the input's own and not garbage landing on the way.
     const result = stepMatch(i === 0 ? advanceMatch(before, input.input.t).state : before, input);
     states.push(result.state);
     if (i === 0) events = result.events;
@@ -211,8 +199,6 @@ function replayFrom(
   return { timeline: { inputs, states }, events };
 }
 
-// Returns the inserted input's own events: the inputs replayed after it already had theirs, and
-// garbage landing is time passing, which whoever shows the match advances to on its own.
 export function insertInput(
   timeline: MatchTimeline,
   input: SeatedInput,
@@ -233,7 +219,6 @@ export function latestState({ states }: MatchTimeline): MatchState {
   return last;
 }
 
-// Inputs before t can no longer arrive: the state at t becomes the timeline's start.
 export function settleTimeline(timeline: MatchTimeline, t: number): MatchTimeline {
   const at = timeline.inputs.findIndex(({ input }) => input.t >= t);
   const settled = at === -1 ? timeline.inputs.length : at;
@@ -245,7 +230,6 @@ export function settleTimeline(timeline: MatchTimeline, t: number): MatchTimelin
   };
 }
 
-// FNV-1a over everything that changes during a match, to spot desyncs.
 export function hashMatch({ t, boards }: MatchState): number {
   const text = JSON.stringify([
     t,

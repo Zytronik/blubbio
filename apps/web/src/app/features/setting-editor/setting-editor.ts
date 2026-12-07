@@ -31,10 +31,10 @@ import { WikiHint } from './ui/wiki-hint/wiki-hint';
 import { choiceLabel, numberOf } from '../../core/game/choice-labels';
 import { LevelsEditor } from '../levels-editor/levels-editor';
 import { ATTACK_COLUMNS, POINTS_COLUMNS, RulesEditor } from './ui/rules-editor/rules-editor';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
-// The points a score table gives besides its rules
 type ScoreExtra = 'perBubble' | 'perDropped' | 'bounceClear';
 
 const SCORE_EXTRAS: readonly { key: ScoreExtra; label: string }[] = [
@@ -65,11 +65,10 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
   { key: 'fromBag', label: 'From bag' },
 ];
 
-// One game setting of a mode, with its own check.
 @Component({
   selector: 'app-setting-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LevelsEditor, RulesEditor, FormButton, WikiHint],
+  imports: [MenuSound, LevelsEditor, RulesEditor, FormButton, WikiHint],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.text">
@@ -86,6 +85,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
         @if (none(); as none) {
           <label [class]="styles.check">
             <input
+              appMenuSound
               type="checkbox"
               [class]="styles.box"
               [checked]="value() === null"
@@ -109,6 +109,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
         }
       } @else if (options(); as options) {
         <select
+          appMenuSound
           #choice
           [class]="styles.select"
           [attr.aria-labelledby]="labelId()"
@@ -166,6 +167,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
         <div [class]="styles.starts" role="group" [attr.aria-labelledby]="labelId()">
           <label [class]="styles.check">
             <input
+              appMenuSound
               #on
               type="checkbox"
               [class]="styles.box"
@@ -334,7 +336,6 @@ export class SettingEditor {
     const entry = this.entry();
     return entry.kind === 'levels' ? entry.value : null;
   });
-  // Points can't be off in a mode that shows them: no table edits from the default one.
   protected readonly score = computed(() => {
     const entry = this.entry();
     return entry.kind === 'score' ? (entry.value ?? DEFAULT_SCORE) : null;
@@ -400,7 +401,6 @@ export class SettingEditor {
     this.changed.emit(starts.filter((_, at) => at !== index));
   }
 
-  // A minute after the last
   protected addStart(starts: readonly number[]): void {
     this.changed.emit([...starts, (starts.at(-1) ?? 0) + 60_000]);
   }
@@ -423,7 +423,6 @@ export class SettingEditor {
     this.changed.emit({ ...rainbow, [key]: list });
   }
 
-  // Repeats the last
   protected addRainbowEntry(rainbow: RainbowSettings, key: RainbowList): void {
     this.changed.emit({ ...rainbow, [key]: [...rainbow[key], rainbow[key].at(-1) ?? 0] });
   }

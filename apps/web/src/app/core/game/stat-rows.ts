@@ -7,7 +7,6 @@ export interface StatRow {
   value: string | number;
 }
 
-// The same rows on the solo results, the versus results and in replays; each mode adds its own.
 export function statRows(stats: PlayStats, mode: GameMode): StatRow[] {
   const { clears, bounceClears } = stats;
   return [

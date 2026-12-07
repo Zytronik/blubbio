@@ -1,16 +1,13 @@
 import { usernameKey } from './auth';
 import type { SoloMode, Variant } from './games';
+import type { IsoTime } from './units';
 
-// What a player is doing right now, as their friends see it. In a public room they can be joined
-// (as a watcher while it plays); a private room's id is its invite, so friends don't get it. A
-// solo game can be watched.
 export type PlayerActivity =
-  | { kind: 'offline' }
+  | { kind: 'offline'; lastOnline: IsoTime | null }
   | { kind: 'menus' }
   | { kind: 'solo'; mode: SoloMode }
   | { kind: 'room'; roomId: string | null; roomName: string; playing: boolean };
 
-// A registered player, as search results and friend lists show them
 export interface PlayerCard {
   id: string;
   username: string;
@@ -22,14 +19,12 @@ export interface Friend extends PlayerCard {
   activity: PlayerActivity;
 }
 
-// Friends asked and accepted each other; requests wait for the other side.
 export interface FriendsOverview {
   friends: Friend[];
   incoming: PlayerCard[];
   outgoing: PlayerCard[];
 }
 
-// How the signed-in player stands with someone, for a profile's button
 export type FriendRelation = 'none' | 'friends' | 'requested' | 'requestedYou';
 
 export interface FriendRequest {
@@ -43,22 +38,17 @@ export interface PlayerSearchQuery {
 export const PLAYER_SEARCH_LIMIT = 10;
 
 export interface SocialServerEvents {
-  // A friend's username, when they open the site after being away
   'friend:online': (username: string) => void;
 }
 
 export interface ChannelStats {
-  // Everyone with the site open, guests too
   online: number;
-  // In a solo game or seated in a room's match
   playing: number;
   registeredPlayers: number;
-  // Games of registered players, a room's match once
   gamesPlayed: number;
   playtimeMs: number;
 }
 
-// A result that reached the top of a global leaderboard
 export interface NewsItem {
   id: number;
   username: string;
@@ -70,7 +60,6 @@ export interface NewsItem {
   at: string;
 }
 
-// Only places up to this make the news.
 export const NEWS_RANK = 10;
 export const NEWS_SIZE = 20;
 

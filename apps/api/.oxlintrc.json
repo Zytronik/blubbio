@@ -7,8 +7,16 @@
   "jsPlugins": ["../../tools/lint/blubbio.mjs"],
   "rules": {
     "blubbio/is-registered": "error",
-    "blubbio/no-jsdoc": "error",
-    "blubbio/no-disable-comments": "error",
-    "blubbio/no-excuse-comments": "error"
-  }
+    "blubbio/no-comments": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/database/migrations/**"],
+      "rules": {
+        "blubbio/no-comments": "off",
+        "blubbio/no-disable-comments": "error",
+        "blubbio/no-excuse-comments": "error"
+      }
+    }
+  ]
 }

@@ -32,7 +32,6 @@ export class AdminUserPageResponse implements AdminUserPage {
 }
 
 export class PasswordResetLinkResponse implements PasswordResetLink {
-  // For `/reset-password?token=…`
   token: string;
   expiresAt: string;
 }

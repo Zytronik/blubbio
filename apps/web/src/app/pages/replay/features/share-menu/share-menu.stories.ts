@@ -27,5 +27,4 @@ type Story = StoryObj<ShareMenu>;
 
 export const Closed: Story = {};
 export const Open: Story = { args: { open: true } };
-// A match's round 3, watched from the second player's side
 export const MatchRound: Story = { args: { open: true, round: 3, seat: 1 } };

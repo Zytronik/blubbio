@@ -23,13 +23,10 @@ export default meta;
 
 type Story = StoryObj<GameView>;
 
-// Plays with the default controls: arrow keys to aim, space to shoot.
 export const Sprint: Story = {};
-// Counts down from 2:00 and counts points.
 export const Highscore: Story = {
   args: { mode: 'highscore', settings: HIGHSCORE_MODE_SETTINGS },
 };
-// Two rows, then rows pushed in ever faster; starts at the 2:00 level.
 export const SurvivalHeadStart: Story = {
   args: {
     mode: 'survival',

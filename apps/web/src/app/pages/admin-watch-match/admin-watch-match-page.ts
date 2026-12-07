@@ -58,7 +58,6 @@ export class AdminWatchMatchPage {
 
   constructor() {
     const { socket } = this;
-    // The room's next game, watched on from here
     const onStart = (start: MatchStart, usernames: string[]): void =>
       this.show({ start, inputs: [] }, usernames);
     const onInput = (seated: SeatedInput): void => this.current()?.receiveInput(seated);
@@ -98,7 +97,6 @@ export class AdminWatchMatchPage {
         .timeout(ANSWER_TIMEOUT_MS)
         .emitWithAck('watch:match', this.roomId());
       if (result.ok) this.show(result.snapshot, result.usernames);
-      // A game watched to its end stays on screen; its room has no game to join now.
       else if (this.end() === null) this.watch.set({ status: 'failed', error: result.error });
     } catch {
       this.watch.set({ status: 'failed', error: NO_ANSWER });

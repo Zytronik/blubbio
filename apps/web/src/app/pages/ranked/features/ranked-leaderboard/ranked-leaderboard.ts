@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, resource, signal } from '@angular/core';
 import { css } from 'styled-system/css';
 import { spinner, table as tableRecipe } from 'styled-system/recipes';
-import { Avatar } from '../../../../ui/avatar/avatar';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 import { type Tab, Tabs } from '../../../../ui/tabs/tabs';
@@ -18,7 +17,7 @@ const SCOPES: Tab[] = [
 @Component({
   selector: 'app-ranked-leaderboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Tabs, Avatar, PlayerName, RankBadge],
+  imports: [Tabs, PlayerName, RankBadge],
   host: { '[class]': 'styles.root' },
   template: `
     <app-tabs label="Leaderboard" [tabs]="scopes" [(selected)]="scope" />
@@ -49,8 +48,11 @@ const SCOPES: Tab[] = [
                   <td [class]="styles.cell">{{ entry.place }}</td>
                   <td [class]="styles.cell">
                     <span [class]="styles.player">
-                      <app-avatar [url]="entry.player.avatarUrl" />
-                      <app-player-name [username]="entry.player.username" />
+                      <app-player-name
+                        [username]="entry.player.username"
+                        [avatarUrl]="entry.player.avatarUrl"
+                        picture="start"
+                      />
                     </span>
                   </td>
                   <td [class]="styles.cell"><app-rank-badge [rank]="entry.rank" /></td>
@@ -68,7 +70,6 @@ const SCOPES: Tab[] = [
   `,
 })
 export class RankedLeaderboard {
-  // Changes when the player's own rating does, to load the board again
   readonly version = input(0);
 
   private readonly api = inject(RankedApiService);

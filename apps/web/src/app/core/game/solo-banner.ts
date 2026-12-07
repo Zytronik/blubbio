@@ -4,8 +4,6 @@ const COUNTDOWN_STEP_MS = 300;
 const COUNTDOWN_STEPS = ['3', '2', '1'];
 export const SOLO_COUNTDOWN_MS = COUNTDOWN_STEPS.length * COUNTDOWN_STEP_MS;
 
-// What a solo game shows over its board: the countdown, "Go!" or how it ended. The player's view
-// and a watcher's show the same.
 export function soloBanner(
   status: GameState['status'],
   countdownLeft: number,

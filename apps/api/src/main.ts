@@ -17,7 +17,6 @@ async function bootstrap(): Promise<void> {
   configureApp(app, corsOrigins());
 
   const port = Number(process.env['PORT'] ?? 3000);
-  // All interfaces: inside the DigitalOcean container, not only localhost.
   await app.listen(port, '0.0.0.0');
   console.log(`API running on http://localhost:${port}/${API_PREFIX} (Swagger UI)`);
 }

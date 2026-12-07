@@ -4,14 +4,13 @@ import { type SettingField, gameSettingsError, usesSetting } from './game-settin
 import type { GameMode } from './games';
 import { isOneOf, isRecord, isWholeIn, parserFrom } from './guards';
 import type { MatchEnd } from './match';
+import type { Ms } from '@blubbio/game';
+import type { BySeat } from './units';
 
 export const ROOM_LIMITS = {
   name: { max: 30 },
-  // Everyone in the room: those who play and those who watch
   players: { min: 2, max: 8 },
-  // Who plays a match: two until free-for-all targeting is designed
   seats: 2,
-  // Round wins that take the match
   firstTo: { min: 1, max: 100 },
 } as const;
 
@@ -22,8 +21,6 @@ export interface RoomSettings {
   firstTo: number;
 }
 
-// What a room plays: `standard` is versus, starting from ranked's settings; the others are races
-// on one seed, from that mode's settings, where nobody sends garbage.
 export const LOBBY_MODES = ['standard', 'sprint', 'highscore', 'survival'] as const;
 export type LobbyMode = (typeof LOBBY_MODES)[number];
 
@@ -31,7 +28,6 @@ export function lobbyGameMode(mode: LobbyMode): GameMode {
   return mode === 'standard' ? 'versus' : mode;
 }
 
-// The host may change any setting the engine plays, lobby-only ones too.
 export interface RoomGame {
   mode: LobbyMode;
   settings: GameSettings;
@@ -42,14 +38,12 @@ export function roomGameError(value: unknown): string | null {
   return gameSettingsError(value['settings'], lobbyGameMode(value['mode']), 'lobby');
 }
 
-export const parseRoomGame = parserFrom<RoomGame>(roomGameError);
+export const parseRoomGame = parserFrom<RoomGame>(roomGameError, { mode: true, settings: true });
 
-// A race sends no garbage, so it has no attack to set.
 function isRace(mode: LobbyMode): boolean {
   return mode !== 'standard';
 }
 
-// The settings a room's host may change for what it plays
 export function roomSetting(mode: LobbyMode, field: SettingField): boolean {
   return (
     field.scope !== 'fixed' &&
@@ -62,7 +56,6 @@ function silent(row: AttackRow): AttackRow {
   return { ...row, rows: 0, perCombo: 0, maxRows: 0 };
 }
 
-// What a round plays: in a race every attack is silenced.
 export function roundSettings({ mode, settings }: RoomGame): GameSettings {
   if (!isRace(mode)) return settings;
   const { attack } = settings;
@@ -81,14 +74,9 @@ export interface RoomPlayer {
   username: string;
   isGuest: boolean;
   connected: boolean;
-  // While disconnected: the server time (ms) they must be back by, or they leave the room and
-  // lose a match they're in.
-  reconnectBy: number | null;
-  // Aim speeds are part of the game, so everyone plays every board with its own.
+  reconnectBy: Ms | null;
   handling: HandlingSettings;
-  // Plays the next match; otherwise watches it
   playing: boolean;
-  // Ready for the next match; only players get ready.
   ready: boolean;
 }
 
@@ -100,12 +88,9 @@ export function playerIdentity({ id, username, role }: SessionUser): PlayerIdent
 
 type RoomStatus = 'waiting' | 'playing';
 
-// Rounds until someone has won `firstTo`, then back to the room
 export interface RoomSeries {
-  // By seat
-  playerIds: string[];
+  playerIds: BySeat<string>;
   wins: number[];
-  // From 1
   round: number;
 }
 
@@ -116,9 +101,7 @@ export interface Room {
   hostId: string;
   players: RoomPlayer[];
   status: RoomStatus;
-  // Made by matchmaking for two players: nobody manages it, joins it or takes a seat.
   ranked: boolean;
-  // While playing, and after the last round until the next start, for its score
   series: RoomSeries | null;
 }
 
@@ -151,7 +134,6 @@ export interface RoomClientEvents {
   'room:join': (request: RoomJoinRequest, ack: RoomAck) => void;
   'room:leave': () => void;
   'room:settings': (settings: RoomSettings, ack: RoomAck) => void;
-  // A mode starts from its own settings; then the host changes them.
   'room:mode': (mode: LobbyMode, ack: RoomAck) => void;
   'room:game': (game: RoomGame, ack: RoomAck) => void;
   'room:kick': (playerId: string, ack: RoomAck) => void;
@@ -195,24 +177,25 @@ export function roomSettingsError(value: unknown): string | null {
   return null;
 }
 
-export const parseRoomSettings = parserFrom<RoomSettings>(roomSettingsError);
+export const parseRoomSettings = parserFrom<RoomSettings>(roomSettingsError, {
+  name: true,
+  maxPlayers: true,
+  isPrivate: true,
+  firstTo: true,
+});
 
 export function seatedPlayers(room: Room): RoomPlayer[] {
   return room.players.filter((player) => player.playing);
 }
 
-// The seat that has won the match, if any; `wins` by seat
 export function seriesWinner(wins: readonly number[], firstTo: number): number | null {
   const winner = wins.findIndex((won) => won >= firstTo);
   return winner === -1 ? null : winner;
 }
 
-// Another round, or the end with its winner: a seat, or null when the host ended it
 export type SeriesNext =
   { over: false; series: RoomSeries } | { over: true; series: RoomSeries; winner: number | null };
 
-// A knockout counts for its winner (a draw for no one) and ends the series once someone has won
-// `firstTo`; a player leaving ends it for the other, the host ending it for no one.
 export function afterRound(
   series: RoomSeries,
   firstTo: number,
@@ -226,8 +209,6 @@ export function afterRound(
   return { over: false, series: { ...counted, round: series.round + 1 } };
 }
 
-// A player leaves the series, mid-round (`end`) or between rounds: the round's knockout still
-// counts, and unless it decided the series, the other player wins it.
 export function afterLeaving(
   series: RoomSeries,
   firstTo: number,
@@ -242,14 +223,12 @@ export function afterLeaving(
 
 type RoomActor = Pick<SessionUser, 'id' | 'role'>;
 
-// The host runs the room, and so does any admin in it.
 export function canManageRoom(room: Room, actor: RoomActor): boolean {
   const { id } = actor;
   if (room.ranked) return false;
   return room.hostId === id || (isAdmin(actor) && room.players.some((player) => player.id === id));
 }
 
-// Every seat taken by a player who is ready
 export function canStartGame(room: Room, actor: RoomActor): boolean {
   const seated = seatedPlayers(room);
   return (

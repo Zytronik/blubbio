@@ -20,7 +20,6 @@ type Story = StoryObj<ProfileGames>;
 export const Games: Story = {
   decorators: [storyApp({ api: { 'GET profiles/Zytronik/games': PROFILE_GAMES } })],
 };
-// Sprints by season: the current one first, older ones in the picker.
 export const SprintSeasons: Story = {
   decorators: [storyApp({ api: { 'GET profiles/Zytronik/games': PROFILE_GAMES } })],
   play: async ({ canvasElement }) => {

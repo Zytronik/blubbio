@@ -16,7 +16,6 @@ import { RankedService } from './ranked.service';
 export class RankedController {
   constructor(private readonly ranked: RankedService) {}
 
-  // A new player's standing before their first ranked match
   @Get('me')
   @UsersOnly()
   me(@CurrentUser() user: SessionUser): Promise<RankedStandingResponse> {
@@ -29,7 +28,6 @@ export class RankedController {
     return this.ranked.games(user.id);
   }
 
-  // National: the asking player's country; empty when it isn't known
   @Get('leaderboard')
   @SignedIn()
   @ApiBadRequestResponse({ description: 'Unknown scope' })

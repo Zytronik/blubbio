@@ -1,5 +1,5 @@
 import { DEFAULT_HANDLING, type HandlingSettings } from '@blubbio/game';
-import { isRecord, isWholeIn, parserFrom } from './guards';
+import { type Parsed, isRecord, isWholeIn, parserFrom } from './guards';
 
 export type ControlAction =
   | 'aimLeft'
@@ -35,7 +35,6 @@ export interface AudioSettings {
   sfx: number;
 }
 
-// Toasts; only registered players have friends to hear about
 export interface NotificationSettings {
   friendsOnline: boolean;
 }
@@ -95,7 +94,7 @@ export function handlingError(value: unknown): string | null {
   return null;
 }
 
-export const parseHandling = parserFrom<HandlingSettings>(handlingError);
+export const parseHandling = parserFrom<HandlingSettings>(handlingError, DEFAULT_HANDLING);
 
 export function audioError(value: unknown): string | null {
   if (!isRecord(value)) return 'Audio settings are missing.';
@@ -115,6 +114,12 @@ export function notificationsError(value: unknown): string | null {
   return null;
 }
 
+const parseAudio = parserFrom<AudioSettings>(audioError, DEFAULT_SETTINGS.audio);
+const parseNotifications = parserFrom<NotificationSettings>(
+  notificationsError,
+  DEFAULT_SETTINGS.notifications,
+);
+
 export function controlsError(value: unknown): string | null {
   if (!isRecord(value)) return 'Controls are missing.';
   const used = new Set<string>();
@@ -129,11 +134,12 @@ export function controlsError(value: unknown): string | null {
   return null;
 }
 
+function orDefault<T extends object>(parsed: Parsed<T>, fallback: T): T {
+  return parsed.ok ? parsed.value : { ...fallback };
+}
+
 export function parseSettings(value: unknown): PlayerSettings {
   const stored = isRecord(value) ? value : {};
-  const handling = stored['handling'];
-  const audio = stored['audio'];
-  const notifications = stored['notifications'];
   const controls = isRecord(stored['controls']) ? stored['controls'] : {};
 
   const used = new Set<string>();
@@ -146,21 +152,12 @@ export function parseSettings(value: unknown): PlayerSettings {
   }
 
   return {
-    handling:
-      isRecord(handling) && handlingError(handling) === null
-        ? {
-            aimSpeed: Number(handling['aimSpeed']),
-            toggleAimSpeed: Number(handling['toggleAimSpeed']),
-          }
-        : { ...DEFAULT_SETTINGS.handling },
+    handling: orDefault(parseHandling(stored['handling']), DEFAULT_SETTINGS.handling),
     controls: parsedControls,
-    audio:
-      isRecord(audio) && audioError(audio) === null
-        ? { music: Number(audio['music']), sfx: Number(audio['sfx']) }
-        : { ...DEFAULT_SETTINGS.audio },
-    notifications:
-      isRecord(notifications) && notificationsError(notifications) === null
-        ? { friendsOnline: notifications['friendsOnline'] === true }
-        : { ...DEFAULT_SETTINGS.notifications },
+    audio: orDefault(parseAudio(stored['audio']), DEFAULT_SETTINGS.audio),
+    notifications: orDefault(
+      parseNotifications(stored['notifications']),
+      DEFAULT_SETTINGS.notifications,
+    ),
   };
 }

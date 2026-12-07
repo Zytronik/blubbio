@@ -5,7 +5,6 @@ export interface SettingGroupFields {
   fields: SettingField[];
 }
 
-// The shown settings by group, in the order the page lists them; empty groups left out
 export function settingGroups(shown: (field: SettingField) => boolean): SettingGroupFields[] {
   return SETTING_GROUPS.map((group) => ({
     name: group,

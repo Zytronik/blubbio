@@ -30,7 +30,6 @@ export class ChannelController {
     return this.channel.stats();
   }
 
-  // The newest first
   @Get('news')
   news(): Promise<NewsItemResponse[]> {
     return this.channel.latestNews();
@@ -50,7 +49,6 @@ export class PlayersController {
   }
 }
 
-// Every change answers with the whole overview, as the channel shows it.
 @ApiTags('channel')
 @Controller('friends')
 @UsersOnly()
@@ -65,7 +63,6 @@ export class FriendsController {
     return this.channel.friends(user.id);
   }
 
-  // Asks them, or accepts their request.
   @Post()
   @ApiBadRequestResponse({ description: 'No username, or your own' })
   @ApiNotFoundResponse({ description: 'No such player' })
@@ -78,7 +75,6 @@ export class FriendsController {
     return this.channel.friends(user.id);
   }
 
-  // Ends a friendship, or takes back or turns down a request.
   @Delete(':username')
   @ApiNotFoundResponse({ description: 'No such player, or no friendship or request with them' })
   async remove(

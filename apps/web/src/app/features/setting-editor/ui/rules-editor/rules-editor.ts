@@ -10,6 +10,7 @@ import { ATTACK_LIMITS, SCORE_LIMITS } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
 import { choiceLabel, numberOf } from '../../../../core/game/choice-labels';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
@@ -18,7 +19,6 @@ interface Range {
   max: number;
 }
 
-// A column of the table: a number in a range, or a messiness level
 export type RulesColumn<Row> =
   | {
       kind: 'number';
@@ -100,15 +100,12 @@ const LISTS: readonly { key: List; prefix: string }[] = [
   { key: 'burningBySize', prefix: 'Burning ' },
 ];
 
-// Admin modes play the default clear size; a lobby that changes it shifts every row.
 const CLEAR_SIZE = SPRINT_SETTINGS.rules.clearSize;
 
-// What each clear is worth by its size, plain and by a burning bubble off a wall, and what a
-// perfect clear adds: the attack table in rows, the points table in points. The rest of the
-// table it's part of stays as it is.
 @Component({
   selector: 'app-rules-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MenuSound],
   host: { '[class]': 'styles.root' },
   template: `
     <table [class]="styles.table" [attr.aria-labelledby]="labelledBy()">
@@ -140,6 +137,7 @@ const CLEAR_SIZE = SPRINT_SETTINGS.rules.clearSize;
                     />
                   } @else {
                     <select
+                      appMenuSound
                       #messiness
                       [class]="styles.select"
                       [attr.aria-label]="sizeLabel(list.prefix, index, last) + ' ' + column.label"
@@ -197,7 +195,6 @@ export class RulesEditor<Row> {
     select: inputRecipe({ width: 'auto' }),
   };
 
-  // The last row counts for every bigger clear too.
   protected sizeLabel(prefix: string, index: number, last: boolean): string {
     return `${prefix}${CLEAR_SIZE + index}${last ? '+' : ''}`;
   }

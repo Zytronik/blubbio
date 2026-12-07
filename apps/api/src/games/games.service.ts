@@ -29,6 +29,7 @@ import {
   matchDuration,
   replayFile,
   roundWins,
+  type BySeat,
 } from '@blubbio/shared';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
@@ -37,7 +38,6 @@ import { GameEntity } from './game.entity';
 import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
 import { SoloBestsService } from './solo-bests.service';
 
-// A round of a room's match, as the server played it
 export interface MatchRound {
   replay: MatchReplay;
   winner: number | null;
@@ -60,7 +60,6 @@ export class GamesService {
     if (optionsError !== null) throw new BadRequestException(optionsError);
     const replay = this.soloReplay(submission, applyOptions(played.settings, submission));
     const summary = this.summarize(replay);
-    // A solo game that wasn't finished is only offered as a download.
     if (summary.status !== SOLO_FINISH[mode]) {
       throw new BadRequestException('Only finished games are saved.');
     }
@@ -85,14 +84,11 @@ export class GamesService {
     };
   }
 
-  // A whole match: one game per registered player, counted from the server's own rounds, and
-  // one replay they share. A match the host ended has no winner.
   async recordMatch(
     players: RoomPlayer[],
     rounds: MatchRound[],
     winner: number | null,
-    // By seat, for a ranked match
-    ratingChanges: number[] | null = null,
+    ratingChanges: BySeat<number> | null = null,
   ): Promise<void> {
     const played = rounds.map(({ replay, winner: roundWinner }) => ({
       boards: boardReplays(replay),
@@ -138,7 +134,6 @@ export class GamesService {
     });
   }
 
-  // In one transaction, so the replay never exists without the games pointing at it.
   private async save(
     mode: GameMode,
     players: ReplaySeatPlayer[],
@@ -178,8 +173,6 @@ export class GamesService {
     });
   }
 
-  // Played to the end the browser saw: a survival run can die after its last input. A timed run
-  // lasts its whole time.
   private soloReplay(submission: GameSubmission, settings: GameSettings): Replay {
     if (submission.rulesVersion !== GAME_RULES_VERSION) {
       throw new ConflictException('This game was played under older rules. Reload the page.');

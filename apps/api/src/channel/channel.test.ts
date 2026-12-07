@@ -123,8 +123,31 @@ describe.skipIf(!hasTestDatabase)('channel', () => {
       await call(api(), 'POST', '/friends', { token: ben.token, body: { username: 'Ann' } });
       const { friends } = await overview(api(), ann);
       expect(friends).toEqual([
-        expect.objectContaining({ username: 'Ben', activity: { kind: 'offline' } }),
+        expect.objectContaining({
+          username: 'Ben',
+          activity: { kind: 'offline', lastOnline: null },
+        }),
       ]);
+    });
+
+    it('shows when an offline friend was last online', async () => {
+      const ann = await register(api(), 'Ann');
+      const ben = await register(api(), 'Ben');
+      await call(api(), 'POST', '/friends', { token: ann.token, body: { username: 'Ben' } });
+      await call(api(), 'POST', '/friends', { token: ben.token, body: { username: 'Ann' } });
+      const before = Date.now();
+      const socket = io(api().url, { auth: { token: ben.token }, transports: ['websocket'] });
+      await new Promise<void>((resolve) => socket.once('connect', resolve));
+      await expect
+        .poll(async () => (await overview(api(), ann)).friends[0]?.activity.kind)
+        .toBe('menus');
+      socket.disconnect();
+      await expect
+        .poll(async () => (await overview(api(), ann)).friends[0]?.activity)
+        .toEqual({ kind: 'offline', lastOnline: expect.any(String) });
+      const { activity } = (await overview(api(), ann)).friends[0] ?? {};
+      const lastOnline = activity?.kind === 'offline' ? activity.lastOnline : null;
+      expect(Date.parse(lastOnline ?? '')).toBeGreaterThanOrEqual(before - 1000);
     });
   });
 
@@ -173,6 +196,23 @@ describe.skipIf(!hasTestDatabase)('channel', () => {
           body: { username: to },
         });
         expect(reply.status).toBe(409);
+      }
+    });
+
+    it('makes friends when both ask at the same moment', async () => {
+      const ann = await register(api(), 'Ann');
+      const ben = await register(api(), 'Ben');
+      await Promise.all([
+        call(api(), 'POST', '/friends', { token: ann.token, body: { username: 'Ben' } }),
+        call(api(), 'POST', '/friends', { token: ben.token, body: { username: 'Ann' } }),
+      ]);
+      for (const [player, friend] of [
+        [ann, 'Ben'],
+        [ben, 'Ann'],
+      ] as const) {
+        const { friends, incoming, outgoing } = await overview(api(), player);
+        expect(names(friends)).toEqual([friend]);
+        expect([...incoming, ...outgoing]).toEqual([]);
       }
     });
 

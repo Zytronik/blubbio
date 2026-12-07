@@ -10,7 +10,6 @@ export const SOURCE = join(__dirname, '..');
 export type Access = 'public' | 'signedIn' | 'usersOnly' | 'adminOnly';
 
 export interface Route {
-  // "GET /admin/users/:id/role"
   name: string;
   method: string;
   path: string;

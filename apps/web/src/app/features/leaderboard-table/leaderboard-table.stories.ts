@@ -29,18 +29,13 @@ export default meta;
 
 type Story = StoryObj<LeaderboardTable>;
 
-// The last time was set before replays were kept.
 export const Top: Story = {};
-// Points instead of times
 export const Points: Story = {
   args: { mode: 'highscore', board: HIGHSCORE_LEADERBOARD },
 };
-// The time each run reached, and where it started
 export const SurvivalHeadStarts: Story = {
   args: { mode: 'survival', board: SURVIVAL_LEADERBOARD, extras: ['headStart'] },
 };
-// Your rank below the top when you're not in it
 export const WithYou: Story = { args: { board: LEADERBOARD_WITH_YOU } };
-// A guest's own times, kept in this browser without replays
 export const GuestOwn: Story = { args: { board: GUEST_SPRINTS } };
 export const Empty: Story = { args: { board: NO_SPRINTS } };

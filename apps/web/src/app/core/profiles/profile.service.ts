@@ -8,7 +8,6 @@ import { apiUrl } from '../api/api-url';
 export class ProfileService {
   private readonly http = inject(HttpClient);
   private readonly cache = new Map<string, Promise<PublicProfile | null>>();
-  // Goes up when a profile changed, for views that show it to load it again.
   readonly version = signal(0);
 
   get(username: string): Promise<PublicProfile | null> {
@@ -17,7 +16,6 @@ export class ProfileService {
     if (!profile) {
       profile = this.fetch(username);
       this.cache.set(key, profile);
-      // A failed request is tried again next time.
       void profile.catch(() => this.cache.delete(key));
     }
     return profile;

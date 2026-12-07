@@ -25,7 +25,6 @@ export const tokens = defineTokens({
       400: { value: '#ff6b6b' },
       700: { value: '#b3261e' },
     },
-    // The old game's bubbles: far apart, so each one reads at a glance
     tint: {
       red: { value: '#ff0000' },
       orange: { value: '#ffa600' },
@@ -42,7 +41,6 @@ export const tokens = defineTokens({
     },
     transparent: { value: 'transparent' },
   },
-  // Named after their pixel value.
   spacing: {
     0: { value: '0' },
     2: { value: '2px' },

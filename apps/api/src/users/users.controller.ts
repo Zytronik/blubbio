@@ -13,6 +13,7 @@ import {
   ApiBadRequestResponse,
   ApiBody,
   ApiConsumes,
+  ApiNotFoundResponse,
   ApiPayloadTooLargeResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -56,12 +57,14 @@ export class UsersController {
 
   @Get('me')
   @UsersOnly()
+  @ApiNotFoundResponse({ description: 'The account was deleted' })
   me(@CurrentUser() user: SessionUser): Promise<AccountResponse> {
     return this.users.account(user.id);
   }
 
   @Put('me/avatar')
   @UsersOnly()
+  @ApiNotFoundResponse({ description: 'The account was deleted' })
   @ImageUpload()
   setAvatar(
     @CurrentUser() user: SessionUser,
@@ -72,12 +75,14 @@ export class UsersController {
 
   @Delete('me/avatar')
   @UsersOnly()
+  @ApiNotFoundResponse({ description: 'The account was deleted' })
   removeAvatar(@CurrentUser() user: SessionUser): Promise<AccountResponse> {
     return this.users.removeImage(user.id, 'avatar');
   }
 
   @Put('me/banner')
   @UsersOnly()
+  @ApiNotFoundResponse({ description: 'The account was deleted' })
   @ImageUpload()
   setBanner(
     @CurrentUser() user: SessionUser,
@@ -88,6 +93,7 @@ export class UsersController {
 
   @Delete('me/banner')
   @UsersOnly()
+  @ApiNotFoundResponse({ description: 'The account was deleted' })
   removeBanner(@CurrentUser() user: SessionUser): Promise<AccountResponse> {
     return this.users.removeImage(user.id, 'banner');
   }

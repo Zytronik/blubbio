@@ -18,14 +18,12 @@ export default meta;
 
 type Story = StoryObj<WatchSoloPage>;
 
-// A friend's game, from the channel
 export const FriendsGame: Story = {
   args: { mode: null },
   decorators: [
     storyApp({ session: 'user', socket: { 'watch:solo': { ok: true, game: LIVE_SOLO } } }),
   ],
 };
-// The game so far, played again; no new inputs come in a story.
 export const Watching: Story = {
   decorators: [
     storyApp({ session: 'admin', socket: { 'watch:solo': { ok: true, game: LIVE_SOLO } } }),
@@ -40,7 +38,6 @@ export const NotPlaying: Story = {
   ],
 };
 export const Joining: Story = { decorators: [storyApp({ session: 'admin' })] };
-// Watched from its start: the countdown shows like the player's.
 export const FromTheStart: Story = {
   decorators: [
     storyApp({

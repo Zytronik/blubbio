@@ -31,7 +31,6 @@ import { ReconnectNotice } from '../../ui/reconnect-notice/reconnect-notice';
 import { Screen } from '../../ui/screen/screen';
 import { SliderField } from '../../features/slider-field/slider-field';
 import { VersusView } from '../../features/versus-view/versus-view';
-import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ruleWithMessage } from '../../core/forms/validators';
 import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
@@ -60,7 +59,6 @@ import { PlayerRow } from './ui/player-row/player-row';
     SliderField,
     ReconnectNotice,
     VersusView,
-    MenuSound,
     RoomGame,
   ],
   template: `
@@ -250,7 +248,7 @@ import { PlayerRow } from './ui/player-row/player-row';
             } @else {
               <span [class]="styles.muted">Waiting for the host to start.</span>
             }
-            <button type="button" appButton tone="ghost" appMenuSound="back" (click)="leave()">
+            <button type="button" appButton tone="ghost" sound="back" (click)="leave()">
               Leave room
             </button>
           </div>
@@ -272,7 +270,6 @@ export class RoomPage implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly me = computed(() => this.auth.user()?.id ?? '');
-  // The host, or an admin in the room
   protected readonly canManage = this.allowed(canManageRoom);
   protected readonly canStart = this.allowed(canStartGame);
   protected readonly seats = ROOM_LIMITS.seats;
@@ -280,7 +277,6 @@ export class RoomPage implements OnInit {
     const room = this.rooms.room();
     return room ? seatedPlayers(room).length : 0;
   });
-  // The match's rounds so far; over once the room is back to waiting
   protected readonly score = computed(() => seriesScore(this.rooms.room()));
   protected readonly away = awayOpponent(this.rooms.room);
   protected readonly lastMatch = computed(() => {
@@ -317,11 +313,9 @@ export class RoomPage implements OnInit {
   };
 
   constructor() {
-    // Mostly done before the player gets ready
     this.loader.load().catch(() => undefined);
     effect(() => {
       const room = this.rooms.room();
-      // Out of the room after being in it: kicked, or it was left in another tab.
       if (room === null) {
         if (this.joined()) void this.router.navigateByUrl('/multi/rooms');
         return;
@@ -335,7 +329,6 @@ export class RoomPage implements OnInit {
     });
   }
 
-  // A player is ready once the game has loaded: the match starts on the server's clock.
   protected async ready(ready: boolean): Promise<void> {
     if (ready) {
       this.gettingReady.set(true);

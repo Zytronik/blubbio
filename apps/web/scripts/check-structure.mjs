@@ -1,14 +1,3 @@
-// The web app's folders and Storybook's sidebar follow one plan (AGENTS.md, Web):
-//   pages/<page>/            the page and its story ("Pages/<Page>/Page")
-//   pages/<page>/features/   feature components only this page uses
-//   pages/<page>/ui/         UI components only this page uses
-//   features/<name>/         feature components two or more pages use,
-//     ui/<name>/             with the UI components only that feature uses
-//   ui/<name>/               UI components two or more feature components or pages use
-// The app shell (app.ts) is on every page: what it uses counts as used on two or more pages.
-// A feature component renders other components; a UI component renders none (directives
-// such as appButton don't count). Each component sits in exactly one place, with its stories next
-// to it under the title its folder gives. This checks all of that and prints where things belong.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -47,7 +36,6 @@ for (const file of [...declarations, 'app.ts']) {
 }
 
 const pageName = (file) => file.split('/')[1];
-// The pages a component ends up on; the app shell counts as one of its own
 function pagesOf(file, seen = new Set()) {
   const found = new Set();
   for (const user of users.get(file)) {
@@ -121,6 +109,23 @@ for (const file of declarations) {
     problems.push(`${story}: its title is '${title}', the folder makes it '${expected}'.`);
   }
 }
+const CLICKABLE = [
+  /^<(a|button|summary|select)\b/,
+  /^<input\b[^>]*\btype="(checkbox|radio|range)"/,
+  /\brole="(button|tab|slider|link|checkbox|switch|radio)"/,
+];
+for (const [file, text] of source) {
+  for (const match of text.matchAll(/<[a-z][\w-]*\b[^>]*>/g)) {
+    const tag = match[0];
+    if (!CLICKABLE.some((clickable) => clickable.test(tag))) continue;
+    if (/\b(appButton|appMenuSound)\b/.test(tag)) continue;
+    const line = text.slice(0, match.index).split('\n').length;
+    const element = tag.match(/^<[a-z][\w-]*/)[0];
+    problems.push(
+      `${file}:${line}: this ${element}> makes no sound when hovered or clicked; give it appButton (or appMenuSound).`,
+    );
+  }
+}
 if (existsSync(path.join(APP, 'components'))) {
   problems.push('components/: components live in ui/, features/ or their page.');
 }
@@ -130,4 +135,6 @@ if (problems.length > 0) {
   console.error(`\n${problems.length} problem(s) with the web app's structure.`);
   process.exit(1);
 }
-console.log('Web structure: every component in its place, with its stories.');
+console.log(
+  'Web structure: every component in its place, with its stories; everything clickable sounds.',
+);

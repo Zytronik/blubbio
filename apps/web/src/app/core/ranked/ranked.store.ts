@@ -9,11 +9,10 @@ import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from '../rooms/socket.ser
 import { SettingsStore } from '../settings/settings.store';
 import { ticker } from '../time/timers';
 import { ToastStore } from '../toasts/toast.store';
+import type { PerformanceTime } from '../time/performance-time';
 
 const TICK_MS = 1000;
 
-// The player's place in the ranked queue and their match once it's found, wherever they are:
-// a solo game played while waiting ends for it.
 @Injectable({ providedIn: 'root' })
 export class RankedStore {
   private readonly socket = inject(SocketService).socket;
@@ -24,20 +23,16 @@ export class RankedStore {
   private readonly router = inject(Router);
   private readonly profiles = inject(ProfileService);
 
-  // `performance.now()` when the player joined the queue; null while they're not in it
-  private readonly queuedAt = signal<number | null>(null);
+  private readonly queuedAt = signal<PerformanceTime | null>(null);
   private readonly now = ticker(TICK_MS);
   readonly queued = computed(() => this.queuedAt() !== null);
-  // "0:42"
   readonly waited = computed(() => {
     const since = this.queuedAt();
     return since === null ? null : formatClock(Math.max(0, this.now() - since));
   });
   readonly joining = signal(false);
-  // The ranked page is open: it shows the queue itself.
   readonly watching = signal(false);
   readonly status = signal<RankedQueueStatus | null>(null);
-  // From the screen before the match until the player is done with it
   readonly found = signal<RankedMatchFound | null>(null);
   readonly result = signal<RankedResult | null>(null);
 
@@ -52,7 +47,6 @@ export class RankedStore {
     });
     this.socket.on('ranked:result', (result) => {
       this.result.set(result);
-      // Both profiles show the ratings that just moved.
       for (const player of this.found()?.players ?? []) this.profiles.forget(player.username);
     });
   }
@@ -65,9 +59,7 @@ export class RankedStore {
         .emitWithAck('ranked:watch');
       this.status.set(status);
       this.queuedAt.set(waited === null ? null : performance.now() - waited);
-    } catch {
-      // The counts stay unknown; the queue still works.
-    }
+    } catch {}
   }
 
   unwatch(): void {
@@ -75,7 +67,6 @@ export class RankedStore {
     this.socket.emit('ranked:unwatch');
   }
 
-  // Loads the game first, so a match found starts on time.
   async join(): Promise<void> {
     this.joining.set(true);
     try {
@@ -101,7 +92,6 @@ export class RankedStore {
     this.queuedAt.set(null);
   }
 
-  // Done with the match and its result
   done(): void {
     this.found.set(null);
     this.result.set(null);

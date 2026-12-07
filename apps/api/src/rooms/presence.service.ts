@@ -1,23 +1,33 @@
-import { Injectable } from '@nestjs/common';
-import type { PlayerActivity } from '@blubbio/shared';
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { type IsoTime, type PlayerActivity, type SessionUser, isRegistered } from '@blubbio/shared';
+import { Repository } from 'typeorm';
+import { UserEntity } from '../users/user.entity';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
 
-// Gone for less than this, they were reloading or reconnecting, not coming online
 const AWAY_MS = 30_000;
 
-// Who has the site open (one socket per tab) and what they're doing; in memory like the rooms.
 @Injectable()
 export class PresenceService {
   private readonly tabs = new Map<string, number>();
   private readonly recentlyLeft = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly logger = new Logger(PresenceService.name);
 
   constructor(
     private readonly rooms: RoomsService,
     private readonly runningGames: RunningGamesService,
+    @InjectRepository(UserEntity)
+    private readonly users: Repository<UserEntity>,
   ) {}
 
-  // Whether this tab brings them online after being away
+  seen(player: SessionUser): void {
+    if (!isRegistered(player)) return;
+    this.users.update(player.id, { lastOnlineAt: new Date() }).catch((error: unknown) => {
+      this.logger.warn(`Couldn't keep when ${player.username} was last online: ${String(error)}`);
+    });
+  }
+
   connected(playerId: string): boolean {
     const tabs = this.tabs.get(playerId) ?? 0;
     this.tabs.set(playerId, tabs + 1);
@@ -51,8 +61,8 @@ export class PresenceService {
     return this.runningGames.all().length + this.rooms.playersInMatches();
   }
 
-  activity(playerId: string): PlayerActivity {
-    if (!this.isOnline(playerId)) return { kind: 'offline' };
+  activity(playerId: string, lastOnline: IsoTime | null): PlayerActivity {
+    if (!this.isOnline(playerId)) return { kind: 'offline', lastOnline };
     const room = this.rooms.roomFor(playerId);
     if (room) {
       const playing =

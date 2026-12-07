@@ -9,28 +9,35 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { css } from 'styled-system/css';
-import { link } from 'styled-system/recipes';
-import { MenuSound } from '../../core/audio/menu-sound';
+import { AudioService } from '../../core/audio/audio.service';
 import { wikiPage } from '../../core/wiki/wiki-pages';
 import { WikiSettingsStore } from '../../core/wiki/wiki-settings.store';
+import { Screen } from '../../ui/screen/screen';
 import { renderWiki } from './render-wiki';
+
+function linkAt(target: EventTarget | null): HTMLAnchorElement | null {
+  return target instanceof Element ? target.closest('a') : null;
+}
 
 @Component({
   selector: 'app-wiki-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MenuSound],
+  imports: [Screen],
   template: `
-    <main [class]="styles.main">
+    <app-screen [title]="entry()?.title ?? 'No such page'" mode="reading" back="/wiki">
       @if (html(); as html) {
-        <article [class]="styles.content" [innerHTML]="html" (click)="follow($event)"></article>
+        <article
+          [class]="styles.content"
+          [innerHTML]="html"
+          (click)="follow($event)"
+          (mouseover)="hover($event)"
+        ></article>
       } @else {
-        <h1 [class]="styles.title">No such page</h1>
         <p [class]="styles.muted">The wiki has no page called "{{ page() }}".</p>
       }
-      <a routerLink="/wiki" appMenuSound="back" [class]="styles.back">Back to the wiki</a>
-    </main>
+    </app-screen>
   `,
 })
 export class WikiPage {
@@ -39,15 +46,15 @@ export class WikiPage {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly audio = inject(AudioService);
   private readonly settings = inject(WikiSettingsStore);
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
 
-  // Our own files from the repo, built in: trusted, and Angular's sanitizer would drop the
-  // headings' ids that anchors need.
+  protected readonly entry = computed(() => wikiPage(this.page()) ?? null);
   protected readonly html = computed<SafeHtml | null>(() => {
-    const entry = wikiPage(this.page());
+    const entry = this.entry();
     return entry
-      ? this.sanitizer.bypassSecurityTrustHtml(renderWiki(this.settings.fill(entry.markdown)))
+      ? this.sanitizer.bypassSecurityTrustHtml(renderWiki(this.settings.fill(entry.body)))
       : null;
   });
 
@@ -61,9 +68,16 @@ export class WikiPage {
     });
   }
 
-  // Links between pages stay in the app instead of loading it again.
+  protected hover(event: MouseEvent): void {
+    const anchor = linkAt(event.target);
+    if (anchor !== null && !anchor.contains(linkAt(event.relatedTarget))) {
+      this.audio.play('menuHover');
+    }
+  }
+
   protected follow(event: MouseEvent): void {
-    const anchor = event.target instanceof Element ? event.target.closest('a') : null;
+    const anchor = linkAt(event.target);
+    if (anchor !== null) this.audio.play('menuFront');
     const href = anchor?.getAttribute('href');
     if (!href?.startsWith('/wiki/') || event.button !== 0) return;
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -72,17 +86,7 @@ export class WikiPage {
   }
 
   protected readonly styles = {
-    main: css({
-      display: 'flex',
-      flexDir: 'column',
-      gap: 'section',
-      maxW: 'page',
-      minH: 'screen',
-      p: 'section',
-    }),
-    title: css({ textStyle: 'heading.screen' }),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
-    back: link(),
     content: css({ display: 'flex', flexDir: 'column', gap: 'stack', textStyle: 'body.default' }),
   };
 }

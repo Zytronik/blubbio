@@ -32,13 +32,9 @@ function key(mode: GameMode, variant: Variant): string {
   return `${mode}:${variant}`;
 }
 
-// The settings every game is played with. The current ones stay in memory, like rooms: one API
-// instance, and every game start reads them.
 @Injectable()
 export class GameSettingsService implements OnModuleInit {
-  // By mode and variant
   private readonly current = new Map<string, ModeSettings>();
-  // Past versions too: a game may finish after a change, and watchers ask by id.
   private readonly versions = new Map<number, ModeSettings>();
 
   constructor(
@@ -60,7 +56,6 @@ export class GameSettingsService implements OnModuleInit {
     }
   }
 
-  // The mode's default variant when none is given
   currentFor(mode: GameMode, variant?: Variant): ModeSettings {
     const chosen = this.variantOf(mode, variant);
     const settings = this.current.get(key(mode, chosen));
@@ -74,7 +69,6 @@ export class GameSettingsService implements OnModuleInit {
     );
   }
 
-  // Without the database: the current versions and those asked for since the start.
   known(id: number, mode: GameMode): ModeSettings | null {
     const known = this.versions.get(id);
     return known?.mode === mode ? known : null;
@@ -93,7 +87,6 @@ export class GameSettingsService implements OnModuleInit {
     return found;
   }
 
-  // Newest first; each lasts until the next one starts.
   async seasons(mode: GameMode, variant?: Variant): Promise<Season[]> {
     const rows = await this.modeSettings.find({
       where: { mode, variant: this.variantOf(mode, variant) },
@@ -107,7 +100,6 @@ export class GameSettingsService implements OnModuleInit {
     }));
   }
 
-  // The same settings again keep the current version (and the season).
   async save(
     mode: GameMode,
     variant: Variant,
@@ -121,7 +113,6 @@ export class GameSettingsService implements OnModuleInit {
     return saved ?? current;
   }
 
-  // Into every variant or none: a value one of them can't play saves none.
   async saveGlobal(global: unknown, adminId: string): Promise<ModeSettings[]> {
     const merged = withGlobalEverywhere(global, this.all());
     if (!merged.ok) {
@@ -132,7 +123,6 @@ export class GameSettingsService implements OnModuleInit {
     return this.all();
   }
 
-  // A new version of each variant whose settings changed, in one transaction
   private async store(next: readonly ModeSettings[], adminId: string): Promise<ModeSettings[]> {
     const changed = next.filter(
       ({ mode, variant, settings }) =>

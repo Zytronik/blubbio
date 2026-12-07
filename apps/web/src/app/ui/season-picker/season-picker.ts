@@ -1,23 +1,28 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import type { Season } from '@blubbio/shared';
 import { input as inputRecipe } from 'styled-system/recipes';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
-// The newest is the current one.
 function seasonLabel({ since, until }: Season): string {
   if (until === null) return `This season (since ${DATE.format(new Date(since))})`;
   return DATE.formatRange(new Date(since), new Date(until));
 }
 
-// Which sprint season a list shows: one version of the sprint settings. Only there once a change
-// started a second one.
 @Component({
   selector: 'app-season-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MenuSound],
   template: `
     @if (seasons().length > 1) {
-      <select #picker aria-label="Season" [class]="styles" (change)="selected.set(+picker.value)">
+      <select
+        appMenuSound
+        #picker
+        aria-label="Season"
+        [class]="styles"
+        (change)="selected.set(+picker.value)"
+      >
         @for (season of seasons(); track season.id) {
           <option [value]="season.id" [selected]="season.id === selected()">
             {{ label(season) }}
@@ -28,7 +33,6 @@ function seasonLabel({ since, until }: Season): string {
   `,
 })
 export class SeasonPicker {
-  // Newest first
   readonly seasons = input.required<Season[]>();
   readonly selected = model.required<number | null>();
 

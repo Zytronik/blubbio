@@ -63,7 +63,6 @@ export class ProfilePage {
   protected readonly heading = css({ textStyle: 'heading.sub' });
   protected readonly errorText = errorMessage;
 
-  // Users only, and not themselves
   protected canBefriend(username: string): boolean {
     return this.auth.hasAccount() && username.toLowerCase() !== this.me();
   }

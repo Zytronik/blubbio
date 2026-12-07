@@ -13,7 +13,6 @@ export default meta;
 
 type Story = StoryObj<RankedQueue>;
 
-// Joined on the ranked page, then gone elsewhere
 export const Waiting: Story = {
   decorators: [
     storyApp({

@@ -34,11 +34,9 @@ import { type SettingGroupFields, settingGroups } from '../../core/game/setting-
 import { ToastStore } from '../../core/toasts/toast.store';
 import { SettingsForm } from '../../features/settings-form/settings-form';
 
-// By `key(mode, variant)`, and GLOBAL
 type Drafts = Readonly<Record<string, GameSettings>>;
 
 const GLOBAL = 'global';
-// Ranked's settings hold the global ones the page starts from: every variant has the same.
 const GLOBAL_SOURCE = { mode: 'versus', variant: 'ranked' } as const;
 
 const TABS: Tab[] = [
@@ -55,21 +53,16 @@ function key(mode: GameMode, variant: Variant): string {
   return `${mode}:${variant}`;
 }
 
-// What a tab edits: the settings every variant shares, or what one variant plays with of its
-// own. Lobby-only and fixed settings never show and keep their defaults.
 interface Panel {
   kind: 'global' | 'variant';
-  // Its tab, and its draft's key
   tab: string;
   draftKey: string;
   name: string;
   groups: SettingGroupFields[];
   seasonWarning: string | null;
   savedText: string;
-  // The saved version the draft starts from and is compared with
   source: { mode: GameMode; variant: Variant };
   error: (draft: GameSettings, saved: readonly ModeSettings[]) => string | null;
-  // The source's settings once the draft is saved
   saved: (draft: GameSettings, current: GameSettings) => GameSettings;
 }
 
@@ -126,8 +119,6 @@ function draftsOf(saved: readonly ModeSettings[]): Drafts {
   ]);
 }
 
-// The settings every mode shares, then each mode's and variant's own. A solo save that changes
-// them starts a new leaderboard.
 @Component({
   selector: 'app-admin-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -191,7 +182,6 @@ export class AdminSettingsPage {
     return saved ? draftsOf(saved) : null;
   });
   protected readonly tab = signal<string>(GLOBAL);
-  // Null on the global tab
   private readonly mode = computed(
     (): GameMode | null =>
       [GLOBAL_SOURCE.mode, ...SOLO_MODES].find((mode) => mode === this.tab()) ?? null,
@@ -200,7 +190,6 @@ export class AdminSettingsPage {
     const mode = this.mode();
     return mode === null ? [] : variantTabs(mode);
   });
-  // Each mode opens on its first variant.
   protected readonly variantTab = linkedSignal<string>(() => {
     const mode = this.mode();
     return mode === null ? '' : defaultVariant(mode);
@@ -267,7 +256,6 @@ export class AdminSettingsPage {
     }
   }
 
-  // Setting the saved list resets the drafts: the others' unsaved changes stay.
   private async saveVariant(
     { mode, variant }: Panel['source'],
     settings: GameSettings,
@@ -282,7 +270,6 @@ export class AdminSettingsPage {
     if (drafts) this.drafts.set({ ...drafts, [key(mode, variant)]: version.settings });
   }
 
-  // Every variant's draft takes the saved global settings; their own changes stay.
   private async saveGlobal(global: GameSettings): Promise<void> {
     const saved = await this.api.saveGlobalSettings({ settings: global });
     const drafts = this.drafts();

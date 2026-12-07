@@ -12,6 +12,7 @@ import { css } from 'styled-system/css';
 import { formatGameTime } from '../../../../core/game/format-time';
 import { SliderField } from '../../../../features/slider-field/slider-field';
 import { FormButton } from '../../../../ui/form-button/form-button';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 import { readText, writeText } from '../../../../core/storage/storage';
 
 const WIDTH = 1000;
@@ -23,8 +24,6 @@ const WINDOW_STEPS = 10;
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-// Cubic curves through evenly spaced values, with the slopes of a monotone cubic (PCHIP): smooth,
-// but never above a peak or below zero between two samples.
 function smoothCurve(ys: number[], step: number): string {
   const slopes = ys.slice(1).map((y, i) => (y - (ys[i] ?? y)) / step);
   const tangents = ys.map((_, i) => {
@@ -53,20 +52,16 @@ const READINGS: Readonly<Record<GraphReading, { label: string; unit: string }>> 
   shots: { label: 'Shots per second', unit: 'shots/s' },
 };
 
-// The last reading the player picked, for every replay after
 const READING_KEY = 'blubbio.replayGraph';
 
 function readReading(): GraphReading {
   return readText(READING_KEY) === 'shots' ? 'shots' : 'cleared';
 }
 
-// The seek bar: bubbles cleared or shots per second over the game, averaged over ±window, with
-// the garbage landings and the knockout marked. Click or drag to seek; hovering reads the rate at
-// that moment.
 @Component({
   selector: 'app-rate-graph',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, SliderField],
+  imports: [FormButton, SliderField, MenuSound],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.track">
@@ -75,6 +70,7 @@ function readReading(): GraphReading {
         [attr.viewBox]="viewBox"
         preserveAspectRatio="none"
         role="slider"
+        appMenuSound
         tabindex="0"
         aria-label="Seek"
         [attr.aria-valuemin]="0"
@@ -216,14 +212,12 @@ function readReading(): GraphReading {
 })
 export class RateGraph {
   readonly shots = input.required<number[]>();
-  // Bubbles each shot cleared, dropped ones included
   readonly cleared = input<number[]>([]);
   readonly reading = model<GraphReading>(readReading());
   readonly landings = input<number[]>([]);
   readonly koAt = input<number | null>(null);
   readonly duration = input.required<number>();
   readonly t = input.required<number>();
-  // Where the number keys jump, shown for a moment after one is pressed
   readonly marks = input(false);
   readonly window = model(DEFAULT_WINDOW_MS);
   readonly seek = output<number>();
@@ -239,11 +233,9 @@ export class RateGraph {
   protected readonly digits = DIGITS;
   protected readonly readings = READINGS;
   protected readonly markXs = DIGITS.map((digit) => (digit * WIDTH) / 10);
-  // Under the pointer, from 0 to 1
   protected readonly hoverShare = signal<number | null>(null);
 
   protected readonly other = computed(() => (this.reading() === 'cleared' ? 'shots' : 'cleared'));
-  // What each shot counts for: undefined counts each as one
   private readonly amounts = computed(() =>
     this.reading() === 'cleared' ? this.cleared() : undefined,
   );
@@ -260,7 +252,6 @@ export class RateGraph {
     const total = amounts ? amounts.reduce((sum, n) => sum + n, 0) : this.shots().length;
     return duration > 0 ? (total * 1000) / duration : 0;
   });
-  // The top of the graph: the fastest moment, with room above the average
   private readonly top = computed(() => Math.max(1, ...this.samples(), this.average() * 1.5));
 
   protected readonly area = computed(() => {
@@ -297,7 +288,6 @@ export class RateGraph {
     cleared: css({ fill: 'graph.cleared', opacity: 'muted' }),
     shots: css({ fill: 'graph.shots', opacity: 'muted' }),
   };
-  // The reading shown in front; the other peeks out behind it, to say the label flips.
   protected readonly front = {
     cleared: css({
       pos: 'absolute',
@@ -370,7 +360,6 @@ export class RateGraph {
       whiteSpace: 'nowrap',
       pointerEvents: 'none',
     }),
-    // Centred on its dashed line, at the top of the graph
     markLabel: css({
       pos: 'absolute',
       insetBlockStart: '4',

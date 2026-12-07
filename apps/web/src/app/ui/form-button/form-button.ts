@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { button, spinner } from 'styled-system/recipes';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 type ButtonTone = 'primary' | 'secondary' | 'ghost';
 type ButtonSize = 'md' | 'sm';
@@ -7,6 +8,7 @@ type ButtonSize = 'md' | 'sm';
 @Component({
   selector: 'button[appButton], a[appButton]',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  hostDirectives: [{ directive: MenuSound, inputs: ['appMenuSound: sound'] }],
   host: {
     '[class]': 'styles()',
     '[attr.disabled]': '(pending() || disabled()) || null',

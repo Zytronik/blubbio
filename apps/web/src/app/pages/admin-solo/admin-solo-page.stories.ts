@@ -20,7 +20,6 @@ type Story = StoryObj<AdminSoloPage>;
 export const Running: Story = {
   decorators: [storyApp({ session: 'admin', api: { 'GET admin/games': RUNNING_GAMES } })],
 };
-// With each run's variant
 export const Highscore: Story = {
   args: { mode: 'highscore' },
   decorators: [storyApp({ session: 'admin', api: { 'GET admin/games': RUNNING_GAMES } })],

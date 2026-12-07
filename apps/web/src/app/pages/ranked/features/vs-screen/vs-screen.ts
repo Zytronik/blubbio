@@ -4,7 +4,6 @@ import { css } from 'styled-system/css';
 import { Avatar } from '../../../../ui/avatar/avatar';
 import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 
-// Who's up against whom, until the first round starts
 @Component({
   selector: 'app-vs-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,

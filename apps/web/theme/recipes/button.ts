@@ -20,7 +20,6 @@ export const button = defineRecipe({
     tone: {
       primary: { bg: 'accent.default', color: 'fg.inverted' },
       secondary: { bg: 'bg.raised', color: 'fg.default' },
-      // Text only, so it takes the color of what it sits on: a toast's, a dialog's
       ghost: { bg: 'bg.clear', color: 'inherit', _hover: { bg: 'bg.surface' } },
     },
     size: {

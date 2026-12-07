@@ -295,6 +295,17 @@ describe.skipIf(!hasTestDatabase)('auth', () => {
       expect(again.status).toBe(400);
     });
 
+    it('lets only one of two requests at once use a link', async () => {
+      const ann = await register(api(), 'Ann');
+      const token = await resetToken(api(), ann.user);
+      const replies = await Promise.all(
+        ['first password', 'second password'].map((password) =>
+          call(api(), 'POST', '/auth/password-reset', { body: { token, password } }),
+        ),
+      );
+      expect(replies.map((reply) => reply.status).toSorted()).toEqual([204, 400]);
+    });
+
     it('refuses a password that is too short, and keeps the link', async () => {
       const ann = await register(api(), 'Ann');
       const token = await resetToken(api(), ann.user);

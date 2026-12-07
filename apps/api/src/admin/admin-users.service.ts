@@ -29,8 +29,6 @@ function toAdminUser(user: UserEntity): AdminUser {
   };
 }
 
-// Role changes and bans reach a player's running session with its next token refresh, at most
-// 15 minutes later; a ban ends their refresh tokens right away.
 @Injectable()
 export class AdminUsersService {
   constructor(
@@ -79,10 +77,11 @@ export class AdminUsersService {
   async remove(adminId: string, id: string): Promise<void> {
     if (id === adminId) throw new BadRequestException("You can't delete your own account here.");
     const user = await this.find(id);
-    await this.replays.forgetPlayer(id);
-    // Their games, bests and tokens go with them (ON DELETE CASCADE).
-    await this.users.delete(id);
-    await this.replays.removeUnused();
+    await this.users.manager.transaction(async (manager) => {
+      await this.replays.forgetPlayer(id, manager);
+      await manager.delete(UserEntity, id);
+      await this.replays.removeUnused(manager);
+    });
     for (const url of [user.avatarUrl, user.bannerUrl]) {
       if (url !== null) await this.blobs.remove(url);
     }

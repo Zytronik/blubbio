@@ -18,5 +18,4 @@ export const Current: Story = {
   args: { seasons: SPRINT_SEASONS, selected: SPRINT_SEASONS[0]?.id },
 };
 export const Past: Story = { args: { seasons: SPRINT_SEASONS, selected: SPRINT_SEASONS[1]?.id } };
-// One season: nothing to pick
 export const OnlyOne: Story = { args: { seasons: SPRINT_SEASONS.slice(0, 1), selected: null } };

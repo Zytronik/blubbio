@@ -5,6 +5,7 @@ import { link } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { WIKI_GROUPS, WIKI_PAGES } from '../../core/wiki/wiki-pages';
 import { WikiSettingsStore } from '../../core/wiki/wiki-settings.store';
+import { Screen } from '../../ui/screen/screen';
 
 const GROUPS = WIKI_GROUPS.map((name) => ({
   name,
@@ -14,10 +15,9 @@ const GROUPS = WIKI_GROUPS.map((name) => ({
 @Component({
   selector: 'app-wiki-index-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MenuSound],
+  imports: [RouterLink, MenuSound, Screen],
   template: `
-    <main [class]="styles.main">
-      <h1 [class]="styles.title">Wiki</h1>
+    <app-screen title="Wiki" mode="reading" back="/">
       <p [class]="styles.muted">
         How blubb.io plays: its modes, its mechanics and every word it uses, with why we made it
         this way.
@@ -37,8 +37,7 @@ const GROUPS = WIKI_GROUPS.map((name) => ({
           </ul>
         </section>
       }
-      <a routerLink="/" appMenuSound="back" [class]="styles.link">Back</a>
-    </main>
+    </app-screen>
   `,
 })
 export class WikiIndexPage {
@@ -46,15 +45,6 @@ export class WikiIndexPage {
   protected readonly groups = GROUPS;
 
   protected readonly styles = {
-    main: css({
-      display: 'flex',
-      flexDir: 'column',
-      gap: 'section',
-      maxW: 'page',
-      minH: 'screen',
-      p: 'section',
-    }),
-    title: css({ textStyle: 'heading.screen' }),
     heading: css({ textStyle: 'heading.sub' }),
     group: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
     list: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),

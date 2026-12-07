@@ -19,7 +19,6 @@ export class GameSubmissionBody implements GameSubmission {
   @Min(1)
   settingsId: number;
 
-  // Whether the settings offer it is checked with the settings.
   @ApiProperty({ description: 'Where on the levels the run started (ms); 0 from the start' })
   @IsInt()
   @Min(0)

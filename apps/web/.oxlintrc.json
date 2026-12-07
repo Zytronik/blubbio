@@ -41,11 +41,9 @@
     "@pandacss/prefer-text-style": "error",
     "@pandacss/prefer-token": "error",
     "blubbio/is-registered": "error",
-    "blubbio/no-jsdoc": "error",
     "blubbio/layers": "error",
-    "blubbio/no-disable-comments": "error",
-    "blubbio/no-excuse-comments": "error",
-    "blubbio/no-raw-storage": "error"
+    "blubbio/no-raw-storage": "error",
+    "blubbio/no-comments": "error"
   },
   "overrides": [
     {

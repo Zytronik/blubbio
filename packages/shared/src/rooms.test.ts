@@ -7,6 +7,7 @@ import {
   type RoomSeries,
   afterLeaving,
   afterRound,
+  canManageRoom,
   canStartGame,
   defaultRoomSettings,
   roomGameError,
@@ -149,6 +150,22 @@ describe('rooms', () => {
 function roomKeys(mode: LobbyMode): string[] {
   return SETTING_FIELDS.filter((field) => roomSetting(mode, field)).map((field) => field.key);
 }
+
+describe('managing a room', () => {
+  const admin = { id: 'x', role: 'admin' } as const;
+
+  it('is for the host, and for an admin who is in the room', () => {
+    const open = room([player('a'), player('b'), { ...player('x'), playing: false }]);
+    expect(canManageRoom(open, a)).toBe(true);
+    expect(canManageRoom(open, b)).toBe(false);
+    expect(canManageRoom(open, admin)).toBe(true);
+    expect(canManageRoom(room([player('a'), player('b')]), admin)).toBe(false);
+  });
+
+  it('is for nobody in a ranked room', () => {
+    expect(canManageRoom({ ...room([player('a'), player('b')]), ranked: true }, a)).toBe(false);
+  });
+});
 
 describe('room games', () => {
   it('play versus as set, and races without garbage', () => {

@@ -10,12 +10,11 @@ import { formatSince, liveResource } from '../../core/api/live';
 import { ticker } from '../../core/time/timers';
 import { errorMessage } from '../../core/api/error-message';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
-import { MenuSound } from '../../core/audio/menu-sound';
 
 @Component({
   selector: 'app-admin-rooms-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, PlayerName, FormButton, MenuSound],
+  imports: [Screen, PlayerName, FormButton],
   template: `
     <app-screen title="All rooms" mode="rooms" back="/admin">
       @if (rooms.status() === 'loading') {
@@ -30,28 +29,29 @@ import { MenuSound } from '../../core/audio/menu-sound';
                 <span [class]="styles.name">{{ room.settings.name }}</span>
                 <div [class]="styles.actions">
                   <span [class]="styles.muted">
-                    {{ room.id }} · {{ room.settings.isPrivate ? 'Private' : 'Public' }}
+                    {{ room.id }} ·
+                    {{ room.ranked ? 'Ranked' : room.settings.isPrivate ? 'Private' : 'Public' }}
                   </span>
-                  <button
-                    type="button"
-                    appButton
-                    tone="secondary"
-                    size="sm"
-                    appMenuSound
-                    [disabled]="
-                      room.status === 'playing' || room.players.length >= room.settings.maxPlayers
-                    "
-                    (click)="join(room.id)"
-                  >
-                    Join
-                  </button>
+                  @if (!room.ranked) {
+                    <button
+                      type="button"
+                      appButton
+                      tone="secondary"
+                      size="sm"
+                      [disabled]="
+                        room.status === 'playing' || room.players.length >= room.settings.maxPlayers
+                      "
+                      (click)="join(room.id)"
+                    >
+                      Join
+                    </button>
+                  }
                   @if (room.status === 'playing') {
                     <button
                       type="button"
                       appButton
                       tone="secondary"
                       size="sm"
-                      appMenuSound
                       (click)="watch(room.id)"
                     >
                       Watch
@@ -99,7 +99,6 @@ import { MenuSound } from '../../core/audio/menu-sound';
 export class AdminRoomsPage {
   private readonly api = inject(AdminApiService);
   private readonly router = inject(Router);
-  // Wall-clock time, for how long things have run
   private readonly now = ticker(1000, Date.now);
   protected readonly rooms = liveResource(() => this.api.rooms());
   protected readonly roles = ROLE_LABELS;
@@ -126,7 +125,6 @@ export class AdminRoomsPage {
     }),
   };
 
-  // Like any player: full rooms and rooms in a game can't be joined.
   protected join(roomId: string): Promise<boolean> {
     return this.router.navigate(['/rooms', roomId]);
   }

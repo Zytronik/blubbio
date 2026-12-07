@@ -7,21 +7,17 @@ import {
 } from '@blubbio/shared';
 import { readJson, writeJson } from '../storage/storage';
 
-// A guest's finished runs stay in this browser only: they never reach the leaderboards.
 const KEYS: Readonly<Record<SoloMode, string>> = {
   sprint: 'blubbio.sprints',
   highscore: 'blubbio.highscores',
   survival: 'blubbio.survivals',
 };
 
-// `settingsId`: the season. Sprints saved before seasons have none: they're the first season's.
 type GuestBest = Pick<
   SoloLeaderboardEntry,
   'result' | 'shotsPerSecond' | 'headStart' | 'achievedAt'
 > & { settingsId?: number };
 
-// Sprints saved before highscore kept their time as `time`. Runs saved before survival had no
-// head start; runs saved with mods keep them, unread.
 function parse(value: unknown): GuestBest | null {
   if (!isRecord(value)) return null;
   const { shotsPerSecond, achievedAt, settingsId, headStart = 0 } = value;
@@ -41,7 +37,6 @@ function loadAll(mode: SoloMode): GuestBest[] {
   return Array.isArray(stored) ? stored.flatMap((value) => parse(value) ?? []) : [];
 }
 
-// Best first
 export function loadGuestBests(
   mode: SoloMode,
   season: number,
@@ -50,7 +45,6 @@ export function loadGuestBests(
   return loadAll(mode).filter((best) => (best.settingsId ?? firstSeason) === season);
 }
 
-// Returns the season's best before this one, `null` for the first.
 export function saveGuestBest(mode: SoloMode, best: Required<GuestBest>): number | null {
   const all = loadAll(mode);
   const season = all.filter((saved) => saved.settingsId === best.settingsId);

@@ -52,4 +52,15 @@ export const InPrivateRoom: Story = {
   },
 };
 export const InTheMenus: Story = { args: { friend: menus } };
-export const Offline: Story = { args: { friend: offline } };
+export const Offline: Story = {
+  args: { friend: offline },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText('Last online 3 hours ago')).toBeVisible();
+  },
+};
+export const OfflineNeverSeen: Story = {
+  args: { friend: { ...offline, activity: { kind: 'offline', lastOnline: null } } },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText('Offline')).toBeVisible();
+  },
+};

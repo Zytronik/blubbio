@@ -10,19 +10,15 @@ import type { LiveSolo, SoloProgress } from '@blubbio/shared';
 import type { GameDriver, GameFrame } from '../../features/game-stage/game-stage';
 import { SOLO_COUNTDOWN_MS, soloBanner } from '../../core/game/solo-banner';
 
-// Behind the player by this much, so their next inputs are here before they're due.
 const DELAY_MS = 600;
 
-// Plays a watched solo game again as its inputs come in: the engine is deterministic.
 export class SoloWatcher implements GameDriver {
   private state!: GameState;
   private queue: PlayerInput[] = [];
-  // Game time up to which every input is here, and when that was known
   private known = 0;
   private knownAt = 0;
   private shown = 0;
   private catchingUp = true;
-  // A game watched from its start counts down like the player's, as late as the game plays.
   private countdownEndsAt = 0;
 
   constructor(game: LiveSolo, now: number) {
@@ -63,12 +59,10 @@ export class SoloWatcher implements GameDriver {
       events.push(...result.events);
     }
     this.shown = Math.max(this.shown, target);
-    // The game so far plays in one go when joining; its effects would all go off at once.
     const shownEvents = this.catchingUp ? [] : events;
     this.catchingUp = false;
     const { status, endedAt } = this.state;
     const countdownLeft = Math.max(0, this.countdownEndsAt - now);
-    // Before the countdown, while the game waits out the delay: nothing yet
     const banner =
       countdownLeft > SOLO_COUNTDOWN_MS ? null : soloBanner(status, countdownLeft, this.shown);
     return { state: this.state, t: endedAt ?? this.shown, events: shownEvents, banner };

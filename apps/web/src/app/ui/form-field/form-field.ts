@@ -34,7 +34,6 @@ export class FieldControl implements OnInit {
   protected readonly styles = inputRecipe();
   readonly error = signal<string | null>(null);
 
-  // `formControlName` only has its control from here on.
   ngOnInit(): void {
     const control = this.ngControl.control;
     if (!control) return;

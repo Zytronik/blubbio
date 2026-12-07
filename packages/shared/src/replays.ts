@@ -12,72 +12,60 @@ import {
 import { GAME_MODES, type GameMode, MAX_GAME_INPUTS } from './games';
 import { RAINBOW_LIMITS } from './game-settings';
 import { isOneOf, isRecord, isWholeIn } from './guards';
-import { handlingError } from './settings';
+import { parseHandling } from './settings';
+import type { Ms, Tenths } from '@blubbio/game';
+import type { BySeat, IsoTime } from './units';
 
 export const REPLAY_FILE_EXTENSION = '.bbr';
 export const REPLAY_FILE_MAX_BYTES = 5 * 1024 * 1024;
 export const PROFILE_GAMES_PAGE_SIZE = 20;
 export const DELETED_PLAYER = 'Deleted player';
 
-// "BBR", then the format version, then the compressed JSON body.
 const MAGIC = [0x42, 0x42, 0x52];
-// 1: one game, without rounds (1.11.0)
 const FORMAT_VERSION = 2;
 const MAX_SEATS = 1000;
 const MAX_ROUNDS = 1000;
-// A board's own inputs plus the garbage sent to it
 const MAX_BOARD_INPUTS = 2 * MAX_GAME_INPUTS;
 
 export interface ReplayPlayer {
   username: string;
-  // Guests and deleted players have no profile to link to.
   registered: boolean;
 }
 
 export interface ReplayBoard {
   handling: HandlingSettings;
-  // Everything that reached this board: the player's inputs and the garbage sent to them
   inputs: GameInput[];
-  // The rainbow meter it started with, when the round before carried some in
-  rainbow?: number;
+  rainbow?: Tenths;
 }
 
 export interface ReplayRound {
   seed: number;
   duration: number;
-  // The seat that won the round; null for a draw or a game without one
   winner: number | null;
-  // By seat
-  boards: ReplayBoard[];
+  boards: BySeat<ReplayBoard>;
 }
 
-// A whole match: every round, in order. A solo game is a match of one round.
 export interface ReplayFile {
   mode: GameMode;
   playedAt: string;
   rulesVersion: number;
   settings: GameSettings;
-  // By seat
-  players: ReplayPlayer[];
+  players: BySeat<ReplayPlayer>;
   rounds: ReplayRound[];
 }
 
-// gzip, which the server and the browser each do their own way
 export type Compress = (text: string) => Promise<Uint8Array>;
 export type Decompress = (bytes: Uint8Array) => Promise<string>;
 
 export type ReplayFileResult = { file: ReplayFile } | { error: string };
 
-// A game's result for its player: a match the host ended has none.
 export const GAME_RESULTS = [...GAME_OUTCOMES, 'ended'] as const;
 export type GameResult = (typeof GAME_RESULTS)[number];
 
 export interface ProfileGamesQuery {
   mode?: GameMode;
-  // A season (`ModeSettings` id) of a solo mode; only with that mode
   season?: number;
-  // ISO time: only games played before it, for the next page
-  before?: string;
+  before?: IsoTime;
 }
 
 export interface ProfileGame {
@@ -86,11 +74,9 @@ export interface ProfileGame {
   status: GameResult;
   duration: number;
   stats: PlayStats;
-  // ms into the levels a survival run started at
-  headStart: number;
+  headStart: Ms;
   playedAt: string;
   opponents: ReplayPlayer[];
-  // Rounds won, the player's own first, then the opponents'
   score: number[];
   hasReplay: boolean;
 }
@@ -101,13 +87,10 @@ export interface ProfileGamesPage {
 }
 
 export interface GameReplay {
-  // The .bbr file in base64
   file: string;
-  // The seat of the player whose game this is
   seat: number;
 }
 
-// A round as played: one replay per board (`boardReplays` for a match, or one solo replay).
 export interface PlayedRound {
   boards: Replay[];
   winner: number | null;
@@ -138,7 +121,6 @@ export function replayFile(
   };
 }
 
-// `round` from 0
 export function seatReplay(file: ReplayFile, round: number, seat: number): Replay {
   const played = file.rounds[round];
   const board = played?.boards[seat];
@@ -149,7 +131,6 @@ export function seatReplay(file: ReplayFile, round: number, seat: number): Repla
   return { rulesVersion, settings, handling, seed, inputs, duration, rainbow };
 }
 
-// Rounds won, by seat
 export function roundWins(file: Pick<ReplayFile, 'players' | 'rounds'>): number[] {
   return file.players.map((_, seat) => file.rounds.filter((round) => round.winner === seat).length);
 }
@@ -158,7 +139,6 @@ export function matchDuration(file: Pick<ReplayFile, 'rounds'>): number {
   return file.rounds.reduce((total, round) => total + round.duration, 0);
 }
 
-// The same for every player of the match: whose side is watched is chosen when it's opened.
 export function replayFileName(file: ReplayFile): string {
   const names = file.players.map(({ username }) => username.replace(/[^\w-]/g, '_'));
   const [first = 'replay', second] = names;
@@ -207,7 +187,7 @@ export async function decodeReplayFile(
 }
 
 function isWhole(value: unknown, min: number): value is number {
-  return Number.isSafeInteger(value) && (value as number) >= min;
+  return isWholeIn(value, { min, max: Number.MAX_SAFE_INTEGER });
 }
 
 function parsePlayer(value: unknown): ReplayPlayer | null {
@@ -219,14 +199,18 @@ function parsePlayer(value: unknown): ReplayPlayer | null {
 
 function parseBoard(value: unknown): ReplayBoard | null {
   if (!isRecord(value)) return null;
-  const { handling, inputs, rainbow } = value;
-  if (handlingError(handling) !== null) return null;
+  const { inputs, rainbow } = value;
+  const handling = parseHandling(value['handling']);
+  if (!handling.ok) return null;
   const meter = { min: 0, max: RAINBOW_LIMITS.full.max };
   if (rainbow !== undefined && !isWholeIn(rainbow, meter)) return null;
   const decoded = typeof inputs === 'string' ? decodeInputs(inputs, MAX_BOARD_INPUTS) : null;
-  return decoded === null
-    ? null
-    : { handling: handling as HandlingSettings, inputs: decoded, rainbow: rainbow as number };
+  if (decoded === null) return null;
+  return {
+    handling: handling.value,
+    inputs: decoded,
+    ...(isWholeIn(rainbow, meter) && { rainbow }),
+  };
 }
 
 function parseAll<T>(
@@ -248,8 +232,6 @@ function parseRound(value: unknown, seats: number): ReplayRound | null {
   return parsed?.length === seats ? { seed, duration, winner, boards: parsed } : null;
 }
 
-// What every version shares; the settings are only checked for being an object: a file is only
-// ever watched, and a board the engine can't play shows as an error in the viewer.
 function parseHeader(
   value: Record<string, unknown>,
 ): Omit<ReplayFile, 'players' | 'rounds'> | null {
@@ -258,10 +240,6 @@ function parseHeader(
     return null;
   }
   if (!isWhole(rulesVersion, 1)) return null;
-  // Burning bubbles and the rainbow meter came within rules version 2; games before them had both
-  // off, in that version's shape. The aim line's length and the landing bubble's share came later
-  // and are only drawn; games before them showed the whole landing bubble. Before rows refilled
-  // after a perfect clear, there were none.
   const added = {
     burning: { perBag: 0, everyBags: 1, multiplier: 200 },
     rainbow: null,
@@ -288,7 +266,6 @@ function parseReplayBody(value: unknown): ReplayFile | null {
   return rounds && { ...header, players, rounds };
 }
 
-// One game with its seed and duration in the header and a player per board
 function parseVersion1(value: unknown): ReplayFile | null {
   if (!isRecord(value)) return null;
   const header = parseHeader(value);

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { checkbox, setting } from 'styled-system/recipes';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 const ROW = setting();
 const INLINE = setting({ inline: true });
@@ -9,6 +10,7 @@ let nextCheckboxId = 0;
 @Component({
   selector: 'app-checkbox-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MenuSound],
   host: { '[class]': 'styles().root' },
   template: `
     <div [class]="styles().text">
@@ -19,6 +21,7 @@ let nextCheckboxId = 0;
     </div>
     <div [class]="styles().control">
       <input
+        appMenuSound
         type="checkbox"
         [id]="id"
         [class]="box"

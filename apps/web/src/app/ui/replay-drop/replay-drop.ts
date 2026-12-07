@@ -9,7 +9,6 @@ function carriesFiles(event: DragEvent): boolean {
   return event.dataTransfer?.types.includes('Files') ?? false;
 }
 
-// A replay file dropped anywhere opens it.
 @Component({
   selector: 'app-replay-drop',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +31,6 @@ export class ReplayDrop {
   private readonly files = inject(ReplayFileStore);
   private readonly toasts = inject(ToastStore);
   protected readonly dragging = signal(false);
-  // Every element entered fires its own enter and leave: 0 is outside the window.
   private depth = 0;
 
   protected readonly styles = {
@@ -57,7 +55,6 @@ export class ReplayDrop {
 
   protected over(event: DragEvent): void {
     if (!this.dragging()) return;
-    // Without this the browser opens the file itself.
     event.preventDefault();
   }
 

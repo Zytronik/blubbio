@@ -19,7 +19,6 @@ const live = {
   'GET players/search': PLAYERS,
 };
 
-// Friends doing all sorts, a request in and one out
 export const WithFriends: Story = {
   decorators: [storyApp({ api: { ...live, 'GET friends': FRIENDS } })],
 };
@@ -52,4 +51,14 @@ export const Failed: Story = {
       },
     }),
   ],
+};
+export const NoPlayerFound: Story = {
+  decorators: [storyApp({ api: { ...live, 'GET friends': FRIENDS, 'GET players/search': [] } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByRole('searchbox'), 'nobody');
+    await expect(
+      await canvas.findByText('No player found.', {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
+  },
 };

@@ -6,7 +6,6 @@ function flat(value: number): Curve {
   return { from: value, to: value, start: 0, end: 0, shape: 'linear' };
 }
 
-// Survival's first template: a row every 8 s down to 1 s by 6:30, messier every minute
 const SURVIVAL: Curves = {
   every: 30_000,
   until: 390_000,
@@ -38,7 +37,6 @@ export default meta;
 type Story = StoryObj<LevelsCurves>;
 
 export const Survival: Story = {};
-// Points rising over a minute and a half, no rows pushed
 export const NoPushing: Story = {
   args: {
     curves: {
@@ -54,5 +52,4 @@ export const NoPushing: Story = {
     },
   },
 };
-// A level every second for 6:30 is far more than 100 levels.
 export const TooManyLevels: Story = { args: { curves: { ...SURVIVAL, every: 1000 } } };

@@ -58,7 +58,6 @@ export const SESSIONS: Readonly<Record<Role, AuthSession>> = {
   },
 };
 
-// Times relative to when the story renders, so the counters show something sensible.
 function minutesAgo(minutes: number): string {
   return new Date(Date.now() - minutes * 60_000).toISOString();
 }
@@ -103,7 +102,6 @@ function highscore(rank: number, username: string, points: number): SoloLeaderbo
   return { ...sprint(rank, username, 40_000), result: points, shotsPerSecond: 2.1 };
 }
 
-// `reached`: the time on the levels a run died at, `headStart` included
 function survival(
   rank: number,
   username: string,
@@ -118,13 +116,11 @@ export const LEADERBOARD: SoloLeaderboard = {
     sprint(1, 'simitomorrow', 38_412),
     sprint(2, 'Zytronik', 41_087, PROFILE.avatarUrl),
     sprint(3, 'bubblequeen', 45_930),
-    // Played before replays were kept
     sprint(4, 'popcorn', 52_301, null, null),
   ],
   you: null,
 };
 
-// A guest's own times: kept in the browser, without replays
 export const GUEST_SPRINTS: SoloLeaderboard = {
   entries: LEADERBOARD.entries.map((entry) => ({
     ...entry,
@@ -142,7 +138,6 @@ export const LEADERBOARD_WITH_YOU: SoloLeaderboard = {
 
 export const NO_SPRINTS: SoloLeaderboard = { entries: [], you: null };
 
-// The mods variant's, with each run's mods
 export const HIGHSCORE_LEADERBOARD: SoloLeaderboard = {
   entries: [
     highscore(1, 'Zytronik', 48_210),
@@ -222,7 +217,6 @@ export const ROOM: Room = {
   series: null,
 };
 
-// Seat 0 is the story's user. The server's clock answers 0, so the match has run for half a minute.
 export const MATCH_SNAPSHOT: MatchSnapshot = {
   start: {
     rulesVersion: GAME_RULES_VERSION,
@@ -244,7 +238,6 @@ export const MATCH_SNAPSHOT: MatchSnapshot = {
   ],
 };
 
-// The match so far, as the server sends it with match:end
 export const MATCH_RECORD: MatchRecord = recordMatch({
   ...MATCH_SNAPSHOT.start,
   inputs: MATCH_SNAPSHOT.inputs,
@@ -349,6 +342,40 @@ export const ADMIN_ROOMS: AdminRoom[] = [
     gameStartedAt: minutesAgo(3),
     kicked: 1,
   },
+  {
+    id: 'R4NK3D',
+    settings: { name: 'Ranked match', maxPlayers: 2, isPrivate: true, firstTo: 3 },
+    game: { mode: 'standard', settings: VERSUS_SETTINGS },
+    hostId: 'user-1',
+    players: [
+      {
+        id: 'user-1',
+        username: 'Zytronik',
+        isGuest: false,
+        connected: true,
+        reconnectBy: null,
+        handling: DEFAULT_HANDLING,
+        playing: true,
+        ready: true,
+      },
+      {
+        id: 'user-3',
+        username: 'bubblequeen',
+        isGuest: false,
+        connected: true,
+        reconnectBy: null,
+        handling: DEFAULT_HANDLING,
+        playing: true,
+        ready: true,
+      },
+    ],
+    status: 'playing',
+    ranked: true,
+    series: { playerIds: ['user-1', 'user-3'], wins: [2, 1], round: 4 },
+    createdAt: minutesAgo(6),
+    gameStartedAt: minutesAgo(1),
+    kicked: 0,
+  },
 ];
 
 export const ADMIN_USERS: AdminUserPage = {
@@ -384,7 +411,6 @@ export const ADMIN_USERS: AdminUserPage = {
   ],
 };
 
-// A shot about every half second, aimed a little left or right in turn
 function sampleInputs(seconds: number, offset: number): PlayerInput[] {
   return Array.from({ length: seconds * 2 }, (_, i): PlayerInput[] => {
     const t = offset + i * 500;
@@ -422,7 +448,6 @@ export const SPRINT_REPLAY: LoadedReplay = {
   gameId: 'game-1',
 };
 
-// Both players shooting from the start; `offset` moves them apart.
 function versusRound(seed: number, offset: number, winner: number | null): PlayedRound {
   const inputs = [sampleInputs(30, 100 + offset), sampleInputs(30, 350)]
     .flatMap((shots, seat) => shots.map((input) => ({ seat, input })))
@@ -449,7 +474,6 @@ export const VERSUS_REPLAY: LoadedReplay = {
   gameId: 'game-2',
 };
 
-// A first-to-3 match the watched player won 3–1
 export const VERSUS_MATCH_REPLAY: LoadedReplay = {
   file: replayFile('versus', '2026-12-03T20:15:00Z', VERSUS_PLAYERS, [
     versusRound(11, 0, 0),
@@ -511,7 +535,6 @@ export const PROFILE_GAMES: ProfileGamesPage = {
       score: [1],
       hasReplay: true,
     },
-    // From 2:00, died 1:15 later
     {
       id: 'game-5',
       mode: 'survival',
@@ -549,13 +572,11 @@ export const SPRINT_MODE_SETTINGS: ModeSettings = {
   savedBy: 'Zytronik',
 };
 
-// The current one first
 export const SPRINT_SEASONS: Season[] = [
   { id: 2, since: SPRINT_MODE_SETTINGS.since, until: null },
   { id: 1, since: minutesAgo(60 * 24 * 40), until: SPRINT_MODE_SETTINGS.since },
 ];
 
-// Highscore: two minutes, with points
 const HIGHSCORE_SETTINGS: GameSettings = {
   ...SPRINT_SETTINGS,
   clearTarget: null,
@@ -576,7 +597,6 @@ export const HIGHSCORE_SEASONS: Season[] = [
   { id: HIGHSCORE_MODE_SETTINGS.id, since: HIGHSCORE_MODE_SETTINGS.since, until: null },
 ];
 
-// A full two minutes
 export const HIGHSCORE_RESULT: GameResult = {
   mode: 'highscore',
   settingsId: HIGHSCORE_MODE_SETTINGS.id,
@@ -589,7 +609,6 @@ export const HIGHSCORE_RESULT: GameResult = {
   },
 };
 
-// Survival as the migration wrote it: a row every 8 s, ×0.85 every 30 s, messier every minute
 const SURVIVAL_LEVELS: Level[] = [
   8000, 6800, 5780, 4913, 4176, 3550, 3017, 2565, 2180, 1853, 1575, 1339, 1138, 1000,
 ].map((pushEvery, index) => ({
@@ -619,7 +638,6 @@ export const SURVIVAL_MODE_SETTINGS: ModeSettings = {
   savedBy: null,
 };
 
-// Survival settings that offer head starts
 export const SURVIVAL_HEAD_START_SETTINGS: ModeSettings = {
   ...SURVIVAL_MODE_SETTINGS,
   id: 9,
@@ -630,7 +648,6 @@ export const SURVIVAL_SEASONS: Season[] = [
   { id: SURVIVAL_HEAD_START_SETTINGS.id, since: SURVIVAL_MODE_SETTINGS.since, until: null },
 ];
 
-// With head starts: each run reached its time from where it started
 export const SURVIVAL_LEADERBOARD: SoloLeaderboard = {
   entries: [
     survival(1, 'simitomorrow', 412_350, 180_000),
@@ -640,7 +657,6 @@ export const SURVIVAL_LEADERBOARD: SoloLeaderboard = {
   you: null,
 };
 
-// Died at 2:34 from the start
 export const SURVIVAL_RESULT: GameResult = {
   mode: 'survival',
   settingsId: SURVIVAL_MODE_SETTINGS.id,
@@ -654,7 +670,6 @@ export const SURVIVAL_RESULT: GameResult = {
   },
 };
 
-// Started at 2:00 and lasted 1:15, so it reached 3:15.
 export const SURVIVAL_HEAD_START_RESULT: GameResult = {
   ...SURVIVAL_RESULT,
   settingsId: SURVIVAL_HEAD_START_SETTINGS.id,
@@ -666,7 +681,6 @@ export const SURVIVAL_HEAD_START_RESULT: GameResult = {
   },
 };
 
-// Versus as the migration wrote it
 export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
   SPRINT_MODE_SETTINGS,
   HIGHSCORE_MODE_SETTINGS,
@@ -681,7 +695,6 @@ export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
   },
 ];
 
-// A sprint a few shots in
 export const LIVE_SOLO: LiveSolo = {
   player: { id: 'user-2', username: 'simitomorrow', isGuest: false },
   mode: 'sprint',
@@ -731,7 +744,6 @@ const [SIMI, GAINZ, QUEEN, NEMO, POPCORN] = PLAYERS as [
   PlayerCard,
 ];
 
-// One of each: in a solo game, in a room's match, in the menus, offline; and a request each way
 export const FRIENDS: FriendsOverview = {
   friends: [
     { ...SIMI, activity: { kind: 'solo', mode: 'sprint' } },
@@ -740,7 +752,10 @@ export const FRIENDS: FriendsOverview = {
       activity: { kind: 'room', roomId: 'ROOM42', roomName: "Gainz's room", playing: true },
     },
     { ...QUEEN, activity: { kind: 'menus' } },
-    { ...NEMO, activity: { kind: 'offline' } },
+    {
+      ...NEMO,
+      activity: { kind: 'offline', lastOnline: new Date(Date.now() - 3 * 3_600_000).toISOString() },
+    },
   ],
   incoming: [POPCORN],
   outgoing: [{ id: 'user-7', username: 'latecomer', avatarUrl: null, country: null }],
@@ -812,7 +827,6 @@ export const UNRANKED_STANDING: RankedStanding = {
   wasRanked: false,
 };
 
-// Ranked once, then away long enough to be unranked again
 export const RETURNING_STANDING: RankedStanding = {
   ...UNRANKED_STANDING,
   rating: 1540,
@@ -893,7 +907,6 @@ export const RANKED_LEADERBOARD: RankedLeaderboardEntry[] = [
   { place: 4, player: POPCORN, rating: 1512, rank: 'b_plus', played: 38, won: 21 },
 ];
 
-// The variants the wiki's pages show settings of, besides sprint's
 export const WIKI_SETTINGS = {
   'GET game-settings/highscore/rising': HIGHSCORE_MODE_SETTINGS,
   'GET game-settings/survival/classic': SURVIVAL_HEAD_START_SETTINGS,

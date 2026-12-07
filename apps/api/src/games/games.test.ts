@@ -29,7 +29,6 @@ async function settingsOf(
     .body;
 }
 
-// A survival run left alone fills up and dies: a finished game without any input.
 async function survivalRun(api: TestApi, account: Account, seed = 1): Promise<GameSubmission> {
   const settings = await settingsOf(api, account.token, 'survival', 'classic');
   return {
@@ -225,7 +224,6 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       expect(reply.body.entries.find((entry) => entry.username === 'Ann')?.replayGameId).toBe(
         annRun.id,
       );
-      // `you` is for a player below the listed top
       expect(reply.body.you).toBeNull();
     });
 

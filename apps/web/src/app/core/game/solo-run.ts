@@ -33,8 +33,6 @@ const FIRST: Readonly<Record<SoloMode, string>> = {
   survival: 'Your first survival!',
 };
 
-// How much better than the best before: a sprint is faster, a highscore has more points, a
-// survival run lasts longer.
 function gain(mode: SoloMode, result: number, previous: number): string {
   switch (mode) {
     case 'sprint':
@@ -62,8 +60,6 @@ function guestNote(mode: SoloMode, result: number, previousBest: number | null):
   return `Your best is ${formatResult(mode, previousBest)}. ${REGISTER}`;
 }
 
-// A solo mode's page: the lobby, a run, its results. Finished runs are sent in for users and
-// kept in this browser for guests. Provided by each page.
 @Injectable()
 export class SoloRun {
   private readonly auth = inject(AuthStore);
@@ -75,7 +71,6 @@ export class SoloRun {
   readonly note = signal<string | null>(null);
   readonly starting = signal(false);
 
-  // Each game asks for the current settings: an admin may have changed them since the last.
   async play(mode: SoloMode, variant: Variant, options = NO_OPTIONS): Promise<void> {
     this.starting.set(true);
     try {
