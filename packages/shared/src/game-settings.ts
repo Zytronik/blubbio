@@ -107,6 +107,7 @@ export const LEVEL_LIMITS = {
   pushEvery: { min: 500, max: 600_000 },
   pushRows: { min: 1, max: 10 },
   scoreMultiplier: { min: 0, max: 1000 },
+  attackMultiplier: { min: 0, max: 1000 },
 } as const;
 export const HEAD_START_LIMITS = {
   starts: { min: 0, max: 10 },
@@ -436,6 +437,7 @@ const LEVEL_KEYS = [
   'pushEvery',
   'pushRows',
   'scoreMultiplier',
+  'attackMultiplier',
 ];
 
 function levelError(value: unknown, number: number): string | null {
@@ -447,6 +449,7 @@ function levelError(value: unknown, number: number): string | null {
     [value['garbageDelay'], limits.garbageDelay, 'garbage delay'],
     [value['pushRows'], limits.pushRows, 'rows pushed'],
     [value['scoreMultiplier'], limits.scoreMultiplier, 'points'],
+    [value['attackMultiplier'], limits.attackMultiplier, 'attack'],
   ];
   const wrong = checks.find(([entry, range]) => !isWholeIn(entry, range));
   if (wrong) return rangeError(`The ${wrong[2]} of ${name.toLowerCase()}`, wrong[1]);
@@ -691,7 +694,8 @@ export function withGlobalSettings(settings: GameSettings, from: object): GameSe
 }
 
 export type GlobalSave =
-  { ok: true; value: ModeSettings[] } | { ok: false; error: string; variant: ModeSettings };
+  | { ok: true; value: ModeSettings[] }
+  | { ok: false; error: string; variant: ModeSettings };
 
 export function withGlobalEverywhere(global: unknown, all: readonly ModeSettings[]): GlobalSave {
   const value: ModeSettings[] = [];

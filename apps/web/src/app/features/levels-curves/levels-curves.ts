@@ -25,6 +25,7 @@ const LEVERS: readonly { part: CurvePart; label: string }[] = [
   { part: 'pushEvery', label: 'Push every (ms)' },
   { part: 'pushRows', label: 'Rows pushed' },
   { part: 'scoreMultiplier', label: 'Points (%)' },
+  { part: 'attackMultiplier', label: 'Attack (%)' },
 ];
 
 const NUMBERS: readonly { key: CurveNumber; label: string }[] = [

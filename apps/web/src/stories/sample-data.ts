@@ -618,6 +618,7 @@ const SURVIVAL_LEVELS: Level[] = [
   pushEvery,
   pushRows: index >= 10 ? 3 : index >= 6 ? 2 : 1,
   scoreMultiplier: 100,
+  attackMultiplier: 100,
 }));
 
 const SURVIVAL_SETTINGS: GameSettings = {

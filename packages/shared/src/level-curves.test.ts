@@ -23,6 +23,7 @@ const SURVIVAL: LevelCurves = {
     pushEvery: PUSH_EVERY,
     pushRows: { from: 1, to: 3, start: 180_000, end: 300_000, shape: 'linear' },
     scoreMultiplier: flat(100),
+    attackMultiplier: flat(100),
   },
   messiness: [
     { from: 0, messiness: 'clean' },
@@ -78,11 +79,19 @@ describe('level curves', () => {
       pushEvery: null,
       pushRows: 1,
       scoreMultiplier: 100,
+      attackMultiplier: 100,
     };
     const levels: Level[] = [
       level,
-      { ...level, from: 30_000, garbageDelay: 800, scoreMultiplier: 150 },
-      { ...level, from: 60_000, messiness: 'bad', garbageDelay: 600, scoreMultiplier: 200 },
+      { ...level, from: 30_000, garbageDelay: 800, scoreMultiplier: 150, attackMultiplier: 150 },
+      {
+        ...level,
+        from: 60_000,
+        messiness: 'bad',
+        garbageDelay: 600,
+        scoreMultiplier: 200,
+        attackMultiplier: 200,
+      },
     ];
     const curves = curvesFromLevels(levels);
     expect(curves).not.toBeNull();

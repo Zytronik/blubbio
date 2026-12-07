@@ -167,6 +167,9 @@ class LevelResponse implements Level {
 
   @ApiProperty({ description: '%' })
   scoreMultiplier: number;
+
+  @ApiProperty({ description: '% of what each clear sends' })
+  attackMultiplier: number;
 }
 
 export class GameSettingsResponse implements GameSettings {

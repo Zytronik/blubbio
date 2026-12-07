@@ -10,7 +10,7 @@ import { MenuSound } from '../../core/audio/menu-sound';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
-type NumberPart = 'from' | 'garbageDelay' | 'pushRows' | 'scoreMultiplier';
+type NumberPart = 'from' | 'garbageDelay' | 'pushRows' | 'scoreMultiplier' | 'attackMultiplier';
 
 interface Column {
   part: NumberPart;
@@ -23,6 +23,7 @@ const COLUMNS: readonly Column[] = [
   { part: 'garbageDelay', label: 'Garbage delay (ms)', ...LEVEL_LIMITS.garbageDelay },
   { part: 'pushRows', label: 'Rows pushed', ...LEVEL_LIMITS.pushRows },
   { part: 'scoreMultiplier', label: 'Points (%)', ...LEVEL_LIMITS.scoreMultiplier },
+  { part: 'attackMultiplier', label: 'Attack (%)', ...LEVEL_LIMITS.attackMultiplier },
 ];
 
 function pushEveryOf(text: string): number | null {

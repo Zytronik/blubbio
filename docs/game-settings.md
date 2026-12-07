@@ -90,6 +90,8 @@ Survival is all levels: rows pushed ever faster are what ends a run, so its last
     `pushEvery` null pushes none. A level that starts pushing pushes first `pushEvery` after it
     starts; one that keeps pushing carries on from the last push at its own pace.
   - `scoreMultiplier`: % of the points.
+  - `attackMultiplier`: % of what each clear sends, rounded down, before it cancels incoming
+    garbage. Versus levels by time escalate a match with it (150 from minute 3, 200 from 4).
 
 - `headStarts` (survival): where on the levels a player may start a run, in ms, each where a
   level starts (levels by time only); empty offers none. `applyHeadStart`
