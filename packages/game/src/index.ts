@@ -57,7 +57,7 @@ export { applyMods } from './mods';
 export { NO_OPTIONS, type SoloOptions, applyOptions } from './options';
 export { MAX_SEED } from './rng';
 export {
-  type AttackRule,
+  type AttackRow,
   type AttackTable,
   type BurningSettings,
   DEFAULT_RAINBOW,
@@ -85,6 +85,7 @@ export {
   type ModId,
   type ModTable,
   SPRINT_SETTINGS,
+  type PointsRow,
   type ScoreTable,
   VERSUS_SETTINGS,
 } from './settings';

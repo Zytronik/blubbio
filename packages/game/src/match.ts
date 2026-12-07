@@ -140,7 +140,8 @@ function playMatchInput(
     // Free-for-all targeting is undecided; with two players this is the opponent.
     boards.forEach((target, i) => {
       if (i === seat || target.status !== 'playing') return;
-      const garbage: GameInput = { t: input.t, type: 'garbage', rows: event.rows };
+      const { rows, messiness } = event;
+      const garbage: GameInput = { t: input.t, type: 'garbage', rows, messiness };
       const hit = step(target, garbage);
       boards[i] = hit.state;
       events[i]?.push(...hit.events);

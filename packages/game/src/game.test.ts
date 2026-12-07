@@ -316,7 +316,8 @@ describe('shooting', () => {
       bubbles: [{ row: 1, col: 2, color: 5 }],
     });
     expect(after.stats).toMatchObject({ cleared: 3, dropped: 1, perfectClears: 1 });
-    expect(events).toContainEqual({ type: 'attack', rows: 7 });
+    // A clear of 3 and a perfect clear; the drop makes the rows cleaner.
+    expect(events).toContainEqual({ type: 'attack', rows: 7, messiness: 'regular' });
   });
 
   it('queues perfectClearRows of garbage on a board its own perfect clear emptied', () => {
@@ -446,7 +447,7 @@ describe('burning bubbles', () => {
     return step({ ...state, aim: { ...state.aim, angle } }, { t: 0, type: 'shoot' }).state;
   };
 
-  it('multiplies the attack and points of a clear off a wall', () => {
+  it('sends and scores by the burning rows for a clear off a wall', () => {
     const bounced = gameWith(FULL_ROW, 1, SCORED);
     expect(
       previewShot({ ...bounced, aim: { ...bounced.aim, angle: 20_000 } }, 0).bounces,
@@ -454,8 +455,13 @@ describe('burning bubbles', () => {
     const plain = shootAt(20_000, false).stats;
     const burned = shootAt(20_000, true).stats;
     expect(plain.cleared).toBe(9);
-    expect(burned.attack).toBe(plain.attack * 2);
-    expect(burned.score).toBe(plain.score * 2);
+    // A clear of 9, and a perfect clear
+    const { attack, score } = SCORED;
+    expect(plain.attack).toBe((attack.bySize[6]?.rows ?? 0) + attack.perfectClear);
+    expect(burned.attack).toBe((attack.burningBySize[6]?.rows ?? 0) + attack.perfectClear);
+    expect(burned.score - plain.score).toBe(
+      (score.burningBySize[6]?.points ?? 0) - (score.bySize[6]?.points ?? 0),
+    );
   });
 
   it("does nothing more for a burning clear that didn't bounce", () => {
@@ -560,7 +566,16 @@ describe('garbage', () => {
     }).state;
     const { state: after, events } = step(state, { t: 1, type: 'shoot' });
     expect(after.incoming).toHaveLength(0);
-    expect(events).toContainEqual({ type: 'attack', rows: 5 });
+    expect(events).toContainEqual({ type: 'attack', rows: 5, messiness: 'bad' });
+  });
+
+  it("comes as messy as the attack chose, not the receiver's level", () => {
+    const hit = (messiness: 'clean' | 'worst'): number[] =>
+      step(gameWith({}, 1), { t: 0, type: 'garbage', rows: 3, messiness }).state.incoming.flatMap(
+        (row) => row.groupSizes,
+      );
+    expect(hit('clean').some((size) => size > 1)).toBe(true);
+    expect(hit('worst').every((size) => size === 1)).toBe(true);
   });
 
   it('is queued as it arrives and lands up to three rows at a time', () => {

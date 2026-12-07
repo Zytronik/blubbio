@@ -1,5 +1,6 @@
 import { type GameEvent, type GameInput, type GameState, advance, createGame, step } from './game';
 import { type Replay, checkRulesVersion } from './replay';
+import { MESSINESS, type Messiness } from './settings';
 import {
   type PlayStats,
   type ShotCounts,
@@ -9,7 +10,8 @@ import {
 } from './summary';
 
 // Compact text for a board's inputs: per input the ms since the one before in base 36, then a
-// capital letter for its type; garbage adds its rows in base 36 and a dot.
+// capital letter for its type; garbage adds its rows in base 36, a capital letter for its
+// messiness (none before rules version 4) and a dot.
 const CODES = {
   'press left': 'A',
   'release left': 'B',
@@ -30,7 +32,8 @@ type CodeKey = keyof typeof CODES;
 const INPUTS_BY_CODE = new Map<string, CodeKey>(
   (Object.entries(CODES) as [CodeKey, string][]).map(([key, code]) => [code, key]),
 );
-const TOKEN = /([0-9a-z]+)([A-L])(?:([0-9a-z]+)\.)?/y;
+const MESSINESS_CODES = 'MNOPQR';
+const TOKEN = /([0-9a-z]+)([A-L])(?:([0-9a-z]+)([M-R])?\.)?/y;
 
 function codeKey(input: GameInput): CodeKey {
   return input.type === 'press' || input.type === 'release'
@@ -44,14 +47,31 @@ export function encodeInputs(inputs: GameInput[]): string {
     .map((input) => {
       const delta = (input.t - last).toString(36);
       last = input.t;
-      const rows = input.type === 'garbage' ? `${input.rows.toString(36)}.` : '';
+      const rows =
+        input.type === 'garbage'
+          ? `${input.rows.toString(36)}${messinessCode(input.messiness)}.`
+          : '';
       return `${delta}${CODES[codeKey(input)]}${rows}`;
     })
     .join('');
 }
 
-function inputOf(key: CodeKey, t: number, rows: number | null): GameInput | null {
-  if (key === 'garbage') return rows !== null && rows > 0 ? { t, type: 'garbage', rows } : null;
+function messinessCode(messiness: Messiness | undefined): string {
+  return messiness === undefined ? '' : (MESSINESS_CODES[MESSINESS.indexOf(messiness)] ?? '');
+}
+
+function inputOf(
+  key: CodeKey,
+  t: number,
+  rows: number | null,
+  messiness: Messiness | undefined,
+): GameInput | null {
+  if (key === 'garbage') {
+    if (rows === null || rows < 1) return null;
+    return messiness === undefined
+      ? { t, type: 'garbage', rows }
+      : { t, type: 'garbage', rows, messiness };
+  }
   if (rows !== null) return null;
   const [type, control] = key.split(' ');
   if (type === 'press' || type === 'release') {
@@ -79,7 +99,10 @@ export function decodeInputs(text: string, max: number): GameInput[] | null {
     const key = match ? INPUTS_BY_CODE.get(match[2] ?? '') : undefined;
     if (!match || key === undefined || inputs.length >= max) return null;
     t += parseInt(match[1] ?? '', 36);
-    const input = inputOf(key, t, match[3] === undefined ? null : parseInt(match[3], 36));
+    const rows = match[3] === undefined ? null : parseInt(match[3], 36);
+    const code = match[4];
+    const messiness = code === undefined ? undefined : MESSINESS[MESSINESS_CODES.indexOf(code)];
+    const input = inputOf(key, t, rows, messiness);
     if (input === null || !Number.isSafeInteger(t)) return null;
     inputs.push(input);
   }

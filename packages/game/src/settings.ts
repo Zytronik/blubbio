@@ -22,47 +22,100 @@ export const DEFAULT_MESSINESS: MessinessTable = {
 export const FLOATING = ['stay', 'drop', 'count'] as const;
 export type Floating = (typeof FLOATING)[number];
 
-// Rows sent for a clear: by how many bubbles it went past `clearSize` (the last entry for anything
-// bigger), each worth `flat + perCombo × combo + perHalfCombo × ⌊combo / 2⌋`.
-export interface AttackRule {
-  flat: number;
+// What a clear sends, by its size from `clearSize` (the last entry for anything bigger): `rows`,
+// plus `perCombo` % of the combo before it, rounded down. The rows come as messy as `messiness`,
+// or `droppedMessiness` when the clear also dropped floating bubbles.
+export interface AttackRow {
+  rows: number;
   perCombo: number;
-  perHalfCombo: number;
+  messiness: Messiness;
+  droppedMessiness: Messiness;
 }
 
 export interface AttackTable {
-  byExtraBubbles: AttackRule[];
+  bySize: AttackRow[];
+  // In place of `bySize` for a burning bubble's clear off a wall
+  burningBySize: AttackRow[];
+  // Rows a perfect clear adds
   perfectClear: number;
-  // % of a clear's rows (or points) when a burning bubble makes it off a wall
-  burningClear: number;
 }
 
+const attackRow = (
+  rows: number,
+  perCombo: number,
+  messiness: Messiness,
+  droppedMessiness: Messiness,
+): AttackRow => ({ rows, perCombo, messiness, droppedMessiness });
+
+// Bigger clears send cleaner rows, and dropping bubbles cleaner still.
 export const DEFAULT_ATTACK: AttackTable = {
-  byExtraBubbles: [
-    { flat: 0, perCombo: 0, perHalfCombo: 1 },
-    { flat: 2, perCombo: 1, perHalfCombo: 1 },
-    { flat: 2, perCombo: 1, perHalfCombo: 0 },
+  bySize: [
+    attackRow(0, 50, 'bad', 'regular'),
+    attackRow(1, 100, 'bad', 'regular'),
+    attackRow(2, 100, 'regular', 'clean'),
+    attackRow(2, 100, 'regular', 'clean'),
+    attackRow(3, 100, 'regular', 'clean'),
+    attackRow(3, 100, 'clean', 'copyClean'),
+    attackRow(4, 100, 'clean', 'copyClean'),
+    attackRow(4, 100, 'clean', 'copyClean'),
+    attackRow(5, 100, 'clean', 'copyClean'),
+    attackRow(5, 100, 'copyClean', 'copyClean'),
+    attackRow(6, 100, 'copyClean', 'copyClean'),
+    attackRow(6, 100, 'copyClean', 'copyClean'),
+    attackRow(7, 100, 'copyClean', 'copyClean'),
+    attackRow(8, 100, 'copyClean', 'copyClean'),
+  ],
+  burningBySize: [
+    attackRow(1, 100, 'bad', 'regular'),
+    attackRow(2, 200, 'bad', 'regular'),
+    attackRow(4, 200, 'regular', 'clean'),
+    attackRow(4, 200, 'regular', 'clean'),
+    attackRow(6, 200, 'regular', 'clean'),
+    attackRow(6, 200, 'clean', 'copyClean'),
+    attackRow(8, 200, 'clean', 'copyClean'),
+    attackRow(8, 200, 'clean', 'copyClean'),
+    attackRow(10, 200, 'clean', 'copyClean'),
+    attackRow(10, 200, 'copyClean', 'copyClean'),
+    attackRow(12, 200, 'copyClean', 'copyClean'),
+    attackRow(12, 200, 'copyClean', 'copyClean'),
+    attackRow(14, 200, 'copyClean', 'copyClean'),
+    attackRow(16, 200, 'copyClean', 'copyClean'),
   ],
   perfectClear: 7,
-  burningClear: 200,
 };
 
-// Points for a clear: the attack table's rules in points, plus points per bubble cleared and
-// dropped, and for a clear made off a wall.
-export interface ScoreTable extends AttackTable {
+// Points for a clear, by its size like the attack table: `points` plus `perCombo` points per
+// combo before it
+export interface PointsRow {
+  points: number;
+  perCombo: number;
+}
+
+// Plus points per bubble cleared and dropped, and for a clear made off a wall
+export interface ScoreTable {
+  bySize: PointsRow[];
+  burningBySize: PointsRow[];
+  perfectClear: number;
   perBubble: number;
   perDropped: number;
   bounceClear: number;
 }
 
+const BIG_CLEAR: PointsRow = { points: 250, perCombo: 30 };
+const BURNING_BIG_CLEAR: PointsRow = { points: 500, perCombo: 60 };
+
 export const DEFAULT_SCORE: ScoreTable = {
-  byExtraBubbles: [
-    { flat: 30, perCombo: 10, perHalfCombo: 0 },
-    { flat: 100, perCombo: 20, perHalfCombo: 0 },
-    { flat: 250, perCombo: 30, perHalfCombo: 0 },
+  bySize: [
+    { points: 30, perCombo: 10 },
+    { points: 100, perCombo: 20 },
+    ...Array.from({ length: 12 }, () => BIG_CLEAR),
+  ],
+  burningBySize: [
+    { points: 60, perCombo: 20 },
+    { points: 200, perCombo: 40 },
+    ...Array.from({ length: 12 }, () => BURNING_BIG_CLEAR),
   ],
   perfectClear: 1000,
-  burningClear: 200,
   perBubble: 10,
   perDropped: 20,
   bounceClear: 50,
@@ -75,7 +128,7 @@ export type LevelBy = (typeof LEVEL_BY)[number];
 // `levelBy`) until the next level starts.
 export interface Level {
   from: number;
-  // Of every row that comes in: refills, pushed rows and garbage
+  // Of the rows a board adds itself: refills, pushed rows and perfect clear rows
   messiness: Messiness;
   // ms before such a row lands
   garbageDelay: number;
@@ -157,8 +210,8 @@ export const DEFAULT_MODS: { readonly [K in ModId]: NonNullable<ModTable[K]> } =
 };
 
 // `perBag` bubbles burn in bag `fromBag` (from 1) and every `everyBags`-th bag after it (0: none).
-// A burning bubble that clears off a wall multiplies that clear by the attack table's (and the
-// score table's) `burningClear`; it burns out when it lands.
+// A burning bubble that clears off a wall sends and scores by the tables' burning rows; it burns
+// out when it lands.
 export interface BurningSettings {
   perBag: number;
   everyBags: number;
