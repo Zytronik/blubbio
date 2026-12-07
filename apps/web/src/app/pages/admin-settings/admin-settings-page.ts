@@ -260,11 +260,11 @@ export class AdminSettingsPage {
     { mode, variant }: Panel['source'],
     settings: GameSettings,
   ): Promise<void> {
-    const current = this.current();
-    if (!current) throw new Error('The settings are still loading.');
+    const editing = this.current();
+    if (!editing) throw new Error('The settings are still loading.');
     const version = await this.api.saveGameSettings(mode, variant, {
       settings,
-      basedOn: [current.id],
+      basedOn: [editing.id],
     });
     const drafts = this.drafts();
     this.saved.update((saved) =>
