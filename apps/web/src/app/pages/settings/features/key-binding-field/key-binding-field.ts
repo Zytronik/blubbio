@@ -94,7 +94,6 @@ export class KeyBindingField {
   protected capture(event: KeyboardEvent): void {
     const index = this.listening();
     if (index === null) return;
-    // The key is being bound, so it mustn't also scroll, submit or go back.
     event.preventDefault();
     event.stopPropagation();
     this.listening.set(null);

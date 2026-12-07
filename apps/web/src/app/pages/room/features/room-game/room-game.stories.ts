@@ -14,10 +14,8 @@ export default meta;
 
 type Story = StoryObj<RoomGame>;
 
-// The host picks the mode, with every setting folded away under it.
 export const Host: Story = {};
 
-// A race: no attack table, since nobody sends garbage.
 export const SprintRace: Story = {
   args: { game: { mode: 'sprint', settings: SPRINT_SETTINGS } },
   play: async ({ canvasElement }) => {
@@ -30,7 +28,6 @@ export const SprintRace: Story = {
 
 export const NotHost: Story = { args: { canManage: false } };
 
-// Lobbies may change the colors; out of range, nothing can be used.
 export const OutOfRange: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

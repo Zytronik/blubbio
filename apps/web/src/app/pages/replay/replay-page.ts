@@ -17,15 +17,12 @@ import { ReplayFileStore } from '../../core/replays/replay-file.store';
 import { type LoadedReplay, ReplaysApiService } from '../../core/replays/replays-api.service';
 import { ReplayView } from './features/replay-view/replay-view';
 
-// /replays/:gameId for a kept game, /replays/file for one opened from a file
 @Component({
   selector: 'app-replay-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Screen, ReplayView],
   template: `
     @if (shown(); as replay) {
-      <!-- Made anew for another replay: a view plays the one it started with. Another seat is
-        only another side of the same one, which the view switches to as it plays. -->
       @for (current of [replay]; track current.file) {
         <app-replay-view
           [replay]="current"
@@ -48,13 +45,9 @@ import { ReplayView } from './features/replay-view/replay-view';
   `,
 })
 export class ReplayPage {
-  // From the route: absent for a replay opened from a file
   readonly gameId = input<string>();
-  // Seconds into the round, from a shared link
   readonly t = input<string>();
-  // The round to start with, from 1
   readonly round = input<string>();
-  // Whose board to watch, from a shared link; otherwise the game's own player
   readonly seat = input<string>();
 
   private readonly api = inject(ReplaysApiService);
@@ -62,8 +55,6 @@ export class ReplayPage {
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
 
-  // Exit goes back to the page the replay was opened from. A file, a link from elsewhere or one
-  // that went through the welcome page goes to the main menu.
   private readonly previous = this.router.currentNavigation()?.previousNavigation?.finalUrl ?? null;
   protected readonly exit = computed((): UrlTree => {
     const previous = this.previous;
@@ -85,7 +76,6 @@ export class ReplayPage {
     const linked = Number.isSafeInteger(seat) && seat >= 0 && seat < loaded.file.players.length;
     return linked ? { ...loaded, seat } : loaded;
   });
-  // A file is the same for every player: whoever played in it watches their own side.
   private readonly loaded = computed((): LoadedReplay | null => {
     if (this.gameId() !== undefined) return this.stored.hasValue() ? this.stored.value() : null;
     const file = this.files.opened();
@@ -97,7 +87,6 @@ export class ReplayPage {
     );
     return { file, seat: Math.max(seat, 0), gameId: null };
   });
-  // From 0
   protected readonly startRound = computed(() => {
     const round = Number(this.round());
     return Number.isSafeInteger(round) && round > 0 ? round - 1 : 0;

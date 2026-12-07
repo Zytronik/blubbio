@@ -145,7 +145,6 @@ export class WelcomePage {
 
   private async enter(): Promise<void> {
     const target = this.returnUrl();
-    // Only paths inside the game, never another site.
     const safe = target && target.startsWith('/') && !target.startsWith('//') ? target : '/';
     await this.router.navigateByUrl(safe);
   }

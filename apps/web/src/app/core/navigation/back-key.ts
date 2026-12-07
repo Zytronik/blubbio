@@ -11,15 +11,12 @@ export function isTextField(target: EventTarget | null): boolean {
   );
 }
 
-// The back key (Escape unless rebound) goes back a page, as a Back link does.
 @Injectable({ providedIn: 'root' })
 export class BackKey {
   private readonly router = inject(Router);
   private readonly settings = inject(SettingsStore);
   private readonly audio = inject(AudioService);
 
-  // Whether it was the back key. It goes to `target` unless it was typed into a field, a dialog
-  // is open or another listener (a menu, a key being bound) takes it.
   handle(event: KeyboardEvent, target: string | UrlTree): boolean {
     if (!this.settings.settings().controls.back.includes(event.code)) return false;
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return true;

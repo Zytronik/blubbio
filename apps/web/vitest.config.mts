@@ -4,7 +4,6 @@ import { playwright } from '@vitest/browser-playwright';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// Every story renders as a test in Chromium: one that throws or logs an unhandled error fails.
 export default defineConfig({
   plugins: [
     storybookAngularVitest({}),

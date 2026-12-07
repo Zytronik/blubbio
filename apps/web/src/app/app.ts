@@ -26,7 +26,6 @@ import { SettingsStore } from './core/settings/settings.store';
 })
 export class App {
   constructor() {
-    // Created here so the player's settings, volumes included, apply from the first screen.
     inject(SettingsStore);
     const auth = inject(AuthStore);
     const audio = inject(AudioService);

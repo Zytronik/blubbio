@@ -3,7 +3,6 @@ import { rankOf, type RankedResult as Result } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { RankedStanding } from '../../../../features/ranked-standing/ranked-standing';
 
-// What the last ranked match did to the player's rating and rank
 @Component({
   selector: 'app-ranked-result',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +27,6 @@ export class RankedResult {
     return change >= 0 ? `+${change}` : `${change}`;
   });
 
-  // Only a rank of their own counts: an unranked player's is a guess.
   protected readonly rankChange = computed(() => {
     const { before, after } = this.result();
     if (after.unranked || before.rank === after.rank) return null;

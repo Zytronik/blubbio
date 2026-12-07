@@ -18,7 +18,6 @@ export default meta;
 
 type Story = StoryObj<RoomPage>;
 
-// You're ready, the other player isn't yet, and a third one watches.
 export const Host: Story = {
   decorators: [storyApp({ socket: { 'room:join': { ok: true, room: ROOM } } })],
 };
@@ -34,7 +33,6 @@ export const AllReady: Story = {
     }),
   ],
 };
-// After a match of several rounds, with its score
 export const AfterAMatch: Story = {
   decorators: [
     storyApp({
@@ -52,7 +50,6 @@ export const Player: Story = {
     storyApp({ socket: { 'room:join': { ok: true, room: { ...ROOM, hostId: 'user-2' } } } }),
   ],
 };
-// Not the host, but an admin: runs the room all the same.
 export const Admin: Story = {
   decorators: [
     storyApp({
@@ -73,7 +70,6 @@ export const Playing: Story = {
   ],
 };
 export const Joining: Story = { decorators: [storyApp()] };
-// Watching from the room as the match counts down
 export const SpectatingCountdown: Story = {
   decorators: [
     storyApp({

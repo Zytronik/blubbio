@@ -19,7 +19,6 @@ export default meta;
 type Story = StoryObj<ImageField>;
 
 export const Empty: Story = {};
-// No picture yet: the one everyone without their own gets
 export const WithDefault: Story = { args: { placeholder: DEFAULT_AVATAR } };
 export const WithImage: Story = { args: { url: sampleImage(96, 96, '#0ca789', '#812151') } };
 export const Uploading: Story = {

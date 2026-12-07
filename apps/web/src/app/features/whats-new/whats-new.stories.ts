@@ -11,7 +11,6 @@ export default meta;
 
 type Story = StoryObj<WhatsNew>;
 
-// Opens when the patch notes have an entry for the current version.
 export const AfterAnUpdate: Story = {
   decorators: [
     storyApp({

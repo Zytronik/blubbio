@@ -1,6 +1,5 @@
 import { defineRecipe } from '@pandacss/dev';
 
-// One entry of a list on a screen: a room, a running game, an account.
 export const listItem = defineRecipe({
   className: 'listItem',
   base: {

@@ -24,7 +24,6 @@ function activityText(activity: PlayerActivity): string {
   }
 }
 
-// A friend and what they're doing: a solo game to watch, a room to join.
 @Component({
   selector: 'app-friend-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,7 +52,6 @@ export class FriendRow {
 
   protected readonly online = computed(() => this.friend().activity.kind !== 'offline');
   protected readonly activity = computed(() => activityText(this.friend().activity));
-  // Watch a solo game; join a public room
   protected readonly action = computed(() => {
     const { id, activity } = this.friend();
     if (activity.kind === 'solo') return { label: 'Watch', link: ['/watch', id] };

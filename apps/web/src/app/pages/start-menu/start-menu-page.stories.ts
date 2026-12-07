@@ -12,5 +12,4 @@ export default meta;
 type Story = StoryObj<StartMenuPage>;
 
 export const Menu: Story = { decorators: [storyApp()] };
-// With the link to the admin pages
 export const Admin: Story = { decorators: [storyApp({ session: 'admin' })] };

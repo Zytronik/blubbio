@@ -131,9 +131,7 @@ export const AuthStore = signalStore(
           if (store.hasAccount()) {
             try {
               await api.logout();
-            } catch {
-              // The session ends locally either way; the server one expires on its own.
-            }
+            } catch {}
           }
           clearSession();
         },

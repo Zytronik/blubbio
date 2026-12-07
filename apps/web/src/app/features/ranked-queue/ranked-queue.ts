@@ -5,7 +5,6 @@ import { MenuSound } from '../../core/audio/menu-sound';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import { FormButton } from '../../ui/form-button/form-button';
 
-// While the player waits for a ranked match away from the ranked page
 @Component({
   selector: 'app-ranked-queue',
   changeDetection: ChangeDetectionStrategy.OnPush,

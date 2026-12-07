@@ -53,13 +53,10 @@ import { FormButton } from '../../ui/form-button/form-button';
     </app-screen>
   `,
 })
-// The running games of one solo mode
 export class AdminSoloPage {
-  // From the route
   readonly mode = input.required<SoloMode>();
 
   private readonly api = inject(AdminApiService);
-  // Wall-clock time, for how long things have run
   private readonly now = ticker(1000, Date.now);
   protected readonly games = liveResource(() => this.api.runningGames());
   protected readonly running = computed(

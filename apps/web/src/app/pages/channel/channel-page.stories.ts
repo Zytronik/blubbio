@@ -19,7 +19,6 @@ const live = {
   'GET players/search': PLAYERS,
 };
 
-// Friends doing all sorts, a request in and one out
 export const WithFriends: Story = {
   decorators: [storyApp({ api: { ...live, 'GET friends': FRIENDS } })],
 };

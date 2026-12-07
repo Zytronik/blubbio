@@ -22,7 +22,6 @@ import { AuthStore } from '../app/core/auth/auth.store';
 import { SocketService } from '../app/core/rooms/socket.service';
 import { NO_FRIENDS, SESSIONS, SPRINT_MODE_SETTINGS, SPRINT_SEASONS } from './sample-data';
 
-// An answer that never comes: the loading state.
 export const PENDING = Symbol('pending');
 
 export class ApiError {
@@ -32,8 +31,6 @@ export class ApiError {
   ) {}
 }
 
-// Answers by `METHOD path` (`GET profiles/Zytronik`), or with the query
-// (`GET solo/sprint/leaderboard?scope=national`) where it matters.
 type FakeApi = Record<string, unknown>;
 
 type ClientEvent = keyof (RoomClientEvents &
@@ -44,12 +41,9 @@ type ClientEvent = keyof (RoomClientEvents &
 type FakeSocket = Partial<Record<ClientEvent, unknown>>;
 
 interface StoryApp {
-  // Logged in as this before the story renders; `null` for no session.
   session?: Role | null;
   api?: FakeApi;
-  // The acks of the room and match events; an event without one never answers.
   socket?: FakeSocket;
-  // Runs in the app's injection context before it renders.
   init?: () => void;
 }
 
@@ -83,8 +77,6 @@ function fakeSocket(acks: FakeSocket): SocketService {
   return { socket } as unknown as SocketService;
 }
 
-// The app around a story that needs the API, a session or the router: every request is
-// answered here, never by the network.
 export function storyApp({
   session = 'user',
   api = {},

@@ -18,9 +18,7 @@ export default meta;
 type Story = StoryObj<ModPicker>;
 
 export const NoneOn: Story = {};
-// Messy is on, so Easy can't be.
 export const SomeOn: Story = { args: { selected: ['noAimLine', 'messy', 'noHold'] } };
-// Only the mods a variant offers show.
 export const FewOffered: Story = {
   args: {
     settings: {

@@ -99,7 +99,6 @@ import { MenuSound } from '../../core/audio/menu-sound';
 export class AdminRoomsPage {
   private readonly api = inject(AdminApiService);
   private readonly router = inject(Router);
-  // Wall-clock time, for how long things have run
   private readonly now = ticker(1000, Date.now);
   protected readonly rooms = liveResource(() => this.api.rooms());
   protected readonly roles = ROLE_LABELS;
@@ -126,7 +125,6 @@ export class AdminRoomsPage {
     }),
   };
 
-  // Like any player: full rooms and rooms in a game can't be joined.
   protected join(roomId: string): Promise<boolean> {
     return this.router.navigate(['/rooms', roomId]);
   }

@@ -42,8 +42,6 @@ export class WikiPage {
   private readonly settings = inject(WikiSettingsStore);
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
 
-  // Our own files from the repo, built in: trusted, and Angular's sanitizer would drop the
-  // headings' ids that anchors need.
   protected readonly html = computed<SafeHtml | null>(() => {
     const entry = wikiPage(this.page());
     return entry
@@ -61,7 +59,6 @@ export class WikiPage {
     });
   }
 
-  // Links between pages stay in the app instead of loading it again.
   protected follow(event: MouseEvent): void {
     const anchor = event.target instanceof Element ? event.target.closest('a') : null;
     const href = anchor?.getAttribute('href');

@@ -7,7 +7,6 @@ import { PlayerName } from '../../../../features/player-name/player-name';
 import { timeAgo } from '../../../../core/dates/time-ago';
 import { FormButton } from '../../../../ui/form-button/form-button';
 
-// The player's latest ranked matches, each with its replay
 @Component({
   selector: 'app-ranked-games',
   changeDetection: ChangeDetectionStrategy.OnPush,

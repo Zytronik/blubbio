@@ -98,7 +98,6 @@ export class ProfileSettings {
     try {
       const account = await call();
       this.account.set(account);
-      // Hovering their own name shows the new picture.
       this.profiles.forget(account.username);
       this.toasts.success(done);
     } catch (error: unknown) {

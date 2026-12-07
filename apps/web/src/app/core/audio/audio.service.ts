@@ -18,8 +18,6 @@ export class AudioService {
     if (this.music) this.music.howl.volume(this.musicVolume(this.music.track));
   }
 
-  // Every sound effect, so the first of each plays on time. A sound that can't load stays silent
-  // and doesn't hold anything up.
   preload(): Promise<void> {
     const sounds = (Object.keys(SFX) as Sfx[]).map(
       (sound) =>
@@ -43,14 +41,12 @@ export class AudioService {
   playMusic(track: Track): void {
     if (this.music?.track === track) return;
     this.stopMusic();
-    // Streamed, so the long tracks start before they're fully downloaded.
     const howl = new Howl({
       src: [soundUrl(MUSIC[track].file)],
       html5: true,
       loop: true,
       volume: this.musicVolume(track),
     });
-    // Browsers block audio until the first click or key press; Howler says when it's allowed.
     howl.once('playerror', () => howl.once('unlock', () => howl.play()));
     howl.play();
     this.music = { track, howl };

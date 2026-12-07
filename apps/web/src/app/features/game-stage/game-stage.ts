@@ -32,18 +32,15 @@ import { GameLoading } from '../../ui/game-loading/game-loading';
 
 export interface GameFrame {
   state: GameState;
-  // Game time to show, in ms
   t: number;
   events: GameEvent[];
   banner: string | null;
 }
 
-// Where a solo game's frames come from: the player's own game, or one an admin watches.
 export interface GameDriver {
   frame(now: number): GameFrame;
 }
 
-// "Level 3 ×1.5", only when there's more than one; without points, only the level
 function levelLabel(state: GameState): string | null {
   if (state.settings.levels.length < 2) return null;
   const level = String(state.level + 1);
@@ -96,7 +93,6 @@ export class GameStage {
   private readonly loader = inject(GameLoader);
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
 
-  // A time-limited game counts down, the others up.
   protected readonly time = signal(formatGameTime(0));
   protected readonly timeClass = computed(() =>
     cx(this.styles.time, MODE_TEXT_COLORS[this.mode()]),
@@ -119,7 +115,6 @@ export class GameStage {
       h: 'screen',
       px: 'section',
       paddingBlockEnd: 'section',
-      // Clear of the player badge in the top corner
       paddingBlockStart: '64',
     }),
     hud: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
@@ -165,7 +160,6 @@ export class GameStage {
     });
   }
 
-  // The game asks its driver for the first frame only now, so its countdown starts with the board.
   private run(renderer: BoardRenderer): () => void {
     const stop = drawBoards(this.audio, [renderer], (now) => {
       const { state, t, events, banner } = this.driver().frame(now);

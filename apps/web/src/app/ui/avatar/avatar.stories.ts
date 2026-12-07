@@ -17,5 +17,4 @@ type Story = StoryObj<Avatar>;
 
 export const Small: Story = {};
 export const Large: Story = { args: { size: 'md' } };
-// Players without a picture of their own
 export const Default: Story = { args: { url: null } };

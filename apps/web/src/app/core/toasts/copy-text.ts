@@ -3,7 +3,6 @@ interface Notices {
   error(text: string): void;
 }
 
-// Copies to the clipboard and says whether it worked: browsers may refuse.
 export async function copyText(
   toasts: Notices,
   text: string,

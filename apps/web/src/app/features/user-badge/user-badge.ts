@@ -44,7 +44,6 @@ export class UserBadge {
     { initialValue: false },
   );
 
-  // Guests have no picture of their own.
   private readonly profile = resource({
     params: () => {
       const user = this.auth.user();
@@ -55,7 +54,6 @@ export class UserBadge {
     loader: ({ params }) => this.profiles.get(params.username),
   });
 
-  // The badge does without the picture when the profile can't load.
   protected readonly avatarUrl = computed(() =>
     this.profile.hasValue() ? (this.profile.value()?.avatarUrl ?? null) : null,
   );

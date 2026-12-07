@@ -32,7 +32,6 @@ export class PatchNoteView {
   protected readonly date = computed(() => {
     const date = this.note().date;
     if (date === null) return null;
-    // Noon UTC, so no time zone moves it to another day.
     return new Date(`${date}T12:00:00Z`).toLocaleDateString('en', {
       day: 'numeric',
       month: 'long',

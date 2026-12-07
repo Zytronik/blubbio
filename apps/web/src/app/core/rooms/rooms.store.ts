@@ -109,7 +109,6 @@ export const RoomsStore = signalStore(
       const toasts = inject(ToastStore);
       const router = inject(Router);
       const settings = inject(SettingsStore);
-      // Everyone plays every board with its owner's aim speeds, so changes reach the room.
       const handling = computed(() => settings.settings().handling);
       effect(() => {
         const changed = handling();

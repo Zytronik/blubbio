@@ -81,7 +81,6 @@ const EMPTY: Readonly<Record<SoloMode, Readonly<Record<Scope, string>>>> = {
     </section>
   `,
 })
-// A solo mode's leaderboards, one per season of a variant
 export class SoloLeaderboard {
   readonly mode = input.required<SoloMode>();
   readonly variant = input.required<Variant>();
@@ -108,7 +107,6 @@ export class SoloLeaderboard {
     params: () => ({ mode: this.mode(), variant: this.variant() }),
     loader: ({ params }) => this.gameSettings.seasons(params.mode, params.variant),
   });
-  // null: the current season, again for each variant
   protected readonly season = linkedSignal<unknown, number | null>({
     source: () => [this.mode(), this.variant()],
     computation: () => null,

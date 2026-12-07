@@ -21,11 +21,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
-      // A guard that refuses the browser's back button leaves the address bar where it was.
       withRouterConfig({ canceledNavigationResolution: 'computed' }),
     ),
-    // Connected from the start, not only once a page needs it: being connected is being online
-    // for the channel and for friends.
     provideAppInitializer(() => {
       inject(SocketService);
       inject(FriendAlerts);

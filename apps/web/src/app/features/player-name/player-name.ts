@@ -34,7 +34,6 @@ const HOVER_DELAY_MS = 300;
 export class PlayerName {
   readonly username = input.required<string>();
   readonly align = input<'start' | 'end'>('start');
-  // Guests' and deleted players' names: no profile to link to
   readonly plain = input(false);
 
   private readonly profiles = inject(ProfileService);
@@ -68,10 +67,7 @@ export class PlayerName {
     const username = this.username();
     try {
       const profile = await this.profiles.get(username);
-      // Still hovering the same name: the mouse may have left while it loaded.
       if (this.hovering && username === this.username()) this.preview.set(profile);
-    } catch {
-      // No card then; the link still works.
-    }
+    } catch {}
   }
 }

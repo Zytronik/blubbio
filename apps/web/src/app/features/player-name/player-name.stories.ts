@@ -17,6 +17,5 @@ export default meta;
 
 type Story = StoryObj<PlayerName>;
 
-// Hover the name for the profile card.
 export const Registered: Story = {};
 export const Guest: Story = { args: { username: 'Guest-x7k2pq' } };

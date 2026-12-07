@@ -8,7 +8,6 @@ function multiplier(percent: number): string {
   return `×${percent / 100}`;
 }
 
-// The mods a variant offers, each a toggle with its points multiplier
 @Component({
   selector: 'app-mod-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,7 +23,6 @@ function multiplier(percent: number): string {
   `,
 })
 export class ModPicker {
-  // The variant's settings: the mods it offers and the points they start from
   readonly settings = input.required<GameSettings>();
   readonly selected = model<ModId[]>([]);
 
@@ -41,7 +39,6 @@ export class ModPicker {
       return [{ id, label, on: selected.includes(id), disabled: blocked }];
     });
   });
-  // What the run starts with, as the engine scales it
   protected readonly total = computed(() => {
     const [first] = applyMods(this.settings(), this.selected()).levels;
     return multiplier(first?.scoreMultiplier ?? 100);

@@ -50,7 +50,6 @@ export const Full: Story = {
     })),
   },
 };
-// Straight lines through the levels there are, to bend and generate from
 export const CurvesOpen: Story = {
   args: Rising.args,
   play: async ({ canvasElement }) => {

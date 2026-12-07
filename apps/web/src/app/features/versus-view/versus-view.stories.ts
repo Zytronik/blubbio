@@ -15,7 +15,6 @@ interface Args {
   rounds: FinishedRound[];
   canEnd: boolean;
   snapshot: MatchSnapshot;
-  // An admin watching instead of playing
   watching: boolean;
 }
 
@@ -47,12 +46,10 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-// Plays with the default controls: arrow keys to aim, space to shoot.
 export const Playing: Story = {};
 export const Countdown: Story = {
   args: { snapshot: { start: { ...MATCH_SNAPSHOT.start, startsAt: 3000 }, inputs: [] } },
 };
-// The host, or an admin in the room, can end the game.
 export const Host: Story = { args: { canEnd: true } };
 export const Won: Story = {
   args: { end: { winner: 0, reason: 'knockout', record: MATCH_RECORD } },
@@ -72,13 +69,11 @@ export const WatchedToTheEnd: Story = {
 };
 const WON_ROUND: MatchEnd = { winner: 0, reason: 'knockout', record: MATCH_RECORD };
 const LOST_ROUND: MatchEnd = { winner: 1, reason: 'knockout', record: MATCH_RECORD };
-// A first-to-3 match won 3–1
 const MATCH_ROUNDS: FinishedRound[] = [WON_ROUND, LOST_ROUND, WON_ROUND, WON_ROUND].map((end) => ({
   start: MATCH_SNAPSHOT.start,
   end,
 }));
 
-// Round won, the match goes on: just the score until the next round.
 export const BetweenRounds: Story = {
   args: {
     end: WON_ROUND,
@@ -86,7 +81,6 @@ export const BetweenRounds: Story = {
     rounds: MATCH_ROUNDS.slice(0, 3),
   },
 };
-// The whole match at its end, every round together
 export const MatchWon: Story = {
   args: { end: WON_ROUND, score: { wins: [3, 1], firstTo: 3, over: true }, rounds: MATCH_ROUNDS },
 };
@@ -110,7 +104,6 @@ export const MatchEndedByHost: Story = {
     ],
   },
 };
-// The countdown shows on every board for those who watch.
 export const WatchingCountdown: Story = {
   args: {
     watching: true,

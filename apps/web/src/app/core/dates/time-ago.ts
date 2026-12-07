@@ -1,5 +1,4 @@
 const DAY_S = 24 * 60 * 60;
-// Largest first; a month is 30.44 days on average.
 const UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 365.25 * DAY_S],
   ['month', 30.44 * DAY_S],
@@ -10,7 +9,6 @@ const UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
-// `just now`, `5 minutes ago`, `yesterday`, `3 weeks ago`
 export function timeAgo(iso: string, now: number): string {
   const seconds = (now - Date.parse(iso)) / 1000;
   for (const [unit, size] of UNITS) {

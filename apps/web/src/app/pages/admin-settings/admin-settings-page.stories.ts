@@ -17,10 +17,8 @@ const loaded = [
   storyApp({ session: 'admin', api: { 'GET admin/game-settings': ADMIN_GAME_SETTINGS } }),
 ];
 
-// The settings every mode shares
 export const Global: Story = { decorators: loaded };
 
-// Ranked's own: the rows landing at once only matter where garbage is sent.
 export const Ranked: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
@@ -40,7 +38,6 @@ export const Sprint: Story = {
   },
 };
 
-// Highscore's own: its points and the mods it offers.
 export const Highscore: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
@@ -51,7 +48,6 @@ export const Highscore: Story = {
   },
 };
 
-// The head starts it may offer, under the levels; survival has no refill, target or time limit.
 export const Survival: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {
@@ -63,7 +59,6 @@ export const Survival: Story = {
   },
 };
 
-// Every tab but ranked warns that a save starts a new season.
 export const Changed: Story = {
   decorators: loaded,
   play: async ({ canvasElement }) => {

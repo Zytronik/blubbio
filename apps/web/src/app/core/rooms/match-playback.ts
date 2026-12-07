@@ -11,8 +11,6 @@ import {
   receiveTick,
 } from '@blubbio/shared';
 
-// A match played on this screen from its inputs, by a player (MatchSession) or a watcher
-// (MatchWatch). Events wait here for the next frame to draw them.
 export abstract class MatchPlayback {
   protected client: MatchClient;
   protected stopped = false;
@@ -23,7 +21,6 @@ export abstract class MatchPlayback {
     this.events = snapshot.start.playerIds.map(() => []);
   }
 
-  // The player's own seat; null when watching
   abstract get seat(): number | null;
 
   get start(): MatchStart {
@@ -34,12 +31,10 @@ export abstract class MatchPlayback {
     return this.client.head;
   }
 
-  // Negative during the countdown
   abstract gameTime(serverTime: number): number;
 
   abstract resync(snapshot: MatchSnapshot): void;
 
-  // The events since the last frame, one list per seat
   update(t: number): GameEvent[][] {
     if (!this.stopped && t >= 0) {
       this.beforeFrame();
@@ -54,14 +49,12 @@ export abstract class MatchPlayback {
     if (!this.stopped) this.apply(receiveInput(this.client, input));
   }
 
-  // Returns whether this match differs from the server's.
   receiveTick(tick: MatchTick): boolean {
     const { client, desynced } = receiveTick(this.client, tick);
     this.client = client;
     return desynced;
   }
 
-  // The server ended the match: it stays as it is.
   stop(): void {
     this.stopped = true;
   }

@@ -12,7 +12,6 @@ export default meta;
 
 type Story = StoryObj<AdminUsersPage>;
 
-// You (no actions on yourself), a player and a banned one.
 export const Users: Story = {
   decorators: [storyApp({ session: 'admin', api: { 'GET admin/users': ADMIN_USERS } })],
 };

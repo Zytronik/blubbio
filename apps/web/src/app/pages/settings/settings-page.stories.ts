@@ -16,7 +16,6 @@ type Story = StoryObj<SettingsPage>;
 export const Registered: Story = {
   decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
 };
-// Guests have no profile tab.
 export const Guest: Story = { decorators: [storyApp({ session: 'guest' })] };
 export const RegisteredProfile: Story = {
   decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],

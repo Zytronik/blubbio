@@ -18,7 +18,6 @@ export function variantTabs(mode: GameMode): { id: Variant; label: string }[] {
   return MODE_VARIANTS[mode].map((id) => ({ id, label: VARIANT_NAMES[id] }));
 }
 
-// "Highscore rising", or the mode alone when it has one variant
 export function boardName(mode: GameMode, variant: Variant): string {
   const name = GAME_MODE_NAMES[mode];
   return MODE_VARIANTS[mode].length > 1 ? `${name} ${VARIANT_NAMES[variant].toLowerCase()}` : name;

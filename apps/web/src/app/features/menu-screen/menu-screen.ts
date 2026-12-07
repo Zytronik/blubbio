@@ -11,7 +11,6 @@ export interface MenuLink {
   label: string;
   path: string;
   back?: boolean;
-  // What's behind it: this text, or the short form of this wiki page
   text?: string;
   wiki?: string;
 }
@@ -20,7 +19,6 @@ interface ShownLink extends MenuLink {
   about: string | null;
 }
 
-// A menu: links to the next screens, each with a line on what's there
 @Component({
   selector: 'app-menu-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,7 +66,6 @@ export class MenuScreen {
     link: link(),
   };
 
-  // The wiki's short form shows the live settings, so it reads the store.
   private aboutOf({ text, wiki }: MenuLink): string | null {
     const page = wiki === undefined ? undefined : wikiPage(wiki);
     return page ? this.wiki.fill(page.summary) : (text ?? null);

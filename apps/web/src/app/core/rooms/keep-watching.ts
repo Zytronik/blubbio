@@ -4,8 +4,6 @@ import type { GameSocket } from './socket.service';
 
 export type WatchListeners = { [E in keyof WatchServerEvents]?: WatchServerEvents[E] };
 
-// Listens to the watched game and joins it now and on every reconnect, since a new connection
-// isn't watching anything yet; stops both when the page closes. In an injection context.
 export function keepWatching(
   socket: GameSocket,
   join: () => void,

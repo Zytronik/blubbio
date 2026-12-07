@@ -26,12 +26,10 @@ const COLUMNS: readonly Column[] = [
   { part: 'scoreMultiplier', label: 'Points (%)', ...LEVEL_LIMITS.scoreMultiplier },
 ];
 
-// Empty: no rows pushed on a timer
 function pushEveryOf(text: string): number | null {
   return text.trim() === '' ? null : Number(text);
 }
 
-// The levels of a mode, one row each. The setting editor around it shows what's wrong.
 @Component({
   selector: 'app-levels-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -146,7 +144,6 @@ function pushEveryOf(text: string): number | null {
 })
 export class LevelsEditor {
   readonly levels = input.required<readonly Level[]>();
-  // The id of what names the table
   readonly labelledBy = input.required<string>();
   readonly changed = output<Level[]>();
 
@@ -155,7 +152,6 @@ export class LevelsEditor {
   protected readonly messinessOptions = MESSINESS;
   protected readonly choiceLabel = choiceLabel;
   protected readonly pushEveryOf = pushEveryOf;
-  // Open while it's not null; kept across generations, to tweak and generate again
   protected readonly curves = signal<LevelCurves | null>(null);
 
   protected readonly styles = {
@@ -184,7 +180,6 @@ export class LevelsEditor {
     if (messiness) this.set(index, { messiness });
   }
 
-  // A copy of the last level, starting just after it: the admin sets when.
   protected add(): void {
     const levels = this.levels();
     const last = levels.at(-1);
@@ -192,7 +187,6 @@ export class LevelsEditor {
     this.changed.emit([...levels, { ...last, from: last.from + 1 }]);
   }
 
-  // Straight lines through the levels there are, to bend from there
   protected openCurves(): void {
     this.curves.set(curvesFromLevels(this.levels()));
   }
