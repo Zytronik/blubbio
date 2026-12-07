@@ -20,7 +20,7 @@ export const toast = defineSlotRecipe({
   },
   variants: {
     status: {
-      success: { root: { bg: 'status.success', color: 'fg.inverted' } },
+      success: { root: { bg: 'status.successBg', color: 'fg.default' } },
       error: { root: { bg: 'status.errorBg', color: 'fg.default' } },
     },
   },

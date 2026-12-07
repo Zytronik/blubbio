@@ -68,6 +68,7 @@ export const semanticTokens = defineSemanticTokens({
       error: { value: '{colors.red.400}' },
       errorBg: { value: '{colors.red.700}' },
       success: { value: '{colors.green.500}' },
+      successBg: { value: '{colors.green.700}' },
       warning: { value: '{colors.yellow.400}' },
     },
   },
