@@ -12,7 +12,7 @@ import {
 import { GAME_MODES, type GameMode, MAX_GAME_INPUTS } from './games';
 import { RAINBOW_LIMITS } from './game-settings';
 import { isOneOf, isRecord, isWholeIn } from './guards';
-import { handlingError } from './settings';
+import { parseHandling } from './settings';
 import type { Ms, Tenths } from '@blubbio/game';
 import type { BySeat, IsoTime } from './units';
 
@@ -187,7 +187,7 @@ export async function decodeReplayFile(
 }
 
 function isWhole(value: unknown, min: number): value is number {
-  return Number.isSafeInteger(value) && (value as number) >= min;
+  return isWholeIn(value, { min, max: Number.MAX_SAFE_INTEGER });
 }
 
 function parsePlayer(value: unknown): ReplayPlayer | null {
@@ -199,14 +199,18 @@ function parsePlayer(value: unknown): ReplayPlayer | null {
 
 function parseBoard(value: unknown): ReplayBoard | null {
   if (!isRecord(value)) return null;
-  const { handling, inputs, rainbow } = value;
-  if (handlingError(handling) !== null) return null;
+  const { inputs, rainbow } = value;
+  const handling = parseHandling(value['handling']);
+  if (!handling.ok) return null;
   const meter = { min: 0, max: RAINBOW_LIMITS.full.max };
   if (rainbow !== undefined && !isWholeIn(rainbow, meter)) return null;
   const decoded = typeof inputs === 'string' ? decodeInputs(inputs, MAX_BOARD_INPUTS) : null;
-  return decoded === null
-    ? null
-    : { handling: handling as HandlingSettings, inputs: decoded, rainbow: rainbow as number };
+  if (decoded === null) return null;
+  return {
+    handling: handling.value,
+    inputs: decoded,
+    ...(isWholeIn(rainbow, meter) && { rainbow }),
+  };
 }
 
 function parseAll<T>(

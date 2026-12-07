@@ -20,11 +20,18 @@ export function isOneOf<T extends string | number>(
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
-export function parserFrom<T>(
+export function parserFrom<T extends object>(
   error: (value: unknown) => string | null,
+  shape: { readonly [K in keyof T]-?: unknown },
 ): (value: unknown) => Parsed<T> {
+  const keys = Object.keys(shape);
   return (value: unknown): Parsed<T> => {
     const found = error(value);
-    return found === null ? { ok: true, value: value as T } : { ok: false, error: found };
+    if (found !== null) return { ok: false, error: found };
+    const record = isRecord(value) ? value : {};
+    const kept = Object.fromEntries(
+      keys.filter((key) => key in record).map((key) => [key, record[key]]),
+    );
+    return { ok: true, value: kept as T };
   };
 }

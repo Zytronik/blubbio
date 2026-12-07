@@ -63,8 +63,9 @@ export function wikiSetting(placeholder: string): WikiSetting | null {
   const [, mode, variant, key] = new RegExp(PLACEHOLDER.source).exec(placeholder) ?? [];
   if (!isOneOf(GAME_MODES, mode)) return null;
   const chosen = variant ?? defaultVariant(mode);
-  if (!isVariantOf(mode, chosen) || !SETTING_FIELDS.some((field) => field.key === key)) return null;
-  return { mode, variant: chosen, key: key as SettingKey };
+  const field = SETTING_FIELDS.find((candidate) => candidate.key === key);
+  if (!isVariantOf(mode, chosen) || !field) return null;
+  return { mode, variant: chosen, key: field.key };
 }
 
 export function wikiSettings(markdown: string): WikiSetting[] {

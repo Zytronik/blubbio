@@ -13,7 +13,7 @@ import { isAdmin, type SessionUser } from './auth';
 import { MAX_GAME_INPUTS, MAX_SOLO_DURATION_MS, SOLO_MODES, type SoloMode } from './games';
 import { isOneOf, isRecord, isWholeIn } from './guards';
 import type { MatchEnd, MatchSnapshot, MatchStart, MatchTick } from './match';
-import { handlingError } from './settings';
+import { parseHandling } from './settings';
 
 export interface SoloStart extends SoloOptions {
   mode: SoloMode;
@@ -62,14 +62,15 @@ export function canWatch(user: Pick<SessionUser, 'role'>, isFriend = false): boo
 
 export function parseSoloStart(value: unknown): SoloStart | null {
   if (!isRecord(value)) return null;
-  const { mode, settingsId, mods, headStart, seed, handling } = value;
+  const { mode, settingsId, mods, headStart, seed } = value;
+  const handling = parseHandling(value['handling']);
   const validSeed = isWholeIn(seed, { min: 0, max: MAX_SEED });
   const validId = isWholeIn(settingsId, { min: 1, max: Number.MAX_SAFE_INTEGER });
   const validMods = Array.isArray(mods) && mods.every((mod) => isOneOf(MOD_IDS, mod));
   const validStart = isWholeIn(headStart, { min: 0, max: MAX_SOLO_DURATION_MS });
   const valid = isOneOf(SOLO_MODES, mode) && validId && validSeed && validMods && validStart;
-  if (!valid || handlingError(handling) !== null) return null;
-  return { mode, settingsId, mods, headStart, seed, handling: handling as HandlingSettings };
+  if (!valid || !handling.ok) return null;
+  return { mode, settingsId, mods, headStart, seed, handling: handling.value };
 }
 
 export function parseSoloProgress(value: unknown): SoloProgress | null {

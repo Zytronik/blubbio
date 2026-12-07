@@ -38,7 +38,7 @@ export function roomGameError(value: unknown): string | null {
   return gameSettingsError(value['settings'], lobbyGameMode(value['mode']), 'lobby');
 }
 
-export const parseRoomGame = parserFrom<RoomGame>(roomGameError);
+export const parseRoomGame = parserFrom<RoomGame>(roomGameError, { mode: true, settings: true });
 
 function isRace(mode: LobbyMode): boolean {
   return mode !== 'standard';
@@ -170,7 +170,12 @@ export function roomSettingsError(value: unknown): string | null {
   return null;
 }
 
-export const parseRoomSettings = parserFrom<RoomSettings>(roomSettingsError);
+export const parseRoomSettings = parserFrom<RoomSettings>(roomSettingsError, {
+  name: true,
+  maxPlayers: true,
+  isPrivate: true,
+  firstTo: true,
+});
 
 export function seatedPlayers(room: Room): RoomPlayer[] {
   return room.players.filter((player) => player.playing);
