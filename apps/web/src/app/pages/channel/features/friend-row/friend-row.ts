@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import type { Friend, PlayerActivity } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { listItem } from 'styled-system/recipes';
-import { Avatar } from '../../../../ui/avatar/avatar';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { MenuSound } from '../../../../core/audio/menu-sound';
 import { timeAgo } from '../../../../core/dates/time-ago';
@@ -30,7 +29,7 @@ function activityText(activity: PlayerActivity, now: number): string {
 @Component({
   selector: 'app-friend-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, PlayerName, RouterLink, MenuSound, FormButton],
+  imports: [PlayerName, RouterLink, MenuSound, FormButton],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.who">
@@ -39,9 +38,13 @@ function activityText(activity: PlayerActivity, now: number): string {
         [attr.aria-label]="online() ? 'Online' : 'Offline'"
         role="img"
       ></span>
-      <app-avatar [url]="friend().avatarUrl" />
       <div [class]="styles.text">
-        <app-player-name [username]="friend().username" [class]="styles.name" />
+        <app-player-name
+          [username]="friend().username"
+          [avatarUrl]="friend().avatarUrl"
+          picture="start"
+          [class]="styles.name"
+        />
         <span [class]="styles.activity">{{ activity() }}</span>
       </div>
     </div>
