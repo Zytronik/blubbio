@@ -2,7 +2,6 @@ import { GAME_MODES, MODE_VARIANTS, type GameMode, type Variant } from '@blubbio
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn } from 'class-validator';
 
-// Every mode's variants; which belong to which mode is checked where both are known.
 export const VARIANTS: readonly Variant[] = [...new Set(Object.values(MODE_VARIANTS).flat())];
 
 export class GameModeParam {

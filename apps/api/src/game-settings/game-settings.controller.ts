@@ -13,7 +13,6 @@ import { GameSettingsService } from './game-settings.service';
 export class GameSettingsController {
   constructor(private readonly settings: GameSettingsService) {}
 
-  // Open to everyone: the wiki shows them, and every replay carries its own anyway.
   @Get(':mode/:variant')
   @ApiBadRequestResponse({ description: 'Unknown mode, or a variant of another mode' })
   currentVariant(@Param() { mode, variant }: GameVariantParam): ModeSettingsResponse {
@@ -32,8 +31,6 @@ export class AdminGameSettingsController {
     return this.settings.all();
   }
 
-  // Every global setting into every variant at once; a variant gets a new version only when its
-  // settings change.
   @Put('global')
   @ApiBadRequestResponse({ description: 'Settings out of their limits, or unplayable in a mode' })
   saveGlobal(
@@ -43,7 +40,6 @@ export class AdminGameSettingsController {
     return this.settings.saveGlobal(settings, admin.id);
   }
 
-  // A new version only when they differ from the current ones
   @Put(':mode/:variant')
   @ApiBadRequestResponse({
     description:

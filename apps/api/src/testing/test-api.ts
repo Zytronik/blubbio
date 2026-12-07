@@ -8,7 +8,6 @@ import { BlobStorage } from '../common/blob-storage';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { resetDatabase, testDatabaseUrl } from './test-database';
 
-// Uploads stay in memory instead of reaching Vercel Blob.
 export class FakeBlobStorage {
   readonly files = new Map<string, string>();
   readonly removed: string[] = [];
@@ -27,7 +26,6 @@ export class FakeBlobStorage {
 }
 
 export interface TestApi {
-  // Ends without a slash: `${url}/api/...`
   url: string;
   dataSource: DataSource;
   uploads: FakeBlobStorage;
@@ -35,7 +33,6 @@ export interface TestApi {
   close(): Promise<void>;
 }
 
-// The whole app, as main.ts starts it, on the test database and a free port
 export async function startTestApi(): Promise<TestApi> {
   const databaseUrl = testDatabaseUrl();
   if (databaseUrl === null) throw new Error('No TEST_DATABASE_URL.');
@@ -47,7 +44,6 @@ export async function startTestApi(): Promise<TestApi> {
   });
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
   configureApp(app, []);
-  // Admin and users each have a BlobStorage: every upload goes to the fake instead.
   const uploads = new FakeBlobStorage();
   vi.spyOn(BlobStorage.prototype, 'upload').mockImplementation((...args) =>
     uploads.upload(...args),
@@ -56,7 +52,6 @@ export async function startTestApi(): Promise<TestApi> {
   await app.listen(0, '127.0.0.1');
   const dataSource = app.get(DataSource);
   const gameSettings = app.get(GameSettingsService);
-  // Saved settings live in memory too: back to the migrations' with the database.
   const reset = async (): Promise<void> => {
     uploads.files.clear();
     uploads.removed.length = 0;
@@ -73,7 +68,6 @@ export async function startTestApi(): Promise<TestApi> {
   };
 }
 
-// One app per test file, the database reset before each test
 export function useTestApi(): () => TestApi {
   let api: TestApi | null = null;
   beforeAll(async () => {

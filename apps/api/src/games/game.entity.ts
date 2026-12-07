@@ -40,7 +40,6 @@ export class GameEntity {
   @Column({ type: 'jsonb' })
   stats: PlayStats;
 
-  // Null for games played before replays were kept
   @Column({ name: 'replay_id', type: 'uuid', nullable: true })
   replayId: string | null;
 
@@ -48,7 +47,6 @@ export class GameEntity {
   @JoinColumn({ name: 'replay_id', foreignKeyConstraintName: 'FK_games_replay' })
   replay: ReplayEntity | null;
 
-  // The settings a solo game was played with: its season. Null for versus.
   @Column({ name: 'settings_id', type: 'integer', nullable: true })
   settingsId: number | null;
 
@@ -56,19 +54,15 @@ export class GameEntity {
   @JoinColumn({ name: 'settings_id', foreignKeyConstraintName: 'FK_games_settings' })
   settings: ModeSettingsEntity | null;
 
-  // Those a solo game was played with
   @Column({ type: 'text', array: true, default: () => "'{}'" })
   mods: ModId[];
 
-  // Where on the levels a survival run started (ms); 0 for the others
   @Column({ name: 'head_start_ms', type: 'integer', default: 0 })
   headStartMs: number;
 
-  // The player's seat in the replay
   @Column({ type: 'smallint', nullable: true })
   seat: number | null;
 
-  // What a ranked match did to the player's rating; null for every other game
   @Column({ name: 'rating_change', type: 'integer', nullable: true })
   ratingChange: number | null;
 

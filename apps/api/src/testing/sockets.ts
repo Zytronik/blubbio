@@ -21,11 +21,8 @@ export type GameSocket = Socket<
   RoomClientEvents & MatchClientEvents & WatchClientEvents & RankedClientEvents
 >;
 
-// Sockets a test opened, closed after it
 export function useSockets(url: () => string): (token: string) => Promise<GameSocket> {
   const open: GameSocket[] = [];
-  // Rooms and games live in memory, and a dropped socket keeps its seat a while: each socket
-  // leaves everything first, and the clock's answer shows the server got that far.
   afterEach(async () => {
     for (const socket of open.splice(0)) {
       if (socket.connected) {

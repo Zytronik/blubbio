@@ -4,7 +4,6 @@ import type { TestApi } from './test-api';
 export interface Reply<T> {
   status: number;
   body: T;
-  // The refresh cookie the response set, as a Cookie header sends it; '' when it cleared it
   refreshCookie: string | null;
 }
 
@@ -27,7 +26,6 @@ function refreshCookieOf(response: Response): string | null {
   return pair === `${REFRESH_COOKIE}=` ? '' : pair;
 }
 
-// `T` is what the test expects the route to answer: the test's assertions check it.
 export async function call<T = unknown>(
   api: TestApi,
   method: string,

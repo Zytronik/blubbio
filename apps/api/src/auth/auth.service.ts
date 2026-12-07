@@ -75,7 +75,6 @@ export class AuthService {
     return this.userSession(saved);
   }
 
-  // `lookUpCountry` runs only for an account without one, e.g. registered before countries existed.
   async login(
     { username, password }: LoginRequest,
     lookUpCountry: () => Promise<string | null>,

@@ -50,7 +50,6 @@ class MessinessTableResponse implements MessinessTable {
   v1: MessinessLevelResponse;
 }
 
-// % of the prefilled rows, adding up to 100
 class MessinessWeightsResponse implements MessinessWeights {
   copyClean: number;
   clean: number;
@@ -91,7 +90,6 @@ class BurningResponse implements BurningSettings {
   fromBag: number;
 }
 
-// In tenths of the meter
 class RainbowResponse implements RainbowSettings {
   full: number;
 
@@ -161,7 +159,6 @@ class ShortQueueModResponse extends ModResponse {
   previewSize: number;
 }
 
-// null: not offered
 class ModTableResponse implements ModTable {
   @ApiProperty({ type: ModResponse, nullable: true })
   noLanding: ModResponse | null;

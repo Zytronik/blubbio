@@ -3,10 +3,8 @@ import type { PlayerActivity } from '@blubbio/shared';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
 
-// Gone for less than this, they were reloading or reconnecting, not coming online
 const AWAY_MS = 30_000;
 
-// Who has the site open (one socket per tab) and what they're doing; in memory like the rooms.
 @Injectable()
 export class PresenceService {
   private readonly tabs = new Map<string, number>();
@@ -17,7 +15,6 @@ export class PresenceService {
     private readonly runningGames: RunningGamesService,
   ) {}
 
-  // Whether this tab brings them online after being away
   connected(playerId: string): boolean {
     const tabs = this.tabs.get(playerId) ?? 0;
     this.tabs.set(playerId, tabs + 1);

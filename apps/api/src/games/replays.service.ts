@@ -120,7 +120,6 @@ export class ReplaysService {
     };
   }
 
-  // Before the account goes: their name leaves the replays they shared with others.
   async forgetPlayer(userId: string): Promise<void> {
     await this.replays.query(
       `UPDATE "replays" SET "players" = (
@@ -135,7 +134,6 @@ export class ReplaysService {
     );
   }
 
-  // After the account went: the replays none of the remaining games point to.
   async removeUnused(): Promise<void> {
     await this.replays.query(
       `DELETE FROM "replays" WHERE NOT EXISTS (

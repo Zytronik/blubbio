@@ -6,7 +6,6 @@ import { REFRESH_TOKEN_TTL_MS } from './token.service';
 const REFRESH_COOKIE = 'blubbio_refresh';
 
 function cookieOptions(config: ConfigService): CookieOptions {
-  // lax works: blubb.io and api.blubb.io are the same site, and locally the dev server proxies.
   return {
     httpOnly: true,
     secure: config.get<string>('COOKIE_SECURE') !== 'false',

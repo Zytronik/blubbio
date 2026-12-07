@@ -29,7 +29,6 @@ export function typeOrmOptions(url: string): DataSourceOptions {
     type: 'postgres',
     url,
     entities: ENTITIES,
-    // .ts when the CLI runs through ts-node, .js in the build.
     migrations: [join(__dirname, 'migrations', __filename.endsWith('.ts') ? '*.ts' : '*.js')],
     synchronize: false,
   };
