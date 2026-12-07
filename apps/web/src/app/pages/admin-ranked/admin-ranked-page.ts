@@ -9,7 +9,6 @@ import { FormButton } from '../../ui/form-button/form-button';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { formatSince, liveResource } from '../../core/api/live';
 import { errorMessage } from '../../core/api/error-message';
-import { MenuSound } from '../../core/audio/menu-sound';
 import { scoreLine } from '../../core/rooms/series-score';
 import { ticker } from '../../core/time/timers';
 
@@ -33,7 +32,7 @@ function rankedMatch(room: AdminRoom): RankedMatch {
 @Component({
   selector: 'app-admin-ranked-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, PlayerName, RouterLink, MenuSound, FormButton],
+  imports: [Screen, PlayerName, RouterLink, FormButton],
   template: `
     <app-screen title="Running: Ranked" mode="ranked" back="/admin">
       @if (rooms.status() === 'loading') {
@@ -62,7 +61,6 @@ function rankedMatch(room: AdminRoom): RankedMatch {
                 <a
                   appButton
                   size="sm"
-                  appMenuSound
                   [routerLink]="['/admin/rooms', match.id]"
                   [attr.aria-label]="'Watch ' + match.usernames.join(' vs ')"
                   >Watch</a

@@ -40,7 +40,6 @@ import { FormButton } from '../../ui/form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
 import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { AudioService } from '../../core/audio/audio.service';
-import { MenuSound } from '../../core/audio/menu-sound';
 import { ActiveGameService } from '../../core/game/active-game.service';
 import { formatGameTime } from '../../core/game/format-time';
 import { formatPoints } from '../../core/game/format-result';
@@ -126,7 +125,7 @@ function seatsOf(session: MatchPlayback): number[] {
 @Component({
   selector: 'app-versus-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, GameLoading, MenuSound, PlayerName, Tabs],
+  imports: [FormButton, GameLoading, PlayerName, Tabs],
   template: `
     <main [class]="styles.root">
       <header [class]="styles.hud">
@@ -152,7 +151,7 @@ function seatsOf(session: MatchPlayback): number[] {
               appButton
               tone="ghost"
               size="sm"
-              appMenuSound="back"
+              sound="back"
               (click)="left.emit()"
             >
               Stop watching
@@ -163,14 +162,7 @@ function seatsOf(session: MatchPlayback): number[] {
                 End game
               </button>
             }
-            <button
-              type="button"
-              appButton
-              tone="ghost"
-              size="sm"
-              appMenuSound="back"
-              (click)="leave()"
-            >
+            <button type="button" appButton tone="ghost" size="sm" sound="back" (click)="leave()">
               Leave room
             </button>
           }
@@ -242,7 +234,7 @@ function seatsOf(session: MatchPlayback): number[] {
                 </tbody>
               </table>
               <div [class]="styles.actions">
-                <button type="button" appButton appMenuSound="back" (click)="closed.emit()">
+                <button type="button" appButton sound="back" (click)="closed.emit()">
                   {{ watching() ? 'Back' : 'Back to the room' }}
                 </button>
                 <button type="button" appButton tone="ghost" (click)="download()">

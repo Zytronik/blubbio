@@ -10,12 +10,11 @@ import { formatSince, liveResource } from '../../core/api/live';
 import { ticker } from '../../core/time/timers';
 import { errorMessage } from '../../core/api/error-message';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
-import { MenuSound } from '../../core/audio/menu-sound';
 
 @Component({
   selector: 'app-admin-rooms-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, PlayerName, FormButton, MenuSound],
+  imports: [Screen, PlayerName, FormButton],
   template: `
     <app-screen title="All rooms" mode="rooms" back="/admin">
       @if (rooms.status() === 'loading') {
@@ -39,7 +38,6 @@ import { MenuSound } from '../../core/audio/menu-sound';
                       appButton
                       tone="secondary"
                       size="sm"
-                      appMenuSound
                       [disabled]="
                         room.status === 'playing' || room.players.length >= room.settings.maxPlayers
                       "
@@ -54,7 +52,6 @@ import { MenuSound } from '../../core/audio/menu-sound';
                       appButton
                       tone="secondary"
                       size="sm"
-                      appMenuSound
                       (click)="watch(room.id)"
                     >
                       Watch
