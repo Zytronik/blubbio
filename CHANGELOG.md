@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.27.0](https://github.com/Zytronik/blubbio/compare/v1.26.0...v1.27.0) (2026-12-07)
+
+
+### Features
+
+* a level's attack multiplier, so ranked matches can escalate ([#255](https://github.com/Zytronik/blubbio/issues/255)) ([0a7dc74](https://github.com/Zytronik/blubbio/commit/0a7dc7441d29b9427001e3eb61413bf18cbef725))
+* **game:** attack table by clear size, with burning rows and the attack's messiness ([#227](https://github.com/Zytronik/blubbio/issues/227)) ([b9b6652](https://github.com/Zytronik/blubbio/commit/b9b6652eb11f83bcc49f78bf43fe2e2cae7cef9b))
+* the channel shows when an offline friend was last online ([#240](https://github.com/Zytronik/blubbio/issues/240)) ([a6f732e](https://github.com/Zytronik/blubbio/commit/a6f732e72ca123f1a57ce7fa1f371c2c985370ab))
+* **visuals:** a shot bubble flies to its spot with a trail behind it ([#249](https://github.com/Zytronik/blubbio/issues/249)) ([de0634c](https://github.com/Zytronik/blubbio/commit/de0634c8d2c27da0bc5375e8c4000333a0bf4e71))
+* **visuals:** a shot flashes along its path to where the bubble lands ([#246](https://github.com/Zytronik/blubbio/issues/246)) ([a7eaf91](https://github.com/Zytronik/blubbio/commit/a7eaf913c0520b474559e9d1300db5805ad7dd5e))
+* **web:** a player's picture opens their profile and preview, like their name ([#243](https://github.com/Zytronik/blubbio/issues/243)) ([cfc3eea](https://github.com/Zytronik/blubbio/commit/cfc3eea0d936bfeb782dcdb775578e587e5b7d9e))
+* **web:** admins find and watch running ranked matches ([#241](https://github.com/Zytronik/blubbio/issues/241)) ([c02e83d](https://github.com/Zytronik/blubbio/commit/c02e83d8d2a2f3e56b7ea1bf9aa00c6c25ea1e9e))
+* **web:** every control shows when it's busy or off ([#254](https://github.com/Zytronik/blubbio/issues/254)) ([aee9b2b](https://github.com/Zytronik/blubbio/commit/aee9b2b7e449c4c24adec198f877947f57ba70d4))
+* **web:** friends who came online during a game are announced after it ([#239](https://github.com/Zytronik/blubbio/issues/239)) ([7d416b7](https://github.com/Zytronik/blubbio/commit/7d416b744d055b40ba540cf2d77c2acb77a774bb))
+
+
+### Bug Fixes
+
+* **visuals:** Topped out, the countdown and KO show over the board again ([#256](https://github.com/Zytronik/blubbio/issues/256)) ([4f4920a](https://github.com/Zytronik/blubbio/commit/4f4920a7cd7092f2ded8f2fcc53f16cd85ab7750))
+* **web:** a link is only as wide as its text ([#248](https://github.com/Zytronik/blubbio/issues/248)) ([1b8e47b](https://github.com/Zytronik/blubbio/commit/1b8e47b367fdc4d8fb5629c77d8249c4ab5069d6))
+* **web:** channel rows put their line under the name again ([#245](https://github.com/Zytronik/blubbio/issues/245)) ([759d0aa](https://github.com/Zytronik/blubbio/commit/759d0aa1976da00593f2c57bad53c26d5a69876a))
+* **web:** every button plays the hover and click sounds ([#244](https://github.com/Zytronik/blubbio/issues/244)) ([f3af847](https://github.com/Zytronik/blubbio/commit/f3af847ad8b1addfc34d67fe8336e73cc587aee2))
+* **web:** player names, pictures and every other control play the hover and click sounds ([#247](https://github.com/Zytronik/blubbio/issues/247)) ([fa49947](https://github.com/Zytronik/blubbio/commit/fa49947b40a7b955469a50565703a6a91806a84c))
+* **web:** replays show the whole board from the start ([#238](https://github.com/Zytronik/blubbio/issues/238)) ([3b9d11a](https://github.com/Zytronik/blubbio/commit/3b9d11a64205611b29719a19b910ade4b7acdbb8))
+* **web:** the restart key plays again from a solo run's results ([#242](https://github.com/Zytronik/blubbio/issues/242)) ([8730263](https://github.com/Zytronik/blubbio/commit/873026346ab339758d35cf73a3b1da6c366b7fd8))
+
+
+### Refactoring
+
+* **api:** no comments ([#229](https://github.com/Zytronik/blubbio/issues/229)) ([02d3aa3](https://github.com/Zytronik/blubbio/commit/02d3aa3fcb59f924545eabefdecc481b9bd30e99))
+* fix the findings of the second code quality review ([#250](https://github.com/Zytronik/blubbio/issues/250)) ([1655418](https://github.com/Zytronik/blubbio/commit/1655418d6f1d666c111d9817c531112f9630292b))
+* fix the findings of the third code quality review ([#252](https://github.com/Zytronik/blubbio/issues/252)) ([2c99443](https://github.com/Zytronik/blubbio/commit/2c994435836a4766ab49622a844128ab71d3e57f))
+* no comments in the game and shared packages ([#226](https://github.com/Zytronik/blubbio/issues/226)) ([03394e1](https://github.com/Zytronik/blubbio/commit/03394e1e1bff6d161da50b1ca448a3af7c8faf7b))
+* **visuals:** no comments ([#228](https://github.com/Zytronik/blubbio/issues/228)) ([8923a63](https://github.com/Zytronik/blubbio/commit/8923a63aaba25ec0c7ca1aa0dc2c78eaedbcbf13))
+* **web:** no comments ([#230](https://github.com/Zytronik/blubbio/issues/230)) ([ce7ca6b](https://github.com/Zytronik/blubbio/commit/ce7ca6bd509c7c54bf05c157667dd304ad350e3d))
+
 ## [1.26.0](https://github.com/Zytronik/blubbio/compare/v1.25.0...v1.26.0) (2026-12-07)
 
 
