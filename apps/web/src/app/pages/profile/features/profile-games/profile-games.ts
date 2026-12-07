@@ -74,12 +74,13 @@ function resultOf(game: ProfileGame): string {
       </label>
     </div>
     <div [class]="styles.filters">
-      <app-tabs label="Game mode" [tabs]="tabs" [(selected)]="tab" />
+      <app-tabs label="Game mode" [tabs]="tabs" [pending]="loading()" [(selected)]="tab" />
       @if (tab() === 'sprint') {
         @if (seasons.value(); as all) {
           <app-season-picker
             [seasons]="all"
             [selected]="shownSeason()"
+            [pending]="loading()"
             (selectedChange)="season.set($event)"
           />
         }

@@ -288,6 +288,10 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
   everything else you can click (links, tabs, checkboxes, selects, sliders, `<summary>`) gets
   `appMenuSound`, and the wiki's rendered links play them from `WikiPage`. The structure check
   refuses a silent one.
+- Every control (`appButton`, checkbox, slider, select, tabs, toggle group, form field) takes
+  `disabled` and `pending`, with a story for each. Pending shows the spinner and `aria-busy`; on
+  an action it also disables (no second click), on navigation and text fields it doesn't (focus
+  stays). Pass `pending` wherever a control waits on the server or a load.
 - A game starts once it has loaded: `GameLoader` (Pixi, the boards' font, the sounds) behind
   `<app-game-loading>`, then the boards; a solo game's countdown starts with its first frame. A
   versus match starts on the server's clock, so a room's Ready waits for the loader.

@@ -12,7 +12,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgControl } from '@angular/forms';
-import { field, input as inputRecipe } from 'styled-system/recipes';
+import { css } from 'styled-system/css';
+import { field, input as inputRecipe, spinner } from 'styled-system/recipes';
 import { errorText } from '../../core/forms/validators';
 
 let nextFieldId = 0;
@@ -24,6 +25,7 @@ let nextFieldId = 0;
     '[class]': 'styles',
     '[attr.aria-invalid]': 'error() ? true : null',
     '[attr.aria-describedby]': 'field.describedBy()',
+    '[attr.aria-busy]': 'field.pending() || null',
   },
 })
 export class FieldControl implements OnInit {
@@ -50,7 +52,12 @@ export class FieldControl implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'styles.root' },
   template: `
-    <label [for]="id" [class]="styles.label">{{ label() }}</label>
+    <div [class]="heading">
+      <label [for]="id" [class]="styles.label">{{ label() }}</label>
+      @if (pending()) {
+        <span [class]="spinnerStyles" aria-hidden="true"></span>
+      }
+    </div>
     <ng-content />
     @if (error(); as error) {
       <span [id]="messageId" [class]="styles.error">{{ error }}</span>
@@ -62,10 +69,13 @@ export class FieldControl implements OnInit {
 export class FormField {
   readonly label = input.required<string>();
   readonly hint = input<string>();
+  readonly pending = input(false);
 
   readonly id = `field-${nextFieldId++}`;
   protected readonly messageId = `${this.id}-message`;
   protected readonly styles = field();
+  protected readonly heading = css({ display: 'flex', alignItems: 'center', gap: 'field' });
+  protected readonly spinnerStyles = spinner();
   private readonly control = contentChild(FieldControl);
 
   protected readonly error = computed(() => this.control()?.error() ?? null);

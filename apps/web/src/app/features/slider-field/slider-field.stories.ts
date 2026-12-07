@@ -25,3 +25,4 @@ export const WithoutHint: Story = {
 };
 export const Disabled: Story = { args: { value: 120, disabled: true } };
 export const Inline: Story = { args: { value: 120, inline: true } };
+export const Pending: Story = { args: { value: 120, pending: true } };

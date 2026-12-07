@@ -8,11 +8,14 @@ interface FieldArgs {
   hint: string;
   value: string;
   touched: boolean;
+  disabled: boolean;
+  pending: boolean;
 }
 
-function control({ value, touched }: FieldArgs): FormControl<string> {
+function control({ value, touched, disabled }: FieldArgs): FormControl<string> {
   const field = new FormControl(value, { nonNullable: true, validators: required() });
   if (touched) field.markAsTouched();
+  if (disabled) field.disable();
   return field;
 }
 
@@ -20,11 +23,11 @@ const meta: Meta<FieldArgs> = {
   title: 'UI/Form field',
   component: FormField,
   decorators: [moduleMetadata({ imports: [ReactiveFormsModule, FieldControl] })],
-  args: { label: 'Username', hint: '', value: '', touched: false },
+  args: { label: 'Username', hint: '', value: '', touched: false, disabled: false, pending: false },
   render: (args) => ({
     props: { ...args, control: control(args) },
     template: `
-      <app-form-field [label]="label" [hint]="hint">
+      <app-form-field [label]="label" [hint]="hint" [pending]="pending">
         <input appFieldControl [formControl]="control" />
       </app-form-field>
     `,
@@ -40,3 +43,5 @@ export const WithHint: Story = {
 };
 export const Filled: Story = { args: { value: 'Zytronik' } };
 export const Invalid: Story = { args: { touched: true } };
+export const Disabled: Story = { args: { value: 'Zytronik', disabled: true } };
+export const Pending: Story = { args: { value: 'Zytronik', pending: true } };

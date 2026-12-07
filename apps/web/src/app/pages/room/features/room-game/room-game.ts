@@ -11,6 +11,8 @@ import {
   LOBBY_MODES,
   type LobbyMode,
   type RoomGame as Game,
+  type RoomSettings,
+  isOneOf,
   roomGameError,
   roomSetting,
   sameSettings,
@@ -21,6 +23,8 @@ import { type ToggleOption, ToggleGroup } from '../../../../features/toggle-grou
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { settingGroups } from '../../../../core/game/setting-groups';
 import { MenuSound } from '../../../../core/audio/menu-sound';
+
+export type RoomChange = keyof RoomSettings | 'game' | LobbyMode;
 
 const MODES: Readonly<Record<LobbyMode, { label: string; line: string }>> = {
   standard: {
@@ -48,6 +52,7 @@ const MODES: Readonly<Record<LobbyMode, { label: string; line: string }>> = {
     <app-toggle-group
       labelledBy="room-mode"
       [options]="modes()"
+      [pending]="changingMode()"
       (toggled)="modeChanged.emit($event)"
     />
     <p [class]="styles.muted">{{ line() }}</p>
@@ -64,6 +69,7 @@ const MODES: Readonly<Record<LobbyMode, { label: string; line: string }>> = {
               type="button"
               appButton
               [disabled]="error() !== null || !changed()"
+              [pending]="changing() === 'game'"
               (click)="saved.emit({ mode: game().mode, settings: draft() })"
             >
               Use these settings
@@ -86,6 +92,7 @@ const MODES: Readonly<Record<LobbyMode, { label: string; line: string }>> = {
 export class RoomGame {
   readonly game = input.required<Game>();
   readonly canManage = input.required<boolean>();
+  readonly changing = input<RoomChange | null>(null);
   readonly modeChanged = output<LobbyMode>();
   readonly saved = output<Game>();
 
@@ -98,6 +105,10 @@ export class RoomGame {
       disabled: !this.canManage(),
     })),
   );
+  protected readonly changingMode = computed(() => {
+    const change = this.changing();
+    return isOneOf(LOBBY_MODES, change) ? change : null;
+  });
   protected readonly line = computed(() => MODES[this.game().mode].line);
   protected readonly groups = computed(() => {
     const { mode } = this.game();

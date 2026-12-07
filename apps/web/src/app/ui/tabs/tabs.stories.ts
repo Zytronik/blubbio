@@ -20,3 +20,5 @@ type Story = StoryObj<Tabs>;
 
 export const FirstSelected: Story = {};
 export const OtherSelected: Story = { args: { selected: 'audio' } };
+export const Disabled: Story = { args: { disabled: true } };
+export const Pending: Story = { args: { selected: 'handling', pending: true } };

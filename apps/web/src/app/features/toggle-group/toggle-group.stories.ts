@@ -35,3 +35,23 @@ export const OneDisabled: Story = {
     ],
   },
 };
+
+export const Disabled: Story = {
+  args: {
+    disabled: true,
+    options: [
+      { id: 'a', label: 'One', on: true, disabled: false },
+      { id: 'b', label: 'Two', on: false, disabled: false },
+    ],
+  },
+};
+
+export const Pending: Story = {
+  args: {
+    pending: 'b',
+    options: [
+      { id: 'a', label: 'One', on: true, disabled: false },
+      { id: 'b', label: 'Two', on: false, disabled: false },
+    ],
+  },
+};

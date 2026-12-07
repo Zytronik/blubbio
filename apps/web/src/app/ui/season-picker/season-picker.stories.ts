@@ -5,9 +5,15 @@ import { SeasonPicker } from './season-picker';
 const meta: Meta<SeasonPicker> = {
   title: 'UI/Season picker',
   component: SeasonPicker,
+  args: { disabled: false, pending: false },
   render: (args) => ({
     props: args,
-    template: `<app-season-picker [seasons]="seasons" [selected]="selected" />`,
+    template: `<app-season-picker
+      [seasons]="seasons"
+      [selected]="selected"
+      [disabled]="disabled"
+      [pending]="pending"
+    />`,
   }),
 };
 export default meta;
@@ -19,3 +25,9 @@ export const Current: Story = {
 };
 export const Past: Story = { args: { seasons: SPRINT_SEASONS, selected: SPRINT_SEASONS[1]?.id } };
 export const OnlyOne: Story = { args: { seasons: SPRINT_SEASONS.slice(0, 1), selected: null } };
+export const Disabled: Story = {
+  args: { seasons: SPRINT_SEASONS, selected: SPRINT_SEASONS[0]?.id, disabled: true },
+};
+export const Pending: Story = {
+  args: { seasons: SPRINT_SEASONS, selected: SPRINT_SEASONS[1]?.id, pending: true },
+};

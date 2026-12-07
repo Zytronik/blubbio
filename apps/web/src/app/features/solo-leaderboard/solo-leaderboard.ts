@@ -52,11 +52,17 @@ const EMPTY: Readonly<Record<SoloMode, Readonly<Record<Scope, string>>>> = {
           <app-season-picker
             [seasons]="all"
             [selected]="shownSeason()"
+            [pending]="board.isLoading()"
             (selectedChange)="season.set($event)"
           />
         }
       </div>
-      <app-tabs label="Leaderboard" [tabs]="tabs()" [(selected)]="scope" />
+      <app-tabs
+        label="Leaderboard"
+        [tabs]="tabs()"
+        [pending]="board.isLoading()"
+        [(selected)]="scope"
+      />
       <div role="tabpanel" [attr.aria-labelledby]="'tab-' + scope()">
         @if (scope() === 'national' && !country()) {
           <p [class]="styles.muted">We couldn't tell which country you're playing from.</p>
