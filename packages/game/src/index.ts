@@ -88,6 +88,7 @@ export {
   type ClearCounts,
   type GameSummary,
   type PlayStats,
+  addCounts,
   combineStats,
   isPlayerInput,
   parseInputs,

@@ -13,13 +13,14 @@ export function drawHold(draw: Draw, state: GameState): void {
   }
 }
 
-const METER = { width: 1.4, height: 10 };
+const METER = { width: 1.4, height: 10, top: SIDE + GAP };
+export const METER_BOTTOM = METER.top + METER.height;
 
 export function drawRainbowMeter(draw: Draw, { settings, rainbow }: GameState): void {
   if (!settings.rainbow) return;
   const { graphics, palette } = draw;
   const left = -(SIDE + GAP) + (SIDE - METER.width) / 2;
-  const top = SIDE + GAP;
+  const { top } = METER;
   const filled = (METER.height * rainbow) / settings.rainbow.full;
   const full = rainbow >= settings.rainbow.full;
   const stripe = METER.height / palette.bubbles.length;

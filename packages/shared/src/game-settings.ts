@@ -18,7 +18,13 @@ import {
 import type { GameMode, Variant } from './games';
 import { type Parsed, isOneOf, isRecord, isWholeIn, parserFrom } from './guards';
 import { INPUT_GRACE_MS } from './match';
-import { LEVEL_FIELDS, LEVEL_KEYS, type LevelField, type LevelKey } from './level-fields';
+import {
+  LEVEL_COUNT,
+  LEVEL_FIELDS,
+  LEVEL_KEYS,
+  type LevelField,
+  type LevelKey,
+} from './level-fields';
 
 export type SettingKey = keyof GameRules | Exclude<keyof GameSettings, 'rules'>;
 
@@ -102,7 +108,6 @@ export const ATTACK_LIMITS = {
   perCombo: { min: 0, max: 1000 },
   perfectClear: { min: 0, max: 30 },
 } as const;
-export const LEVEL_COUNT = { min: 1, max: 100 } as const;
 export const HEAD_START_LIMITS = {
   starts: { min: 0, max: 10 },
   at: { min: 1, max: LEVEL_FIELDS.from.range.max },
@@ -426,18 +431,13 @@ function scoreError(value: unknown): string | null {
 
 function levelFieldError(key: LevelKey, value: unknown, level: string): string | null {
   const field: LevelField = LEVEL_FIELDS[key];
-  switch (field.kind) {
-    case 'messiness':
-      return isOneOf(MESSINESS, value) ? null : `Choose a messiness for ${level}.`;
-    case 'numberOrNone':
-      return value === null || isWholeIn(value, field.range)
-        ? null
-        : rangeError(`The ${field.name} of ${level}`, field.range);
-    case 'number':
-      return isWholeIn(value, field.range)
-        ? null
-        : rangeError(`The ${field.name} of ${level}`, field.range);
+  if (field.kind === 'messiness') {
+    return isOneOf(MESSINESS, value) ? null : `Choose a messiness for ${level}.`;
   }
+  if (field.kind === 'numberOrNone' && value === null) return null;
+  return isWholeIn(value, field.range)
+    ? null
+    : rangeError(`The ${field.name} of ${level}`, field.range);
 }
 
 function levelError(value: unknown, number: number): string | null {

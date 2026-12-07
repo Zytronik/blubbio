@@ -95,7 +95,7 @@ export function summarizeReplay(replay: Replay): GameSummary {
   return summarize(state, state.endedAt ?? replay.duration, counts);
 }
 
-function addCounts(a: ClearCounts, b: ClearCounts): ClearCounts {
+export function addCounts(a: ClearCounts, b: ClearCounts): ClearCounts {
   return {
     three: a.three + b.three,
     four: a.four + b.four,
