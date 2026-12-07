@@ -21,8 +21,12 @@ export function wikiTitle(markdown: string): string {
   return /^# (.+)$/m.exec(markdown)?.[1]?.trim() ?? '';
 }
 
+export function wikiBody(markdown: string): string {
+  return markdown.replace(/^# .+$/m, '');
+}
+
 export function wikiSummary(markdown: string): string {
-  return firstParagraph(markdown.replace(/^# .+$/m, ''));
+  return firstParagraph(wikiBody(markdown));
 }
 
 export function glossaryEntry(glossary: string, key: string): WikiEntry | null {

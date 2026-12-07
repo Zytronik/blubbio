@@ -5,7 +5,6 @@ import { css } from 'styled-system/css';
 const PAGE_LINK = /^([\w-]+)\.md(#[\w-]+)?$/;
 
 const TAG_STYLES: Readonly<Record<string, string>> = {
-  h1: css({ textStyle: 'heading.screen' }),
   h2: css({ textStyle: 'heading.sub', paddingBlockStart: 'stack' }),
   h3: css({ textStyle: 'body.label', color: 'accent.default', paddingBlockStart: 'field' }),
   ul: css({ display: 'flex', flexDir: 'column', gap: 'field', ps: 'stack', listStyle: 'disc' }),
