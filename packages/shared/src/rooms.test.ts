@@ -3,16 +3,19 @@ import { describe, expect, it } from 'vitest';
 import {
   type Room,
   type RoomPlayer,
+  type LobbyMode,
   type RoomSeries,
   afterLeaving,
   afterRound,
   canStartGame,
   defaultRoomSettings,
   roomGameError,
+  roomSetting,
   roomSettingsError,
   roundSettings,
   seriesWinner,
 } from './rooms';
+import { SETTING_FIELDS } from './game-settings';
 
 const a = { id: 'a', role: 'user' } as const;
 const b = { id: 'b', role: 'user' } as const;
@@ -149,6 +152,16 @@ describe('room games', () => {
     const race = roundSettings({ mode: 'sprint', settings: SPRINT_SETTINGS });
     expect(race.attack.perfectClear).toBe(0);
     expect(race.attack.byExtraBubbles.every((rule) => rule.flat + rule.perCombo === 0)).toBe(true);
+  });
+
+  it('let hosts set what their mode plays, but no attack in a race', () => {
+    const keys = (mode: LobbyMode): string[] =>
+      SETTING_FIELDS.filter((field) => roomSetting(mode, field)).map((field) => field.key);
+    expect(keys('standard')).toContain('attack');
+    expect(keys('sprint')).not.toContain('attack');
+    expect(keys('sprint')).toContain('clearTarget');
+    expect(keys('standard')).not.toContain('clearTarget');
+    expect(keys('highscore')).not.toContain('minAngle');
   });
 
   it("check the settings for the room's mode", () => {
