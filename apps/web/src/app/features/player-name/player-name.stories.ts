@@ -23,9 +23,9 @@ export const Guest: Story = { args: { username: 'Guest-x7k2pq' } };
 export const WithPicture: Story = {
   args: { picture: 'start', avatarUrl: PROFILE.avatarUrl },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('link', { name: 'Zytronik' });
+    const name = await within(canvasElement).findByRole('link', { name: 'Zytronik' });
     const picture = canvasElement.querySelector('a[aria-hidden="true"]');
-    await expect(picture?.getAttribute('href')).toBe('/u/Zytronik');
+    await expect(picture?.getAttribute('href')).toBe(name.getAttribute('href'));
     await expect(picture?.querySelector('img')).not.toBeNull();
   },
 };
