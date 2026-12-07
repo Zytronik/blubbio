@@ -64,6 +64,17 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
   ranked match at a time, so nothing changes their row between `settle`'s read and its save.
 - **friendships:** one row per pair, a request until the other side accepts (`accepted_at`).
 
+## Game settings
+
+- `GameSettingsService` loads every variant's latest `mode_settings` row at start and keeps them in
+  memory; games and the admin page read that, never the table. So settings only change through
+  the API (`PUT /api/admin/game-settings/…`): a row written to the database by hand stays
+  unseen until the API restarts, and the admin page, still showing the old version, saves it
+  back over.
+- A save names the versions it was edited from (`basedOn`). It's refused (409) once one of them
+  isn't current any more, so two admins, or two tabs, can't silently undo each other's changes.
+  The Global tab writes into every variant, so it names them all.
+
 ## Library gotchas
 
 - socket.io: `to([])` reaches everyone, not no one. Check for an empty list first.

@@ -32,6 +32,7 @@ export interface ModeSettings {
 
 export interface GameSettingsUpdate {
   settings: GameSettings;
+  basedOn: number[];
 }
 
 export const SETTING_GROUPS = ['Board', 'Bubbles', 'Rows', 'Levels', 'Garbage', 'Score'] as const;

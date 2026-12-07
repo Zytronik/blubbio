@@ -260,7 +260,12 @@ export class AdminSettingsPage {
     { mode, variant }: Panel['source'],
     settings: GameSettings,
   ): Promise<void> {
-    const version = await this.api.saveGameSettings(mode, variant, { settings });
+    const current = this.current();
+    if (!current) throw new Error('The settings are still loading.');
+    const version = await this.api.saveGameSettings(mode, variant, {
+      settings,
+      basedOn: [current.id],
+    });
     const drafts = this.drafts();
     this.saved.update((saved) =>
       saved?.map((current) =>
@@ -271,7 +276,8 @@ export class AdminSettingsPage {
   }
 
   private async saveGlobal(global: GameSettings): Promise<void> {
-    const saved = await this.api.saveGlobalSettings({ settings: global });
+    const basedOn = (this.saved.value() ?? []).map(({ id }) => id);
+    const saved = await this.api.saveGlobalSettings({ settings: global, basedOn });
     const drafts = this.drafts();
     this.saved.set(saved);
     if (drafts) {
