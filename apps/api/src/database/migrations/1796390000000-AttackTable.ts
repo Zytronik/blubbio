@@ -53,6 +53,16 @@ const DEFAULT_ATTACK = {
   perfectClear: 7,
 };
 
+// Cleaner garbage: `regular` keeps two pairs, `bad` one.
+const MESSINESS = {
+  copyClean: { colors: 4, pairs: 3 },
+  clean: { colors: 4, pairs: 3 },
+  regular: { colors: 5, pairs: 2 },
+  bad: { colors: 6, pairs: 1 },
+  worst: { colors: 7, pairs: 0 },
+  v1: { colors: 7, pairs: 1 },
+};
+
 function sizesOf<T>(old: OldTable, row: (rule: OldRule, size: number) => T): T[] {
   return Array.from({ length: SIZES }, (_, size) => {
     const rule = old.byExtraBubbles[Math.min(size, old.byExtraBubbles.length - 1)];
@@ -102,8 +112,9 @@ function isOld(table: unknown): table is OldTable & Record<string, unknown> {
 // Rules version 4 sends by clear size, with burning rows of its own and the messiness of the
 // attack. Every saved version gets the new shape in place: sprint and survival never send, and
 // highscore's points stay the same but for what a burning clear adds, so no leaderboard starts a
-// new season. Ranked then gets a version with the new attack table. Replays keep the old shape:
-// rules version 3 plays them.
+// new season for that. Then every variant gets a version with the cleaner messiness levels, and
+// ranked with the new attack table too, so each starts one new season. Replays keep the old
+// shape: rules version 3 plays them.
 export class AttackTable1796390000000 implements MigrationInterface {
   name = 'AttackTable1796390000000';
 
@@ -126,9 +137,13 @@ export class AttackTable1796390000000 implements MigrationInterface {
     }
     await queryRunner.query(
       `INSERT INTO "mode_settings" ("mode", "variant", "settings")
-       SELECT "mode", "variant", jsonb_set("settings", '{attack}', $1::jsonb) FROM "mode_settings"
-       WHERE "mode" = 'versus' AND "variant" = 'ranked' ORDER BY "id" DESC LIMIT 1`,
-      [JSON.stringify(DEFAULT_ATTACK)],
+       SELECT "mode", "variant", CASE WHEN "mode" = 'versus' AND "variant" = 'ranked'
+         THEN jsonb_set("settings", '{attack}', $2::jsonb) ELSE "settings" END
+         || jsonb_build_object('messiness', $1::jsonb)
+       FROM (SELECT DISTINCT ON ("mode", "variant") * FROM "mode_settings"
+             ORDER BY "mode", "variant", "id" DESC) AS "latest"
+       ORDER BY "id"`,
+      [JSON.stringify(MESSINESS), JSON.stringify(DEFAULT_ATTACK)],
     );
   }
 

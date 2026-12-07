@@ -12,8 +12,8 @@ Each level of messiness sets how many colors a row draws from and how many pairs
 | ----------- | -------------------------------------------------- |
 | `clean`     | few colors, several pairs                          |
 | `copyClean` | clean, picking its colors from the row below       |
-| `regular`   | more colors, one pair                              |
-| `bad`       | more colors, no pairs                              |
+| `regular`   | more colors, two pairs                             |
+| `bad`       | more colors still, one pair                        |
 | `worst`     | every color, no pairs                              |
 | `v1`        | v1's garbage, which can even make three of a color |
 
