@@ -19,6 +19,7 @@ export class BoardRenderer {
     private readonly world: Container,
     private readonly draw: Draw,
     private readonly garbageCount: Text,
+    private readonly hostSize: ResizeObserver,
   ) {}
 
   static async preload(): Promise<void> {
@@ -30,14 +31,21 @@ export class BoardRenderer {
     liveRenderers += 1;
     const app = new Application();
     await app.init({
-      resizeTo: host,
+      width: host.clientWidth,
+      height: host.clientHeight,
       backgroundAlpha: 0,
       antialias: true,
       autoDensity: true,
       resolution: window.devicePixelRatio,
       autoStart: false,
     });
+    app.canvas.style.position = 'absolute';
+    app.canvas.style.inset = '0';
     host.append(app.canvas);
+    const hostSize = new ResizeObserver(() => {
+      app.renderer.resize(host.clientWidth, host.clientHeight);
+    });
+    hostSize.observe(host);
     const world = new Container();
     const graphics = new Graphics();
     const garbageCount = new Text({
@@ -47,7 +55,7 @@ export class BoardRenderer {
     });
     world.addChild(graphics, garbageCount);
     app.stage.addChild(world);
-    return new BoardRenderer(app, world, { graphics, palette }, garbageCount);
+    return new BoardRenderer(app, world, { graphics, palette }, garbageCount, hostSize);
   }
 
   render(state: GameState, t: number, now: number, events: GameEvent[]): void {
@@ -73,6 +81,7 @@ export class BoardRenderer {
   }
 
   destroy(): void {
+    this.hostSize.disconnect();
     liveRenderers -= 1;
     this.app.destroy(
       { removeView: true, releaseGlobalResources: liveRenderers === 0 },

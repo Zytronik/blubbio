@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   afterNextRender,
   computed,
   inject,
@@ -43,6 +44,7 @@ const JUMP_MS = 5000;
 const MARKS_MS = 3000;
 const MAX_SOUND_SPEED = 2;
 const ROUND_PAUSE_MS = 2000;
+const DAMAGED = "This replay can't be played: its file is damaged.";
 const AUTOPLAY_KEY = 'blubbio.replayAutoplay';
 
 type Action = (player: ReplayPlayer, now: number) => void;
@@ -227,7 +229,10 @@ export class ReplayView {
   protected readonly player = signal<ReplayPlayer | null>(null);
   protected readonly round = signal(0);
   protected readonly pause = signal<{ title: string; score: string } | null>(null);
-  private parts: { engine: ReplayEngine; renderers: Renderer[] } | null = null;
+  private readonly injector = inject(Injector);
+  private engine: ReplayEngine | null = null;
+  private renderers: Renderer[] = [];
+  private destroyed = false;
   private stopFrames: (() => void) | undefined;
   protected readonly problem = signal<string | null>(null);
   protected readonly t = signal(0);
@@ -420,39 +425,49 @@ export class ReplayView {
   };
 
   constructor() {
-    let destroyed = false;
     inject(DestroyRef).onDestroy(() => {
-      destroyed = true;
+      this.destroyed = true;
       this.stopFrames?.();
-      for (const renderer of this.parts?.renderers ?? []) renderer.destroy();
+      for (const renderer of this.renderers) renderer.destroy();
     });
 
     afterNextRender(async () => {
       const { file } = this.replay();
       const engine = await loadReplayEngine(file.rulesVersion);
-      if (destroyed) return;
+      if (this.destroyed) return;
       if (!engine) {
         this.problem.set(
           `This replay was played under rules version ${file.rulesVersion}, which this version of blubb.io can't play.`,
         );
         return;
       }
+      this.engine = engine;
       try {
-        const stages = this.stages().map((stage) => stage.nativeElement);
-        const renderers = await Promise.all(
-          stages.map((stage) => engine.BoardRenderer.create(stage, readPalette(stage))),
-        );
-        if (destroyed) {
-          for (const renderer of renderers) renderer.destroy();
-          return;
-        }
-        this.parts = { engine, renderers };
-        const round = Math.min(this.startRound(), file.rounds.length - 1);
-        this.show(round, this.startAt(), false);
+        this.show(Math.min(this.startRound(), file.rounds.length - 1), this.startAt(), false);
       } catch {
-        this.problem.set("This replay can't be played: its file is damaged.");
+        this.problem.set(DAMAGED);
+        return;
       }
+      afterNextRender(() => void this.drawOnLaidOutStages(engine), { injector: this.injector });
     });
+  }
+
+  private async drawOnLaidOutStages(engine: ReplayEngine): Promise<void> {
+    try {
+      const stages = this.stages().map((stage) => stage.nativeElement);
+      const renderers = await Promise.all(
+        stages.map((stage) => engine.BoardRenderer.create(stage, readPalette(stage))),
+      );
+      if (this.destroyed) {
+        for (const renderer of renderers) renderer.destroy();
+        return;
+      }
+      this.renderers = renderers;
+      const player = this.player();
+      if (player) this.stopFrames = this.run(player);
+    } catch {
+      this.problem.set(DAMAGED);
+    }
   }
 
   private showMarks(): void {
@@ -495,12 +510,12 @@ export class ReplayView {
   }
 
   private show(round: number, startAt: number, play: boolean): void {
-    const parts = this.parts;
-    if (!parts) return;
+    const engine = this.engine;
+    if (!engine) return;
     this.stopFrames?.();
     const { file } = this.replay();
     const boards = this.seats().map((seat) => seatReplay(file, round, seat));
-    const player = new ReplayPlayer(parts.engine, boards, startAt);
+    const player = new ReplayPlayer(engine, boards, startAt);
     player.watch(this.watchedIndex());
     if (play) player.play(performance.now());
     if (round !== this.round()) {
@@ -512,7 +527,8 @@ export class ReplayView {
     }
     this.round.set(round);
     this.pause.set(null);
-    this.stopFrames = this.run(player, parts.renderers);
+    this.player.set(player);
+    this.stopFrames = this.renderers.length > 0 ? this.run(player) : undefined;
   }
 
   private roundOver(round: number): { title: string; score: string } {
@@ -570,12 +586,11 @@ export class ReplayView {
     return command ? COMMANDS[command] : null;
   }
 
-  private run(player: ReplayPlayer, renderers: Renderer[]): () => void {
-    this.player.set(player);
+  private run(player: ReplayPlayer): () => void {
     const round = this.round();
     const next = round < this.rounds().length - 1 ? round + 1 : null;
     let nextAt: number | null = null;
-    return drawBoards(this.audio, renderers, (now) => {
+    return drawBoards(this.audio, this.renderers, (now) => {
       const wasPlaying = player.playing;
       const { t, boards, events } = player.frame(now);
       const ended = wasPlaying && !player.playing && t >= player.duration;
