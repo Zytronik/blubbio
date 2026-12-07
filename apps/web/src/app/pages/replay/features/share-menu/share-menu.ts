@@ -13,6 +13,7 @@ import { CheckboxField } from '../../../../ui/checkbox-field/checkbox-field';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { formatGameTime } from '../../../../core/game/format-time';
 import { ToastStore } from '../../../../core/toasts/toast.store';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 
 interface SharedPlace {
   round: number | null;
@@ -31,7 +32,7 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
 @Component({
   selector: 'app-share-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CheckboxField, FormButton],
+  imports: [MenuSound, CheckboxField, FormButton],
   host: { '[class]': 'styles.root', '(document:keydown.escape)': 'close($event)' },
   template: `
     <button
@@ -63,7 +64,13 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
         </div>
         <div [class]="styles.actions">
           @for (site of sites(); track site.name) {
-            <a [href]="site.href" target="_blank" rel="noopener noreferrer" [class]="styles.link">
+            <a
+              appMenuSound
+              [href]="site.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              [class]="styles.link"
+            >
               {{ site.name }}
             </a>
           }

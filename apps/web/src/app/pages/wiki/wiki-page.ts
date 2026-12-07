@@ -13,9 +13,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
+import { AudioService } from '../../core/audio/audio.service';
 import { wikiPage } from '../../core/wiki/wiki-pages';
 import { WikiSettingsStore } from '../../core/wiki/wiki-settings.store';
 import { renderWiki } from './render-wiki';
+
+function linkAt(target: EventTarget | null): HTMLAnchorElement | null {
+  return target instanceof Element ? target.closest('a') : null;
+}
 
 @Component({
   selector: 'app-wiki-page',
@@ -24,7 +29,12 @@ import { renderWiki } from './render-wiki';
   template: `
     <main [class]="styles.main">
       @if (html(); as html) {
-        <article [class]="styles.content" [innerHTML]="html" (click)="follow($event)"></article>
+        <article
+          [class]="styles.content"
+          [innerHTML]="html"
+          (click)="follow($event)"
+          (mouseover)="hover($event)"
+        ></article>
       } @else {
         <h1 [class]="styles.title">No such page</h1>
         <p [class]="styles.muted">The wiki has no page called "{{ page() }}".</p>
@@ -39,6 +49,7 @@ export class WikiPage {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly audio = inject(AudioService);
   private readonly settings = inject(WikiSettingsStore);
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
 
@@ -59,8 +70,16 @@ export class WikiPage {
     });
   }
 
+  protected hover(event: MouseEvent): void {
+    const anchor = linkAt(event.target);
+    if (anchor !== null && !anchor.contains(linkAt(event.relatedTarget))) {
+      this.audio.play('menuHover');
+    }
+  }
+
   protected follow(event: MouseEvent): void {
-    const anchor = event.target instanceof Element ? event.target.closest('a') : null;
+    const anchor = linkAt(event.target);
+    if (anchor !== null) this.audio.play('menuFront');
     const href = anchor?.getAttribute('href');
     if (!href?.startsWith('/wiki/') || event.button !== 0) return;
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

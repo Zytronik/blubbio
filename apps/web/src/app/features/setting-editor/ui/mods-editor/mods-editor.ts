@@ -4,6 +4,7 @@ import { LEVEL_LIMITS, MOD_LIMITS, MOD_NAMES, PREVIEW_LIMITS } from '@blubbio/sh
 import { css } from 'styled-system/css';
 import { checkbox, input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
 import { choiceLabel, numberOf } from '../../../../core/game/choice-labels';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
@@ -39,6 +40,7 @@ interface Row {
 @Component({
   selector: 'app-mods-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MenuSound],
   host: { '[class]': 'styles.root' },
   template: `
     <table [class]="styles.table" [attr.aria-labelledby]="labelledBy()">
@@ -56,6 +58,7 @@ interface Row {
             <th [class]="styles.cell" scope="row">{{ row.name }}</th>
             <td [class]="styles.cell">
               <input
+                appMenuSound
                 #offered
                 type="checkbox"
                 [class]="styles.box"
@@ -94,6 +97,7 @@ interface Row {
                         />
                       } @else {
                         <select
+                          appMenuSound
                           #choice
                           [class]="styles.select"
                           (change)="set(row.id, param.key, choice.value)"

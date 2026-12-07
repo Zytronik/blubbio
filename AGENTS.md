@@ -285,8 +285,9 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
   beside a name is part of it (`picture`, `avatarUrl`), so both hover and link alike.
 - Audio through `AudioService` (Howler): files in `public/sounds`, listed in `audio/sounds.ts`.
   Every `appButton` plays the hover and click sounds itself (`sound="back"` for the way back);
-  menu links and the few other buttons get `appMenuSound`. The structure check refuses a silent
-  `<button>`.
+  everything else you can click (links, tabs, checkboxes, selects, sliders, `<summary>`) gets
+  `appMenuSound`, and the wiki's rendered links play them from `WikiPage`. The structure check
+  refuses a silent one.
 - A game starts once it has loaded: `GameLoader` (Pixi, the boards' font, the sounds) behind
   `<app-game-loading>`, then the boards; a solo game's countdown starts with its first frame. A
   versus match starts on the server's clock, so a room's Ready waits for the loader.

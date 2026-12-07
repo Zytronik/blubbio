@@ -4,6 +4,7 @@ import { type SettingKey, glossaryEntry } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { wikiPage } from '../../../../core/wiki/wiki-pages';
 import { WikiSettingsStore } from '../../../../core/wiki/wiki-settings.store';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 
 interface HintTarget {
   page: string;
@@ -17,7 +18,7 @@ let hints = 0;
 @Component({
   selector: 'app-wiki-hint',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [MenuSound, RouterLink],
   host: {
     '[class]': 'styles.root',
     '(mouseenter)': 'shown.set(true)',
@@ -28,6 +29,7 @@ let hints = 0;
   template: `
     @if (target(); as target) {
       <a
+        appMenuSound
         [routerLink]="['/wiki', target.page]"
         [fragment]="target.anchor"
         [attr.aria-label]="'About ' + target.title"

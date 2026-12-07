@@ -12,6 +12,7 @@ import { css } from 'styled-system/css';
 import { formatGameTime } from '../../../../core/game/format-time';
 import { SliderField } from '../../../../features/slider-field/slider-field';
 import { FormButton } from '../../../../ui/form-button/form-button';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 import { readText, writeText } from '../../../../core/storage/storage';
 
 const WIDTH = 1000;
@@ -60,7 +61,7 @@ function readReading(): GraphReading {
 @Component({
   selector: 'app-rate-graph',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, SliderField],
+  imports: [FormButton, SliderField, MenuSound],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.track">
@@ -69,6 +70,7 @@ function readReading(): GraphReading {
         [attr.viewBox]="viewBox"
         preserveAspectRatio="none"
         role="slider"
+        appMenuSound
         tabindex="0"
         aria-label="Seek"
         [attr.aria-valuemin]="0"

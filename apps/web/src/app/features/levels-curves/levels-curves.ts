@@ -14,6 +14,7 @@ import { css } from 'styled-system/css';
 import { checkbox, input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
 import { choiceLabel, numberOf } from '../../core/game/choice-labels';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
@@ -47,7 +48,7 @@ const PUSHING: Curve = { from: 8000, to: 1000, start: 0, end: 0, shape: 'geometr
 @Component({
   selector: 'app-levels-curves',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton],
+  imports: [MenuSound, FormButton],
   host: { '[class]': 'styles.root' },
   template: `
     <p [class]="styles.muted">
@@ -97,6 +98,7 @@ const PUSHING: Curve = { from: 8000, to: 1000, start: 0, end: 0, shape: 'geometr
                 @if (lever.part === 'pushEvery') {
                   <label [class]="styles.check">
                     <input
+                      appMenuSound
                       #pushing
                       type="checkbox"
                       [class]="styles.box"
@@ -124,6 +126,7 @@ const PUSHING: Curve = { from: 8000, to: 1000, start: 0, end: 0, shape: 'geometr
                 }
                 <td [class]="styles.cell">
                   <select
+                    appMenuSound
                     #shape
                     [class]="styles.select"
                     [attr.aria-label]="lever.label + ' shape'"
@@ -159,6 +162,7 @@ const PUSHING: Curve = { from: 8000, to: 1000, start: 0, end: 0, shape: 'geometr
             (input)="setStep(index, { from: numberOf(from.value) })"
           />
           <select
+            appMenuSound
             #messiness
             [class]="styles.select"
             [attr.aria-label]="'Messiness ' + (index + 1)"
