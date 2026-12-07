@@ -50,7 +50,7 @@ export class WikiIndexPage {
       display: 'flex',
       flexDir: 'column',
       gap: 'section',
-      maxW: 'settings',
+      maxW: 'page',
       minH: 'screen',
       p: 'section',
     }),
