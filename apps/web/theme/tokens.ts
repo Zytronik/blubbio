@@ -6,7 +6,10 @@ export const tokens = defineTokens({
     teal: { 500: { value: '#0ca789' } },
     yellow: { 400: { value: '#fac710' } },
     mint: { 500: { value: '#1db39d' } },
-    green: { 500: { value: '#11b287' } },
+    green: {
+      500: { value: '#11b287' },
+      700: { value: '#0b7a5c' },
+    },
     orange: { 500: { value: '#f2711c' } },
     crimson: { 700: { value: '#a00018' } },
     plum: { 700: { value: '#812151' } },
