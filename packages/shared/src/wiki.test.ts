@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { SPRINT_SETTINGS } from '@blubbio/game';
 import { describe, expect, it } from 'vitest';
 import { SETTING_FIELDS } from './game-settings';

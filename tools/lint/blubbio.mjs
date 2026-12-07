@@ -305,13 +305,15 @@ const noExcuseComments = {
   },
 };
 
-// For packages where everything a comment said lives in a name, a type, a test or docs/.
+// For packages where everything a comment said lives in a name, a type, a test or docs/. A
+// triple-slash directive isn't prose: TypeScript reads it.
 const noComments = {
   meta: { type: 'suggestion' },
   create(context) {
     return {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
+          if (comment.value.startsWith('/ <reference')) continue;
           context.report({
             loc: comment.loc,
             message:
