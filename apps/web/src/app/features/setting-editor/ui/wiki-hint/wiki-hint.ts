@@ -2,20 +2,19 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { RouterLink } from '@angular/router';
 import { type SettingKey, glossaryEntry } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { wikiPage } from '../../core/wiki/wiki-pages';
-import { WikiSettingsStore } from '../../core/wiki/wiki-settings.store';
+import { wikiPage } from '../../../../core/wiki/wiki-pages';
+import { WikiSettingsStore } from '../../../../core/wiki/wiki-settings.store';
 
 interface HintTarget {
   page: string;
-  anchor: string | undefined;
+  anchor: string;
   title: string;
   summary: string;
 }
 
 let hints = 0;
 
-// A ? linking to a wiki page, or to a setting's glossary entry, with its short form on hover or
-// focus.
+// A ? linking to a setting's glossary entry, with its short form on hover or focus
 @Component({
   selector: 'app-wiki-hint',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,24 +43,16 @@ let hints = 0;
   `,
 })
 export class WikiHint {
-  readonly page = input<string>();
-  readonly setting = input<SettingKey>();
+  readonly setting = input.required<SettingKey>();
 
   private readonly settings = inject(WikiSettingsStore);
   protected readonly shown = signal(false);
   protected readonly tipId = `wiki-hint-${++hints}`;
 
   protected readonly target = computed<HintTarget | null>(() => {
-    const setting = this.setting();
-    if (setting !== undefined) {
-      const glossary = wikiPage('glossary');
-      const entry = glossary ? glossaryEntry(glossary.markdown, setting) : null;
-      return entry && { page: 'glossary', ...entry, summary: this.settings.fill(entry.summary) };
-    }
-    const page = wikiPage(this.page() ?? '');
-    return page
-      ? { ...page, page: page.slug, anchor: undefined, summary: this.settings.fill(page.summary) }
-      : null;
+    const glossary = wikiPage('glossary');
+    const entry = glossary ? glossaryEntry(glossary.markdown, this.setting()) : null;
+    return entry && { page: 'glossary', ...entry, summary: this.settings.fill(entry.summary) };
   });
 
   protected readonly styles = {

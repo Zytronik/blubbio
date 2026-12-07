@@ -1,28 +1,48 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { PagePlaceholder, type PageLink } from '../../features/page-placeholder/page-placeholder';
+import { MenuScreen, type MenuLink } from '../../features/menu-screen/menu-screen';
 import { AuthStore } from '../../core/auth/auth.store';
 import { FriendsStore } from '../../core/channel/friends.store';
 
 @Component({
   selector: 'app-start-menu-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PagePlaceholder],
-  template: `<app-page-placeholder title="blubb.io" mode="menu" [links]="links()" />`,
+  imports: [MenuScreen],
+  template: `<app-menu-screen title="blubb.io" mode="menu" [links]="links()" />`,
 })
 export class StartMenuPage {
   private readonly auth = inject(AuthStore);
   private readonly friends = inject(FriendsStore);
 
-  protected readonly links = computed<PageLink[]>(() => {
+  protected readonly links = computed<MenuLink[]>(() => {
     const requests = this.friends.incomingCount();
     return [
-      { label: 'Multiplayer', path: '/multi' },
-      { label: 'Singleplayer', path: '/solo' },
-      { label: requests > 0 ? `Channel (${requests})` : 'Channel', path: '/channel' },
-      { label: 'Configuration', path: '/settings' },
-      { label: 'Wiki', path: '/wiki' },
-      { label: 'Patch notes', path: '/patch-notes' },
-      ...(this.auth.isAdmin() ? [{ label: 'Admin', path: '/admin' }] : []),
+      {
+        label: 'Multiplayer',
+        path: '/multi',
+        text: 'Ranked matches, and rooms to play with friends.',
+      },
+      { label: 'Singleplayer', path: '/solo', text: 'Sprint, Highscore and Survival on your own.' },
+      {
+        label: requests > 0 ? `Channel (${requests})` : 'Channel',
+        path: '/channel',
+        text: "Who's online, the latest news, and your friends.",
+      },
+      {
+        label: 'Configuration',
+        path: '/settings',
+        text: 'Controls, handling, sound and your profile.',
+      },
+      { label: 'Wiki', path: '/wiki', text: 'How the game works: its modes, mechanics and terms.' },
+      { label: 'Patch notes', path: '/patch-notes', text: 'What changed in each update.' },
+      ...(this.auth.isAdmin()
+        ? [
+            {
+              label: 'Admin',
+              path: '/admin',
+              text: 'Running games, rooms, players and the game settings.',
+            },
+          ]
+        : []),
     ];
   });
 
