@@ -15,7 +15,7 @@ const MIN_SPEED = 0.1;
 const MAX_SPEED = 10;
 const PREVIOUS_GRACE_MS = 300;
 
-interface ReplayFrame {
+export interface ReplayFrame {
   t: number;
   boards: GameState[];
   events: GameEvent[][];

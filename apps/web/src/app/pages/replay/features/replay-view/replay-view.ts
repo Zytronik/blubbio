@@ -28,7 +28,7 @@ import { readPalette } from '../../../../core/game/palette';
 import { type StatRow, statRows } from '../../../../core/game/stat-rows';
 import { downloadReplay } from '../../../../core/replays/replay-bytes';
 import { type ReplayEngine, loadReplayEngine } from '../../../../core/replays/replay-engines';
-import { ReplayPlayer, SPEEDS } from '../../../../core/replays/replay-player';
+import { type ReplayFrame, ReplayPlayer, SPEEDS } from '../../../../core/replays/replay-player';
 import type { LoadedReplay } from '../../../../core/replays/replays-api.service';
 import { BackKey, isTextField } from '../../../../core/navigation/back-key';
 import { scoreLine } from '../../../../core/rooms/series-score';
@@ -584,13 +584,25 @@ export class ReplayView {
     return command ? COMMANDS[command] : null;
   }
 
+  private frameOf(player: ReplayPlayer, now: number): ReplayFrame | null {
+    try {
+      return player.frame(now);
+    } catch {
+      this.stopFrames?.();
+      this.problem.set(DAMAGED);
+      return null;
+    }
+  }
+
   private run(player: ReplayPlayer): () => void {
     const round = this.round();
     const next = round < this.rounds().length - 1 ? round + 1 : null;
     let nextAt: number | null = null;
     return drawBoards(this.audio, this.renderers, (now) => {
       const wasPlaying = player.playing;
-      const { t, boards, events } = player.frame(now);
+      const frame = this.frameOf(player, now);
+      if (!frame) return null;
+      const { t, boards, events } = frame;
       const ended = wasPlaying && !player.playing && t >= player.duration;
       if (ended && next !== null && this.autoplay()) {
         nextAt = now + ROUND_PAUSE_MS;
