@@ -217,11 +217,10 @@ export class RoomsGateway
     const handling = parseHandling(request['handling']);
     if (!handling.ok) return handling;
     const player = toPlayer(socket.data.user, handling.value);
-    this.leaveQueue(player.id);
-    this.leaveRoom(player.id);
-    const room = this.rooms.create(player, settings.value, this.startingGame('standard'));
-    this.enter(player.id, room);
-    return { ok: true, room };
+    return this.switchRoom(player, () => ({
+      ok: true,
+      room: this.rooms.create(player, settings.value, this.startingGame('standard')),
+    }));
   }
 
   @SubscribeMessage('room:join')
@@ -236,11 +235,7 @@ export class RoomsGateway
     if (current?.id === roomId.toUpperCase()) {
       return { ok: true, room: this.rooms.setHandling(player.id, player.handling) ?? current };
     }
-    this.leaveQueue(player.id);
-    this.leaveRoom(player.id);
-    const result = this.rooms.join(player, roomId);
-    if (result.ok) this.enter(player.id, result.room);
-    return result;
+    return this.switchRoom(player, () => this.rooms.join(player, roomId));
   }
 
   @SubscribeMessage('room:leave')
@@ -582,9 +577,15 @@ export class RoomsGateway
     this.server.to(RANKED).emit('ranked:status', this.queueStatus());
   }
 
-  private enter(playerId: string, room: Room): void {
-    this.server.in(playerChannel(playerId)).socketsJoin(roomChannel(room.id));
-    this.broadcast(room);
+  private switchRoom(player: RoomPlayer, into: () => RoomResult): RoomResult {
+    this.leaveQueue(player.id);
+    this.leaveRoom(player.id);
+    const result = into();
+    if (result.ok) {
+      this.server.in(playerChannel(player.id)).socketsJoin(roomChannel(result.room.id));
+      this.broadcast(result.room);
+    }
+    return result;
   }
 
   private leaveRoom(playerId: string): void {
