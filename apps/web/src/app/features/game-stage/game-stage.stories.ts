@@ -69,3 +69,7 @@ export const RainbowMeter: Story = {
     }),
   },
 };
+
+export const Combo: Story = {
+  args: { driver: shown({ ...JOKER, combo: 4 }) },
+};

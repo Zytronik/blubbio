@@ -1,10 +1,4 @@
-import {
-  type GameState,
-  type Point,
-  angleAt,
-  cellCenter,
-  previewShot,
-} from '@blubbio/game';
+import { type GameState, type Point, angleAt, cellCenter, previewShot } from '@blubbio/game';
 import { type Draw, dealtBubble } from './draw';
 import type { Layout } from './layout';
 import { pathLength, pointAlong } from './path';
