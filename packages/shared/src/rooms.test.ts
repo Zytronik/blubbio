@@ -146,6 +146,10 @@ describe('rooms', () => {
   });
 });
 
+function roomKeys(mode: LobbyMode): string[] {
+  return SETTING_FIELDS.filter((field) => roomSetting(mode, field)).map((field) => field.key);
+}
+
 describe('room games', () => {
   it('play versus as set, and races without garbage', () => {
     expect(roundSettings({ mode: 'standard', settings: VERSUS_SETTINGS })).toBe(VERSUS_SETTINGS);
@@ -155,13 +159,11 @@ describe('room games', () => {
   });
 
   it('let hosts set what their mode plays, but no attack in a race', () => {
-    const keys = (mode: LobbyMode): string[] =>
-      SETTING_FIELDS.filter((field) => roomSetting(mode, field)).map((field) => field.key);
-    expect(keys('standard')).toContain('attack');
-    expect(keys('sprint')).not.toContain('attack');
-    expect(keys('sprint')).toContain('clearTarget');
-    expect(keys('standard')).not.toContain('clearTarget');
-    expect(keys('highscore')).not.toContain('minAngle');
+    expect(roomKeys('standard')).toContain('attack');
+    expect(roomKeys('sprint')).not.toContain('attack');
+    expect(roomKeys('sprint')).toContain('clearTarget');
+    expect(roomKeys('standard')).not.toContain('clearTarget');
+    expect(roomKeys('highscore')).not.toContain('minAngle');
   });
 
   it("check the settings for the room's mode", () => {
