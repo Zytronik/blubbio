@@ -1,9 +1,9 @@
 # Deployment
 
-|       | Frontend            | API                           | Database  | Files     | Deployed              |
-| ----- | ------------------- | ----------------------------- | --------- | --------- | --------------------- |
-| Local | `localhost:4200`    | `localhost:3000`              | Neon dev  | Blob dev  | never (`npm run dev`) |
-| Prod  | `blubb.io` (Vercel) | `api.blubb.io` (DigitalOcean) | Neon prod | Blob prod | on release            |
+| | Frontend | API | Database | Files | Deployed |
+| --- | --- | --- | --- | --- | --- |
+| Local | `localhost:4200` | `localhost:3000` | Neon dev | Blob dev | never (`npm run dev`) |
+| Prod | `blubb.io` (Vercel) | `api.blubb.io` (DigitalOcean) | Neon prod | Blob prod | on release |
 
 No previews: Vercel's git deployments are off (`vercel.json`). Test locally.
 
