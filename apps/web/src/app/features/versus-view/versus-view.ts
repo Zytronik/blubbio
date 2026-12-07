@@ -36,6 +36,7 @@ import type { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
 import { table as tableRecipe } from 'styled-system/recipes';
 import { GameLoading } from '../../ui/game-loading/game-loading';
+import { MountedBoards } from '../../core/game/mounted-boards';
 import { FormButton } from '../../ui/form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
 import { type Tab, Tabs } from '../../ui/tabs/tabs';
@@ -278,6 +279,7 @@ export class VersusView {
   protected readonly moved = signal(0);
   protected readonly rewind = signal(0);
   protected readonly resyncs = signal(0);
+  private readonly boards = new MountedBoards<BoardRenderer>();
   protected readonly loading = signal<'loading' | 'failed' | 'done'>('loading');
   protected readonly banners = boardBanners();
   protected readonly progress = signal<(string | null)[]>([]);
@@ -448,29 +450,22 @@ export class VersusView {
       if (seat !== null && end.winner === seat) audio.play('win');
     });
 
-    let destroyed = false;
-    let stop: (() => void) | undefined;
     inject(DestroyRef).onDestroy(() => {
-      destroyed = true;
-      stop?.();
       activeGame.stop();
       audio.playMusic('menu');
     });
 
-    afterNextRender(async () => {
-      const stages = this.stages().map((stage) => stage.nativeElement);
-      try {
-        const renderers = await Promise.all(stages.map((stage) => this.loader.board(stage)));
-        if (destroyed) {
-          for (const renderer of renderers) renderer.destroy();
-          return;
-        }
-        this.loading.set('done');
-        stop = this.run(renderers);
-      } catch {
-        if (!destroyed) this.loading.set('failed');
-      }
-    });
+    afterNextRender(() =>
+      this.boards
+        .mount(
+          () => Promise.all(this.stages().map((stage) => this.loader.board(stage.nativeElement))),
+          (renderers) => {
+            this.loading.set('done');
+            return this.run(renderers);
+          },
+        )
+        .catch(() => this.loading.set('failed')),
+    );
   }
 
   protected async leave(): Promise<void> {
@@ -497,7 +492,7 @@ export class VersusView {
     return this.usernames()[seat] ?? 'Player';
   }
 
-  private run(renderers: BoardRenderer[]): () => void {
+  private run(renderers: readonly BoardRenderer[]): () => void {
     const onAction = (event: ActionEvent): void => {
       if (event.action === 'back' && event.pressed) {
         if (this.end()) this.closed.emit();
@@ -533,7 +528,6 @@ export class VersusView {
       stopFrames();
       stopPinging();
       stopKeyboard();
-      for (const renderer of renderers) renderer.destroy();
     };
   }
 

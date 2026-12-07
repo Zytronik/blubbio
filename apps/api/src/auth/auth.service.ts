@@ -50,8 +50,6 @@ export class AuthService {
     private readonly users: Repository<UserEntity>,
     @InjectRepository(PasswordResetTokenEntity)
     private readonly resetTokens: Repository<PasswordResetTokenEntity>,
-    @InjectRepository(SoloBestEntity)
-    private readonly soloBests: Repository<SoloBestEntity>,
     private readonly tokens: TokenService,
   ) {}
 
@@ -122,10 +120,15 @@ export class AuthService {
   }
 
   async resetPassword({ token, password }: PasswordResetRequest): Promise<void> {
-    const stored = await this.findResetToken(token);
-    await this.users.update(stored.userId, { passwordHash: await hash(password, BCRYPT_ROUNDS) });
-    await this.resetTokens.delete({ userId: stored.userId });
-    await this.tokens.revokeAllRefreshTokens(stored.userId);
+    const { id, userId } = await this.findResetToken(token);
+    const passwordHash = await hash(password, BCRYPT_ROUNDS);
+    await this.users.manager.transaction(async (manager) => {
+      const claimed = await manager.delete(PasswordResetTokenEntity, { id });
+      if (!claimed.affected) throw new BadRequestException(INVALID_RESET_LINK);
+      await manager.delete(PasswordResetTokenEntity, { userId });
+      await manager.update(UserEntity, userId, { passwordHash });
+      await this.tokens.revokeAllRefreshTokens(userId, manager);
+    });
   }
 
   private async findResetToken(token: string): Promise<PasswordResetTokenEntity> {
@@ -140,8 +143,10 @@ export class AuthService {
   }
 
   private async setCountry(userId: string, country: string): Promise<void> {
-    await this.users.update(userId, { country });
-    await this.soloBests.update({ userId }, { country });
+    await this.users.manager.transaction(async (manager) => {
+      await manager.update(UserEntity, userId, { country });
+      await manager.update(SoloBestEntity, { userId }, { country });
+    });
   }
 
   private async userSession(user: UserEntity): Promise<IssuedSession> {

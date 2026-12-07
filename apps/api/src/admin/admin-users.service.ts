@@ -77,9 +77,11 @@ export class AdminUsersService {
   async remove(adminId: string, id: string): Promise<void> {
     if (id === adminId) throw new BadRequestException("You can't delete your own account here.");
     const user = await this.find(id);
-    await this.replays.forgetPlayer(id);
-    await this.users.delete(id);
-    await this.replays.removeUnused();
+    await this.users.manager.transaction(async (manager) => {
+      await this.replays.forgetPlayer(id, manager);
+      await manager.delete(UserEntity, id);
+      await this.replays.removeUnused(manager);
+    });
     for (const url of [user.avatarUrl, user.bannerUrl]) {
       if (url !== null) await this.blobs.remove(url);
     }

@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -29,7 +28,7 @@ import { readPalette } from '../../../../core/game/palette';
 import { type StatRow, statRows } from '../../../../core/game/stat-rows';
 import { downloadReplay } from '../../../../core/replays/replay-bytes';
 import { type ReplayEngine, loadReplayEngine } from '../../../../core/replays/replay-engines';
-import { ReplayPlayer, SPEEDS } from '../../../../core/replays/replay-player';
+import { type ReplayFrame, ReplayPlayer, SPEEDS } from '../../../../core/replays/replay-player';
 import type { LoadedReplay } from '../../../../core/replays/replays-api.service';
 import { BackKey, isTextField } from '../../../../core/navigation/back-key';
 import { scoreLine } from '../../../../core/rooms/series-score';
@@ -38,6 +37,7 @@ import { RateGraph } from '../rate-graph/rate-graph';
 import { ReplayControls, type ReplayCommand } from '../replay-controls/replay-controls';
 import { ShareMenu } from '../share-menu/share-menu';
 import { Delay } from '../../../../core/time/timers';
+import { MountedBoards } from '../../../../core/game/mounted-boards';
 
 const MAX_BOARDS = 4;
 const JUMP_MS = 5000;
@@ -232,8 +232,8 @@ export class ReplayView {
   protected readonly pause = signal<{ title: string; score: string } | null>(null);
   private readonly injector = inject(Injector);
   private engine: ReplayEngine | null = null;
-  private renderers: Renderer[] = [];
-  private destroyed = false;
+  private renderers: readonly Renderer[] = [];
+  private readonly boards = new MountedBoards<Renderer>();
   private stopFrames: (() => void) | undefined;
   protected readonly problem = signal<string | null>(null);
   protected readonly t = signal(0);
@@ -426,16 +426,10 @@ export class ReplayView {
   };
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.stopFrames?.();
-      for (const renderer of this.renderers) renderer.destroy();
-    });
-
     afterNextRender(async () => {
       const { file } = this.replay();
       const engine = await loadReplayEngine(file.rulesVersion);
-      if (this.destroyed) return;
+      if (this.boards.destroyed) return;
       if (!engine) {
         this.problem.set(
           `This replay was played under rules version ${file.rulesVersion}, which this version of blubb.io can't play.`,
@@ -455,17 +449,20 @@ export class ReplayView {
 
   private async drawOnLaidOutStages(engine: ReplayEngine): Promise<void> {
     try {
-      const stages = this.stages().map((stage) => stage.nativeElement);
-      const renderers = await Promise.all(
-        stages.map((stage) => engine.BoardRenderer.create(stage, readPalette(stage))),
+      await this.boards.mount(
+        () =>
+          Promise.all(
+            this.stages().map(({ nativeElement: stage }) =>
+              engine.BoardRenderer.create(stage, readPalette(stage)),
+            ),
+          ),
+        (renderers) => {
+          this.renderers = renderers;
+          const player = this.player();
+          if (player) this.stopFrames = this.run(player);
+          return (): void => this.stopFrames?.();
+        },
       );
-      if (this.destroyed) {
-        for (const renderer of renderers) renderer.destroy();
-        return;
-      }
-      this.renderers = renderers;
-      const player = this.player();
-      if (player) this.stopFrames = this.run(player);
     } catch {
       this.problem.set(DAMAGED);
     }
@@ -587,13 +584,25 @@ export class ReplayView {
     return command ? COMMANDS[command] : null;
   }
 
+  private frameOf(player: ReplayPlayer, now: number): ReplayFrame | null {
+    try {
+      return player.frame(now);
+    } catch {
+      this.stopFrames?.();
+      this.problem.set(DAMAGED);
+      return null;
+    }
+  }
+
   private run(player: ReplayPlayer): () => void {
     const round = this.round();
     const next = round < this.rounds().length - 1 ? round + 1 : null;
     let nextAt: number | null = null;
     return drawBoards(this.audio, this.renderers, (now) => {
       const wasPlaying = player.playing;
-      const { t, boards, events } = player.frame(now);
+      const frame = this.frameOf(player, now);
+      if (!frame) return null;
+      const { t, boards, events } = frame;
       const ended = wasPlaying && !player.playing && t >= player.duration;
       if (ended && next !== null && this.autoplay()) {
         nextAt = now + ROUND_PAUSE_MS;

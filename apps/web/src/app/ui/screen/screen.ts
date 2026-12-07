@@ -7,6 +7,7 @@ import { BackKey } from '../../core/navigation/back-key';
 
 export type PageMode =
   | 'menu'
+  | 'reading'
   | 'multiplayer'
   | 'singleplayer'
   | 'config'
@@ -55,6 +56,7 @@ export class Screen {
 
   private readonly titles: Record<PageMode, string> = {
     menu: css({ textStyle: 'heading.hero', color: 'fg.default' }),
+    reading: css({ textStyle: 'heading.screen', color: 'fg.default' }),
     multiplayer: css({ textStyle: 'heading.hero', color: 'mode.multiplayer' }),
     singleplayer: css({ textStyle: 'heading.hero', color: 'mode.singleplayer' }),
     config: css({ textStyle: 'heading.hero', color: 'mode.config' }),

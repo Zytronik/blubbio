@@ -9,7 +9,7 @@ import {
   isRegistered,
   type SessionUser,
 } from '@blubbio/shared';
-import { LessThan, Repository } from 'typeorm';
+import { type EntityManager, LessThan, Repository } from 'typeorm';
 import { createStoredToken, isLiveToken, parseSecretToken } from '../common/secret-token';
 import { RefreshTokenEntity } from './refresh-token.entity';
 
@@ -68,8 +68,11 @@ export class TokenService {
     if (parsed) await this.refreshTokens.delete(parsed.id);
   }
 
-  async revokeAllRefreshTokens(userId: string): Promise<void> {
-    await this.refreshTokens.delete({ userId });
+  async revokeAllRefreshTokens(
+    userId: string,
+    manager: EntityManager = this.refreshTokens.manager,
+  ): Promise<void> {
+    await manager.delete(RefreshTokenEntity, { userId });
   }
 
   private async findValid(token: string): Promise<RefreshTokenEntity | null> {

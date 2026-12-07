@@ -297,7 +297,8 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
   goes where its Back link goes (`backKey` where the way back is elsewhere), through `BackKey`
   (`core/navigation/back-key.ts`). Dialogs and key binding take the key first.
 - Screens that show boards draw them with `drawBoards` (`core/game/boards.ts`): they say each
-  frame which boards, times and events to show and whose sounds to play.
+  frame which boards, times and events to show and whose sounds to play. `MountedBoards` owns
+  their renderers: it creates them once laid out and destroys them, and the loop, with the screen.
 
 ## Git & releases
 

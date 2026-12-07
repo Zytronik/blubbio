@@ -29,6 +29,7 @@ import { countdownSound } from '../../core/game/game-sounds';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
 import { GameLoader } from '../../core/game/game-loader';
 import { GameLoading } from '../../ui/game-loading/game-loading';
+import { MountedBoards } from '../../core/game/mounted-boards';
 
 export interface GameFrame {
   state: GameState;
@@ -105,6 +106,7 @@ export class GameStage {
   );
   protected readonly perSecond = signal('0.00');
   protected readonly banner = signal<string | null>(null);
+  private readonly boards = new MountedBoards<BoardRenderer>();
   protected readonly loading = signal<'loading' | 'failed' | 'done'>('loading');
 
   protected readonly styles = {
@@ -137,31 +139,22 @@ export class GameStage {
   constructor() {
     const { audio } = this;
     audio.playMusic('game');
-    let destroyed = false;
-    let stop: (() => void) | undefined;
-    inject(DestroyRef).onDestroy(() => {
-      destroyed = true;
-      stop?.();
-      audio.playMusic('menu');
-    });
-    afterNextRender(async () => {
-      const stage = this.stage().nativeElement;
-      try {
-        const renderer = await this.loader.board(stage);
-        if (destroyed) {
-          renderer.destroy();
-          return;
-        }
-        this.loading.set('done');
-        stop = this.run(renderer);
-      } catch {
-        if (!destroyed) this.loading.set('failed');
-      }
-    });
+    inject(DestroyRef).onDestroy(() => audio.playMusic('menu'));
+    afterNextRender(() =>
+      this.boards
+        .mount(
+          async () => [await this.loader.board(this.stage().nativeElement)],
+          (renderers) => {
+            this.loading.set('done');
+            return this.run(renderers);
+          },
+        )
+        .catch(() => this.loading.set('failed')),
+    );
   }
 
-  private run(renderer: BoardRenderer): () => void {
-    const stop = drawBoards(this.audio, [renderer], (now) => {
+  private run(renderers: readonly BoardRenderer[]): () => void {
+    return drawBoards(this.audio, renderers, (now) => {
       const { state, t, events, banner } = this.driver().frame(now);
       if (state.status === 'won') this.audio.stopMusic();
       this.time.set(formatGameTime(timeLeft(state, t) ?? t));
@@ -176,9 +169,5 @@ export class GameStage {
       }
       return { boards: [state], times: [t], events: [events], followed: 0, muted: false };
     });
-    return () => {
-      stop();
-      renderer.destroy();
-    };
   }
 }
