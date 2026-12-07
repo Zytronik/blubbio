@@ -2,7 +2,7 @@ import { defineRecipe } from '@pandacss/dev';
 
 export const link = defineRecipe({
   className: 'link',
-  base: { textDecoration: 'underline', cursor: 'pointer' },
+  base: { w: 'fit-content', textDecoration: 'underline', cursor: 'pointer' },
   variants: {
     tone: {
       nav: { textStyle: 'body.label', _hover: { color: 'accent.default' } },
