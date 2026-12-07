@@ -49,9 +49,11 @@ export class SurvivalPage {
   protected readonly offersHeadStarts = computed(
     () => (this.startSettings.value()?.settings.headStarts.length ?? 0) > 0,
   );
-  protected readonly options = computed((): SoloOptions => ({
-    headStart: this.offersHeadStarts() ? this.headStart() : 0,
-  }));
+  protected readonly options = computed(
+    (): SoloOptions => ({
+      headStart: this.offersHeadStarts() ? this.headStart() : 0,
+    }),
+  );
   protected readonly extras = computed((): LeaderboardExtra[] =>
     this.offersHeadStarts() ? ['headStart'] : [],
   );

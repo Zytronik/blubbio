@@ -11,6 +11,7 @@ const FIRST: Level = {
   pushEvery: null,
   pushRows: 1,
   scoreMultiplier: 100,
+  attackMultiplier: 100,
 };
 
 const meta: Meta<LevelsEditor> = {
@@ -37,6 +38,15 @@ export const Rising: Story = {
       { ...FIRST, from: 40, garbageDelay: 900, scoreMultiplier: 125 },
       { ...FIRST, from: 90, messiness: 'bad', pushEvery: 12_000, scoreMultiplier: 150 },
       { ...FIRST, from: 150, messiness: 'worst', pushEvery: 7000, pushRows: 2 },
+    ],
+  },
+};
+export const RankedEscalating: Story = {
+  args: {
+    levels: [
+      FIRST,
+      { ...FIRST, from: 180_000, attackMultiplier: 150 },
+      { ...FIRST, from: 240_000, attackMultiplier: 200 },
     ],
   },
 };
