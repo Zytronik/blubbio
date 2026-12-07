@@ -350,6 +350,40 @@ export const ADMIN_ROOMS: AdminRoom[] = [
     gameStartedAt: minutesAgo(3),
     kicked: 1,
   },
+  {
+    id: 'R4NK3D',
+    settings: { name: 'Ranked match', maxPlayers: 2, isPrivate: true, firstTo: 3 },
+    game: { mode: 'standard', settings: VERSUS_SETTINGS },
+    hostId: 'user-1',
+    players: [
+      {
+        id: 'user-1',
+        username: 'Zytronik',
+        isGuest: false,
+        connected: true,
+        reconnectBy: null,
+        handling: DEFAULT_HANDLING,
+        playing: true,
+        ready: true,
+      },
+      {
+        id: 'user-3',
+        username: 'bubblequeen',
+        isGuest: false,
+        connected: true,
+        reconnectBy: null,
+        handling: DEFAULT_HANDLING,
+        playing: true,
+        ready: true,
+      },
+    ],
+    status: 'playing',
+    ranked: true,
+    series: { playerIds: ['user-1', 'user-3'], wins: [2, 1], round: 4 },
+    createdAt: minutesAgo(6),
+    gameStartedAt: minutesAgo(1),
+    kicked: 0,
+  },
 ];
 
 export const ADMIN_USERS: AdminUserPage = {

@@ -51,6 +51,14 @@ export class AdminPage {
             : `${games.filter((game) => game.mode === mode).length} running`,
       })),
       {
+        label: 'Ranked',
+        path: '/admin/ranked',
+        summary:
+          rooms === undefined
+            ? '…'
+            : `${rooms.filter((room) => room.ranked && room.status === 'playing').length} running`,
+      },
+      {
         label: 'Rooms',
         path: '/admin/rooms',
         summary:

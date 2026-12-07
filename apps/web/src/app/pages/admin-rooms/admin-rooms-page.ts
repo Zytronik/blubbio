@@ -30,21 +30,24 @@ import { MenuSound } from '../../core/audio/menu-sound';
                 <span [class]="styles.name">{{ room.settings.name }}</span>
                 <div [class]="styles.actions">
                   <span [class]="styles.muted">
-                    {{ room.id }} · {{ room.settings.isPrivate ? 'Private' : 'Public' }}
+                    {{ room.id }} ·
+                    {{ room.ranked ? 'Ranked' : room.settings.isPrivate ? 'Private' : 'Public' }}
                   </span>
-                  <button
-                    type="button"
-                    appButton
-                    tone="secondary"
-                    size="sm"
-                    appMenuSound
-                    [disabled]="
-                      room.status === 'playing' || room.players.length >= room.settings.maxPlayers
-                    "
-                    (click)="join(room.id)"
-                  >
-                    Join
-                  </button>
+                  @if (!room.ranked) {
+                    <button
+                      type="button"
+                      appButton
+                      tone="secondary"
+                      size="sm"
+                      appMenuSound
+                      [disabled]="
+                        room.status === 'playing' || room.players.length >= room.settings.maxPlayers
+                      "
+                      (click)="join(room.id)"
+                    >
+                      Join
+                    </button>
+                  }
                   @if (room.status === 'playing') {
                     <button
                       type="button"

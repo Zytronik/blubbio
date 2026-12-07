@@ -1,4 +1,10 @@
-import { DEFAULT_SETTINGS, type Room, type RoomResult, type RoomSettings } from '@blubbio/shared';
+import {
+  DEFAULT_SETTINGS,
+  type RankedMatchFound,
+  type Room,
+  type RoomResult,
+  type RoomSettings,
+} from '@blubbio/shared';
 import { describe, expect, it } from 'vitest';
 import { type Account, admin, guest, register } from '../testing/accounts';
 import { call } from '../testing/http';
@@ -566,6 +572,24 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const socket = await connect(boss.token);
       const watched = await socket.emitWithAck('watch:match', made.id);
       expect(watched).toMatchObject({ ok: true, usernames: ['Ann', 'Ben'] });
+    });
+
+    it('lets admins watch a ranked match too', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      const found = new Promise<RankedMatchFound>((resolve) =>
+        ann.socket.once('ranked:found', resolve),
+      );
+      const started = new Promise((resolve) => ann.socket.once('match:start', resolve));
+      await ann.socket.emitWithAck('ranked:join', { handling });
+      await ben.socket.emitWithAck('ranked:join', { handling });
+      const { roomId } = await found;
+      await started;
+      const socket = await connect((await admin(api())).token);
+      expect(await socket.emitWithAck('watch:match', roomId)).toMatchObject({
+        ok: true,
+        usernames: expect.arrayContaining(['Ann', 'Ben']),
+      });
     });
 
     it('refuses players, rooms without a match, and no id', async () => {
