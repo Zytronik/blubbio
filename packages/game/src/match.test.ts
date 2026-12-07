@@ -216,10 +216,11 @@ describe('matches', () => {
   });
 
   it('count a round from the rainbow meters its boards carried in', () => {
-    const rainbows = [VERSUS_SETTINGS.rainbow.full, VERSUS_SETTINGS.rainbow.full];
-    const inputs = randomMatchInputs(12).flatMap((seated, index) =>
+    const full = VERSUS_SETTINGS.rainbow?.full ?? 0;
+    const rainbows = [full, full];
+    const inputs = randomMatchInputs(12).flatMap((seated, index): SeatedInput[] =>
       index % 10 === 0
-        ? [seated, { ...seated, input: { t: seated.input.t, type: 'rainbow' } }]
+        ? [seated, { ...seated, input: { t: seated.input.t, type: 'rainbow' as const } }]
         : [seated],
     );
     const match = play(createMatch(BUSY, HANDLINGS, 12, rainbows), inputs);
