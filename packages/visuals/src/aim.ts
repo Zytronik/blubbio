@@ -8,32 +8,12 @@ import {
 } from '@blubbio/game';
 import { type Draw, dealtBubble } from './draw';
 import type { Layout } from './layout';
+import { pathLength, pointAlong } from './path';
 
 const GUIDE_PIECE = 0.2;
 
-function pointAlong(points: Point[], distance: number): Point {
-  let left = distance;
-  for (let i = 1; i < points.length; i++) {
-    const from = points[i - 1] as Point;
-    const to = points[i] as Point;
-    const length = Math.hypot(to.x - from.x, to.y - from.y);
-    if (left <= length && length > 0) {
-      const share = left / length;
-      return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
-    }
-    left -= length;
-  }
-  return points.at(-1) as Point;
-}
-
 function drawGuide(draw: Draw, points: Point[], share: number, alpha: number): void {
-  let total = 0;
-  for (let i = 1; i < points.length; i++) {
-    const from = points[i - 1] as Point;
-    const to = points[i] as Point;
-    total += Math.hypot(to.x - from.x, to.y - from.y);
-  }
-  const shown = total * share;
+  const shown = pathLength(points) * share;
   for (let at = 0; at < shown; at += GUIDE_PIECE) {
     const from = pointAlong(points, at);
     const to = pointAlong(points, Math.min(shown, at + GUIDE_PIECE));
