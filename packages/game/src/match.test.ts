@@ -22,9 +22,7 @@ import { summarizeMatch } from './summary';
 import { type Bubbles, withBubbles } from './testing';
 
 const EMPTY: GameSettings = { ...VERSUS_SETTINGS, prefillRows: 0 };
-// Two rows above the death rows, so a single bubble or garbage row can end a game.
 const CRAMPED: GameSettings = { ...EMPTY, rules: { ...EMPTY.rules, rows: 2 } };
-// Few colors clear often, so random play sends plenty of garbage.
 const BUSY: GameSettings = { ...VERSUS_SETTINGS, rules: { ...VERSUS_SETTINGS.rules, colors: 3 } };
 const HANDLINGS = [DEFAULT_HANDLING, { aimSpeed: 90, toggleAimSpeed: 20 }];
 const FULL_TOP = { 0: { ...Array.from({ length: 8 }, () => 0) } };
@@ -83,7 +81,6 @@ function eventsOf(events: GameEvent[][], seat: number): GameEvent[] {
   return events[seat] ?? [];
 }
 
-// A board that ended at `at`, with these points
 function ended(board: GameState, status: 'won' | 'lost', at: number, score = 0): GameState {
   return {
     ...board,
@@ -126,7 +123,6 @@ describe('matches', () => {
 
     const { state, events } = stepMatch(attacked, { seat: 1, input: { t: 100, type: 'shoot' } });
     expect(eventsOf(events, 1)).toContainEqual({ type: 'attack', rows: 5 });
-    // Its clear was perfect too, so one row comes back: perfectClearRows.
     expect(boardOf(state, 1).incoming).toHaveLength(VERSUS_SETTINGS.perfectClearRows);
     expect(boardOf(state, 0).incoming).toHaveLength(5);
   });
@@ -141,7 +137,6 @@ describe('matches', () => {
     );
     const over = stepMatch(match, { seat: 0, input: { t: 100, type: 'shoot' } }).state;
     expect(matchResult(over)).toEqual({ winner: 1, endedAt: 100 });
-    // Inputs at the same time go in seat order, so this one comes too late.
     expect(stepMatch(over, { seat: 1, input: { t: 100, type: 'shoot' } }).state).toBe(over);
   });
 
@@ -230,7 +225,6 @@ describe('rollback', () => {
       const expected = advanceMatch(play(start, ordered), end).state;
       expect(expected.boards.some((board) => board.stats.garbageReceived > 0)).toBe(true);
 
-      // Each message arrives up to 600 ms late, but a seat's own messages stay in order.
       const rng = { state: seed };
       const lastArrival = [0, 0];
       const arrivals = ordered
@@ -246,7 +240,6 @@ describe('rollback', () => {
       let settled = 0;
       for (const { at, input } of arrivals) {
         timeline = insertInput(timeline, input).timeline;
-        // Nothing that arrives later can be older than 600 ms.
         if (at - 600 > settled) {
           settled = at - 600;
           timeline = settleTimeline(timeline, settled);

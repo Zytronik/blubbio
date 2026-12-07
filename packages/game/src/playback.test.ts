@@ -82,7 +82,6 @@ function matchReplay(seed: number): MatchReplay {
   };
 }
 
-// The board after every input up to t, played from the start.
 function fromStart(replay: Replay, t: number): ReturnType<typeof createGame> {
   let state = createGame(replay.settings, replay.handling, replay.seed);
   for (const input of replay.inputs) {
@@ -186,7 +185,6 @@ describe('rate graph', () => {
   });
 
   it('weighs shots by their distance, clipped to the game', () => {
-    // A shot on the edge of the window weighs nothing; at the game's ends only half the window counts.
     const samples = rateGraph([0, 500, 1000], 1000, { window: 500, sampleMs: 500 });
     expect(samples.map((rate) => rate.toFixed(3))).toEqual(['3.750', '1.875', '3.750']);
   });
@@ -200,7 +198,6 @@ describe('rate graph', () => {
 
   it('reads a steady rate as that rate', () => {
     const times = Array.from({ length: 101 }, (_, i) => i * 100);
-    // Away from the ends, where a shot right on 0 or 10 s weighs as much as a whole gap
     const inside = rateGraph(times, 10_000, { window: 1500, sampleMs: 2500 }).slice(1, -1);
     for (const sample of inside) expect(sample).toBeCloseTo(10, 1);
   });

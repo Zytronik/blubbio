@@ -4,7 +4,6 @@
   "jsPlugins": ["../../tools/lint/blubbio.mjs"],
   "rules": {
     "blubbio/is-registered": "error",
-    "blubbio/no-jsdoc": "error",
     "blubbio/no-imports": [
       "error",
       {
@@ -23,7 +22,6 @@
         "reason": "Shared code is plain TypeScript both apps use: no framework."
       }
     ],
-    "blubbio/no-disable-comments": "error",
-    "blubbio/no-excuse-comments": "error"
+    "blubbio/no-comments": "error"
   }
 }

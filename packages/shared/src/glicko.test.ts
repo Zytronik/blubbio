@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NEW_RATING, idle, idleDeviationSql, rate, winChance } from './glicko';
 
-// The SQL as JavaScript: it only uses LEAST, SQRT, POWER and arithmetic.
 function evaluateSql(sql: string): unknown {
   const js = sql
     .replaceAll('LEAST', 'Math.min')

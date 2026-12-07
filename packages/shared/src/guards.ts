@@ -20,8 +20,6 @@ export function isOneOf<T extends string | number>(
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
-// A parser from the check that says what's wrong with a value: the check vouches for the type,
-// so it's declared next to it.
 export function parserFrom<T>(
   error: (value: unknown) => string | null,
 ): (value: unknown) => Parsed<T> {

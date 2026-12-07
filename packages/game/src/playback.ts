@@ -8,8 +8,6 @@ import {
   shotsPerSecond,
 } from './summary';
 
-// Compact text for a board's inputs: per input the ms since the one before in base 36, then a
-// capital letter for its type; garbage adds its rows in base 36 and a dot.
 const CODES = {
   'press left': 'A',
   'release left': 'B',
@@ -69,7 +67,6 @@ function inputOf(key: CodeKey, t: number, rows: number | null): GameInput | null
     : null;
 }
 
-// Null when the text isn't a list of at most `max` inputs in order of time.
 export function decodeInputs(text: string, max: number): GameInput[] | null {
   const inputs: GameInput[] = [];
   let t = 0;
@@ -90,20 +87,15 @@ const KEYFRAME_EVERY = 50;
 
 export interface Playback {
   replay: Replay;
-  // keyframes[k] is the state after the first k × KEYFRAME_EVERY inputs
   keyframes: GameState[];
-  // When the board shot, and when garbage landed on it
   shots: number[];
   landings: number[];
-  // cleared[n] is how many bubbles shot n cleared, dropped ones included
   cleared: number[];
-  // counts[n] is what the first n shots made
   counts: ShotCounts[];
 }
 
 export interface PlaybackPosition {
   state: GameState;
-  // The first input not played yet
   next: number;
 }
 
@@ -130,7 +122,6 @@ export function createPlayback(replay: Replay): Playback {
         playback.cleared[last] = (playback.cleared[last] ?? 0) + event.bubbles.length;
       }
     }
-    // Only an input with a shot changes the counts.
     if (playback.counts.length > playback.shots.length) return;
     const last = playback.counts.at(-1) ?? emptyShotCounts();
     const counts = { ...last, clears: { ...last.clears }, bounceClears: { ...last.bounceClears } };
@@ -147,7 +138,6 @@ export function createPlayback(replay: Replay): Playback {
   return playback;
 }
 
-// The board at t, played from the nearest keyframe.
 export function playbackAt(playback: Playback, t: number): PlaybackPosition {
   const { inputs, duration } = playback.replay;
   const at = Math.round(Math.min(Math.max(t, 0), duration));
@@ -162,7 +152,6 @@ export function playbackAt(playback: Playback, t: number): PlaybackPosition {
   return { state: advance(state, Math.max(at, state.t)).state, next };
 }
 
-// From a position to a later t, with what happened on the way, for sounds and animations.
 export function playForward(
   playback: Playback,
   from: PlaybackPosition,
@@ -185,14 +174,12 @@ export function playForward(
   return { position: { state, next }, events };
 }
 
-// The stats the results would show, had the game ended with this board at t.
 export function statsAt(playback: Playback, state: GameState, t: number): PlayStats {
   const counts = playback.counts[state.stats.shots] ?? playback.counts.at(-1) ?? emptyShotCounts();
   const time = Math.min(t, state.endedAt ?? t);
   return { ...state.stats, shotsPerSecond: shotsPerSecond(state.stats.shots, time), ...counts };
 }
 
-// How many items pass, for items sorted with the passing ones first.
 function partition(length: number, passes: (i: number) => boolean): number {
   let low = 0;
   let high = length;
@@ -204,17 +191,11 @@ function partition(length: number, passes: (i: number) => boolean): number {
   return low;
 }
 
-// The integral of the biweight kernel (1 − u²)² from 0 to u
 function biweightArea(u: number): number {
   const u3 = u * u * u;
   return u - (2 * u3) / 3 + (u3 * u * u) / 5;
 }
 
-// Per second at t: the times within ±window of it, each weighted by (1 − d²)² for d its distance
-// in windows, over the weight a steady one per ms would get there, clipped to the game. The weights
-// fall off smoothly, so the curve has no steps where a shot enters or leaves the window. Averaging
-// per-shot rates (1 / gap) instead would always come out higher. With amounts, each time counts
-// its amount (bubbles cleared per second) instead of one.
 export function rateAt(
   times: number[],
   duration: number,

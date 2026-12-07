@@ -22,9 +22,7 @@ describe('ranks', () => {
     const ladder = ladderOf(ratings);
     expect(ladder).toHaveLength(RANKS.length);
     expect(ladder[0]).toBe(0);
-    // P+: the best 1 %
     expect(ladder.at(-1)).toBe(2000);
-    // A-: the best 46 %
     expect(ladder[8]).toBe(2000 - 45);
     expect(ratings.length).toBeGreaterThanOrEqual(MIN_LADDER_PLAYERS);
   });

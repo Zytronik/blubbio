@@ -35,7 +35,6 @@ export interface AudioSettings {
   sfx: number;
 }
 
-// Toasts; only registered players have friends to hear about
 export interface NotificationSettings {
   friendsOnline: boolean;
 }

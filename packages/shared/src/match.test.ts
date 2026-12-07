@@ -33,7 +33,6 @@ import {
   settleReferee,
 } from './match-referee';
 
-// Random play on these clears and sends garbage often, and a match lasts 10 to 30 seconds.
 const BUSY: GameSettings = {
   ...VERSUS_SETTINGS,
   prefillRows: 2,
@@ -86,8 +85,6 @@ interface OnlineMatch {
   end: number;
 }
 
-// Two players and the server, each message delayed by its receiver's lag. Messages on one
-// connection keep their order, as over TCP.
 function playOnline(seed: number, lag: number[], spikes: boolean): OnlineMatch {
   const random = seeded(seed + 1);
   const start = matchStart(seed);
