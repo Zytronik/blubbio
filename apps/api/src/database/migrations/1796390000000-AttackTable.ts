@@ -60,30 +60,31 @@ function sizesOf<T>(old: OldTable, row: (rule: OldRule, size: number) => T): T[]
   });
 }
 
+function plain(rule: OldRule): [number, number] {
+  return [rule.flat, rule.perCombo * 100 + rule.perHalfCombo * 50];
+}
+
+function rowAt([rows, perCombo]: [number, number], size: number): Record<string, unknown> {
+  const [, , messiness, droppedMessiness] = PLAIN[size] ?? [0, 0, 'regular', 'regular'];
+  return { rows, perCombo, messiness, droppedMessiness };
+}
+
 // The same rows as before by clear size, the half combo as 50 %, a burning clear's multiplied
 // out; messiness as the default table has it.
 function attackFrom(old: OldTable): Record<string, unknown> {
-  const plain = (rule: OldRule): [number, number] => [
-    rule.flat,
-    rule.perCombo * 100 + rule.perHalfCombo * 50,
-  ];
-  const row = ([rows, perCombo]: [number, number], size: number): Record<string, unknown> => {
-    const [, , messiness, droppedMessiness] = PLAIN[size] ?? [0, 0, 'regular', 'regular'];
-    return { rows, perCombo, messiness, droppedMessiness };
-  };
   const burning = ([rows, perCombo]: [number, number]): [number, number] => [
     Math.floor((rows * old.burningClear) / 100),
     Math.floor((perCombo * old.burningClear) / 100),
   ];
   return {
-    bySize: sizesOf(old, (rule, size) => row(plain(rule), size)),
-    burningBySize: sizesOf(old, (rule, size) => row(burning(plain(rule)), size)),
+    bySize: sizesOf(old, (rule, size) => rowAt(plain(rule), size)),
+    burningBySize: sizesOf(old, (rule, size) => rowAt(burning(plain(rule)), size)),
     perfectClear: old.perfectClear,
   };
 }
 
 function scoreFrom(old: OldTable & Record<string, unknown>): Record<string, unknown> {
-  const { byExtraBubbles, burningClear, ...rest } = old;
+  const { byExtraBubbles: _byExtraBubbles, burningClear, ...rest } = old;
   return {
     ...rest,
     bySize: sizesOf(old, (rule) => ({ points: rule.flat, perCombo: rule.perCombo })),
