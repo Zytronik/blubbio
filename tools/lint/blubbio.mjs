@@ -233,6 +233,78 @@ const noDisableComments = {
   },
 };
 
+// A comment that excuses the code under it asks for a fix instead: one that calls the code a
+// stopgap, or says why a cast is fine. The types say what a cast claims, or a parser checks it
+// (parserFrom).
+const EXCUSES =
+  /\b(todo|fixme|hack|hacky|xxx|kludge|workaround|work around|for now|temporar(?:y|ily)|shortcut|first guess|quick fix)\b/i;
+const HOLDERS = [
+  'ExpressionStatement',
+  'VariableDeclaration',
+  'ReturnStatement',
+  'ThrowStatement',
+  'IfStatement',
+  'PropertyDefinition',
+  'Property',
+];
+
+const noExcuseComments = {
+  meta: { type: 'problem' },
+  create(context) {
+    const holders = [];
+    const castLines = [];
+    const holder = (node) => holders.push({ start: node.loc.start.line, end: node.loc.end.line });
+    const cast = (node) => castLines.push(node.loc.start.line);
+    const innermost = (line) =>
+      holders
+        .filter((entry) => entry.start <= line && line <= entry.end)
+        .reduce((best, entry) => (best === null || entry.start > best.start ? entry : best), null);
+    const visitors = Object.fromEntries(HOLDERS.map((type) => [type, holder]));
+    return {
+      ...visitors,
+      TSAsExpression(node) {
+        const type = node.typeAnnotation;
+        const isConst =
+          type.type === 'TSTypeReference' &&
+          type.typeName.type === 'Identifier' &&
+          type.typeName.name === 'const';
+        if (!isConst) cast(node);
+      },
+      TSTypeAssertion: cast,
+      TSNonNullExpression: cast,
+      'Program:exit'() {
+        const comments = context.sourceCode.getAllComments();
+        const reported = new Set();
+        const report = (comment, message) => {
+          if (reported.has(comment)) return;
+          reported.add(comment);
+          context.report({ loc: comment.loc, message });
+        };
+        for (const comment of comments) {
+          if (EXCUSES.test(comment.value)) {
+            report(
+              comment,
+              "No comment excuses code (a TODO, a workaround, something temporary): fix the code, or say plainly what it does if that's what it should do.",
+            );
+          }
+        }
+        for (const line of castLines) {
+          const statement = innermost(line);
+          const above = statement === null ? line - 1 : statement.start - 1;
+          for (const comment of comments) {
+            if (comment.loc.end.line === above || comment.loc.start.line === line) {
+              report(
+                comment,
+                'No comment explains a cast: make the types say it, or parse the value (parserFrom). If TypeScript truly cannot express it, keep the cast in one small function named for what it vouches for.',
+              );
+            }
+          }
+        }
+      },
+    };
+  },
+};
+
 const isRegistered = {
   meta: { type: 'problem' },
   create(context) {
@@ -286,6 +358,7 @@ export default {
     'no-jsdoc': noJsdoc,
     'no-raw-socket-listeners': noRawSocketListeners,
     'no-disable-comments': noDisableComments,
+    'no-excuse-comments': noExcuseComments,
     'no-raw-storage': noRawStorage,
   },
 };

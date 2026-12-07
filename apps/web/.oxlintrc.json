@@ -44,6 +44,7 @@
     "blubbio/no-jsdoc": "error",
     "blubbio/layers": "error",
     "blubbio/no-disable-comments": "error",
+    "blubbio/no-excuse-comments": "error",
     "blubbio/no-raw-storage": "error"
   },
   "overrides": [

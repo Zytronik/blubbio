@@ -31,8 +31,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   here: deterministic `packages/game`, framework-free packages, web layers (`core/` < `ui/` <
   `features/` < `pages/`, a page keeps its parts), no raw timers or socket listeners in ui, features
   and pages (`core/time/timers.ts`, `keepWatching`), browser storage only through
-  `core/storage/storage.ts`, `isRegistered()`, no JSDoc and no
-  lint-disable comments (a rule that never fits a package is off in its `.oxlintrc.json`). When an agent needs correcting, prefer a
+  `core/storage/storage.ts`, `isRegistered()`, no JSDoc, no
+  lint-disable comments and no comment that excuses code, such as a TODO
+  or one explaining a cast. A rule that never fits a package is off in its `.oxlintrc.json`. When an agent needs correcting, prefer a
   rule there (with a message that says what to do instead) over a line here.
 - Prettier-formatted (`npm run format`).
 - Comments only for what code can't say (why, constraints, units): no restating names, no notes
