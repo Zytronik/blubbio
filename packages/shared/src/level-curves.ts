@@ -1,5 +1,6 @@
 import type { Level, Messiness } from '@blubbio/game';
-import { LEVEL_LIMITS } from './game-settings';
+import { LEVEL_COUNT } from './game-settings';
+import { CURVE_PARTS, type CurvePart, LEVEL_FIELDS } from './level-fields';
 import { isWholeIn } from './guards';
 
 export const CURVE_SHAPES = ['linear', 'slowStart', 'fastStart', 'geometric'] as const;
@@ -13,16 +14,11 @@ export interface Curve {
   shape: CurveShape;
 }
 
-export const CURVE_PARTS = [
-  'garbageDelay',
-  'pushEvery',
-  'pushRows',
-  'scoreMultiplier',
-  'attackMultiplier',
-] as const;
-export type CurvePart = (typeof CURVE_PARTS)[number];
-
-export type Curves = Record<Exclude<CurvePart, 'pushEvery'>, Curve> & { pushEvery: Curve | null };
+export type Curves = {
+  [K in CurvePart]: (typeof LEVEL_FIELDS)[K] extends { kind: 'numberOrNone' }
+    ? Curve | null
+    : Curve;
+};
 
 export interface MessinessStep {
   from: number;
@@ -35,22 +31,6 @@ export interface LevelCurves {
   curves: Curves;
   messiness: MessinessStep[];
 }
-
-const LIMITS: Readonly<Record<CurvePart, { min: number; max: number }>> = {
-  garbageDelay: LEVEL_LIMITS.garbageDelay,
-  pushEvery: LEVEL_LIMITS.pushEvery,
-  pushRows: LEVEL_LIMITS.pushRows,
-  scoreMultiplier: LEVEL_LIMITS.scoreMultiplier,
-  attackMultiplier: LEVEL_LIMITS.attackMultiplier,
-};
-
-const NAMES: Readonly<Record<CurvePart, string>> = {
-  garbageDelay: 'garbage delay',
-  pushEvery: 'push timer',
-  pushRows: 'rows pushed',
-  scoreMultiplier: 'points',
-  attackMultiplier: 'attack',
-};
 
 const SHAPES: Readonly<Record<CurveShape, (from: number, to: number, p: number) => number>> = {
   linear: (from, to, p) => from + (to - from) * p,
@@ -121,13 +101,13 @@ export function curvesFromLevels(levels: readonly Level[]): LevelCurves | null {
 }
 
 function curveError(part: CurvePart, { from, to, start, end, shape }: Curve): string | null {
-  const range = LIMITS[part];
-  const name = NAMES[part];
+  const { range, name } = LEVEL_FIELDS[part];
   if (!isWholeIn(from, range) || !isWholeIn(to, range)) {
     return `The ${name} is a whole number from ${range.min} to ${range.max}.`;
   }
-  if (!isWholeIn(start, LEVEL_LIMITS.from) || !isWholeIn(end, LEVEL_LIMITS.from)) {
-    return `The ${name} starts and ends at whole numbers from 0 to ${LEVEL_LIMITS.from.max}.`;
+  const at = LEVEL_FIELDS.from.range;
+  if (!isWholeIn(start, at) || !isWholeIn(end, at)) {
+    return `The ${name} starts and ends at whole numbers from 0 to ${at.max}.`;
   }
   if (end < start) return `The ${name} ends after it starts.`;
   if (shape === 'geometric' && (from === 0 || to === 0)) {
@@ -137,7 +117,8 @@ function curveError(part: CurvePart, { from, to, start, end, shape }: Curve): st
 }
 
 export function levelCurvesError({ every, until, curves, messiness }: LevelCurves): string | null {
-  const { from, levels } = LEVEL_LIMITS;
+  const from = LEVEL_FIELDS.from.range;
+  const levels = LEVEL_COUNT;
   if (!isWholeIn(every, { min: 1, max: from.max })) {
     return `A level starts every whole number from 1 to ${from.max}.`;
   }

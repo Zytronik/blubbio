@@ -159,7 +159,7 @@ describe('game settings', () => {
     expect(levelsError(levels())).toMatch('levels');
     expect(levelsError(levels(5000))).toMatch('starts at 0');
     expect(levelsError(levels(0, 60_000, 30_000))).toMatch('after the one before');
-    expect(levelsError([{ ...first, pushEvery: 100 }])).toMatch('Pushing rows');
+    expect(levelsError([{ ...first, pushEvery: 100 }])).toMatch('push timer');
     expect(levelsError([{ ...first, messiness: 'awful' }])).toMatch('messiness');
   });
 

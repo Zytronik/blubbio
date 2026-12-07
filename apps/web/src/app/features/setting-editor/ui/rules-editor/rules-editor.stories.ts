@@ -12,6 +12,7 @@ const meta: Meta<RulesEditor<AttackRow>> = {
     columns: ATTACK_COLUMNS,
     perfectClear: ATTACK_LIMITS.perfectClear,
     labelledBy: 'rules',
+    clearSize: SPRINT_SETTINGS.rules.clearSize,
   },
   render: (args) => ({
     props: args,
@@ -20,6 +21,7 @@ const meta: Meta<RulesEditor<AttackRow>> = {
       [columns]="columns"
       [perfectClear]="perfectClear"
       [labelledBy]="labelledBy"
+      [clearSize]="clearSize"
     />`,
   }),
 };
@@ -43,5 +45,12 @@ export const Points: StoryObj<RulesEditor<PointsRow>> = {
     table: DEFAULT_SCORE,
     columns: POINTS_COLUMNS,
     perfectClear: SCORE_LIMITS.points,
+  },
+};
+export const BiggerClearSize: Story = {
+  args: { clearSize: 4 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole('rowheader', { name: '4' })).toBeInTheDocument();
   },
 };

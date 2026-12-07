@@ -1,9 +1,15 @@
-import { BadRequestException, Injectable, type OnModuleInit } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   GAME_MODES,
   MODE_VARIANTS,
   type GameMode,
+  type GameSettingsUpdate,
   type ModeSettings,
   type Season,
   type Variant,
@@ -26,6 +32,13 @@ function toModeSettings(row: ModeSettingsEntity): ModeSettings {
     since: since.toISOString(),
     savedBy: savedBy?.username ?? null,
   };
+}
+
+function refuseIfStale(saving: readonly ModeSettings[], basedOn: readonly number[]): void {
+  if (saving.every(({ id }) => basedOn.includes(id))) return;
+  throw new ConflictException(
+    'These settings were saved by someone else since you opened them. Reload to see theirs.',
+  );
 }
 
 function key(mode: GameMode, variant: Variant): string {
@@ -103,17 +116,22 @@ export class GameSettingsService implements OnModuleInit {
   async save(
     mode: GameMode,
     variant: Variant,
-    settings: unknown,
+    { settings, basedOn }: GameSettingsUpdate,
     adminId: string,
   ): Promise<ModeSettings> {
     const current = this.currentFor(mode, variant);
+    refuseIfStale([current], basedOn);
     const parsed = parseGameSettings(settings, mode);
     if (!parsed.ok) throw new BadRequestException(parsed.error);
     const [saved] = await this.store([{ ...current, settings: parsed.value }], adminId);
     return saved ?? current;
   }
 
-  async saveGlobal(global: unknown, adminId: string): Promise<ModeSettings[]> {
+  async saveGlobal(
+    { settings: global, basedOn }: GameSettingsUpdate,
+    adminId: string,
+  ): Promise<ModeSettings[]> {
+    refuseIfStale(this.all(), basedOn);
     const merged = withGlobalEverywhere(global, this.all());
     if (!merged.ok) {
       const { mode, variant } = merged.variant;

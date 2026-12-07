@@ -1,11 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import {
-  MESSINESS,
-  SPRINT_SETTINGS,
-  type AttackRow,
-  type Messiness,
-  type PointsRow,
-} from '@blubbio/game';
+import { MESSINESS, type AttackRow, type Messiness, type PointsRow } from '@blubbio/game';
 import { ATTACK_LIMITS, SCORE_LIMITS } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, table as tableRecipe } from 'styled-system/recipes';
@@ -100,8 +94,6 @@ const LISTS: readonly { key: List; prefix: string }[] = [
   { key: 'burningBySize', prefix: 'Burning ' },
 ];
 
-const CLEAR_SIZE = SPRINT_SETTINGS.rules.clearSize;
-
 @Component({
   selector: 'app-rules-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -180,6 +172,7 @@ export class RulesEditor<Row> {
   readonly table = input.required<RulesTable<Row>>();
   readonly columns = input.required<readonly RulesColumn<Row>[]>();
   readonly perfectClear = input.required<Range>();
+  readonly clearSize = input.required<number>();
   readonly labelledBy = input.required<string>();
   readonly changed = output<RulesTable<Row>>();
 
@@ -196,7 +189,7 @@ export class RulesEditor<Row> {
   };
 
   protected sizeLabel(prefix: string, index: number, last: boolean): string {
-    return `${prefix}${CLEAR_SIZE + index}${last ? '+' : ''}`;
+    return `${prefix}${this.clearSize() + index}${last ? '+' : ''}`;
   }
 
   protected setRow(list: List, index: number, row: Row): void {

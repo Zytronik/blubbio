@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Put } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiConflictResponse, ApiTags } from '@nestjs/swagger';
 import type { SessionUser } from '@blubbio/shared';
 import { AdminOnly } from '../auth/access.decorators';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -32,15 +32,17 @@ export class AdminGameSettingsController {
   }
 
   @Put('global')
+  @ApiConflictResponse({ description: 'A variant was saved since these settings were loaded' })
   @ApiBadRequestResponse({ description: 'Settings out of their limits, or unplayable in a mode' })
   saveGlobal(
     @CurrentUser() admin: SessionUser,
-    @Body() { settings }: GameSettingsUpdateBody,
+    @Body() update: GameSettingsUpdateBody,
   ): Promise<ModeSettingsResponse[]> {
-    return this.settings.saveGlobal(settings, admin.id);
+    return this.settings.saveGlobal(update, admin.id);
   }
 
   @Put(':mode/:variant')
+  @ApiConflictResponse({ description: 'The variant was saved since these settings were loaded' })
   @ApiBadRequestResponse({
     description:
       'Unknown mode, a variant of another mode, settings out of their limits or unplayable',
@@ -48,8 +50,8 @@ export class AdminGameSettingsController {
   save(
     @CurrentUser() admin: SessionUser,
     @Param() { mode, variant }: GameVariantParam,
-    @Body() { settings }: GameSettingsUpdateBody,
+    @Body() update: GameSettingsUpdateBody,
   ): Promise<ModeSettingsResponse> {
-    return this.settings.save(mode, variant, settings, admin.id);
+    return this.settings.save(mode, variant, update, admin.id);
   }
 }

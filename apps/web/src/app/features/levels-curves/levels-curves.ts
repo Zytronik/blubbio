@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, model, output } from '@angular/core';
 import { type Level, MESSINESS } from '@blubbio/game';
 import {
+  CURVE_PARTS,
   CURVE_SHAPES,
+  LEVEL_FIELDS,
   type Curve,
   type CurvePart,
   type CurveShape,
@@ -20,13 +22,7 @@ const COMPACT = tableRecipe({ density: 'compact' });
 
 type CurveNumber = 'from' | 'to' | 'start' | 'end';
 
-const LEVERS: readonly { part: CurvePart; label: string }[] = [
-  { part: 'garbageDelay', label: 'Garbage delay (ms)' },
-  { part: 'pushEvery', label: 'Push every (ms)' },
-  { part: 'pushRows', label: 'Rows pushed' },
-  { part: 'scoreMultiplier', label: 'Points (%)' },
-  { part: 'attackMultiplier', label: 'Attack (%)' },
-];
+const LEVERS = CURVE_PARTS.map((part) => ({ part, label: LEVEL_FIELDS[part].label }));
 
 const NUMBERS: readonly { key: CurveNumber; label: string }[] = [
   { key: 'from', label: 'From' },

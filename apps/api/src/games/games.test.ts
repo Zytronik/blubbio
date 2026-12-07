@@ -169,6 +169,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
         token: boss.token,
         body: {
           settings: { ...current.settings, hold: current.settings.hold === 'off' ? 'once' : 'off' },
+          basedOn: [current.id],
         },
       });
       const second = await call<Season[]>(api(), 'GET', '/solo/survival/seasons?variant=classic', {
@@ -250,6 +251,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
         token: boss.token,
         body: {
           settings: { ...current.settings, hold: current.settings.hold === 'off' ? 'once' : 'off' },
+          basedOn: [current.id],
         },
       });
       const now = await call<SoloLeaderboard>(

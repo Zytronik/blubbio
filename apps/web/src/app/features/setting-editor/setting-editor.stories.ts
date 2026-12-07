@@ -26,9 +26,10 @@ const meta: Meta<SettingEditor> = {
   title: 'Features/Setting editor',
   component: SettingEditor,
   decorators: [storyApp()],
+  args: { clearSize: VERSUS_SETTINGS.rules.clearSize },
   render: (args) => ({
     props: args,
-    template: `<app-setting-editor [field]="field" [entry]="entry" />`,
+    template: `<app-setting-editor [field]="field" [entry]="entry" [clearSize]="clearSize" />`,
   }),
 };
 export default meta;

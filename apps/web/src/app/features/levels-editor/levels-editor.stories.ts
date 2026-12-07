@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { userEvent, within } from 'storybook/test';
 import type { Level } from '@blubbio/game';
-import { LEVEL_LIMITS } from '@blubbio/shared';
+import { LEVEL_COUNT } from '@blubbio/shared';
 import { LevelsEditor } from './levels-editor';
 
 const FIRST: Level = {
@@ -52,7 +52,7 @@ export const RankedEscalating: Story = {
 };
 export const Full: Story = {
   args: {
-    levels: Array.from({ length: LEVEL_LIMITS.levels.max }, (_, index) => ({
+    levels: Array.from({ length: LEVEL_COUNT.max }, (_, index) => ({
       ...FIRST,
       from: index * 10_000,
     })),
