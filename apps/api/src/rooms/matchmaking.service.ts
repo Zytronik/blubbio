@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { pairQueue, type RoomPlayer } from '@blubbio/shared';
+import type { Ms } from '@blubbio/game';
 
 interface Queued {
   player: RoomPlayer;
@@ -7,7 +8,6 @@ interface Queued {
   since: number;
 }
 
-// The ranked queue. Like rooms, it lives in this one API instance's memory.
 @Injectable()
 export class MatchmakingService {
   private readonly queue = new Map<string, Queued>();
@@ -20,8 +20,7 @@ export class MatchmakingService {
     return this.queue.has(playerId);
   }
 
-  // ms the player has waited; null when they're not queued
-  waited(playerId: string, now: number): number | null {
+  waited(playerId: string, now: Ms): Ms | null {
     const queued = this.queue.get(playerId);
     return queued ? now - queued.since : null;
   }
@@ -31,12 +30,10 @@ export class MatchmakingService {
     this.queue.set(player.id, { player, rating, since });
   }
 
-  // Whether they were queued
   leave(playerId: string): boolean {
     return this.queue.delete(playerId);
   }
 
-  // Pairs those `canPlay` allows and takes them out of the queue.
   match(now: number, canPlay: (playerId: string) => boolean): [RoomPlayer, RoomPlayer][] {
     const entries = [...this.queue.values()]
       .filter(({ player }) => canPlay(player.id))

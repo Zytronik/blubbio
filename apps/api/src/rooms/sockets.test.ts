@@ -46,8 +46,6 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
     return { account, socket: await connect(account.token) };
   }
 
-  // Ann hosts a room that Ben joined
-  // `names` for a second room in the same test
   async function room(
     settings: Partial<RoomSettings> = {},
     names: [string, string] = ['Ann', 'Ben'],

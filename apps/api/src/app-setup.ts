@@ -7,9 +7,7 @@ import { SocketAdapter } from './common/socket-adapter';
 import { validationException } from './common/validation-errors';
 import { setupSwagger } from './swagger';
 
-// Everything the app needs before it listens, in production and in tests alike.
 export function configureApp(app: NestExpressApplication, origins: string[]): void {
-  // A submitted game carries every input: more than the default 100 kB for long games.
   app.useBodyParser('json', { limit: '1mb' });
   app.setGlobalPrefix(API_PREFIX);
   app.use(cookieParser());
@@ -24,7 +22,6 @@ export function configureApp(app: NestExpressApplication, origins: string[]): vo
     }),
   );
   setupSwagger(app);
-  // Every route is under /api, so the bare domain sends people to the API docs instead of a 404.
   app.use((request: Request, response: Response, next: NextFunction): void => {
     if (request.method === 'GET' && request.path === '/') response.redirect(`/${API_PREFIX}`);
     else next();

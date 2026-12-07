@@ -1,0 +1,84 @@
+# The API
+
+What the code in `apps/api` can't say for itself. Features are described in AGENTS.md.
+
+## Running it
+
+- **Migrations** run before the app starts: the container's start command on DigitalOcean, and
+  `npm run dev` locally. The app never runs them itself (`migrationsRun: false`). The TypeORM CLI
+  (`npm run migration:*`) starts from `database/data-source.ts`, outside Nest, and loads `.env`
+  itself. It finds migrations as `.ts` through ts-node and as `.js` in the build.
+- **The database URL:** migrations use `DATABASE_URL_UNPOOLED`, because pgbouncer (Neon's pooled
+  URL) doesn't support everything they do. The code reads it with `||`, not `??`, because
+  `.env.example` leaves it empty.
+- **Listening:** on every interface (`0.0.0.0`), as the DigitalOcean container needs. Every route
+  is under `/api`, so the bare domain redirects to the API docs instead of answering 404.
+- **Request size:** JSON bodies may be up to 1 MB, not Express's 100 kB, because a submitted game
+  carries every input.
+- **The refresh cookie** is `SameSite=Lax`. That works because blubb.io and api.blubb.io are the
+  same site, and locally the dev server proxies.
+- **The client's IP** comes from `do-connecting-ip`: DigitalOcean's load balancer sets it and drops
+  one sent by the browser. `x-forwarded-for` can't be trusted, because the browser can make up
+  its first entry. Local and private networks have no country (the dev machine, the container's
+  own network). A lookup that fails or is too slow gives none.
+- **In memory, one instance:** rooms, matches, the ranked queue, presence, running solo games,
+  the current game settings (with every version asked for since the start, because a game may
+  finish after a change) and the ranked ladder. The ladder only changes with a ranked result, or
+  as players drop out of it over the days. `serverTime()` is monotonic, unlike the wall clock:
+  clients only need their offset to it.
+
+## Data
+
+- **Users:** email is optional, and Postgres allows any number of NULLs in a unique index.
+  `country` is an ISO 3166-1 alpha-2 code from the IP at registration, filled in at login for
+  accounts that have none. Deleting a user deletes their games, bests and tokens
+  (`ON DELETE CASCADE`). Before that, their name leaves the replays they shared with others, and
+  afterwards the replays no game points to go too.
+- **Stored tokens** (refresh and reset) have UUID ids. A token whose id isn't a UUID isn't one of
+  ours, and is refused before Postgres sees it, because Postgres would fail on it instead of
+  finding nothing.
+- **Bans and role changes** reach an open session with its next refresh, at most 15 minutes
+  later. A ban ends the refresh tokens at once.
+- **games:** `replay_id` is null for games from before replays were kept. `settings_id` is the
+  season of a solo game, and null for versus. `seat` is the player's seat in the replay.
+  `rating_change` is set for ranked matches only. A match is one game per registered player, all
+  sharing one replay, saved in one transaction so a replay never exists without its games.
+- **replays:** one per played match, every round. `players`, `handlings`, `inputs`, `rainbows`
+  and `wins` are by seat. The players are kept apart from the inputs, so lists can read the
+  players without loading the inputs. Seeds are unsigned 32-bit, which JSON numbers hold.
+  A player's `userId` is null for guests and deleted players.
+- **mode_settings:** what one variant plays, as an admin saved it. The latest row per variant is
+  played, and a new row is written only when the settings change, so a season is the games of
+  one row. `saved_by` is null for the first rows, which a migration wrote, and once the admin's
+  account is gone.
+- **solo_bests:** a player's best per season. `result` is as `soloResult` counts it: ms for a
+  sprint, points for a highscore, the time reached in survival. The player's `country` is copied
+  in, so the national leaderboard reads one index like the global one. The best is written in one
+  statement, so two runs finishing at once can't replace a better result. A rank is 1 plus the
+  bests ahead: better, or as good but earlier.
+- **news:** written when a new best reaches the top of a global leaderboard.
+- **ranked_ratings:** one row per player from their first ranked match. The deviation is stored as
+  of `last_played_at` and grows by one rating period per whole day away (`idle`).
+  `first_ranked_at` is null until the player first gets a rank of their own. A player plays one
+  ranked match at a time, so nothing changes their row between `settle`'s read and its save.
+- **friendships:** one row per pair, a request until the other side accepts (`accepted_at`).
+
+## Library gotchas
+
+- socket.io: `to([])` reaches everyone, not no one. Check for an empty list first.
+- TypeORM: `where: []` finds every row, not none. With a join and a limit, TypeORM pages by every
+  primary column, so select them all.
+- Search uses `ILIKE`: `containing` escapes `%` and `_`, which are meant literally in a search.
+
+## Tests
+
+- The database tests need Postgres. CI has one; locally they run only when `TEST_DATABASE_URL` is
+  set, and only on a database named for tests, because they empty it between tests.
+- One test database, so test files take turns (`fileParallelism: false`). SWC compiles the tests,
+  because Nest needs decorators with their type metadata.
+- Emptying the database keeps the migrations' game settings. A match the last test left can still
+  be saving itself and deadlock with the emptying: Postgres ends one of the two, and emptying
+  again is enough.
+- Rooms and games live in memory, and a dropped socket keeps its seat a while. So each test's
+  sockets leave everything before they close, and the clock's answer shows the server got that far.
+- Uploads go to a fake Blob storage in memory.

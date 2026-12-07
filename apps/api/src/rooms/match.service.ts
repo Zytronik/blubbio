@@ -6,6 +6,8 @@ import {
   type PlayerInput,
   type SeatedInput,
   nextRoundRainbow,
+  type Ms,
+  type Tenths,
 } from '@blubbio/game';
 import {
   MATCH_LEAD_MS,
@@ -22,20 +24,17 @@ import {
   refereeResult,
   refereeSnapshot,
   settleReferee,
+  type BySeat,
 } from '@blubbio/shared';
 import { randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { GamesService } from '../games/games.service';
 import type { MatchRound } from '../games/games.service';
 
-// A room's match: its finished rounds, saved together when it ends, and the round being played
 interface Series {
-  // By seat, as the first round started
-  players: RoomPlayer[];
+  players: BySeat<RoomPlayer>;
   rounds: MatchRound[];
-  // By seat, each board's rainbow meter when the last round ended
-  rainbows: number[];
-  // Null between rounds
+  rainbows: BySeat<Tenths>;
   referee: Referee | null;
 }
 
@@ -44,7 +43,6 @@ interface Playing {
   referee: Referee;
 }
 
-// The matches being played, by room. Like rooms, they live in this one API instance's memory.
 @Injectable()
 export class MatchService {
   private readonly logger = new Logger(MatchService.name);
@@ -52,13 +50,10 @@ export class MatchService {
 
   constructor(private readonly games: GamesService) {}
 
-  // Never jumps, unlike the wall clock: players only need their offset to it.
-  serverTime(): number {
+  serverTime(): Ms {
     return performance.now();
   }
 
-  // One round of the room's series; players by seat. Every round plays the settings of the
-  // first: the match is one replay with one set of settings.
   start(roomId: string, players: RoomPlayer[], first: GameSettings): MatchStart {
     const series = this.series.get(roomId);
     const settings = series?.rounds[0]?.replay.settings ?? first;
@@ -87,7 +82,6 @@ export class MatchService {
     return accepted.input;
   }
 
-  // Plays what can no longer change and ends the round on a knockout.
   tick(roomId: string): { tick: MatchTick; end: MatchEnd | null } | null {
     const match = this.playing(roomId);
     if (!match) return null;
@@ -101,8 +95,7 @@ export class MatchService {
     return { tick, end };
   }
 
-  // By seat
-  usernames(roomId: string): string[] {
+  usernames(roomId: string): BySeat<string> {
     return this.series.get(roomId)?.players.map((player) => player.username) ?? [];
   }
 
@@ -111,7 +104,6 @@ export class MatchService {
     return match ? refereeSnapshot(match.referee) : null;
   }
 
-  // Leaving loses the round, unless a knockout had already decided it.
   leave(roomId: string, playerId: string): MatchEnd | null {
     const match = this.playing(roomId);
     const seat = match?.referee.start.playerIds.indexOf(playerId) ?? -1;
@@ -126,7 +118,6 @@ export class MatchService {
     );
   }
 
-  // Ended by the host: the round being played has no result and isn't kept.
   abort(roomId: string): MatchEnd | null {
     const match = this.playing(roomId);
     if (!match) return null;
@@ -134,9 +125,11 @@ export class MatchService {
     return { winner: null, reason: 'host', record: recordMatch(refereeReplay(match.referee)) };
   }
 
-  // The series is over: its finished rounds are saved as one game, `winner` null if the host
-  // ended it.
-  closeSeries(roomId: string, winner: number | null, ratingChanges: number[] | null = null): void {
+  closeSeries(
+    roomId: string,
+    winner: number | null,
+    ratingChanges: BySeat<number> | null = null,
+  ): void {
     const series = this.series.get(roomId);
     this.series.delete(roomId);
     if (!series || series.rounds.length === 0) return;

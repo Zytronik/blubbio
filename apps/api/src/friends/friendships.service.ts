@@ -11,7 +11,6 @@ import { toPlayerCard } from '../users/player-card';
 import { UserEntity } from '../users/user.entity';
 import { FriendshipEntity } from './friendship.entity';
 
-// A player's friends and requests, before their activity is known
 interface FriendRows {
   friends: PlayerCard[];
   incoming: PlayerCard[];
@@ -61,7 +60,6 @@ export class FriendshipsService {
     };
   }
 
-  // Asks them, or accepts when they asked first.
   async request(userId: string, username: string): Promise<void> {
     const other = await this.player(username);
     if (other.id === userId) throw new BadRequestException("You can't add yourself.");
@@ -83,7 +81,6 @@ export class FriendshipsService {
     if (!mine) await this.friendships.insert({ requesterId: userId, addresseeId: other.id });
   }
 
-  // Ends a friendship, or takes back or turns down a request.
   async remove(userId: string, username: string): Promise<void> {
     const other = await this.player(username);
     const { affected } = await this.friendships.delete([

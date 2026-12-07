@@ -8,7 +8,6 @@ import { UserEntity } from '../users/user.entity';
 import { ChannelController, FriendsController, PlayersController } from './channel.controller';
 import { ChannelService } from './channel.service';
 
-// The channel: who's on, the news, finding players and friends with what they're doing.
 @Module({
   imports: [
     TypeOrmModule.forFeature([UserEntity, GameEntity, NewsEntity]),

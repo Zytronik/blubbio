@@ -2,10 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { httpRoutes, socketEvents, sourceFiles } from './testing/routes';
 
-// Every route and socket event has its own tests: a `describe('GET /channel/stats')` or
-// `describe('socket room:create')` in some test file. New ones fail here until they do.
-
-// Titles from describe('…'), and from describe(`…${kind}`) as patterns
 function describedInTests(): RegExp[] {
   const titles: RegExp[] = [];
   for (const file of sourceFiles('.test.ts')) {

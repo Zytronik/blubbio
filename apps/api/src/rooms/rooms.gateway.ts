@@ -77,11 +77,9 @@ type RoomServer = Server<ClientEvents, ServerEvents, Record<string, never>, Sock
 type RoomSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 
 const LISTING = 'listing';
-// The ranked page, for the queue's counts
 const RANKED = 'ranked';
 const MATCHMAKING_MS = 1000;
 const RECONNECT_GRACE_MS = 15_000;
-// Between rounds, for the score
 const ROUND_PAUSE_MS = 4000;
 
 function playerChannel(playerId: string): string {
@@ -125,7 +123,6 @@ export class RoomsGateway
 
   private readonly logger = new Logger(RoomsGateway.name);
   private readonly leaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
-  // What each room waits for: its round's next tick, or the start of its next round
   private readonly roomTimers = new Map<string, () => void>();
 
   constructor(
@@ -192,7 +189,6 @@ export class RoomsGateway
 
   private async announceOnline({ id, username }: SessionUser): Promise<void> {
     const { friends } = await this.friendships.rows(id).catch(() => ({ friends: [] }));
-    // `to([])` would reach everyone
     if (friends.length === 0) return;
     this.server
       .to(friends.map((friend) => playerChannel(friend.id)))
@@ -312,7 +308,6 @@ export class RoomsGateway
   @SubscribeMessage('room:start')
   start(@ConnectedSocket() socket: RoomSocket): RoomResult {
     const result = this.rooms.start(socket.data.user);
-    // Before the room says it's playing, so players have the match when they show it.
     if (result.ok) this.startRound(result.room.id);
     return this.changed(result);
   }
@@ -341,7 +336,6 @@ export class RoomsGateway
     await socket.leave(RANKED);
   }
 
-  // Out of a finished ranked match into the queue; a room of their own they leave first.
   @SubscribeMessage('ranked:join')
   async joinRanked(
     @ConnectedSocket() socket: RoomSocket,
@@ -419,7 +413,6 @@ export class RoomsGateway
     await this.stopWatching(socket);
     const snapshot = this.matches.snapshot(roomId);
     if (!snapshot) return { ok: false, error: 'No game is on in this room right now.' };
-    // Also for the room's next games
     await socket.join(matchWatchers(roomId));
     return { ok: true, snapshot, usernames: this.matches.usernames(roomId) };
   }
@@ -480,7 +473,6 @@ export class RoomsGateway
     await Promise.all(channels.map((channel) => socket.leave(channel)));
   }
 
-  // A mode's default variant: ranked's for versus
   private startingGame(mode: LobbyMode): RoomGame {
     return { mode, settings: this.gameSettings.currentFor(lobbyGameMode(mode)).settings };
   }
@@ -517,7 +509,6 @@ export class RoomsGateway
     this.roomTimers.delete(roomId);
   }
 
-  // The next round after a pause for the score, or the end of the series
   private continueSeries(roomId: string, next: SeriesNext): void {
     if (next.over) {
       this.seriesOver(roomId, next.winner);
@@ -544,7 +535,6 @@ export class RoomsGateway
     if (room?.ranked) this.broadcastQueue();
   }
 
-  // Both ratings move, then the match is saved with what it did to them.
   private async settleRanked(roomId: string, playerIds: string[], winner: number): Promise<void> {
     const winnerId = playerIds[winner];
     const loserId = playerIds.find((id) => id !== winnerId);
@@ -556,8 +546,6 @@ export class RoomsGateway
     this.server.to(playerChannel(loserId)).emit('ranked:result', lost);
   }
 
-  // Those waiting the longest first, each in a ranked room with the opponent the queue found.
-  // Both see who they're up against before the first round starts.
   private async matchmake(): Promise<void> {
     const pairs = this.matchmaking.match(
       Date.now(),

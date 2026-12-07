@@ -9,7 +9,6 @@ import { SoloLeaderboardResponse } from './dto/solo-leaderboard.response';
 import { SeasonResponse } from './dto/season.response';
 import { SoloBestsService } from './solo-bests.service';
 
-// Each solo mode's leaderboards: one per season of each variant
 @ApiTags('solo')
 @Controller('solo/:mode')
 export class SoloController {
