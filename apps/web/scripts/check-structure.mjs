@@ -120,9 +120,9 @@ for (const [file, text] of source) {
     if (!CLICKABLE.some((clickable) => clickable.test(tag))) continue;
     if (/\b(appButton|appMenuSound)\b/.test(tag)) continue;
     const line = text.slice(0, match.index).split('\n').length;
-    const name = tag.match(/^<[a-z][\w-]*/)[0];
+    const element = tag.match(/^<[a-z][\w-]*/)[0];
     problems.push(
-      `${file}:${line}: this ${name}> makes no sound when hovered or clicked; give it appButton (or appMenuSound).`,
+      `${file}:${line}: this ${element}> makes no sound when hovered or clicked; give it appButton (or appMenuSound).`,
     );
   }
 }
