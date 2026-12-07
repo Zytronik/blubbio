@@ -271,6 +271,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
           [table]="table"
           [columns]="attackColumns"
           [perfectClear]="attackLimits.perfectClear"
+          [clearSize]="clearSize()"
           [labelledBy]="labelId()"
           (changed)="changed.emit($event)"
         />
@@ -280,6 +281,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
             [table]="table"
             [columns]="pointsColumns"
             [perfectClear]="points"
+            [clearSize]="clearSize()"
             [labelledBy]="labelId()"
             (changed)="changed.emit($event)"
           />
@@ -307,6 +309,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
 export class SettingEditor {
   readonly field = input.required<SettingField>();
   readonly entry = input.required<SettingEntry>();
+  readonly clearSize = input.required<number>();
   readonly changed = output<unknown>();
 
   protected readonly value = computed(() => this.entry().value);

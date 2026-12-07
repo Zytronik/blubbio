@@ -18,6 +18,7 @@ import { SettingEditor } from '../setting-editor/setting-editor';
           <app-setting-editor
             [field]="field"
             [entry]="entryOf(field)"
+            [clearSize]="settings().rules.clearSize"
             (changed)="set(field, $event)"
           />
         }
