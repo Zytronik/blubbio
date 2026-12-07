@@ -58,11 +58,14 @@ export function roomSetting(mode: LobbyMode, field: SettingField): boolean {
   );
 }
 
+function silent(row: AttackRow): AttackRow {
+  return { ...row, rows: 0, perCombo: 0 };
+}
+
 // What a round plays: in a race every attack is silenced.
 export function roundSettings({ mode, settings }: RoomGame): GameSettings {
   if (!isRace(mode)) return settings;
   const { attack } = settings;
-  const silent = (row: AttackRow): AttackRow => ({ ...row, rows: 0, perCombo: 0 });
   return {
     ...settings,
     attack: {
