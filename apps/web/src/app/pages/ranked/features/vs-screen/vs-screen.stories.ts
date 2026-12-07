@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import {
   MATCH_FOUND,
+  RETURNING_STANDING,
   UNRANKED_STANDING,
   RANKED_ME,
   RANKED_RIVAL,
@@ -23,6 +24,14 @@ export const AgainstANewPlayer: Story = {
       ...MATCH_FOUND,
       players: [RANKED_ME, { ...RANKED_RIVAL, standing: UNRANKED_STANDING }],
       firstWinChance: 0.71,
+    },
+  },
+};
+export const AgainstAReturningPlayer: Story = {
+  args: {
+    found: {
+      ...MATCH_FOUND,
+      players: [RANKED_ME, { ...RANKED_RIVAL, standing: RETURNING_STANDING }],
     },
   },
 };

@@ -52,3 +52,13 @@ export const Failed: Story = {
     }),
   ],
 };
+export const NoPlayerFound: Story = {
+  decorators: [storyApp({ api: { ...live, 'GET friends': FRIENDS, 'GET players/search': [] } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByRole('searchbox'), 'nobody');
+    await expect(
+      await canvas.findByText('No player found.', {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
+  },
+};
