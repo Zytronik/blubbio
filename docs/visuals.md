@@ -34,7 +34,10 @@ with radius 1.9; its angles are where the two meet.
 
 ## Effects
 
-- The engine places a shot bubble at once; it never flies. So the shot shows as a streak along
-  its path (`shot.path`, then the cell it lands in), in the bubble's color with a light core,
-  strongest where it lands, gone in `STREAK_MS`, with a flash on the landing cell.
-- Cleared bubbles grow and fade; dropped ones fall as they fade (`POP_MS`).
+- The engine places a shot bubble at once; it never flies. So the visuals fly it: the bubble
+  moves along its path (`shot.path`, then its cell) at `FLIGHT_SPEED`, at most `MAX_FLIGHT_MS`,
+  with a trail behind it that tapers from the bubble's width to nothing (its color, a light core).
+  Until it lands its cell stays empty on the board (`flyingTo`), then the trail draws into the cell
+  with a flash (`LANDING_MS`).
+- What the shot clears or drops waits for it to land: those bubbles stay in their cells until then,
+  then grow and fade, or fall as they fade (`POP_MS`).

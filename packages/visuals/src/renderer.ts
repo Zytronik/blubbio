@@ -3,7 +3,7 @@ import type { Application, Container, Text } from 'pixi.js';
 import { drawAim } from './aim';
 import { drawBoard } from './board';
 import type { Draw } from './draw';
-import { type Effect, drawEffects, updateEffects } from './effects';
+import { type Effect, drawEffects, flyingTo, updateEffects } from './effects';
 import { drawIncoming } from './incoming';
 import { GAP, SIDE, TEXT_PX, TOP, layoutOf } from './layout';
 import type { Palette } from './palette';
@@ -72,7 +72,7 @@ export class BoardRenderer {
 
     drawHold(this.draw, state);
     drawRainbowMeter(this.draw, state);
-    drawBoard(this.draw, state, layout);
+    drawBoard(this.draw, state, layout, flyingTo(this.effects, now));
     drawAim(this.draw, state, layout, t);
     drawIncoming(this.draw, this.garbageCount, state, layout, t);
     drawEffects(this.draw, this.effects, now);
