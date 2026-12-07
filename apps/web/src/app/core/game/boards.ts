@@ -13,7 +13,7 @@ export interface BoardsFrame {
   events: readonly (GameEvent[] | undefined)[];
   // The board whose sounds play; null: none
   followed: number | null;
-  // Followed, but quiet for now (paused, or too fast for sounds)
+  // Followed, but silent while paused or too fast for sounds
   muted: boolean;
 }
 

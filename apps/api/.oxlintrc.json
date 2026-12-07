@@ -8,6 +8,7 @@
   "rules": {
     "blubbio/is-registered": "error",
     "blubbio/no-jsdoc": "error",
-    "blubbio/no-disable-comments": "error"
+    "blubbio/no-disable-comments": "error",
+    "blubbio/no-excuse-comments": "error"
   }
 }

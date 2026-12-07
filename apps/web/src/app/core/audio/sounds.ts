@@ -6,6 +6,7 @@ export const SFX = {
   shoot: { file: 'shoot.mp3', volume: 0.3 },
   clear: { file: 'clear.mp3', volume: 0.5 },
   hold: { file: 'hold.mp3', volume: 0.1 },
+  rainbow: { file: 'hold.mp3', volume: 0.1 },
   wallBounce: { file: 'wall-bounce.mp3', volume: 0.3 },
   spike: { file: 'spike.mp3', volume: 0.3 },
   incomingGarbage: { file: 'incoming-garbage.mp3', volume: 0.3 },

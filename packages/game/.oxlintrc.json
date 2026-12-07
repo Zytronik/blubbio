@@ -24,6 +24,7 @@
         "reason": "The game's rules are plain TypeScript that both apps run, and depend on nothing."
       }
     ],
-    "blubbio/no-disable-comments": "error"
+    "blubbio/no-disable-comments": "error",
+    "blubbio/no-excuse-comments": "error"
   }
 }

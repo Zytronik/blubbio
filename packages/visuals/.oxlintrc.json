@@ -12,6 +12,7 @@
         "reason": "Visuals draw the game with Pixi and get everything else from the app."
       }
     ],
-    "blubbio/no-disable-comments": "error"
+    "blubbio/no-disable-comments": "error",
+    "blubbio/no-excuse-comments": "error"
   }
 }

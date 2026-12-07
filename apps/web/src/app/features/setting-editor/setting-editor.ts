@@ -407,7 +407,7 @@ export class SettingEditor {
     this.changed.emit(starts.filter((_, at) => at !== index));
   }
 
-  // A minute after the last, as a first guess
+  // A minute after the last
   protected addStart(starts: readonly number[]): void {
     this.changed.emit([...starts, (starts.at(-1) ?? 0) + 60_000]);
   }
@@ -430,7 +430,7 @@ export class SettingEditor {
     this.changed.emit({ ...rainbow, [key]: list });
   }
 
-  // Repeats the last, as a first guess
+  // Repeats the last
   protected addRainbowEntry(rainbow: RainbowSettings, key: RainbowList): void {
     this.changed.emit({ ...rainbow, [key]: [...rainbow[key], rainbow[key].at(-1) ?? 0] });
   }
