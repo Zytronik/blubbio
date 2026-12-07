@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.26.0](https://github.com/Zytronik/blubbio/compare/v1.25.0...v1.26.0) (2026-12-07)
+
+
+### Features
+
+* **web:** menus say what each screen is for ([#223](https://github.com/Zytronik/blubbio/issues/223)) ([70bbcec](https://github.com/Zytronik/blubbio/commit/70bbcec0076e70dc60bb477ed6d48e77a572ec61))
+* **web:** pages use more of a wide screen ([#221](https://github.com/Zytronik/blubbio/issues/221)) ([bae700d](https://github.com/Zytronik/blubbio/commit/bae700d199c29936f0d0c0d59a981747e277deb3))
+
+
+### Bug Fixes
+
+* **web:** a toast's dismiss button in the toast's own color ([#224](https://github.com/Zytronik/blubbio/issues/224)) ([d8c21d7](https://github.com/Zytronik/blubbio/commit/d8c21d78d17b5298892803b5bd1f416cfbc35080))
+
+
+### Refactoring
+
+* settings parsed once, one form, one solo screen ([#220](https://github.com/Zytronik/blubbio/issues/220)) ([3d2bd95](https://github.com/Zytronik/blubbio/commit/3d2bd95cf3be54abe54fa85d062d9a19e85a011a))
+
 ## [1.25.0](https://github.com/Zytronik/blubbio/compare/v1.24.0...v1.25.0) (2026-12-06)
 
 
