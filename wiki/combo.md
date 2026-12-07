@@ -12,7 +12,7 @@ next one combo 1, and so on, until a shot clears nothing.
 ## What it does
 
 - **Attack.** The [attack table](glossary.md#attack-table) adds a share of your combo in rows,
-  set per clear size.
+  set per clear size, up to the most rows each size may send.
 - **Points.** In [highscore](highscore.md), the points table does the same.
 - **The rainbow meter.** A clear fills the [rainbow meter](rainbow-meter.md) by its size and by
   the combo after it.

@@ -24,7 +24,6 @@ import {
 import { type Rng, seedStreams, takeRandom } from './rng';
 import type {
   AttackRow,
-  AttackTable,
   GameSettings,
   HandlingSettings,
   Level,
@@ -401,14 +400,9 @@ function bySize<Row>(rows: Row[], extra: number): Row | undefined {
   return rows[Math.min(extra, rows.length - 1)];
 }
 
-function attackRows(
-  table: AttackTable,
-  row: AttackRow | undefined,
-  combo: number,
-  perfect: boolean,
-): number {
-  const rows = row ? row.rows + Math.floor((row.perCombo * combo) / 100) : 0;
-  return Math.min(rows + (perfect ? table.perfectClear : 0), table.maxRows);
+function attackRows(row: AttackRow | undefined, combo: number, perfect: number): number {
+  const rows = row ? Math.min(row.rows + Math.floor((row.perCombo * combo) / 100), row.maxRows) : 0;
+  return rows + perfect;
 }
 
 interface Clear {
@@ -474,7 +468,7 @@ function shoot(state: GameState, events: GameEvent[]): void {
     const extra = cleared.length - rules.clearSize;
     const { attack: table } = settings;
     const row = bySize(burned ? table.burningBySize : table.bySize, extra);
-    const attack = attackRows(table, row, state.combo, perfect);
+    const attack = attackRows(row, state.combo, perfect ? table.perfectClear : 0);
     const messiness =
       (dropped.length > 0 ? row?.droppedMessiness : row?.messiness) ??
       currentLevel(state).messiness;

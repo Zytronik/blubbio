@@ -23,11 +23,12 @@ export const FLOATING = ['stay', 'drop', 'count'] as const;
 export type Floating = (typeof FLOATING)[number];
 
 // What a clear sends, by its size from `clearSize` (the last entry for anything bigger): `rows`,
-// plus `perCombo` % of the combo before it, rounded down. The rows come as messy as `messiness`,
+// plus `perCombo` % of the combo before it, rounded down, at most `maxRows`. The rows come as messy as `messiness`,
 // or `droppedMessiness` when the clear also dropped floating bubbles.
 export interface AttackRow {
   rows: number;
   perCombo: number;
+  maxRows: number;
   messiness: Messiness;
   droppedMessiness: Messiness;
 }
@@ -38,53 +39,51 @@ export interface AttackTable {
   burningBySize: AttackRow[];
   // Rows a perfect clear adds
   perfectClear: number;
-  // The most rows one clear sends, combo and perfect clear included
-  maxRows: number;
 }
 
 const attackRow = (
   rows: number,
   perCombo: number,
+  maxRows: number,
   messiness: Messiness,
   droppedMessiness: Messiness,
-): AttackRow => ({ rows, perCombo, messiness, droppedMessiness });
+): AttackRow => ({ rows, perCombo, maxRows, messiness, droppedMessiness });
 
 // Bigger clears send cleaner rows, and dropping bubbles cleaner still.
 export const DEFAULT_ATTACK: AttackTable = {
   bySize: [
-    attackRow(0, 50, 'bad', 'regular'),
-    attackRow(1, 100, 'bad', 'regular'),
-    attackRow(2, 100, 'regular', 'clean'),
-    attackRow(2, 100, 'regular', 'clean'),
-    attackRow(3, 100, 'regular', 'clean'),
-    attackRow(3, 100, 'clean', 'copyClean'),
-    attackRow(4, 100, 'clean', 'copyClean'),
-    attackRow(4, 100, 'clean', 'copyClean'),
-    attackRow(5, 100, 'clean', 'copyClean'),
-    attackRow(5, 100, 'copyClean', 'copyClean'),
-    attackRow(6, 100, 'copyClean', 'copyClean'),
-    attackRow(6, 100, 'copyClean', 'copyClean'),
-    attackRow(7, 100, 'copyClean', 'copyClean'),
-    attackRow(8, 100, 'copyClean', 'copyClean'),
+    attackRow(0, 50, 4, 'bad', 'regular'),
+    attackRow(1, 100, 5, 'bad', 'regular'),
+    attackRow(2, 100, 6, 'regular', 'clean'),
+    attackRow(2, 100, 6, 'regular', 'clean'),
+    attackRow(3, 100, 7, 'regular', 'clean'),
+    attackRow(3, 100, 7, 'clean', 'copyClean'),
+    attackRow(4, 100, 8, 'clean', 'copyClean'),
+    attackRow(4, 100, 8, 'clean', 'copyClean'),
+    attackRow(5, 100, 9, 'clean', 'copyClean'),
+    attackRow(5, 100, 9, 'copyClean', 'copyClean'),
+    attackRow(6, 100, 10, 'copyClean', 'copyClean'),
+    attackRow(6, 100, 10, 'copyClean', 'copyClean'),
+    attackRow(7, 100, 11, 'copyClean', 'copyClean'),
+    attackRow(8, 100, 12, 'copyClean', 'copyClean'),
   ],
   burningBySize: [
-    attackRow(1, 100, 'bad', 'regular'),
-    attackRow(2, 200, 'bad', 'regular'),
-    attackRow(4, 200, 'regular', 'clean'),
-    attackRow(4, 200, 'regular', 'clean'),
-    attackRow(6, 200, 'regular', 'clean'),
-    attackRow(6, 200, 'clean', 'copyClean'),
-    attackRow(8, 200, 'clean', 'copyClean'),
-    attackRow(8, 200, 'clean', 'copyClean'),
-    attackRow(10, 200, 'clean', 'copyClean'),
-    attackRow(10, 200, 'copyClean', 'copyClean'),
-    attackRow(12, 200, 'copyClean', 'copyClean'),
-    attackRow(12, 200, 'copyClean', 'copyClean'),
-    attackRow(14, 200, 'copyClean', 'copyClean'),
-    attackRow(16, 200, 'copyClean', 'copyClean'),
+    attackRow(1, 100, 5, 'bad', 'regular'),
+    attackRow(2, 200, 6, 'bad', 'regular'),
+    attackRow(4, 200, 8, 'regular', 'clean'),
+    attackRow(4, 200, 8, 'regular', 'clean'),
+    attackRow(6, 200, 10, 'regular', 'clean'),
+    attackRow(6, 200, 10, 'clean', 'copyClean'),
+    attackRow(8, 200, 12, 'clean', 'copyClean'),
+    attackRow(8, 200, 12, 'clean', 'copyClean'),
+    attackRow(10, 200, 14, 'clean', 'copyClean'),
+    attackRow(10, 200, 14, 'copyClean', 'copyClean'),
+    attackRow(12, 200, 16, 'copyClean', 'copyClean'),
+    attackRow(12, 200, 16, 'copyClean', 'copyClean'),
+    attackRow(14, 200, 18, 'copyClean', 'copyClean'),
+    attackRow(16, 200, 20, 'copyClean', 'copyClean'),
   ],
   perfectClear: 7,
-  maxRows: 16,
 };
 
 // Points for a clear, by its size like the attack table: `points` plus `perCombo` points per

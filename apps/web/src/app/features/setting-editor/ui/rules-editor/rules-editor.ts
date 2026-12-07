@@ -56,6 +56,13 @@ export const ATTACK_COLUMNS: readonly RulesColumn<AttackRow>[] = [
     set: (row, perCombo) => ({ ...row, perCombo }),
   },
   {
+    kind: 'number',
+    label: 'Most rows',
+    range: ATTACK_LIMITS.rows,
+    get: (row) => row.maxRows,
+    set: (row, maxRows) => ({ ...row, maxRows }),
+  },
+  {
     kind: 'messiness',
     label: 'Messiness',
     get: (row) => row.messiness,

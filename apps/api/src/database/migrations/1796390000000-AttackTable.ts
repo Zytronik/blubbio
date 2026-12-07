@@ -12,46 +12,52 @@ interface OldTable {
   burningClear: number;
 }
 
-type Row = [rows: number, perCombo: number, messiness: string, droppedMessiness: string];
+type Row = [
+  rows: number,
+  perCombo: number,
+  maxRows: number,
+  messiness: string,
+  droppedMessiness: string,
+];
 
 const SIZES = 14;
 
 const PLAIN: Row[] = [
-  [0, 50, 'bad', 'regular'],
-  [1, 100, 'bad', 'regular'],
-  [2, 100, 'regular', 'clean'],
-  [2, 100, 'regular', 'clean'],
-  [3, 100, 'regular', 'clean'],
-  [3, 100, 'clean', 'copyClean'],
-  [4, 100, 'clean', 'copyClean'],
-  [4, 100, 'clean', 'copyClean'],
-  [5, 100, 'clean', 'copyClean'],
-  [5, 100, 'copyClean', 'copyClean'],
-  [6, 100, 'copyClean', 'copyClean'],
-  [6, 100, 'copyClean', 'copyClean'],
-  [7, 100, 'copyClean', 'copyClean'],
-  [8, 100, 'copyClean', 'copyClean'],
+  [0, 50, 4, 'bad', 'regular'],
+  [1, 100, 5, 'bad', 'regular'],
+  [2, 100, 6, 'regular', 'clean'],
+  [2, 100, 6, 'regular', 'clean'],
+  [3, 100, 7, 'regular', 'clean'],
+  [3, 100, 7, 'clean', 'copyClean'],
+  [4, 100, 8, 'clean', 'copyClean'],
+  [4, 100, 8, 'clean', 'copyClean'],
+  [5, 100, 9, 'clean', 'copyClean'],
+  [5, 100, 9, 'copyClean', 'copyClean'],
+  [6, 100, 10, 'copyClean', 'copyClean'],
+  [6, 100, 10, 'copyClean', 'copyClean'],
+  [7, 100, 11, 'copyClean', 'copyClean'],
+  [8, 100, 12, 'copyClean', 'copyClean'],
 ];
 
-const attackRow = ([rows, perCombo, messiness, droppedMessiness]: Row): Record<
+const attackRow = ([rows, perCombo, maxRows, messiness, droppedMessiness]: Row): Record<
   string,
   unknown
 > => ({
   rows,
   perCombo,
+  maxRows,
   messiness,
   droppedMessiness,
 });
 
 // Rules version 4's attack table, as ranked starts it: burning clears send twice a plain one's,
-// at least a row.
+// at least a row; a long combo adds at most 4 rows.
 const DEFAULT_ATTACK = {
   bySize: PLAIN.map(attackRow),
-  burningBySize: PLAIN.map(([rows, perCombo, ...messiness]) =>
-    attackRow([Math.max(1, rows * 2), perCombo * 2, ...messiness]),
+  burningBySize: PLAIN.map(([rows, perCombo, , ...messiness]) =>
+    attackRow([Math.max(1, rows * 2), perCombo * 2, Math.max(1, rows * 2) + 4, ...messiness]),
   ),
   perfectClear: 7,
-  maxRows: 16,
 };
 
 // Cleaner garbage: `regular` keeps two pairs, `bad` one.
@@ -76,8 +82,9 @@ function plain(rule: OldRule): [number, number] {
 }
 
 function rowAt([rows, perCombo]: [number, number], size: number): Record<string, unknown> {
-  const [, , messiness, droppedMessiness] = PLAIN[size] ?? [0, 0, 'regular', 'regular'];
-  return { rows, perCombo, messiness, droppedMessiness };
+  const [, , , messiness, droppedMessiness] = PLAIN[size] ?? [0, 0, 0, 'regular', 'regular'];
+  // Uncapped before, as far as the limits go
+  return { rows, perCombo, maxRows: 30, messiness, droppedMessiness };
 }
 
 // The same rows as before by clear size, the half combo as 50 %, a burning clear's multiplied
@@ -91,7 +98,6 @@ function attackFrom(old: OldTable): Record<string, unknown> {
     bySize: sizesOf(old, (rule, size) => rowAt(plain(rule), size)),
     burningBySize: sizesOf(old, (rule, size) => rowAt(burning(plain(rule)), size)),
     perfectClear: old.perfectClear,
-    maxRows: 30,
   };
 }
 

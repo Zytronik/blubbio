@@ -6,10 +6,9 @@ waits a moment before it lands, and your own clears can cancel it first.
 ## Attack
 
 Every clear sends rows according to the [attack table](glossary.md#attack-table): a number of rows
-by its size, plus a share of your [combo](combo.md). A [burning bubble](burning-bubbles.md) off a
+by its size, plus a share of your [combo](combo.md), up to the most rows that size may send. A [burning bubble](burning-bubbles.md) off a
 wall sends by rows of its own, so even a plain clear of three sends something. A [perfect
-clear](glossary.md#perfect-clear), leaving your board empty, sends extra rows on top. However long
-your combo, one clear never sends more than the table's most rows. In ranked,
+clear](glossary.md#perfect-clear), leaving your board empty, sends extra rows on top. In ranked,
 garbage then comes back onto your own board ({versus/ranked.perfectClearRows} per perfect clear),
 so it never stays empty.
 

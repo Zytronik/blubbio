@@ -464,11 +464,13 @@ describe('burning bubbles', () => {
     );
   });
 
-  it('sends at most the most rows of the attack table', () => {
-    const capped = { ...SCORED, attack: { ...SCORED.attack, maxRows: 10 } };
+  it('sends at most its row of the attack table allows, before the perfect clear', () => {
+    const { attack } = SCORED;
+    const burningBySize = attack.burningBySize.map((row) => ({ ...row, maxRows: 3 }));
+    const capped = { ...SCORED, attack: { ...attack, burningBySize } };
     const state = gameWith(FULL_ROW, 1, capped, true);
     const after = step({ ...state, aim: { ...state.aim, angle: 20_000 } }, { t: 0, type: 'shoot' });
-    expect(after.state.stats.attack).toBe(10);
+    expect(after.state.stats.attack).toBe(3 + attack.perfectClear);
   });
 
   it("does nothing more for a burning clear that didn't bounce", () => {

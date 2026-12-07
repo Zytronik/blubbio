@@ -67,6 +67,9 @@ class AttackRowResponse implements AttackRow {
   @ApiProperty({ description: '% of the combo before the clear added in rows, rounded down' })
   perCombo: number;
 
+  @ApiProperty({ description: 'The most rows the clear sends with its combo' })
+  maxRows: number;
+
   @ApiProperty({ enum: MESSINESS })
   messiness: Messiness;
 
@@ -89,9 +92,6 @@ class AttackTableResponse implements AttackTable {
 
   @ApiProperty({ description: 'Rows a perfect clear adds' })
   perfectClear: number;
-
-  @ApiProperty({ description: 'The most rows one clear sends, combo and perfect clear included' })
-  maxRows: number;
 }
 
 class PointsRowResponse implements PointsRow {
