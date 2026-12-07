@@ -13,8 +13,8 @@ export type MessinessTable = Readonly<Record<Messiness, MessinessLevel>>;
 export const DEFAULT_MESSINESS: MessinessTable = {
   copyClean: { colors: 4, pairs: 3 },
   clean: { colors: 4, pairs: 3 },
-  regular: { colors: 5, pairs: 1 },
-  bad: { colors: 5, pairs: 0 },
+  regular: { colors: 5, pairs: 2 },
+  bad: { colors: 6, pairs: 1 },
   worst: { colors: 7, pairs: 0 },
   v1: { colors: 7, pairs: 1 },
 };
