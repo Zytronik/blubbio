@@ -1,10 +1,22 @@
-import type { PlayStats } from '@blubbio/game';
+import type { ClearCounts, PlayStats } from '@blubbio/game';
 import type { GameMode } from '@blubbio/shared';
 import { formatPoints } from './format-result';
 
 export interface StatRow {
   label: string;
   value: string | number;
+}
+
+function bySize({ three, four, fiveOrMore }: ClearCounts): string {
+  return `${three} / ${four} / ${fiveOrMore}`;
+}
+
+function allClears(straight: ClearCounts, bounced: ClearCounts): ClearCounts {
+  return {
+    three: straight.three + bounced.three,
+    four: straight.four + bounced.four,
+    fiveOrMore: straight.fiveOrMore + bounced.fiveOrMore,
+  };
 }
 
 export function statRows(stats: PlayStats, mode: GameMode): StatRow[] {
@@ -24,14 +36,8 @@ export function statRows(stats: PlayStats, mode: GameMode): StatRow[] {
     { label: 'Bubbles cleared', value: stats.cleared + stats.dropped },
     { label: 'Shots', value: stats.shots },
     { label: 'Largest clear', value: stats.largestClear },
-    {
-      label: 'Clears of 3 / 4 / 5+',
-      value: `${clears.three} / ${clears.four} / ${clears.fiveOrMore}`,
-    },
-    {
-      label: 'Wall bounce clears of 3 / 4 / 5+',
-      value: `${bounceClears.three} / ${bounceClears.four} / ${bounceClears.fiveOrMore}`,
-    },
+    { label: 'Clears of 3 / 4 / 5+', value: bySize(allClears(clears, bounceClears)) },
+    { label: 'Wall bounce clears of 3 / 4 / 5+', value: bySize(bounceClears) },
     { label: 'Wall bounces', value: stats.wallBounces },
     { label: 'Best combo', value: stats.maxCombo },
     { label: 'Perfect clears', value: stats.perfectClears },

@@ -232,14 +232,11 @@ describe('matches', () => {
       duration: inputs.at(-1)?.input.t ?? 0,
       rainbows,
     });
-    const counts = ({ shots, cleared, attack }: GameState['stats']): number[] => [
-      shots,
-      cleared,
-      attack,
-    ];
-    expect(summaries.map(({ stats }) => counts(stats))).toEqual(
-      match.boards.map(({ stats }) => counts(stats)),
-    );
+    const counted = summaries.map(({ stats }, seat) => {
+      const played = boardOf(match, seat).stats;
+      return Object.fromEntries(Object.keys(played).map((key) => [key, Reflect.get(stats, key)]));
+    });
+    expect(counted).toEqual(match.boards.map(({ stats }) => stats));
   });
 });
 
