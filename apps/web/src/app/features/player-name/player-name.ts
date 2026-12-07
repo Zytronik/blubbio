@@ -8,13 +8,14 @@ import { Avatar } from '../../ui/avatar/avatar';
 import { ProfileCard } from '../profile-card/profile-card';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { Delay } from '../../core/time/timers';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 const HOVER_DELAY_MS = 300;
 
 @Component({
   selector: 'app-player-name',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ProfileCard, Avatar, NgTemplateOutlet],
+  imports: [MenuSound, RouterLink, ProfileCard, Avatar, NgTemplateOutlet],
   host: {
     '[class]': 'styles.root',
     '(mouseenter)': 'showSoon()',
@@ -27,7 +28,13 @@ const HOVER_DELAY_MS = 300;
       @if (guest()) {
         <app-avatar [url]="avatarUrl()" />
       } @else {
-        <a [routerLink]="['/u', username()]" tabindex="-1" aria-hidden="true" [class]="styles.face">
+        <a
+          appMenuSound
+          [routerLink]="['/u', username()]"
+          tabindex="-1"
+          aria-hidden="true"
+          [class]="styles.face"
+        >
           <app-avatar [url]="avatarUrl()" />
         </a>
       }
@@ -40,7 +47,9 @@ const HOVER_DELAY_MS = 300;
         @if (guest()) {
           <span>{{ username() }}</span>
         } @else {
-          <a [routerLink]="['/u', username()]" [class]="styles.link">{{ username() }}</a>
+          <a appMenuSound [routerLink]="['/u', username()]" [class]="styles.link">{{
+            username()
+          }}</a>
         }
         <ng-content />
       </span>

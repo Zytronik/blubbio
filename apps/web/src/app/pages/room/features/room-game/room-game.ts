@@ -20,6 +20,7 @@ import { SettingsForm } from '../../../../features/settings-form/settings-form';
 import { type ToggleOption, ToggleGroup } from '../../../../features/toggle-group/toggle-group';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { settingGroups } from '../../../../core/game/setting-groups';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 
 const MODES: Readonly<Record<LobbyMode, { label: string; line: string }>> = {
   standard: {
@@ -40,7 +41,7 @@ const MODES: Readonly<Record<LobbyMode, { label: string; line: string }>> = {
 @Component({
   selector: 'app-room-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ToggleGroup, SettingsForm, FormButton],
+  imports: [MenuSound, ToggleGroup, SettingsForm, FormButton],
   host: { '[class]': 'styles.root' },
   template: `
     <h3 id="room-mode" [class]="styles.heading">Game mode</h3>
@@ -52,7 +53,7 @@ const MODES: Readonly<Record<LobbyMode, { label: string; line: string }>> = {
     <p [class]="styles.muted">{{ line() }}</p>
     @if (canManage()) {
       <details [class]="styles.details">
-        <summary [class]="styles.summary">Game settings</summary>
+        <summary appMenuSound [class]="styles.summary">Game settings</summary>
         <div [class]="styles.groups">
           <app-settings-form [groups]="groups()" [(settings)]="draft" />
           @if (error(); as error) {

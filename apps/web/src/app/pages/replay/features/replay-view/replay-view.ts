@@ -153,6 +153,7 @@ function bannerOf(board: GameState): string | null {
               />
             </h2>
             <div
+              appMenuSound
               #stage
               role="button"
               tabindex="0"

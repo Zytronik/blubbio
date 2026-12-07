@@ -6,6 +6,7 @@ import { input as inputRecipe, table as tableRecipe } from 'styled-system/recipe
 import { FormButton } from '../../ui/form-button/form-button';
 import { choiceLabel, numberOf } from '../../core/game/choice-labels';
 import { LevelsCurves } from '../levels-curves/levels-curves';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
@@ -33,7 +34,7 @@ function pushEveryOf(text: string): number | null {
 @Component({
   selector: 'app-levels-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, LevelsCurves],
+  imports: [MenuSound, FormButton, LevelsCurves],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.scroll">
@@ -69,6 +70,7 @@ function pushEveryOf(text: string): number | null {
               </td>
               <td [class]="styles.cell">
                 <select
+                  appMenuSound
                   #messiness
                   [class]="styles.select"
                   [attr.aria-label]="'Level ' + (index + 1) + ' messiness'"

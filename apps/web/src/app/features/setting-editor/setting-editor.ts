@@ -32,6 +32,7 @@ import { choiceLabel, numberOf } from '../../core/game/choice-labels';
 import { LevelsEditor } from '../levels-editor/levels-editor';
 import { ModsEditor } from './ui/mods-editor/mods-editor';
 import { RulesEditor } from '../rules-editor/rules-editor';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
@@ -68,7 +69,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
 @Component({
   selector: 'app-setting-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LevelsEditor, RulesEditor, ModsEditor, FormButton, WikiHint],
+  imports: [MenuSound, LevelsEditor, RulesEditor, ModsEditor, FormButton, WikiHint],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.text">
@@ -85,6 +86,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
         @if (none(); as none) {
           <label [class]="styles.check">
             <input
+              appMenuSound
               type="checkbox"
               [class]="styles.box"
               [checked]="value() === null"
@@ -108,6 +110,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
         }
       } @else if (options(); as options) {
         <select
+          appMenuSound
           #choice
           [class]="styles.select"
           [attr.aria-labelledby]="labelId()"
@@ -165,6 +168,7 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
         <div [class]="styles.starts" role="group" [attr.aria-labelledby]="labelId()">
           <label [class]="styles.check">
             <input
+              appMenuSound
               #on
               type="checkbox"
               [class]="styles.box"

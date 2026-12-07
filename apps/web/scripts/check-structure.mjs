@@ -109,12 +109,20 @@ for (const file of declarations) {
     problems.push(`${story}: its title is '${title}', the folder makes it '${expected}'.`);
   }
 }
+const CLICKABLE = [
+  /^<(a|button|summary|select)\b/,
+  /^<input\b[^>]*\btype="(checkbox|radio|range)"/,
+  /\brole="(button|tab|slider|link|checkbox|switch|radio)"/,
+];
 for (const [file, text] of source) {
-  for (const match of text.matchAll(/<button\b[^>]*>/g)) {
-    if (/\b(appButton|appMenuSound)\b/.test(match[0])) continue;
+  for (const match of text.matchAll(/<[a-z][\w-]*\b[^>]*>/g)) {
+    const tag = match[0];
+    if (!CLICKABLE.some((clickable) => clickable.test(tag))) continue;
+    if (/\b(appButton|appMenuSound)\b/.test(tag)) continue;
     const line = text.slice(0, match.index).split('\n').length;
+    const name = tag.match(/^<[a-z][\w-]*/)[0];
     problems.push(
-      `${file}:${line}: this <button> makes no sound; give it appButton (or appMenuSound).`,
+      `${file}:${line}: this ${name}> makes no sound when hovered or clicked; give it appButton (or appMenuSound).`,
     );
   }
 }
@@ -127,4 +135,6 @@ if (problems.length > 0) {
   console.error(`\n${problems.length} problem(s) with the web app's structure.`);
   process.exit(1);
 }
-console.log('Web structure: every component in its place, with its stories; every button sounds.');
+console.log(
+  'Web structure: every component in its place, with its stories; everything clickable sounds.',
+);

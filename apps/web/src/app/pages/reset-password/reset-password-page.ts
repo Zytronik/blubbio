@@ -18,6 +18,7 @@ import { checkForm } from '../../core/forms/validators';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { AUTH_STYLES, AuthPanel } from '../../ui/auth-panel/auth-panel';
 import { newPasswordControls } from '../../core/forms/new-password';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 type LinkState =
   | { status: 'checking' }
@@ -27,7 +28,15 @@ type LinkState =
 @Component({
   selector: 'app-reset-password-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, AuthPanel, FormField, FieldControl, FormButton],
+  imports: [
+    MenuSound,
+    ReactiveFormsModule,
+    RouterLink,
+    AuthPanel,
+    FormField,
+    FieldControl,
+    FormButton,
+  ],
   template: `
     <app-auth-panel title="Set a new password">
       @switch (link().status) {
@@ -38,7 +47,9 @@ type LinkState =
           <p [class]="styles.text">{{ invalidMessage() }}</p>
           <p [class]="styles.text">
             Write to
-            <a [href]="'mailto:' + supportEmail" [class]="styles.link">{{ supportEmail }}</a>
+            <a appMenuSound [href]="'mailto:' + supportEmail" [class]="styles.link">{{
+              supportEmail
+            }}</a>
             for a new one.
           </p>
           <a routerLink="/welcome" appButton tone="ghost" [block]="true">To the start</a>
