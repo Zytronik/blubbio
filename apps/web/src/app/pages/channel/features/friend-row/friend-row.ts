@@ -4,7 +4,6 @@ import type { Friend, PlayerActivity } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { listItem } from 'styled-system/recipes';
 import { PlayerName } from '../../../../features/player-name/player-name';
-import { MenuSound } from '../../../../core/audio/menu-sound';
 import { timeAgo } from '../../../../core/dates/time-ago';
 import { GAME_MODE_NAMES } from '../../../../core/game/mode-names';
 import { FormButton } from '../../../../ui/form-button/form-button';
@@ -29,7 +28,7 @@ function activityText(activity: PlayerActivity, now: number): string {
 @Component({
   selector: 'app-friend-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName, RouterLink, MenuSound, FormButton],
+  imports: [PlayerName, RouterLink, FormButton],
   host: { '[class]': 'styles.root' },
   template: `
     <div [class]="styles.who">
@@ -49,7 +48,7 @@ function activityText(activity: PlayerActivity, now: number): string {
       </div>
     </div>
     @if (action(); as action) {
-      <a appButton size="sm" appMenuSound [routerLink]="action.link">{{ action.label }}</a>
+      <a appButton size="sm" [routerLink]="action.link">{{ action.label }}</a>
     }
   `,
 })

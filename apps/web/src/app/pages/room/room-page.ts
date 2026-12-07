@@ -31,7 +31,6 @@ import { ReconnectNotice } from '../../ui/reconnect-notice/reconnect-notice';
 import { Screen } from '../../ui/screen/screen';
 import { SliderField } from '../../features/slider-field/slider-field';
 import { VersusView } from '../../features/versus-view/versus-view';
-import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ruleWithMessage } from '../../core/forms/validators';
 import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
@@ -60,7 +59,6 @@ import { PlayerRow } from './ui/player-row/player-row';
     SliderField,
     ReconnectNotice,
     VersusView,
-    MenuSound,
     RoomGame,
   ],
   template: `
@@ -250,7 +248,7 @@ import { PlayerRow } from './ui/player-row/player-row';
             } @else {
               <span [class]="styles.muted">Waiting for the host to start.</span>
             }
-            <button type="button" appButton tone="ghost" appMenuSound="back" (click)="leave()">
+            <button type="button" appButton tone="ghost" sound="back" (click)="leave()">
               Leave room
             </button>
           </div>

@@ -109,6 +109,15 @@ for (const file of declarations) {
     problems.push(`${story}: its title is '${title}', the folder makes it '${expected}'.`);
   }
 }
+for (const [file, text] of source) {
+  for (const match of text.matchAll(/<button\b[^>]*>/g)) {
+    if (/\b(appButton|appMenuSound)\b/.test(match[0])) continue;
+    const line = text.slice(0, match.index).split('\n').length;
+    problems.push(
+      `${file}:${line}: this <button> makes no sound; give it appButton (or appMenuSound).`,
+    );
+  }
+}
 if (existsSync(path.join(APP, 'components'))) {
   problems.push('components/: components live in ui/, features/ or their page.');
 }
@@ -118,4 +127,4 @@ if (problems.length > 0) {
   console.error(`\n${problems.length} problem(s) with the web app's structure.`);
   process.exit(1);
 }
-console.log('Web structure: every component in its place, with its stories.');
+console.log('Web structure: every component in its place, with its stories; every button sounds.');
