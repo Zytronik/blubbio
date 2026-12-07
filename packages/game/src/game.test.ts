@@ -570,12 +570,13 @@ describe('garbage', () => {
   });
 
   it("comes as messy as the attack chose, not the receiver's level", () => {
-    const hit = (messiness: 'clean' | 'worst'): number[] =>
+    const [clean, worst] = (['clean', 'worst'] as const).map((messiness) =>
       step(gameWith({}, 1), { t: 0, type: 'garbage', rows: 3, messiness }).state.incoming.flatMap(
         (row) => row.groupSizes,
-      );
-    expect(hit('clean').some((size) => size > 1)).toBe(true);
-    expect(hit('worst').every((size) => size === 1)).toBe(true);
+      ),
+    );
+    expect(clean.some((size) => size > 1)).toBe(true);
+    expect(worst.every((size) => size === 1)).toBe(true);
   });
 
   it('is queued as it arrives and lands up to three rows at a time', () => {
