@@ -157,6 +157,7 @@ export class RoomsGateway
     const { user } = socket.data;
     const { id } = user;
     const cameOnline = this.presence.connected(id);
+    this.presence.seen(user);
     await socket.join(playerChannel(id));
     if (cameOnline && isRegistered(user)) await this.announceOnline(user);
     clearTimeout(this.leaveTimers.get(id));
@@ -169,9 +170,11 @@ export class RoomsGateway
   }
 
   handleDisconnect(socket: RoomSocket): void {
-    const { id } = socket.data.user;
+    const { user } = socket.data;
+    const { id } = user;
     this.presence.disconnected(id);
     if (this.presence.isOnline(id)) return;
+    this.presence.seen(user);
     this.endSolo(id);
     const room = this.rooms.setConnected(id, this.matches.serverTime() + RECONNECT_GRACE_MS);
     if (room) this.broadcast(room);

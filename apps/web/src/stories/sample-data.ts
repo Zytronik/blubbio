@@ -729,7 +729,10 @@ export const FRIENDS: FriendsOverview = {
       activity: { kind: 'room', roomId: 'ROOM42', roomName: "Gainz's room", playing: true },
     },
     { ...QUEEN, activity: { kind: 'menus' } },
-    { ...NEMO, activity: { kind: 'offline' } },
+    {
+      ...NEMO,
+      activity: { kind: 'offline', lastOnline: new Date(Date.now() - 3 * 3_600_000).toISOString() },
+    },
   ],
   incoming: [POPCORN],
   outgoing: [{ id: 'user-7', username: 'latecomer', avatarUrl: null, country: null }],

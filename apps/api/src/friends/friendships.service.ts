@@ -5,14 +5,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type PlayerCard, usernameKey } from '@blubbio/shared';
+import { type IsoTime, type PlayerCard, usernameKey } from '@blubbio/shared';
 import { Brackets, IsNull, Not, Repository } from 'typeorm';
 import { toPlayerCard } from '../users/player-card';
 import { UserEntity } from '../users/user.entity';
 import { FriendshipEntity } from './friendship.entity';
 
+export interface FriendCard extends PlayerCard {
+  lastOnline: IsoTime | null;
+}
+
 interface FriendRows {
-  friends: PlayerCard[];
+  friends: FriendCard[];
   incoming: PlayerCard[];
   outgoing: PlayerCard[];
 }
@@ -48,15 +52,22 @@ export class FriendshipsService {
         ),
       )
       .getMany();
-    const others = (keep: (row: FriendshipEntity) => boolean): PlayerCard[] =>
+    const others = (keep: (row: FriendshipEntity) => boolean): UserEntity[] =>
       rows
         .filter(keep)
-        .map((row) => toPlayerCard(row.requesterId === userId ? row.addressee : row.requester))
+        .map((row) => (row.requesterId === userId ? row.addressee : row.requester))
         .toSorted((a, b) => a.username.localeCompare(b.username));
     return {
-      friends: others((row) => row.acceptedAt !== null),
-      incoming: others((row) => row.acceptedAt === null && row.addresseeId === userId),
-      outgoing: others((row) => row.acceptedAt === null && row.requesterId === userId),
+      friends: others((row) => row.acceptedAt !== null).map((user) => ({
+        ...toPlayerCard(user),
+        lastOnline: user.lastOnlineAt?.toISOString() ?? null,
+      })),
+      incoming: others((row) => row.acceptedAt === null && row.addresseeId === userId).map(
+        toPlayerCard,
+      ),
+      outgoing: others((row) => row.acceptedAt === null && row.requesterId === userId).map(
+        toPlayerCard,
+      ),
     };
   }
 

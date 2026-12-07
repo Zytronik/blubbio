@@ -1,8 +1,9 @@
 import { usernameKey } from './auth';
 import type { SoloMode, Variant } from './games';
+import type { IsoTime } from './units';
 
 export type PlayerActivity =
-  | { kind: 'offline' }
+  | { kind: 'offline'; lastOnline: IsoTime | null }
   | { kind: 'menus' }
   | { kind: 'solo'; mode: SoloMode }
   | { kind: 'room'; roomId: string | null; roomName: string; playing: boolean };
