@@ -13,7 +13,13 @@ export interface Curve {
   shape: CurveShape;
 }
 
-export const CURVE_PARTS = ['garbageDelay', 'pushEvery', 'pushRows', 'scoreMultiplier'] as const;
+export const CURVE_PARTS = [
+  'garbageDelay',
+  'pushEvery',
+  'pushRows',
+  'scoreMultiplier',
+  'attackMultiplier',
+] as const;
 export type CurvePart = (typeof CURVE_PARTS)[number];
 
 export type Curves = Record<Exclude<CurvePart, 'pushEvery'>, Curve> & { pushEvery: Curve | null };
@@ -35,6 +41,7 @@ const LIMITS: Readonly<Record<CurvePart, { min: number; max: number }>> = {
   pushEvery: LEVEL_LIMITS.pushEvery,
   pushRows: LEVEL_LIMITS.pushRows,
   scoreMultiplier: LEVEL_LIMITS.scoreMultiplier,
+  attackMultiplier: LEVEL_LIMITS.attackMultiplier,
 };
 
 const NAMES: Readonly<Record<CurvePart, string>> = {
@@ -42,6 +49,7 @@ const NAMES: Readonly<Record<CurvePart, string>> = {
   pushEvery: 'push timer',
   pushRows: 'rows pushed',
   scoreMultiplier: 'points',
+  attackMultiplier: 'attack',
 };
 
 const SHAPES: Readonly<Record<CurveShape, (from: number, to: number, p: number) => number>> = {
@@ -75,6 +83,7 @@ export function levelsFromCurves({ every, until, curves, messiness }: LevelCurve
       pushEvery: curves.pushEvery === null ? null : curveAt(curves.pushEvery, from),
       pushRows: curveAt(curves.pushRows, from),
       scoreMultiplier: curveAt(curves.scoreMultiplier, from),
+      attackMultiplier: curveAt(curves.attackMultiplier, from),
     };
     const last = levels.at(-1);
     if (!last || !sameLevel(last, level)) levels.push(level);
@@ -103,6 +112,7 @@ export function curvesFromLevels(levels: readonly Level[]): LevelCurves | null {
       pushEvery: pushFrom === null || pushTo === null ? null : line(pushFrom, pushTo),
       pushRows: line(first.pushRows, last.pushRows),
       scoreMultiplier: line(first.scoreMultiplier, last.scoreMultiplier),
+      attackMultiplier: line(first.attackMultiplier, last.attackMultiplier),
     },
     messiness: levels
       .filter((level, index) => level.messiness !== levels[index - 1]?.messiness)

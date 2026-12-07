@@ -89,7 +89,8 @@ export type PlayerInput =
   | { t: number; type: 'center' | 'mirror' | 'shoot' | 'hold' | 'rainbow' };
 
 export type GameInput =
-  PlayerInput | { t: number; type: 'garbage'; rows: number; messiness?: Messiness };
+  | PlayerInput
+  | { t: number; type: 'garbage'; rows: number; messiness?: Messiness };
 
 export interface RemovedBubble extends CellRef {
   color: Color;
@@ -461,7 +462,11 @@ function rewardClear(state: GameState, clear: ShotClear, events: GameEvent[]): v
   const extra = cleared - settings.rules.clearSize;
   const { attack: table } = settings;
   const row = bySize(burned ? table.burningBySize : table.bySize, extra);
-  const attack = attackRows(row, state.combo, perfect ? table.perfectClear : 0);
+  const attack = Math.floor(
+    (attackRows(row, state.combo, perfect ? table.perfectClear : 0) *
+      currentLevel(state).attackMultiplier) /
+      100,
+  );
   const messiness =
     (dropped > 0 ? row?.droppedMessiness : row?.messiness) ?? currentLevel(state).messiness;
   if (settings.score) {

@@ -71,6 +71,7 @@ const SETTINGS: GameSettings = {
       pushEvery: null,
       pushRows: 1,
       scoreMultiplier: 100,
+      attackMultiplier: 100,
     },
   ],
   headStarts: [],
@@ -305,6 +306,29 @@ describe('shooting', () => {
     });
     expect(after.stats).toMatchObject({ cleared: 3, dropped: 1, perfectClears: 1 });
     expect(events).toContainEqual({ type: 'attack', rows: 7, messiness: 'regular' });
+  });
+
+  it('multiplies what a clear sends by its level, rounded down', () => {
+    const board = { 0: { 3: 1, 4: 1 }, 1: { 2: 5 } };
+    const settings = { ...EMPTY, floating: 'drop' as const };
+    const half = gameWith(board, 1, { ...settings, levels: withLevels({ attackMultiplier: 150 }) });
+    expect(step(half, { t: 0, type: 'shoot' }).events).toContainEqual({
+      type: 'attack',
+      rows: 10,
+      messiness: 'regular',
+    });
+
+    const later = { ...settings, levels: withLevels({}, { from: 1000, attackMultiplier: 200 }) };
+    expect(step(gameWith(board, 1, later), { t: 0, type: 'shoot' }).events).toContainEqual({
+      type: 'attack',
+      rows: 7,
+      messiness: 'regular',
+    });
+    expect(step(gameWith(board, 1, later), { t: 1000, type: 'shoot' }).events).toContainEqual({
+      type: 'attack',
+      rows: 14,
+      messiness: 'regular',
+    });
   });
 
   it('queues perfectClearRows of garbage on a board its own perfect clear emptied', () => {

@@ -124,6 +124,7 @@ export interface Level {
   pushEvery: Ms | null;
   pushRows: number;
   scoreMultiplier: Percent;
+  attackMultiplier: Percent;
 }
 
 const FIRST_LEVEL: Level = {
@@ -133,6 +134,7 @@ const FIRST_LEVEL: Level = {
   pushEvery: null,
   pushRows: 1,
   scoreMultiplier: 100,
+  attackMultiplier: 100,
 };
 
 export interface BurningSettings {
