@@ -403,7 +403,7 @@ function end(state: GameState, status: GameOutcome, at: number, events: GameEven
   events.push({ type: 'ended', status });
 }
 
-interface Clear {
+interface ShotClear {
   color: Color;
   path: ShotPath;
   cleared: number;
@@ -455,7 +455,7 @@ function shoot(state: GameState, events: GameEvent[]): void {
   takeNextBubble(state);
 }
 
-function rewardClear(state: GameState, clear: Clear, events: GameEvent[]): void {
+function rewardClear(state: GameState, clear: ShotClear, events: GameEvent[]): void {
   const { settings, board, stats } = state;
   const { color, path, cleared, dropped, burned } = clear;
   const perfect = isBoardEmpty(board);
