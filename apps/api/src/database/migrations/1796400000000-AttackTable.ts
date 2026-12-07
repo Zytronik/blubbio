@@ -123,8 +123,8 @@ function isOld(table: unknown): table is OldTable & Record<string, unknown> {
 // new season for that. Then every variant gets a version with the cleaner messiness levels, and
 // ranked with the new attack table too, so each starts one new season. Replays keep the old
 // shape: rules version 3 plays them.
-export class AttackTable1796390000000 implements MigrationInterface {
-  name = 'AttackTable1796390000000';
+export class AttackTable1796400000000 implements MigrationInterface {
+  name = 'AttackTable1796400000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
     const rows: { id: number; settings: Record<string, unknown> }[] = await queryRunner.query(

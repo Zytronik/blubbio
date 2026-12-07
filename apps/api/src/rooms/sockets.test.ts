@@ -451,7 +451,6 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
         settingsId: 999_999,
         seed: 1,
         handling,
-        mods: [],
         headStart: 0,
       });
       ann.socket.emit('solo:start', {
@@ -459,8 +458,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
         settingsId: 1,
         seed: 1,
         handling,
-        mods: ['messy'],
-        headStart: 0,
+        headStart: -1,
       });
       ann.socket.emit('solo:start', { mode: 'chess' } as never);
       await ann.socket.emitWithAck('clock:sync');
@@ -484,7 +482,6 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
         settingsId: sprint.id,
         seed: 1,
         handling,
-        mods: [],
         headStart: 0,
       });
       await ann.socket.emitWithAck('clock:sync');
@@ -510,7 +507,6 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
         settingsId: sprint.id,
         seed: 1,
         handling,
-        mods: [],
         headStart: 0,
       });
       await ann.socket.emitWithAck('clock:sync');
@@ -544,7 +540,6 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
         settingsId: sprint.id,
         seed: 1,
         handling,
-        mods: [],
         headStart: 0,
       });
       await ann.socket.emitWithAck('clock:sync');

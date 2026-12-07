@@ -53,7 +53,7 @@ export class GamesService {
   ) {}
 
   async submit(player: SessionUser, submission: GameSubmission): Promise<GameRecord> {
-    const { mode, mods, headStart } = submission;
+    const { mode, headStart } = submission;
     const played = await this.gameSettings.find(submission.settingsId, mode);
     if (!played) throw new BadRequestException('These game settings are unknown. Reload the page.');
     const optionsError = chosenOptionsError(played.settings, submission);
@@ -64,8 +64,9 @@ export class GamesService {
     if (summary.status !== SOLO_FINISH[mode]) {
       throw new BadRequestException('Only finished games are saved.');
     }
-    const options = { mods, headStart };
-    const game = this.newGame(player.id, mode, summary.status, summary, 0, played.id, options);
+    const game = this.newGame(player.id, mode, summary.status, summary, 0, played.id, {
+      headStart,
+    });
     await this.save(
       mode,
       [{ userId: player.id, username: player.username }],
@@ -78,7 +79,6 @@ export class GamesService {
       status: summary.status,
       duration: game.durationMs,
       stats: game.stats,
-      mods,
       headStart,
       playedAt: game.playedAt.toISOString(),
       best: await this.soloBests.record(mode, game, played.id, player.country),
@@ -123,7 +123,7 @@ export class GamesService {
     { duration, stats }: Pick<GameSummary, 'duration' | 'stats'>,
     seat: number,
     settingsId: number | null,
-    { mods, headStart }: SoloOptions = NO_OPTIONS,
+    { headStart }: SoloOptions = NO_OPTIONS,
   ): GameEntity {
     return this.games.create({
       id: randomUUID(),
@@ -134,7 +134,6 @@ export class GamesService {
       stats,
       seat,
       settingsId,
-      mods,
       headStartMs: headStart,
     });
   }

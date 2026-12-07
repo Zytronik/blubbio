@@ -38,7 +38,6 @@ async function survivalRun(api: TestApi, account: Account, seed = 1): Promise<Ga
     rulesVersion: GAME_RULES_VERSION,
     seed,
     handling: DEFAULT_SETTINGS.handling,
-    mods: [],
     headStart: 0,
     inputs: [],
     duration: MAX_SOLO_DURATION_MS,
@@ -66,7 +65,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
     it('plays the game again, saves the count it makes itself and the best', async () => {
       const ann = await register(api(), 'Ann');
       const record = await submit(api(), ann, await survivalRun(api(), ann));
-      expect(record).toMatchObject({ mode: 'survival', mods: [], headStart: 0 });
+      expect(record).toMatchObject({ mode: 'survival', headStart: 0 });
       expect(record.duration).toBeGreaterThan(0);
       expect(record.duration).toBeLessThan(MAX_SOLO_DURATION_MS);
       expect(record.best).toMatchObject({ result: record.duration, previousBest: null, rank: 1 });
@@ -128,10 +127,8 @@ describe.skipIf(!hasTestDatabase)('games', () => {
     it.each([
       ['unknown settings', { settingsId: 999_999 }],
       ["another mode's settings", { mode: 'sprint' }],
-      ['mods the variant does not offer', { mods: ['messy'] }],
       ['a head start the variant does not offer', { headStart: 60_000 }],
       ['an unknown mode', { mode: 'versus' }],
-      ['an unknown mod', { mods: ['wings'] }],
       ['a negative seed', { seed: -1 }],
       ['bad handling', { handling: { aimSpeed: 0 } }],
       ['inputs that are no inputs', { inputs: [{ t: 0, type: 'dance' }] }],

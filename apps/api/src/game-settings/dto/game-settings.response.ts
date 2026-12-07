@@ -16,7 +16,6 @@ import {
   type MessinessLevel,
   type MessinessTable,
   type MessinessWeights,
-  type ModTable,
   type PointsRow,
   type RainbowSettings,
   type ScoreTable,
@@ -169,63 +168,7 @@ class LevelResponse implements Level {
   pushRows: number;
 
   @ApiProperty({ description: '%' })
-  aimLine: number;
-
-  @ApiProperty({ description: '%' })
-  landing: number;
-
-  @ApiProperty({ description: '%' })
   scoreMultiplier: number;
-}
-
-class ModResponse {
-  @ApiProperty({ description: '% of the points' })
-  multiplier: number;
-}
-
-class MessinessModResponse extends ModResponse {
-  @ApiProperty({ enum: MESSINESS })
-  messiness: Messiness;
-}
-
-class RushModResponse extends ModResponse {
-  garbageDelay: number;
-}
-
-class PressureModResponse extends ModResponse {
-  pushEvery: number;
-  pushRows: number;
-}
-
-class ShortQueueModResponse extends ModResponse {
-  previewSize: number;
-}
-
-// null: not offered
-class ModTableResponse implements ModTable {
-  @ApiProperty({ type: ModResponse, nullable: true })
-  noLanding: ModResponse | null;
-
-  @ApiProperty({ type: ModResponse, nullable: true })
-  noAimLine: ModResponse | null;
-
-  @ApiProperty({ type: MessinessModResponse, nullable: true })
-  messy: MessinessModResponse | null;
-
-  @ApiProperty({ type: MessinessModResponse, nullable: true })
-  easy: MessinessModResponse | null;
-
-  @ApiProperty({ type: RushModResponse, nullable: true })
-  rush: RushModResponse | null;
-
-  @ApiProperty({ type: PressureModResponse, nullable: true })
-  pressure: PressureModResponse | null;
-
-  @ApiProperty({ type: ModResponse, nullable: true })
-  noHold: ModResponse | null;
-
-  @ApiProperty({ type: ShortQueueModResponse, nullable: true })
-  shortQueue: ShortQueueModResponse | null;
 }
 
 export class GameSettingsResponse implements GameSettings {
@@ -239,7 +182,7 @@ export class GameSettingsResponse implements GameSettings {
   @ApiProperty({ description: "% of the shot's path the aim line covers; only drawn" })
   aimLength: number;
 
-  @ApiProperty({ description: '% of the landing bubble the levels show; only drawn' })
+  @ApiProperty({ description: '% of the landing bubble shown; only drawn' })
   landingBubble: number;
 
   burning: BurningResponse;
@@ -281,8 +224,6 @@ export class GameSettingsResponse implements GameSettings {
     description: 'Where on the levels (ms, each a level start) a run may start; empty: only at 0',
   })
   headStarts: number[];
-
-  mods: ModTableResponse;
 }
 
 export class ModeSettingsResponse implements ModeSettings {

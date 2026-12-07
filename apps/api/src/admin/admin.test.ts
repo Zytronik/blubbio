@@ -61,7 +61,6 @@ describe.skipIf(!hasTestDatabase)('admin', () => {
         settingsId: sprint.body.id,
         seed: 1,
         handling: DEFAULT_SETTINGS.handling,
-        mods: [],
         headStart: 0,
       });
       await expect

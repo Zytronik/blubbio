@@ -1,4 +1,4 @@
-import type { ModId, PlayStats } from '@blubbio/game';
+import type { PlayStats } from '@blubbio/game';
 import type { GameMode, GameResult } from '@blubbio/shared';
 import {
   Column,
@@ -55,10 +55,6 @@ export class GameEntity {
   @ManyToOne(() => ModeSettingsEntity, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'settings_id', foreignKeyConstraintName: 'FK_games_settings' })
   settings: ModeSettingsEntity | null;
-
-  // Those a solo game was played with
-  @Column({ type: 'text', array: true, default: () => "'{}'" })
-  mods: ModId[];
 
   // Where on the levels a survival run started (ms); 0 for the others
   @Column({ name: 'head_start_ms', type: 'integer', default: 0 })

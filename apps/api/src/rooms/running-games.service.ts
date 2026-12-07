@@ -35,7 +35,7 @@ export class RunningGamesService {
     return game ? { ...game, inputs: [...game.inputs] } : null;
   }
 
-  // `settings`: with the mods on
+  // `settings`: with the options on
   start(
     user: SessionUser,
     start: SoloStart,

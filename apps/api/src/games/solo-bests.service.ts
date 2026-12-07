@@ -29,7 +29,7 @@ function toEntry(
   result: number,
   shotsPerSecond: number,
   achievedAt: Date,
-  { id, replayId, mods, headStartMs }: Pick<GameEntity, 'id' | 'replayId' | 'mods' | 'headStartMs'>,
+  { id, replayId, headStartMs }: Pick<GameEntity, 'id' | 'replayId' | 'headStartMs'>,
 ): SoloLeaderboardEntry {
   return {
     rank,
@@ -37,7 +37,6 @@ function toEntry(
     avatarUrl,
     result,
     shotsPerSecond,
-    mods,
     headStart: headStartMs,
     achievedAt: achievedAt.toISOString(),
     replayGameId: replayId === null ? null : id,
@@ -140,7 +139,7 @@ export class SoloBestsService {
         shotsPerSecond: true,
         achievedAt: true,
         user: { id: true, username: true, avatarUrl: true },
-        game: { id: true, replayId: true, mods: true, headStartMs: true },
+        game: { id: true, replayId: true, headStartMs: true },
       },
       order: { result: direction(mode), achievedAt: 'ASC' },
       take: SOLO_LEADERBOARD_SIZE,
