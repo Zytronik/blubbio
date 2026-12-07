@@ -6,7 +6,7 @@ import {
   HIGHSCORE_MODE_SETTINGS,
   HIGHSCORE_SEASONS,
 } from '../../../stories/sample-data';
-import { storyApp } from '../../../stories/story-app';
+import { PENDING, storyApp } from '../../../stories/story-app';
 import { HighscorePage } from './highscore-page';
 
 function playing(settings: ModeSettings): ReturnType<typeof storyApp> {
@@ -35,6 +35,18 @@ export const NoMods: Story = {
     playing({
       ...HIGHSCORE_MODE_SETTINGS,
       settings: { ...HIGHSCORE_MODE_SETTINGS.settings, mods: SPRINT_SETTINGS.mods },
+    }),
+  ],
+};
+
+export const Loading: Story = {
+  decorators: [
+    storyApp({
+      api: {
+        'GET game-settings/highscore/rising': PENDING,
+        'GET solo/highscore/seasons': HIGHSCORE_SEASONS,
+        'GET solo/highscore/leaderboard': HIGHSCORE_LEADERBOARD,
+      },
     }),
   ],
 };

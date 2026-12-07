@@ -98,3 +98,38 @@ export const SpectatingCountdown: Story = {
     await expect(counts).toHaveLength(2);
   },
 };
+
+export const OpponentDropped: Story = {
+  decorators: [
+    storyApp({
+      socket: {
+        'room:join': {
+          ok: true,
+          room: {
+            ...ROOM,
+            status: 'playing',
+            players: ROOM.players.map((player) =>
+              player.id === 'guest-2'
+                ? { ...player, connected: false, reconnectBy: 12_000 }
+                : player,
+            ),
+          },
+        },
+        'match:sync': { ok: true, snapshot: MATCH_SNAPSHOT },
+        'clock:sync': 0,
+      },
+    }),
+  ],
+};
+export const PrivateRoom: Story = {
+  decorators: [
+    storyApp({
+      socket: {
+        'room:join': {
+          ok: true,
+          room: { ...ROOM, settings: { ...ROOM.settings, isPrivate: true } },
+        },
+      },
+    }),
+  ],
+};
