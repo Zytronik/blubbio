@@ -1,8 +1,13 @@
-import { type GameState, ROW_HEIGHT, cellCenter } from '@blubbio/game';
+import { type CellRef, type GameState, ROW_HEIGHT, cellCenter } from '@blubbio/game';
 import { type Draw, bubble } from './draw';
 import type { Layout } from './layout';
 
-export function drawBoard(draw: Draw, state: GameState, { boardWidth, boardHeight }: Layout): void {
+export function drawBoard(
+  draw: Draw,
+  state: GameState,
+  { boardWidth, boardHeight }: Layout,
+  hidden: readonly CellRef[],
+): void {
   const { board } = state;
   const { graphics, palette } = draw;
   graphics.rect(0, 0, boardWidth, boardHeight).fill(palette.board);
@@ -16,7 +21,8 @@ export function drawBoard(draw: Draw, state: GameState, { boardWidth, boardHeigh
 
   board.rows.forEach((cells, row) => {
     cells.forEach((color, col) => {
-      if (color !== null) bubble(draw, cellCenter(board, { row, col }), color);
+      if (color === null || hidden.some((cell) => cell.row === row && cell.col === col)) return;
+      bubble(draw, cellCenter(board, { row, col }), color);
     });
   });
 }

@@ -1,48 +1,56 @@
 import {
   type Bubble,
-  type Color,
+  type CellRef,
   type GameEvent,
   type GameState,
   type Point,
   cellCenter,
 } from '@blubbio/game';
-import { type Draw, arcPoints, dealtBubble } from './draw';
+import { type Draw, arcPoints, bubble as drawBubble, dealtBubble } from './draw';
 import { BUBBLE_SIZE } from './layout';
 import { pathLength, pointAlong } from './path';
 
 const POP_MS = 200;
-const STREAK_MS = 140;
-const STREAK_PIECE = 0.25;
+const FLIGHT_SPEED = 0.16;
+const MAX_FLIGHT_MS = 200;
+const TRAIL_LENGTH = 7;
+const TRAIL_PIECE = 0.2;
+const LANDING_MS = 120;
 
 export type Effect =
-  | { kind: 'pop'; at: Point; bubble: Bubble; start: number; falls: boolean }
-  | { kind: 'streak'; path: Point[]; color: Color; start: number };
+  | { kind: 'pop'; cell: CellRef; at: Point; bubble: Bubble; start: number; falls: boolean }
+  | {
+      kind: 'flight';
+      path: Point[];
+      length: number;
+      bubble: Bubble;
+      target: CellRef;
+      start: number;
+      lands: number;
+    };
 
-const LIFETIME_MS: Record<Effect['kind'], number> = { pop: POP_MS, streak: STREAK_MS };
+type Flight = Extract<Effect, { kind: 'flight' }>;
 
-function effectsOf(event: GameEvent, state: GameState, now: number): Effect[] {
-  switch (event.type) {
-    case 'shot':
-      return [
-        {
-          kind: 'streak',
-          path: [...event.path, cellCenter(state.board, event.target)],
-          color: event.color,
-          start: now,
-        },
-      ];
-    case 'cleared':
-    case 'dropped':
-      return event.bubbles.map((cell) => ({
-        kind: 'pop',
-        at: cellCenter(state.board, cell),
-        bubble: { color: cell.color, burning: event.type === 'cleared' && event.burned },
-        start: now,
-        falls: event.type === 'dropped',
-      }));
-    default:
-      return [];
-  }
+function endOf(effect: Effect): number {
+  return effect.kind === 'pop' ? effect.start + POP_MS : effect.lands + LANDING_MS;
+}
+
+function flightOf(
+  event: Extract<GameEvent, { type: 'shot' }>,
+  state: GameState,
+  now: number,
+): Flight {
+  const path = [...event.path, cellCenter(state.board, event.target)];
+  const length = pathLength(path);
+  return {
+    kind: 'flight',
+    path,
+    length,
+    bubble: { color: event.color, burning: event.burning },
+    target: event.target,
+    start: now,
+    lands: now + Math.min(MAX_FLIGHT_MS, length / FLIGHT_SPEED),
+  };
 }
 
 export function updateEffects(
@@ -51,42 +59,83 @@ export function updateEffects(
   events: GameEvent[],
   now: number,
 ): Effect[] {
-  const added = events.flatMap((event) => effectsOf(event, state, now));
-  return [...effects, ...added].filter((effect) => now - effect.start < LIFETIME_MS[effect.kind]);
+  const added: Effect[] = [];
+  let popsStart = now;
+  for (const event of events) {
+    if (event.type === 'shot') {
+      const flight = flightOf(event, state, now);
+      added.push(flight);
+      popsStart = Math.max(popsStart, flight.lands);
+    }
+  }
+  for (const event of events) {
+    if (event.type !== 'cleared' && event.type !== 'dropped') continue;
+    for (const cell of event.bubbles) {
+      added.push({
+        kind: 'pop',
+        cell,
+        at: cellCenter(state.board, cell),
+        bubble: { color: cell.color, burning: event.type === 'cleared' && event.burned },
+        start: popsStart,
+        falls: event.type === 'dropped',
+      });
+    }
+  }
+  return [...effects, ...added].filter((effect) => now < endOf(effect));
 }
 
-function drawStreak(draw: Draw, path: Point[], color: Color, progress: number): void {
+export function flyingTo(effects: readonly Effect[], now: number): CellRef[] {
+  return effects.flatMap((effect) =>
+    effect.kind === 'flight' && now < effect.lands ? [effect.target] : [],
+  );
+}
+
+const sameCell = (a: CellRef, b: CellRef): boolean => a.row === b.row && a.col === b.col;
+
+function drawTrail(draw: Draw, effect: Flight, now: number): void {
   const { graphics, palette } = draw;
-  const tint = palette.bubbles[color] ?? palette.rim;
-  const fade = (1 - progress) * (1 - progress);
-  const width = BUBBLE_SIZE * 1.2 * (1 - 0.6 * progress);
-  const total = pathLength(path);
-  for (let at = 0; at < total; at += STREAK_PIECE) {
-    const from = pointAlong(path, at);
-    const to = pointAlong(path, Math.min(total, at + STREAK_PIECE));
-    const near = (at + STREAK_PIECE) / total;
+  const flown = Math.min(1, (now - effect.start) / (effect.lands - effect.start));
+  const settled = Math.max(0, (now - effect.lands) / LANDING_MS);
+  const head = effect.length * flown;
+  const tail = Math.max(0, head - TRAIL_LENGTH * (1 - settled));
+  const tint = palette.bubbles[effect.bubble.color] ?? palette.rim;
+  for (let at = tail; at < head; at += TRAIL_PIECE) {
+    const from = pointAlong(effect.path, at);
+    const to = pointAlong(effect.path, Math.min(head, at + TRAIL_PIECE));
+    const near = (at - tail) / TRAIL_LENGTH;
+    const width = 2 * BUBBLE_SIZE * near;
     graphics
       .moveTo(from.x, from.y)
       .lineTo(to.x, to.y)
-      .stroke({ width, color: tint, alpha: 0.7 * near * fade, cap: 'round' })
+      .stroke({ width, color: tint, alpha: 0.55 * near * near, cap: 'round' })
       .moveTo(from.x, from.y)
       .lineTo(to.x, to.y)
-      .stroke({ width: width * 0.3, color: palette.rim, alpha: 0.8 * near * fade, cap: 'round' });
+      .stroke({ width: 0.35 * width, color: palette.rim, alpha: 0.7 * near, cap: 'round' });
   }
-  const end = path.at(-1);
-  if (end !== undefined) {
-    graphics
-      .setFillStyle({ color: palette.rim, alpha: 0.5 * fade })
-      .poly(arcPoints(end, BUBBLE_SIZE * (1 + 0.6 * progress), 0, 2 * Math.PI))
-      .fill();
+  if (flown < 1) {
+    dealtBubble(draw, pointAlong(effect.path, head), effect.bubble);
+    return;
   }
+  const end = effect.path.at(-1);
+  if (end === undefined) return;
+  graphics
+    .setFillStyle({ color: palette.rim, alpha: 0.45 * (1 - settled) })
+    .poly(arcPoints(end, BUBBLE_SIZE * (1 + 0.5 * settled), 0, 2 * Math.PI))
+    .fill();
 }
 
 export function drawEffects(draw: Draw, effects: readonly Effect[], now: number): void {
+  const landing = flyingTo(effects, now);
   for (const effect of effects) {
-    const progress = (now - effect.start) / LIFETIME_MS[effect.kind];
-    if (effect.kind === 'streak') {
-      drawStreak(draw, effect.path, effect.color, progress);
+    if (effect.kind === 'flight') {
+      drawTrail(draw, effect, now);
+      continue;
+    }
+    const progress = (now - effect.start) / POP_MS;
+    if (progress < 0) {
+      if (!landing.some((cell) => sameCell(cell, effect.cell))) {
+        drawBubble(draw, effect.at, effect.bubble.color);
+      }
       continue;
     }
     const at = effect.falls
