@@ -17,8 +17,10 @@ Each level of messiness sets how many colors a row draws from and how many pairs
 | `worst`     | every color, no pairs                              |
 | `v1`        | v1's garbage, which can even make three of a color |
 
-What each level means exactly is a setting (`messiness`). Which level a row comes in at depends on
-the mode and how far into the game you are (the [levels](glossary.md#level)).
+What each level means exactly is a setting (`messiness`). Garbage comes in at the level the
+[attack](garbage.md#how-messy-a-row-is) chose: cleaner for bigger clears and for clears that drop
+bubbles. Refills and pushed rows come in at the level of the mode and how far into the game you
+are (the [levels](glossary.md#level)).
 
 ## Cheese
 
@@ -49,5 +51,5 @@ Maybe it's a skill players learn over time. My worry is that something feels unf
 it was intended by the rules. I'm thinking of a clear indicator of the messiness while the
 garbage row forms over the player's board.
 
-_Open: no messiness indicator yet, and the receiver's level decides how messy their garbage is,
-not the attack._
+_Built: the attack decides how messy its garbage is, cleaner for bigger clears and for drops.
+Still open: a messiness indicator._

@@ -25,9 +25,9 @@ Rows of garbage a clear sends. See [garbage](garbage.md).
 
 ### Attack table
 
-How many rows a clear sends, by bubbles past the clear size and by combo, plus a bonus for a
-perfect clear and the % a burning bubble off a wall makes of the clear: `attack`. See
-[garbage](garbage.md#attack).
+What a clear sends, by its size: rows, plus a % of the combo, at a messiness, and a cleaner one
+when the clear also drops bubbles. A burning bubble's clear off a wall has rows of its own, and a
+perfect clear adds a bonus: `attack`. See [garbage](garbage.md#attack).
 
 ### Bag
 
@@ -40,9 +40,9 @@ The bubbles a sprint needs, cleared and dropped: `clearTarget`.
 
 ### Burning bubble
 
-A bubble that multiplies its clear's attack and points when it clears off a wall:
-`burning` (how many per bag, from which bag, and how many bags apart). The multiplier is in the
-attack and points tables. See [burning bubbles](burning-bubbles.md).
+A bubble whose clear off a wall sends and scores by the burning rows of the attack and points
+tables: `burning` (how many per bag, from which bag, and how many bags apart). See [burning
+bubbles](burning-bubbles.md).
 
 ### Cancelling
 

@@ -5,11 +5,12 @@ waits a moment before it lands, and your own clears can cancel it first.
 
 ## Attack
 
-Every clear sends rows according to the [attack table](glossary.md#attack-table): by how many
-bubbles it went past the clear size, and by your [combo](combo.md). A [perfect
+Every clear sends rows according to the [attack table](glossary.md#attack-table): a number of rows
+by its size, plus a share of your [combo](combo.md). A [burning bubble](burning-bubbles.md) off a
+wall sends by rows of its own, so even a plain clear of three sends something. A [perfect
 clear](glossary.md#perfect-clear), leaving your board empty, sends extra rows on top. In ranked,
 garbage then comes back onto your own board ({versus/ranked.perfectClearRows} per perfect clear),
-so it never stays empty. A [burning bubble](burning-bubbles.md) off a wall multiplies the clear.
+so it never stays empty.
 
 ## Incoming garbage
 
@@ -26,7 +27,10 @@ left over is sent on. So a good answer to an attack is a clear of your own, quic
 ## How messy a row is
 
 Each garbage row comes in at a [messiness](messiness.md): how many colors it mixes and how many
-pairs it leaves for you to use.
+pairs it leaves for you to use. The attack that sent it decides: the attack table gives each clear
+size a messiness, bigger clears sending cleaner rows, and a cleaner one still when the clear also
+dropped floating bubbles. Rows your own board adds (refills, pushed rows and the rows after a
+perfect clear) come at your level's messiness.
 
 ## Rows pushed on a timer
 
