@@ -30,6 +30,8 @@ with radius 1.9; its angles are where the two meet.
 
 - The hold box fades while holding isn't allowed: after a hold, until the next shot.
 - The rainbow meter fills the space under the hold box from the bottom, faint until it's full.
+- Under the meter, the combo counts consecutive clears from the second one on (`FIRST_SHOWN`).
+  It grows for a moment each time it changes (`POP_MS`) and is gone after a miss.
 - The queue's border takes the color of the current bag's burning bubble. A line marks the first
   bubble of each bag, and the queue always ends with a whole bag.
 

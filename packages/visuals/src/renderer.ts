@@ -2,6 +2,7 @@ import type { GameEvent, GameState } from '@blubbio/game';
 import type { Application, Container, Text } from 'pixi.js';
 import { drawAim } from './aim';
 import { drawBoard } from './board';
+import { type ComboShown, type ComboText, comboShown, drawCombo } from './combo';
 import type { Draw } from './draw';
 import { type Effect, drawEffects, flyingTo, updateEffects } from './effects';
 import { drawIncoming } from './incoming';
@@ -13,12 +14,14 @@ let liveRenderers = 0;
 
 export class BoardRenderer {
   private effects: Effect[] = [];
+  private combo: ComboShown = { combo: 0, since: 0 };
 
   private constructor(
     private readonly app: Application,
     private readonly world: Container,
     private readonly draw: Draw,
     private readonly garbageCount: Text,
+    private readonly comboText: ComboText,
     private readonly hostSize: ResizeObserver,
   ) {}
 
@@ -48,14 +51,26 @@ export class BoardRenderer {
     hostSize.observe(host);
     const world = new Container();
     const graphics = new Graphics();
-    const garbageCount = new Text({
-      style: { fontFamily: palette.font, fontSize: TEXT_PX, fontWeight: '900', fill: palette.text },
-      anchor: 0.5,
-      scale: 1.2 / TEXT_PX,
-    });
-    world.addChild(graphics, garbageCount);
+    const bold = {
+      fontFamily: palette.font,
+      fontSize: TEXT_PX,
+      fontWeight: '900',
+      fill: palette.text,
+    } as const;
+    const garbageCount = new Text({ style: bold, anchor: 0.5, scale: 1.2 / TEXT_PX });
+    const comboText = {
+      count: new Text({ style: bold, anchor: 0.5, visible: false }),
+      label: new Text({
+        text: 'combo',
+        style: bold,
+        anchor: 0.5,
+        scale: 0.7 / TEXT_PX,
+        visible: false,
+      }),
+    };
+    world.addChild(graphics, garbageCount, comboText.count, comboText.label);
     app.stage.addChild(world);
-    return new BoardRenderer(app, world, { graphics, palette }, garbageCount, hostSize);
+    return new BoardRenderer(app, world, { graphics, palette }, garbageCount, comboText, hostSize);
   }
 
   render(state: GameState, t: number, now: number, events: GameEvent[]): void {
@@ -72,6 +87,8 @@ export class BoardRenderer {
 
     drawHold(this.draw, state);
     drawRainbowMeter(this.draw, state);
+    this.combo = comboShown(this.combo, state.combo, now);
+    drawCombo(this.comboText, this.combo, now);
     drawBoard(this.draw, state, layout, flyingTo(this.effects, now));
     drawAim(this.draw, state, layout, t);
     drawIncoming(this.draw, this.garbageCount, state, layout, t);
