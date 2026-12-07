@@ -76,8 +76,9 @@ function drawStreak(draw: Draw, path: Point[], color: Color, progress: number): 
   const end = path.at(-1);
   if (end !== undefined) {
     graphics
+      .setFillStyle({ color: palette.rim, alpha: 0.5 * fade })
       .poly(arcPoints(end, BUBBLE_SIZE * (1 + 0.6 * progress), 0, 2 * Math.PI))
-      .fill({ color: palette.rim, alpha: 0.5 * fade });
+      .fill();
   }
 }
 
