@@ -1,6 +1,5 @@
 import { BadRequestException, Injectable, type OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { GameSettings } from '@blubbio/game';
 import {
   GAME_MODES,
   MODE_VARIANTS,
@@ -9,12 +8,12 @@ import {
   type Season,
   type Variant,
   defaultVariant,
-  gameSettingsError,
   isVariantOf,
+  parseGameSettings,
   sameSettings,
-  withGlobalSettings,
+  withGlobalEverywhere,
 } from '@blubbio/shared';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { ModeSettingsEntity } from './mode-settings.entity';
 
 function toModeSettings(row: ModeSettingsEntity): ModeSettings {
@@ -112,39 +111,50 @@ export class GameSettingsService implements OnModuleInit {
   async save(
     mode: GameMode,
     variant: Variant,
-    settings: GameSettings,
+    settings: unknown,
     adminId: string,
   ): Promise<ModeSettings> {
     const current = this.currentFor(mode, variant);
-    const error = gameSettingsError(settings, mode);
-    if (error !== null) throw new BadRequestException(error);
-    if (sameSettings(settings, current.settings)) return current;
-    const { id } = await this.modeSettings.save(
-      this.modeSettings.create({ mode, variant, settings, savedById: adminId }),
-    );
-    const saved = await this.modeSettings.findOneOrFail({
-      where: { id },
-      relations: { savedBy: true },
-    });
-    const version = toModeSettings(saved);
-    this.keep(version, true);
-    return version;
+    const parsed = parseGameSettings(settings, mode);
+    if (!parsed.ok) throw new BadRequestException(parsed.error);
+    const [saved] = await this.store([{ ...current, settings: parsed.value }], adminId);
+    return saved ?? current;
   }
 
-  // Checks every variant first, so a value one of them can't play saves none.
-  async saveGlobal(global: GameSettings, adminId: string): Promise<ModeSettings[]> {
-    const merged = this.all().map((current) => ({
-      ...current,
-      settings: withGlobalSettings(current.settings, global),
-    }));
-    for (const { mode, variant, settings } of merged) {
-      const error = gameSettingsError(settings, mode);
-      if (error !== null) throw new BadRequestException(`${mode} ${variant}: ${error}`);
+  // Into every variant or none: a value one of them can't play saves none.
+  async saveGlobal(global: unknown, adminId: string): Promise<ModeSettings[]> {
+    const merged = withGlobalEverywhere(global, this.all());
+    if (!merged.ok) {
+      const { mode, variant } = merged.variant;
+      throw new BadRequestException(`${mode} ${variant}: ${merged.error}`);
     }
-    for (const { mode, variant, settings } of merged) {
-      await this.save(mode, variant, settings, adminId);
-    }
+    await this.store(merged.value, adminId);
     return this.all();
+  }
+
+  // A new version of each variant whose settings changed, in one transaction
+  private async store(next: readonly ModeSettings[], adminId: string): Promise<ModeSettings[]> {
+    const changed = next.filter(
+      ({ mode, variant, settings }) =>
+        !sameSettings(settings, this.currentFor(mode, variant).settings),
+    );
+    if (changed.length === 0) return [];
+    const ids = await this.modeSettings.manager.transaction(async (manager) => {
+      const rows = await manager.save(
+        changed.map(({ mode, variant, settings }) =>
+          manager.create(ModeSettingsEntity, { mode, variant, settings, savedById: adminId }),
+        ),
+      );
+      return rows.map(({ id }) => id);
+    });
+    const rows = await this.modeSettings.find({
+      where: { id: In(ids) },
+      relations: { savedBy: true },
+      order: { id: 'ASC' },
+    });
+    const versions = rows.map(toModeSettings);
+    for (const version of versions) this.keep(version, true);
+    return versions;
   }
 
   private variantOf(mode: GameMode, variant: Variant | undefined): Variant {

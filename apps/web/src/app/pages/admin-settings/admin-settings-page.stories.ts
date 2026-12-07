@@ -46,7 +46,7 @@ export const Highscore: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Highscore' }));
-    await expect(await canvas.findByRole('region', { name: 'Mods' })).toBeVisible();
+    await expect(await canvas.findByRole('group', { name: 'Mods' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Save highscore' })).toBeDisabled();
   },
 };

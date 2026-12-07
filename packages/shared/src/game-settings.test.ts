@@ -10,9 +10,12 @@ import {
   MIN_VERSUS_GARBAGE_DELAY_MS,
   SETTING_FIELDS,
   chosenOptionsError,
+  type ModeSettings,
   gameSettingsError,
+  parseGameSettings,
   sameSettings,
   settingValue,
+  withGlobalEverywhere,
   withGlobalSettings,
   withSetting,
 } from './game-settings';
@@ -98,6 +101,45 @@ describe('game settings', () => {
     const merged = withGlobalSettings(SPRINT_SETTINGS, from);
     expect([merged.rules.rows, merged.hold]).toEqual([SPRINT_SETTINGS.rules.rows, 'off']);
     expect(merged.clearTarget).toBe(SPRINT_SETTINGS.clearTarget);
+  });
+
+  it('parses settings into their type, or says what is wrong', () => {
+    expect(parseGameSettings(SPRINT_SETTINGS, 'sprint')).toEqual({
+      ok: true,
+      value: SPRINT_SETTINGS,
+    });
+    expect(parseGameSettings({ hold: 'off' }, 'sprint')).toEqual({
+      ok: false,
+      error: 'The settings are missing.',
+    });
+  });
+
+  it('puts global settings into every variant, unless one of them cannot play them', () => {
+    const variants: ModeSettings[] = [
+      {
+        id: 1,
+        mode: 'sprint',
+        variant: 'standard',
+        settings: SPRINT_SETTINGS,
+        since: '',
+        savedBy: null,
+      },
+      {
+        id: 2,
+        mode: 'versus',
+        variant: 'ranked',
+        settings: VERSUS_SETTINGS,
+        since: '',
+        savedBy: null,
+      },
+    ];
+    const saved = withGlobalEverywhere(withSetting(VERSUS_SETTINGS, 'hold', 'off'), variants);
+    expect(saved.ok && saved.value.map(({ settings }) => settings.hold)).toEqual(['off', 'off']);
+    const huge = withSetting(VERSUS_SETTINGS, 'bagSize', 500);
+    const refused = withGlobalEverywhere(huge, variants);
+    expect(!refused.ok && refused.variant.mode).toBe('sprint');
+    expect(withGlobalEverywhere({ hold: 'off' }, variants).ok).toBe(false);
+    expect(withGlobalEverywhere('off', variants).ok).toBe(false);
   });
 
   it('wants the messiness at the start to add up to 100%', () => {

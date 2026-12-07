@@ -206,5 +206,14 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
       expect(reply.status).toBe(400);
       expect(await current(api(), boss.token)).toEqual(before);
     });
+
+    it('refuses settings without their rules', async () => {
+      const boss = await admin(api());
+      const reply = await call(api(), 'PUT', '/admin/game-settings/global', {
+        token: boss.token,
+        body: { settings: { hold: 'off' } },
+      });
+      expect(reply.status).toBe(400);
+    });
   });
 });

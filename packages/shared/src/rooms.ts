@@ -1,6 +1,6 @@
 import type { GameSettings, HandlingSettings } from '@blubbio/game';
 import { isAdmin, isRegistered, type SessionUser } from './auth';
-import { gameSettingsError } from './game-settings';
+import { type SettingField, gameSettingsError, usesSetting } from './game-settings';
 import type { GameMode } from './games';
 import { isOneOf, isRecord, isWholeIn, parserFrom } from './guards';
 import type { MatchEnd } from './match';
@@ -44,9 +44,23 @@ export function roomGameError(value: unknown): string | null {
 
 export const parseRoomGame = parserFrom<RoomGame>(roomGameError);
 
+// A race sends no garbage, so it has no attack to set.
+function isRace(mode: LobbyMode): boolean {
+  return mode !== 'standard';
+}
+
+// The settings a room's host may change for what it plays
+export function roomSetting(mode: LobbyMode, field: SettingField): boolean {
+  return (
+    field.scope !== 'fixed' &&
+    usesSetting(field, lobbyGameMode(mode)) &&
+    !(isRace(mode) && field.key === 'attack')
+  );
+}
+
 // What a round plays: in a race every attack is silenced.
 export function roundSettings({ mode, settings }: RoomGame): GameSettings {
-  if (mode === 'standard') return settings;
+  if (!isRace(mode)) return settings;
   const { attack } = settings;
   const silent = { flat: 0, perCombo: 0, perHalfCombo: 0 };
   return {
@@ -188,7 +202,8 @@ export function seriesWinner(wins: readonly number[], firstTo: number): number |
 
 // Another round, or the end with its winner: a seat, or null when the host ended it
 export type SeriesNext =
-  { over: false; series: RoomSeries } | { over: true; series: RoomSeries; winner: number | null };
+  | { over: false; series: RoomSeries }
+  | { over: true; series: RoomSeries; winner: number | null };
 
 // A knockout counts for its winner (a draw for no one) and ends the series once someone has won
 // `firstTo`; a player leaving ends it for the other, the host ending it for no one.

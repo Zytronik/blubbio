@@ -20,7 +20,7 @@ import {
   SPRINT_SETTINGS,
 } from '@blubbio/game';
 import type { GameMode, Variant } from './games';
-import { isOneOf, isRecord, isWholeIn } from './guards';
+import { type Parsed, isOneOf, isRecord, isWholeIn, parserFrom } from './guards';
 import { INPUT_GRACE_MS } from './match';
 
 // Every setting by one flat name: rules keys and the other keys of `GameSettings` don't share
@@ -339,22 +339,17 @@ export function usesSetting(field: SettingField, mode: GameMode): boolean {
   return field.modes?.includes(mode) ?? true;
 }
 
-const RULE_KEYS: readonly SettingKey[] = [
-  'columns',
-  'rows',
-  'deathRows',
-  'colors',
-  'minAngle',
-  'maxAngle',
-  'flightHitbox',
-  'bagSize',
-  'clearSize',
-] satisfies readonly (keyof GameRules)[];
+const RULE_KEYS: ReadonlySet<string> = new Set(Object.keys(SPRINT_SETTINGS.rules));
 
-export function settingValue(settings: GameSettings, key: SettingKey): unknown {
-  return RULE_KEYS.includes(key)
-    ? settings.rules[key as keyof GameRules]
-    : settings[key as Exclude<SettingKey, keyof GameRules>];
+function holderOf(settings: object, key: SettingKey): unknown {
+  if (!RULE_KEYS.has(key)) return settings;
+  return 'rules' in settings ? settings.rules : undefined;
+}
+
+// Of settings, or of a body not parsed yet
+export function settingValue(settings: object, key: SettingKey): unknown {
+  const holder = holderOf(settings, key);
+  return isRecord(holder) ? holder[key] : undefined;
 }
 
 // FIELDS gives every key a kind its value fits, so the pair is sound.
@@ -363,7 +358,7 @@ export function settingEntry(settings: GameSettings, field: SettingField): Setti
 }
 
 export function withSetting(settings: GameSettings, key: SettingKey, value: unknown): GameSettings {
-  if (RULE_KEYS.includes(key)) return { ...settings, rules: { ...settings.rules, [key]: value } };
+  if (RULE_KEYS.has(key)) return { ...settings, rules: { ...settings.rules, [key]: value } };
   return { ...settings, [key]: value };
 }
 
@@ -687,41 +682,48 @@ function fieldsError(value: Record<string, unknown>): string | null {
   return null;
 }
 
-// What has to hold between fields, and for the mode
-function playableError(settings: GameSettings, mode: GameMode): string | null {
+type Check = (settings: GameSettings) => string | null;
+
+// What each mode needs to end, and to play fair over the network
+const MODE_NEEDS: Readonly<Record<GameMode, Check>> = {
+  sprint: (settings) =>
+    settings.clearTarget === null ? 'A sprint needs bubbles to win, or it never ends.' : null,
+  highscore: (settings) => {
+    if (settings.timeLimit === null) return 'A highscore run needs a time limit, or it never ends.';
+    return settings.score === null ? 'A highscore run needs points.' : null;
+  },
+  survival: (settings) => {
+    if (settings.timeLimit !== null || settings.clearTarget !== null) {
+      return 'A survival run ends by dying, never on time or bubbles cleared.';
+    }
+    return settings.levels.at(-1)?.pushEvery === null
+      ? 'The last level of survival pushes rows, or a run never ends.'
+      : null;
+  },
+  versus: (settings) => {
+    if (settings.levels.some((level) => level.garbageDelay < MIN_VERSUS_GARBAGE_DELAY_MS)) {
+      return `Versus needs a garbage delay of at least ${MIN_VERSUS_GARBAGE_DELAY_MS} ms for lag.`;
+    }
+    return settings.timeLimit === null
+      ? null
+      : 'A versus round ends when a player tops out, never on time.';
+  },
+};
+
+// What has to hold between fields in every mode
+function consistencyError(settings: GameSettings): string | null {
   const { rules } = settings;
   if (settings.prefillRows >= rules.rows) return 'Rows at the start must leave a row empty.';
   if (settings.refillRows > rules.rows) return 'Rows kept filled can be at most the rows.';
   if (settings.burning.perBag > rules.bagSize) {
     return 'Burning bubbles per bag can be at most the bag size.';
   }
-  if (mode === 'sprint' && settings.clearTarget === null) {
-    return 'A sprint needs bubbles to win, or it never ends.';
-  }
-  if (mode === 'highscore' && settings.timeLimit === null) {
-    return 'A highscore run needs a time limit, or it never ends.';
-  }
-  if (mode === 'highscore' && settings.score === null) return 'A highscore run needs points.';
-  if (mode === 'survival' && (settings.timeLimit !== null || settings.clearTarget !== null)) {
-    return 'A survival run ends by dying, never on time or bubbles cleared.';
-  }
-  if (mode === 'survival' && settings.levels.at(-1)?.pushEvery === null) {
-    return 'The last level of survival pushes rows, or a run never ends.';
-  }
-  const starts = settings.levels.map((level) => level.from);
   if (settings.headStarts.length > 0 && settings.levelBy !== 'time') {
     return 'Head starts need levels by time.';
   }
+  const starts = settings.levels.map((level) => level.from);
   const between = settings.headStarts.find((at) => !starts.includes(at));
-  if (between !== undefined) return `The head start at ${between} ms doesn't begin a level.`;
-  const quick = settings.levels.some((level) => level.garbageDelay < MIN_VERSUS_GARBAGE_DELAY_MS);
-  if (mode === 'versus' && quick) {
-    return `Versus needs a garbage delay of at least ${MIN_VERSUS_GARBAGE_DELAY_MS} ms for lag.`;
-  }
-  if (mode === 'versus' && settings.timeLimit !== null) {
-    return 'A versus round ends when a player tops out, never on time.';
-  }
-  return null;
+  return between === undefined ? null : `The head start at ${between} ms doesn't begin a level.`;
 }
 
 // Fixed settings, and in admin modes the lobby-only ones, keep their default.
@@ -741,26 +743,64 @@ function scopeError(settings: GameSettings, place: SettingsPlace): string | null
 // Admins tune the modes; a lobby's host may also change the lobby-only settings.
 export type SettingsPlace = 'admin' | 'lobby';
 
+// Every setting there, each within its limits
+function fieldsShapeError(value: unknown): string | null {
+  if (!isRecord(value) || !isRecord(value['rules'])) return 'The settings are missing.';
+  const { rules, ...rest } = value;
+  const flat = { ...rules, ...rest };
+  const unknownKey = unknownKeyError(flat);
+  if (unknownKey !== null) return unknownKey;
+  if (Object.keys(flat).length !== SETTING_FIELDS.length) return 'Some settings are missing.';
+  return fieldsError(flat);
+}
+
+const parseFields = parserFrom<GameSettings>(fieldsShapeError);
+
+export function parseGameSettings(
+  value: unknown,
+  mode: GameMode,
+  place: SettingsPlace = 'admin',
+): Parsed<GameSettings> {
+  const parsed = parseFields(value);
+  if (!parsed.ok) return parsed;
+  const error =
+    scopeError(parsed.value, place) ??
+    consistencyError(parsed.value) ??
+    MODE_NEEDS[mode](parsed.value);
+  return error === null ? parsed : { ok: false, error };
+}
+
 export function gameSettingsError(
   value: unknown,
   mode: GameMode,
   place: SettingsPlace = 'admin',
 ): string | null {
-  if (!isRecord(value) || !isRecord(value['rules'])) return 'The settings are missing.';
-  const { rules, ...rest } = value;
-  const flat = { ...rules, ...rest };
-  if (unknownKeyError(flat) !== null) return unknownKeyError(flat);
-  if (Object.keys(flat).length !== SETTING_FIELDS.length) return 'Some settings are missing.';
-  const settings = value as unknown as GameSettings;
-  return fieldsError(flat) ?? scopeError(settings, place) ?? playableError(settings, mode);
+  const parsed = parseGameSettings(value, mode, place);
+  return parsed.ok ? null : parsed.error;
 }
 
 // `settings` with every global setting taken from `from`
-export function withGlobalSettings(settings: GameSettings, from: GameSettings): GameSettings {
+export function withGlobalSettings(settings: GameSettings, from: object): GameSettings {
   return SETTING_FIELDS.filter((field) => field.scope === 'global').reduce(
     (merged, field) => withSetting(merged, field.key, settingValue(from, field.key)),
     settings,
   );
+}
+
+export type GlobalSave =
+  | { ok: true; value: ModeSettings[] }
+  | { ok: false; error: string; variant: ModeSettings };
+
+// Every variant with these global settings, unless one of them can't play with them
+export function withGlobalEverywhere(global: unknown, all: readonly ModeSettings[]): GlobalSave {
+  const value: ModeSettings[] = [];
+  for (const variant of all) {
+    const merged = isRecord(global) ? withGlobalSettings(variant.settings, global) : global;
+    const parsed = parseGameSettings(merged, variant.mode);
+    if (!parsed.ok) return { ok: false, error: parsed.error, variant };
+    value.push({ ...variant, settings: parsed.value });
+  }
+  return { ok: true, value };
 }
 
 // JSON with sorted keys, so equal settings read the same whatever order their keys came in
