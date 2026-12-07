@@ -37,14 +37,12 @@ export function traceShot(board: Board, rules: GameRules, angle: number): ShotPa
   const leftWall = hitbox;
   const rightWall = 2 * rules.columns - hitbox;
   const ceiling = hitbox;
-  // A board bubble's full radius plus the flying bubble's hitbox
   const contact = 1 + hitbox;
   const bubbles = allCells(board)
     .filter((cell) => cellAt(board, cell) !== null)
     .map((cell) => cellCenter(board, cell));
 
   const direction = shotDirection(angle);
-  // A radius above the board's bottom edge
   let position: Point = { x: rules.columns, y: board.rows.length * ROW_HEIGHT - 1 };
   const points = [position];
   let bounces = 0;

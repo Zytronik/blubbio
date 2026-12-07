@@ -57,7 +57,6 @@ function countClear(counts: ClearCounts, size: number): void {
   else if (size === 3) counts.three++;
 }
 
-// The events of one input: a clear follows the shot that made it.
 export function countShots(counts: ShotCounts, events: GameEvent[]): void {
   let bounces = 0;
   for (const event of events) {
@@ -93,7 +92,6 @@ export function summarizeReplay(replay: Replay): GameSummary {
     state = result.state;
     countShots(counts, result.events);
   }
-  // A game with a time limit ends when it runs out, after the last input.
   state = advance(state, Math.max(state.t, replay.duration)).state;
   return summarize(state, state.endedAt ?? replay.duration, counts);
 }
@@ -124,7 +122,6 @@ function addCounts(a: ClearCounts, b: ClearCounts): ClearCounts {
   };
 }
 
-// Several games as one, such as a match's rounds; `duration` is theirs together.
 export function combineStats(games: PlayStats[], duration: number): PlayStats {
   const total = games.reduce<PlayStats>(
     (sum, stats) => ({

@@ -37,9 +37,6 @@ function withEffect(settings: GameSettings, offered: ModTable, id: ModId): GameS
   }
 }
 
-// The settings a game is played with once the player's mods are on: the engine never sees mods,
-// so replays and watchers play these like any other settings. Each mod scales every level's
-// points; in `MOD_IDS` order, so the same mods always give the same multiplier.
 export function applyMods(settings: GameSettings, mods: readonly ModId[]): GameSettings {
   const conflict = MOD_CONFLICTS.find(([a, b]) => mods.includes(a) && mods.includes(b));
   if (conflict) throw new RangeError(`The mods ${conflict[0]} and ${conflict[1]} conflict`);

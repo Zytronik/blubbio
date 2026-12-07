@@ -13,9 +13,8 @@ export const STRAIGHT_UP = 90_000;
 
 export function angleAt(aim: Aim, rules: GameRules, handling: HandlingSettings, t: number): number {
   const direction = Number(aim.left) - Number(aim.right);
-  // Degrees per second are millidegrees per millisecond.
-  const speed = aim.toggle ? handling.toggleAimSpeed : handling.aimSpeed;
-  const angle = aim.angle + direction * speed * (t - aim.since);
+  const millidegreesPerMs = aim.toggle ? handling.toggleAimSpeed : handling.aimSpeed;
+  const angle = aim.angle + direction * millidegreesPerMs * (t - aim.since);
   return Math.min(rules.maxAngle * 1000, Math.max(rules.minAngle * 1000, angle));
 }
 
