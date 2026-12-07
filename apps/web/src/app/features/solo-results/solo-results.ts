@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { SOLO_FINISH, isRegistered, replayFile, soloResult } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
+import { SettingsStore } from '../../core/settings/settings.store';
 import { formatResult } from '../../core/game/format-result';
 import { formatClock } from '../../core/game/format-time';
 import type { GameResult } from '../../core/game/game-result';
@@ -14,6 +15,7 @@ import { FormButton } from '../../ui/form-button/form-button';
   selector: 'app-solo-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormButton],
+  host: { '(window:keydown)': 'onKey($event)' },
   template: `
     <main [class]="styles.main">
       <div [class]="styles.heading">
@@ -53,6 +55,15 @@ export class SoloResults {
   readonly closed = output();
 
   private readonly auth = inject(AuthStore);
+  private readonly settings = inject(SettingsStore);
+
+  protected onKey(event: KeyboardEvent): void {
+    const combined = event.ctrlKey || event.metaKey || event.altKey;
+    if (event.defaultPrevented || event.repeat || combined) return;
+    if (!this.settings.settings().controls.restart.includes(event.code)) return;
+    event.preventDefault();
+    this.again.emit();
+  }
 
   protected readonly finished = computed(
     () => this.result().summary.status === SOLO_FINISH[this.result().mode],
