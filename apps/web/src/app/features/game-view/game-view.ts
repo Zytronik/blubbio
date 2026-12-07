@@ -26,7 +26,6 @@ import { GameSession } from './game-session';
 import { Delay, repeat } from '../../core/time/timers';
 
 const END_PAUSE_MS = 1500;
-// How often admins watching get the new inputs
 const REPORT_MS = 250;
 
 @Component({
@@ -38,7 +37,6 @@ const REPORT_MS = 250;
 export class GameView {
   readonly mode = input.required<SoloMode>();
   readonly settings = input.required<ModeSettings>();
-  // Picked by the player; the game plays the settings with them applied.
   readonly options = input<SoloOptions>(NO_OPTIONS);
   readonly finished = output<GameResult>();
   readonly left = output();
@@ -52,7 +50,6 @@ export class GameView {
   private pending: GameEvent[] = [];
   private reported = false;
   private readonly endDelay = new Delay();
-  // What watchers already have
   private sentInputs = 0;
   private sentTime = -1;
 
@@ -114,7 +111,6 @@ export class GameView {
     return { state, t, events, banner };
   }
 
-  // On the first frame, so the countdown starts once the board shows.
   private begin(now: number): GameSession {
     const { handling } = this.settingsStore.settings();
     const settings = applyOptions(this.settings().settings, this.options());
@@ -128,7 +124,6 @@ export class GameView {
     if (await this.activeGame.confirmLeave()) this.left.emit();
   }
 
-  // From the countdown until the result shows, leaving asks first.
   private announce(session: GameSession): void {
     this.activeGame.start(this.mode());
     const { seed, handling } = session.replay();
@@ -143,7 +138,6 @@ export class GameView {
     this.sentTime = -1;
   }
 
-  // Inputs only ever get times from the game's latest time on, so everything up to it is here.
   private report(): void {
     const { session } = this;
     if (!session) return;

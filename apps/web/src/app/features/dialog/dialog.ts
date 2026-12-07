@@ -46,7 +46,6 @@ export class Dialog {
   protected readonly styles = modal();
   protected readonly titleId = `dialog-${nextDialogId++}`;
 
-  // Taken here, so the key doesn't also go back a page.
   protected close(event: Event): void {
     if (!this.open()) return;
     event.preventDefault();

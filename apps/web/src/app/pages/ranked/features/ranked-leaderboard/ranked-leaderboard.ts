@@ -68,7 +68,6 @@ const SCOPES: Tab[] = [
   `,
 })
 export class RankedLeaderboard {
-  // Changes when the player's own rating does, to load the board again
   readonly version = input(0);
 
   private readonly api = inject(RankedApiService);

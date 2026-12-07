@@ -9,7 +9,6 @@ export interface ToggleOption<Id> {
   disabled: boolean;
 }
 
-// A row of buttons that are on or off: a pick of one or of several, as its owner decides
 @Component({
   selector: 'app-toggle-group',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +33,6 @@ export interface ToggleOption<Id> {
 })
 export class ToggleGroup<Id extends string | number> {
   readonly options = input.required<ToggleOption<Id>[]>();
-  // The id of the heading that names the group
   readonly labelledBy = input.required<string>();
   readonly toggled = output<Id>();
 

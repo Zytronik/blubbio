@@ -35,8 +35,6 @@ function newsText({ mode, variant, rank, result }: NewsItem): string {
   return `reached #${rank} in ${boardName(mode, variant)} with ${formatResult(mode, result)}`;
 }
 
-// What's going on: who's on, the newest top results, finding players, and friends with what
-// they're doing (watch their solo game, join their room).
 @Component({
   selector: 'app-channel-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -214,7 +212,6 @@ export class ChannelPage {
   };
 
   constructor() {
-    // What friends are doing changes all the time.
     const { friends } = this;
     keepFresh(() => void friends.load());
   }

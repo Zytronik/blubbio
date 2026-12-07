@@ -12,8 +12,6 @@ export function countdownSound(banner: string | null): Sfx | null {
   return banner === null ? null : (COUNTDOWN_SOUNDS[banner] ?? null);
 }
 
-// As the first version of the game played them. A clear follows its shot in the same batch of
-// events, which tells whether it bounced off a wall first.
 export function eventSounds(events: GameEvent[], before: GameState, after: GameState): Sfx[] {
   const sounds: Sfx[] = [];
   let bounced = false;

@@ -54,11 +54,9 @@ export class SoloResults {
 
   private readonly auth = inject(AuthStore);
 
-  // Ended as the mode is saved
   protected readonly finished = computed(
     () => this.result().summary.status === SOLO_FINISH[this.result().mode],
   );
-  // A sprint's time, a run's points or the time a survival run reached
   protected readonly headline = computed(() => {
     const { mode, summary, options } = this.result();
     return this.finished() ? formatResult(mode, soloResult(mode, summary, options)) : 'Topped out';
@@ -74,7 +72,6 @@ export class SoloResults {
   protected readonly stats = computed(() =>
     statRows(this.result().summary.stats, this.result().mode),
   );
-  // When the results showed: the game ended just before
   private readonly playedAt = new Date().toISOString();
 
   protected readonly styles = {

@@ -35,7 +35,6 @@ export class Screen {
   readonly title = input.required<string>();
   readonly mode = input<PageMode>('menu');
   readonly back = input<string | null>(null);
-  // Where the back key goes, when it isn't the Back link's page
   readonly backKey = input<string | null>(null);
 
   private readonly backKeyHandler = inject(BackKey);

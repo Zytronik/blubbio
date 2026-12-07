@@ -20,7 +20,6 @@ const RESULT_HEADS: Readonly<Record<SoloMode, string>> = {
   survival: 'Survived',
 };
 
-// Columns some variants add: each run's mods, or where it started
 export type LeaderboardExtra = 'mods' | 'headStart';
 
 @Component({
@@ -91,7 +90,6 @@ export class LeaderboardTable {
 
   protected readonly withMods = computed(() => this.extras().includes('mods'));
   protected readonly withStart = computed(() => this.extras().includes('headStart'));
-  // Runs that started further along reached their time, not survived it.
   protected readonly resultHead = computed(() =>
     this.withStart() ? 'Reached' : RESULT_HEADS[this.mode()],
   );

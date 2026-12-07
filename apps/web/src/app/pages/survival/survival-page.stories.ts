@@ -30,5 +30,4 @@ type Story = StoryObj<SurvivalPage>;
 
 export const Lobby: Story = { decorators: [playing(SURVIVAL_MODE_SETTINGS)] };
 
-// Settings that offer head starts show the start picker and a Start column.
 export const HeadStarts: Story = { decorators: [playing(SURVIVAL_HEAD_START_SETTINGS)] };

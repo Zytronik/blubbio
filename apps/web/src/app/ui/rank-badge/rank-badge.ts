@@ -2,10 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { rankOf, type RankId } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 
-// sm: the letter alone; md: the name alone, in a line of text; lg: the letter with the name below
 type RankBadgeSize = 'sm' | 'md' | 'lg';
 
-// Each letter's color, E to P
 const TIERS: Readonly<Record<string, string>> = {
   e: css({ color: 'rank.e' }),
   d: css({ color: 'rank.d' }),

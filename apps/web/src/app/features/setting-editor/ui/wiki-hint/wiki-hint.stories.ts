@@ -16,7 +16,6 @@ type Story = StoryObj<WikiHint>;
 export const Setting: Story = {
   render: () => ({ template: `<app-wiki-hint setting="bagSize" />` }),
 };
-// Hovered or focused: the short form shows
 export const Shown: Story = {
   render: () => ({ template: `<app-wiki-hint setting="burning" />` }),
   play: async ({ canvasElement }) => {

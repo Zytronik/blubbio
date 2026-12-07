@@ -4,14 +4,11 @@ import { input as inputRecipe } from 'styled-system/recipes';
 
 const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
-// The newest is the current one.
 function seasonLabel({ since, until }: Season): string {
   if (until === null) return `This season (since ${DATE.format(new Date(since))})`;
   return DATE.formatRange(new Date(since), new Date(until));
 }
 
-// Which sprint season a list shows: one version of the sprint settings. Only there once a change
-// started a second one.
 @Component({
   selector: 'app-season-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +25,6 @@ function seasonLabel({ since, until }: Season): string {
   `,
 })
 export class SeasonPicker {
-  // Newest first
   readonly seasons = input.required<Season[]>();
   readonly selected = model.required<number | null>();
 

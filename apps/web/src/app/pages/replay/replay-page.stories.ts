@@ -16,7 +16,6 @@ export default meta;
 
 type Story = StoryObj<ReplayPage>;
 
-// The replay itself: see Replay view.
 export const Loading: Story = {
   decorators: [storyApp({ api: { 'GET games/game-1/replay': PENDING } })],
 };
@@ -29,7 +28,6 @@ export const NotKept: Story = {
     }),
   ],
 };
-// /replays/file with no file opened
 export const NoFile: Story = {
   args: { gameId: undefined },
   decorators: [storyApp()],

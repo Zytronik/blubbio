@@ -6,8 +6,6 @@ import { AuthStore } from '../auth/auth.store';
 import { ToastStore } from '../toasts/toast.store';
 import { ChannelApiService } from './channel-api.service';
 
-// The player's friends and requests, for every screen that shows them; users only. The channel
-// reloads it while it's open, for what friends are doing.
 export const FriendsStore = signalStore(
   { providedIn: 'root' },
   withState<{ overview: FriendsOverview | null; busy: string | null }>({
@@ -45,14 +43,11 @@ export const FriendsStore = signalStore(
 
     return {
       relation,
-      // Quietly: the channel reloads it every few seconds.
       async load(): Promise<void> {
         if (!auth.hasAccount()) return;
         try {
           patchState(store, { overview: await api.friends() });
-        } catch {
-          // The last overview stays until the next load works.
-        }
+        } catch {}
       },
       add(username: string): Promise<void> {
         const accepting = relation(username) === 'requestedYou';

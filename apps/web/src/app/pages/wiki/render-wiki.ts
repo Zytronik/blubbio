@@ -4,7 +4,6 @@ import { css } from 'styled-system/css';
 
 const PAGE_LINK = /^([\w-]+)\.md(#[\w-]+)?$/;
 
-// Each tag the markdown makes gets its own class: the styles stay on the element they belong to.
 const TAG_STYLES: Readonly<Record<string, string>> = {
   h1: css({ textStyle: 'heading.screen' }),
   h2: css({ textStyle: 'heading.sub', paddingBlockStart: 'stack' }),
@@ -41,8 +40,6 @@ const TAG_STYLES: Readonly<Record<string, string>> = {
   }),
 };
 
-// Headings get GitHub's anchors and links between pages point into the game, so the same files
-// read well on GitHub and here.
 const marked = new Marked({
   walkTokens: (token): void => {
     if (token.type === 'link') token.href = token.href.replace(PAGE_LINK, '/wiki/$1$2');

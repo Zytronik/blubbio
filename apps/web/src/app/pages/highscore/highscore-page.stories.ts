@@ -28,7 +28,6 @@ export default meta;
 
 type Story = StoryObj<HighscorePage>;
 
-// Settings that offer mods show the mod picker and a Mods column.
 export const Lobby: Story = { decorators: [playing(HIGHSCORE_MODE_SETTINGS)] };
 
 export const NoMods: Story = {

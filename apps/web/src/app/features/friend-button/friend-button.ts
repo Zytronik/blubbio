@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { FriendsStore } from '../../core/channel/friends.store';
 import { FormButton } from '../../ui/form-button/form-button';
 
-// Adds, accepts or removes a player as a friend, as things stand; users only.
 @Component({
   selector: 'app-friend-button',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +49,6 @@ export class FriendButton {
   readonly username = input.required<string>();
 
   private readonly friends = inject(FriendsStore);
-  // Null until the friends have loaded
   protected readonly relation = computed(() => {
     this.friends.overview();
     return this.friends.relation(this.username());

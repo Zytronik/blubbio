@@ -37,7 +37,6 @@ export const Points: Story = {
     perfectClear: SCORE_LIMITS.points,
   },
 };
-// The most rows a table may have: no Add a row
 export const Full: Story = {
   args: {
     table: {

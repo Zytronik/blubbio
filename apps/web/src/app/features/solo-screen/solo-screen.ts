@@ -10,8 +10,6 @@ import type { LeaderboardExtra } from '../leaderboard-table/leaderboard-table';
 import { SoloLeaderboard } from '../solo-leaderboard/solo-leaderboard';
 import { SoloResults } from '../solo-results/solo-results';
 
-// A solo mode's page: the lobby with what the player picks before a run (the content), a run,
-// its results.
 @Component({
   selector: 'app-solo-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,7 +63,6 @@ export class SoloScreen {
   readonly variant = input.required<Variant>();
   readonly title = input.required<string>();
   readonly about = input<string>();
-  // Kept from run to run, so Again plays with them too
   readonly options = input<SoloOptions>(NO_OPTIONS);
   readonly extras = input<readonly LeaderboardExtra[]>([]);
 

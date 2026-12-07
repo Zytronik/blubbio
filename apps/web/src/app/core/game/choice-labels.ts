@@ -19,7 +19,6 @@ export function choiceLabel(option: string): string {
   return CHOICE_LABELS[option] ?? option;
 }
 
-// What the number inputs hand on: NaN when empty, which the checks then refuse.
 export function numberOf(text: string): number {
   return text.trim() === '' ? Number.NaN : Number(text);
 }

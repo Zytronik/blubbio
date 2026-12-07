@@ -45,8 +45,8 @@ type LinkState =
         }
         @case ('valid') {
           <p [class]="styles.text">
-            For <span [class]="styles.name">{{ validUsername() }}</span>. This logs you out on every
-            device.
+            For <span [class]="styles.name">{{ validUsername() }}</span
+            >. This logs you out on every device.
           </p>
           <form [formGroup]="form" [class]="styles.form" (ngSubmit)="save()">
             <input type="hidden" autocomplete="username" [value]="validUsername()" />
@@ -124,7 +124,6 @@ export class ResetPasswordPage implements OnInit {
     this.saving.set(true);
     try {
       await this.api.resetPassword({ token, password: this.form.controls.password.value });
-      // The reset ended every session, this browser's included.
       await this.auth.logout();
       this.toasts.success('Password changed. Log in with your new one.');
       await this.router.navigateByUrl('/welcome');

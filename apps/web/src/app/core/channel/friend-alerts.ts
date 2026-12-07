@@ -4,7 +4,6 @@ import { SocketService } from '../rooms/socket.service';
 import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
 
-// A toast when a friend comes online, unless the player is in a game or turned them off
 @Injectable({ providedIn: 'root' })
 export class FriendAlerts {
   constructor() {

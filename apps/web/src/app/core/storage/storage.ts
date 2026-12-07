@@ -1,5 +1,3 @@
-// The browser's storage can be off (private mode, a policy) or full: then nothing is kept and
-// reads find nothing, so callers fall back to their defaults.
 type Area = 'local' | 'session';
 
 function storage(area: Area): Storage {
@@ -17,12 +15,9 @@ export function readText(key: string, area: Area = 'local'): string | null {
 export function writeText(key: string, text: string, area: Area = 'local'): void {
   try {
     storage(area).setItem(key, text);
-  } catch {
-    // Not kept: see above.
-  }
+  } catch {}
 }
 
-// Null when nothing is stored or what is can't be read
 export function readJson(key: string, area: Area = 'local'): unknown {
   const text = readText(key, area);
   if (text === null) return null;
@@ -40,7 +35,5 @@ export function writeJson(key: string, value: unknown, area: Area = 'local'): vo
 export function removeStored(key: string, area: Area = 'local'): void {
   try {
     storage(area).removeItem(key);
-  } catch {
-    // Nothing was kept then either.
-  }
+  } catch {}
 }

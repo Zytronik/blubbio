@@ -12,12 +12,10 @@ import { KeyInputs } from '../game/key-inputs';
 import type { ActionEvent } from '../game/keyboard';
 import { MatchPlayback } from './match-playback';
 
-// For tuning in playtests
 type MatchNumbers = Pick<MatchClient, 'graces' | 'moved' | 'deepestRewind'> & {
   resyncs: number;
 };
 
-// A player's side of a match (see MatchClient): their own inputs count at once.
 export class MatchSession extends MatchPlayback {
   private resyncs = 0;
   private readonly keys = new KeyInputs();
@@ -61,7 +59,6 @@ export class MatchSession extends MatchPlayback {
     this.resyncs++;
   }
 
-  // Keys held since before the start count from its first frame.
   protected override beforeFrame(): void {
     for (const input of this.keys.start()) this.play(input);
   }

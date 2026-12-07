@@ -1,6 +1,5 @@
 import { defineSlotRecipe } from '@pandacss/dev';
 
-// Every table: leaderboards, game lists, stats and the admin editors (compact).
 export const table = defineSlotRecipe({
   className: 'table',
   slots: ['root', 'head', 'numberHead', 'cell', 'number'],

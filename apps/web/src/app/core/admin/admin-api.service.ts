@@ -35,7 +35,6 @@ export class AdminApiService {
     );
   }
 
-  // Into every variant; gives them all back
   saveGlobalSettings(update: GameSettingsUpdate): Promise<ModeSettings[]> {
     return firstValueFrom(
       this.http.put<ModeSettings[]>(apiUrl('admin/game-settings/global'), update),

@@ -5,7 +5,6 @@ import { ticker } from '../../core/time/timers';
 
 const TICK_MS = 250;
 
-// Over a match while the opponent is disconnected: how long they have to come back
 @Component({
   selector: 'app-reconnect-notice',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +31,6 @@ export class ReconnectNotice {
   );
 
   protected readonly styles = {
-    // Across the top, so the box can sit in the middle without margins
     root: css({
       pos: 'fixed',
       insetBlockStart: '32',

@@ -20,7 +20,6 @@ function isGameButton(action: ControlAction): action is GameButton {
   );
 }
 
-// Turns key events into a player's inputs. Aim keys held through the countdown press at 0.
 export class KeyInputs {
   private readonly held = new Set<AimControl>();
   private started = false;
@@ -29,7 +28,6 @@ export class KeyInputs {
     this.started = false;
   }
 
-  // t is the event's game time, or null while the game isn't running.
   read({ action, pressed }: ActionEvent, t: number | null): PlayerInput[] {
     const aim = AIM_CONTROLS[action];
     if (aim !== undefined) {
@@ -43,7 +41,6 @@ export class KeyInputs {
     return inputs;
   }
 
-  // Once, when the game starts
   start(): PlayerInput[] {
     if (this.started) return [];
     this.started = true;

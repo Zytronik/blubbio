@@ -7,7 +7,6 @@ import {
   replayFileName,
 } from '@blubbio/shared';
 
-// Against files that unpack to far more than any replay
 const MAX_UNPACKED_BYTES = 100 * 1024 * 1024;
 
 async function gzip(text: string): Promise<Uint8Array> {
@@ -54,6 +53,5 @@ export async function downloadReplay(file: ReplayFile): Promise<void> {
   link.href = url;
   link.download = replayFileName(file);
   link.click();
-  // Some browsers start the download after this task: revoking at once would cancel it.
   setTimeout(() => URL.revokeObjectURL(url));
 }

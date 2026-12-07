@@ -20,8 +20,6 @@ const PART_LABELS: Readonly<Record<keyof AttackRule, string>> = {
   perHalfCombo: '× ⌊combo / 2⌋',
 };
 
-// What a clear is worth by its size: the attack table in rows, the score table in points. The
-// rest of the table it's part of stays as it is.
 @Component({
   selector: 'app-rules-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,7 +102,6 @@ const PART_LABELS: Readonly<Record<keyof AttackRule, string>> = {
 })
 export class RulesEditor {
   readonly table = input.required<AttackTable>();
-  // "Rows" or "Points"
   readonly unit = input.required<string>();
   readonly values = input.required<Range>();
   readonly perfectClear = input.required<Range>();
@@ -129,7 +126,6 @@ export class RulesEditor {
     return part === 'flat' ? this.unit() : PART_LABELS[part];
   }
 
-  // The last row counts for every bigger clear too.
   protected extraLabel(index: number, last: boolean): string {
     return `+${index}${last ? ' or more' : ''}`;
   }

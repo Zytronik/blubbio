@@ -37,8 +37,6 @@ const MODES: Readonly<Record<LobbyMode, { label: string; line: string }>> = {
   },
 };
 
-// What a room plays: the mode, then every setting of it the host may change. A race sends no
-// garbage, so its attack table doesn't show.
 @Component({
   selector: 'app-room-game',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -17,7 +17,6 @@ export default meta;
 
 type Story = StoryObj<AdminWatchMatchPage>;
 
-// Both boards from the match so far; no new inputs come in a story.
 export const Watching: Story = {
   decorators: [
     storyApp({

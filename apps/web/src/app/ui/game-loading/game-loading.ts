@@ -3,7 +3,6 @@ import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { GAME_NOT_LOADED } from '../../core/game/game-loader';
 
-// Over a game's boards until everything it needs has loaded; the game starts after.
 @Component({
   selector: 'app-game-loading',
   changeDetection: ChangeDetectionStrategy.OnPush,

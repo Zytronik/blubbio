@@ -1,14 +1,3 @@
-// The web app's folders and Storybook's sidebar follow one plan (AGENTS.md, Web):
-//   pages/<page>/            the page and its story ("Pages/<Page>/Page")
-//   pages/<page>/features/   feature components only this page uses
-//   pages/<page>/ui/         UI components only this page uses
-//   features/<name>/         feature components two or more pages use,
-//     ui/<name>/             with the UI components only that feature uses
-//   ui/<name>/               UI components two or more feature components or pages use
-// The app shell (app.ts) is on every page: what it uses counts as used on two or more pages.
-// A feature component renders other components; a UI component renders none (directives
-// such as appButton don't count). Each component sits in exactly one place, with its stories next
-// to it under the title its folder gives. This checks all of that and prints where things belong.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -47,7 +36,6 @@ for (const file of [...declarations, 'app.ts']) {
 }
 
 const pageName = (file) => file.split('/')[1];
-// The pages a component ends up on; the app shell counts as one of its own
 function pagesOf(file, seen = new Set()) {
   const found = new Set();
   for (const user of users.get(file)) {

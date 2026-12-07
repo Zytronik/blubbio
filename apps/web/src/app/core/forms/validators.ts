@@ -1,10 +1,5 @@
 import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-/*
- * Every validator here answers with the message to show, so `FormField` can display it without
- * knowing the rule (see `errorText`).
- */
-
 export function required(message = 'Please fill this in.'): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     const value: unknown = control.value;
@@ -29,7 +24,6 @@ export function errorText(errors: ValidationErrors | null): string | null {
   for (const value of Object.values(errors) as unknown[]) {
     if (typeof value === 'string') return value;
   }
-  // Angular's own validators (e.g. `Validators.min`) only say which rule failed.
   return 'Invalid input.';
 }
 

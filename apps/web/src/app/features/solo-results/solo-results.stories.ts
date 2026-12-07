@@ -27,15 +27,12 @@ export const Won: Story = {};
 export const WithNote: Story = {
   args: { note: "New personal best, 0:02.310 faster! You're #2." },
 };
-// Points, with the level reached
 export const Highscore: Story = {
   args: { result: HIGHSCORE_RESULT, note: "New personal best, 1,210 more points! You're #2." },
 };
-// Saved when it ends by dying: the time survived
 export const Survival: Story = {
   args: { result: SURVIVAL_RESULT, note: "New personal best, 0:12.400 longer! You're #5." },
 };
-// The time reached on the levels, and where the run started
 export const SurvivalHeadStart: Story = {
   args: { result: SURVIVAL_HEAD_START_RESULT, note: "Your first survival! You're #3." },
 };

@@ -13,12 +13,10 @@ import { apiUrl } from '../api/api-url';
 export class RankedApiService {
   private readonly http = inject(HttpClient);
 
-  // Users only; a new player's before their first match
   standing(): Promise<RankedStanding> {
     return firstValueFrom(this.http.get<RankedStanding>(apiUrl('ranked/me')));
   }
 
-  // Users only
   games(): Promise<RankedGame[]> {
     return firstValueFrom(this.http.get<RankedGame[]>(apiUrl('ranked/games')));
   }

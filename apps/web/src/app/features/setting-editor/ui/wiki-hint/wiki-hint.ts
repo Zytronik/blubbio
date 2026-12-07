@@ -14,7 +14,6 @@ interface HintTarget {
 
 let hints = 0;
 
-// A ? linking to a setting's glossary entry, with its short form on hover or focus
 @Component({
   selector: 'app-wiki-hint',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,7 +71,6 @@ export class WikiHint {
       _focusVisible: { layerStyle: 'focusRing' },
     }),
     hidden: css({ display: 'none' }),
-    // Beside the ?, where it sits in the line
     tip: css({
       pos: 'absolute',
       zIndex: 'overlay',

@@ -42,11 +42,8 @@ const SHAPE_LABELS: Readonly<Record<CurveShape, string>> = {
   geometric: 'Geometric',
 };
 
-// A push timer to start from when it's turned on
 const PUSHING: Curve = { from: 8000, to: 1000, start: 0, end: 0, shape: 'geometric' };
 
-// Writes a level table from a curve per lever. The curves aren't stored: Generate hands the
-// levels to the draft, where the usual checks and Save apply.
 @Component({
   selector: 'app-levels-curves',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -276,7 +273,6 @@ export class LevelsCurves {
     if (messiness) this.setStep(index, { messiness });
   }
 
-  // A step after the last
   protected addStep(): void {
     const steps = this.curves().messiness;
     const last = steps.at(-1);

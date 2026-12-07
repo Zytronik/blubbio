@@ -35,7 +35,6 @@ import { RulesEditor } from '../rules-editor/rules-editor';
 
 const COMPACT = tableRecipe({ density: 'compact' });
 
-// The points a score table gives besides its rules
 type ScoreExtra = 'perBubble' | 'perDropped' | 'bounceClear';
 
 const SCORE_EXTRAS: readonly { key: ScoreExtra; label: string }[] = [
@@ -66,7 +65,6 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
   { key: 'fromBag', label: 'From bag' },
 ];
 
-// One game setting of a mode, with its own check.
 @Component({
   selector: 'app-setting-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -339,7 +337,6 @@ export class SettingEditor {
     const entry = this.entry();
     return entry.kind === 'levels' ? entry.value : null;
   });
-  // Points can't be off in a mode that shows them: no table edits from the default one.
   protected readonly score = computed(() => {
     const entry = this.entry();
     return entry.kind === 'score' ? (entry.value ?? DEFAULT_SCORE) : null;
@@ -407,7 +404,6 @@ export class SettingEditor {
     this.changed.emit(starts.filter((_, at) => at !== index));
   }
 
-  // A minute after the last
   protected addStart(starts: readonly number[]): void {
     this.changed.emit([...starts, (starts.at(-1) ?? 0) + 60_000]);
   }
@@ -430,7 +426,6 @@ export class SettingEditor {
     this.changed.emit({ ...rainbow, [key]: list });
   }
 
-  // Repeats the last
   protected addRainbowEntry(rainbow: RainbowSettings, key: RainbowList): void {
     this.changed.emit({ ...rainbow, [key]: [...rainbow[key], rainbow[key].at(-1) ?? 0] });
   }

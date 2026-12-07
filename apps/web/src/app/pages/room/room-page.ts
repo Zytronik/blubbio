@@ -272,7 +272,6 @@ export class RoomPage implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly me = computed(() => this.auth.user()?.id ?? '');
-  // The host, or an admin in the room
   protected readonly canManage = this.allowed(canManageRoom);
   protected readonly canStart = this.allowed(canStartGame);
   protected readonly seats = ROOM_LIMITS.seats;
@@ -280,7 +279,6 @@ export class RoomPage implements OnInit {
     const room = this.rooms.room();
     return room ? seatedPlayers(room).length : 0;
   });
-  // The match's rounds so far; over once the room is back to waiting
   protected readonly score = computed(() => seriesScore(this.rooms.room()));
   protected readonly away = awayOpponent(this.rooms.room);
   protected readonly lastMatch = computed(() => {
@@ -317,11 +315,9 @@ export class RoomPage implements OnInit {
   };
 
   constructor() {
-    // Mostly done before the player gets ready
     this.loader.load().catch(() => undefined);
     effect(() => {
       const room = this.rooms.room();
-      // Out of the room after being in it: kicked, or it was left in another tab.
       if (room === null) {
         if (this.joined()) void this.router.navigateByUrl('/multi/rooms');
         return;
@@ -335,7 +331,6 @@ export class RoomPage implements OnInit {
     });
   }
 
-  // A player is ready once the game has loaded: the match starts on the server's clock.
   protected async ready(ready: boolean): Promise<void> {
     if (ready) {
       this.gettingReady.set(true);

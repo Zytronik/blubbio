@@ -6,7 +6,6 @@ import { formatClock } from '../../../../core/game/format-time';
 
 const SECONDS = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 
-// What a run starting there plays first: "2 rows every 3 s, worst rows."
 function describe(level: Level): string {
   const rows = level.pushRows === 1 ? 'A row' : `${level.pushRows} rows`;
   const pushes =
@@ -16,7 +15,6 @@ function describe(level: Level): string {
   return `${pushes}, ${level.messiness} rows.`;
 }
 
-// Where on the levels a run starts: from the start, or one of the head starts the variant offers
 @Component({
   selector: 'app-start-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,9 +32,7 @@ function describe(level: Level): string {
   `,
 })
 export class StartPicker {
-  // The variant's settings: its levels and the head starts it offers
   readonly settings = input.required<GameSettings>();
-  // ms into the levels
   readonly selected = model(0);
 
   protected readonly choices = computed((): ToggleOption<number>[] =>
@@ -48,7 +44,6 @@ export class StartPicker {
     })),
   );
   protected readonly about = computed(() => {
-    // Each head start begins a level.
     const level = this.settings().levels.find(({ from }) => from === this.selected());
     return level ? describe(level) : '';
   });

@@ -66,7 +66,6 @@ const PING_EVERY_MS = 2000;
 
 const MATCH_TAB = 'match';
 
-// Watching, the winner is named instead of "you". `winner` is the match's when it had rounds.
 function headline(
   { reason }: MatchEnd,
   winner: number | null,
@@ -81,7 +80,6 @@ function headline(
   return winner === null ? 'Draw' : `You lose${what}`;
 }
 
-// How a race was won, if a board won it: by reaching the target, or lasting the time limit
 type Finish = 'target' | 'time' | null;
 
 function finishOf(boards: GameState[]): Finish {
@@ -102,7 +100,6 @@ function explanation({ winner, reason }: MatchEnd, seat: number | null, finish: 
   return winner === null ? 'Both topped out at the same moment.' : 'Knockout.';
 }
 
-// Under a board's name in a race: the bubbles still to clear, or the points so far
 function progressOf(board: GameState | undefined): string | null {
   if (!board) return null;
   const left = bubblesLeft(board);
@@ -120,7 +117,6 @@ function roundHeadline(
   return `Round ${round} to ${winner === seat ? 'you' : (names[winner] ?? 'Player')}`;
 }
 
-// Your board first, then your opponent's; watching, by seat
 function seatsOf(session: MatchPlayback): number[] {
   const seats = session.start.playerIds.map((_, seat) => seat);
   const own = session.seat;
@@ -135,7 +131,6 @@ function seatsOf(session: MatchPlayback): number[] {
     <main [class]="styles.root">
       <header [class]="styles.hud">
         <span [class]="styles.time">{{ time() }}</span>
-        <!-- For tuning the input grace in playtests -->
         @if (!watching()) {
           <dl [class]="styles.readout" aria-label="Connection">
             <dt>Ping</dt>
@@ -262,17 +257,12 @@ function seatsOf(session: MatchPlayback): number[] {
   `,
 })
 export class VersusView {
-  // Changes with every input: read each frame, not as a signal.
   readonly session = input.required<MatchPlayback>();
   readonly end = input<MatchEnd | null>(null);
-  // By seat
   readonly usernames = input<string[]>([]);
   readonly canEnd = input(false);
-  // Round wins by seat, when the match is one round of several
   readonly score = input<MatchScore | null>(null);
-  // A room's race shows that mode's stats
   readonly mode = input<LobbyMode>('standard');
-  // The match's rounds that have ended, this one included; without them, just this one
   readonly rounds = input<FinishedRound[]>([]);
   readonly left = output();
   readonly ended = output();
@@ -304,7 +294,6 @@ export class VersusView {
     const score = this.score();
     return score && `${this.scoreOf(score)} · first to ${score.firstTo}`;
   });
-  // Each ended round, played again from its record
   private readonly played = computed(() => {
     const end = this.end();
     if (!end) return [];
@@ -315,7 +304,6 @@ export class VersusView {
       return { end: round.end, boards: boardReplays(replay), summaries: summarizeMatch(replay) };
     });
   });
-  // The short card between two rounds of a match
   protected readonly between = computed(() => {
     const score = this.score();
     const end = this.end();
@@ -382,7 +370,6 @@ export class VersusView {
       h: 'screen',
       px: 'section',
       paddingBlockEnd: 'section',
-      // Clear of the player badge in the top corner
       paddingBlockStart: '64',
     }),
     hud: css({
@@ -456,12 +443,10 @@ export class VersusView {
 
   constructor() {
     const { audio, activeGame } = this;
-    // The view stays for every round of a match: each round starts the music again.
     effect(() => {
       const end = this.end();
       if (!end) {
         audio.playMusic('game');
-        // Watching isn't playing: nothing to lose by leaving.
         if (!this.watching()) activeGame.start('versus');
         return;
       }
@@ -480,7 +465,6 @@ export class VersusView {
       audio.playMusic('menu');
     });
 
-    // The room's Ready waits for the loader, so this is quick, well within the countdown.
     afterNextRender(async () => {
       const stages = this.stages().map((stage) => stage.nativeElement);
       try {
@@ -501,7 +485,6 @@ export class VersusView {
     if (await this.activeGame.confirmLeave()) this.left.emit();
   }
 
-  // Every round of the match in one file
   protected download(): void {
     const played = this.played();
     if (played.length === 0) return;
@@ -514,7 +497,6 @@ export class VersusView {
     void downloadReplay(file);
   }
 
-  // Your wins first; watching, by seat
   private scoreOf(score: MatchScore): string {
     return scoreLine(this.seats().map((seat) => score.wins[seat] ?? 0));
   }
@@ -538,7 +520,6 @@ export class VersusView {
     void this.clock.measure();
     const stopPinging = repeat(PING_EVERY_MS, () => void this.clock.measure());
 
-    // Your board is the first; watching, there's no sound.
     const stopFrames = drawBoards(this.audio, renderers, (now) => {
       if (!this.clock.synced()) return null;
       const session = this.session();
@@ -567,7 +548,6 @@ export class VersusView {
   private show(session: MatchPlayback, t: number, seats: number[]): void {
     const { state } = session;
     const first = state.boards[seats[0] ?? 0];
-    // A timed race counts down, the others up.
     this.time.set(formatGameTime((first && timeLeft(first, state.t)) ?? state.t));
     const progress = seats.map((seat) => progressOf(state.boards[seat]));
     if (progress.join() !== this.progress().join()) this.progress.set(progress);
@@ -578,7 +558,6 @@ export class VersusView {
       this.rewind.set(numbers.deepestRewind);
       this.resyncs.set(numbers.resyncs);
     }
-    // The countdown on your board; watching, on every board
     const counted = session.seat;
     const banners = seats.map((seat) => {
       if (state.boards[seat]?.status === 'lost') return 'KO';

@@ -30,7 +30,6 @@ function page(slug: string, group: WikiGroup, markdown: string): WikiPage {
   return { slug, group, title: wikiTitle(markdown), summary: wikiSummary(markdown), markdown };
 }
 
-// Every page in `wiki/`, in the index's order: Angular has no glob import.
 export const WIKI_PAGES: readonly WikiPage[] = [
   page('board', 'Basics', board),
   page('aiming', 'Basics', aiming),

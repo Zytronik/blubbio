@@ -16,5 +16,4 @@ export default meta;
 type Story = StoryObj<ModsEditor>;
 
 export const AllOffered: Story = {};
-// Sprint and versus offer none.
 export const NoneOffered: Story = { args: { mods: SPRINT_SETTINGS.mods } };
