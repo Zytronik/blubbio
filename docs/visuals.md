@@ -14,7 +14,8 @@ board's state each frame; nothing here changes the game.
 - Pixi's `resizeTo` follows only the window's resizes, not its host's. A board's host changes
   size with its layout (a replay's controls and graph, a panel opening), so the renderer watches
   the host itself (`ResizeObserver`). The canvas sits absolutely in its host, so it never sets the
-  host's size.
+  host's size. It goes first in its host: positioned elements paint in document order, so
+  banners the screen puts over the board (the countdown, Topped out, KO) stay on top.
 - Pixi is imported when the first game loads (`BoardRenderer.preload`), so it isn't part of the
   app's first download.
 

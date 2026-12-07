@@ -41,7 +41,7 @@ export class BoardRenderer {
     });
     app.canvas.style.position = 'absolute';
     app.canvas.style.inset = '0';
-    host.append(app.canvas);
+    host.prepend(app.canvas);
     const hostSize = new ResizeObserver(() => {
       app.renderer.resize(host.clientWidth, host.clientHeight);
     });
