@@ -9,8 +9,6 @@ import { GAP, SIDE, TEXT_PX, TOP, layoutOf } from './layout';
 import type { Palette } from './palette';
 import { drawHold, drawQueue, drawRainbowMeter } from './side';
 
-// Pixi's batch pool is shared by every renderer on the page. Releasing it while another board
-// still draws hands that board destroyed batches (null textures), so only the last board does.
 let liveRenderers = 0;
 
 export class BoardRenderer {
@@ -23,13 +21,11 @@ export class BoardRenderer {
     private readonly garbageCount: Text,
   ) {}
 
-  // Pixi's code, before a board needs it
   static async preload(): Promise<void> {
     await import('pixi.js');
   }
 
   static async create(host: HTMLElement, palette: Palette): Promise<BoardRenderer> {
-    // Loaded with the first game, so Pixi isn't part of the app's first download.
     const { Application, Container, Graphics, Text } = await import('pixi.js');
     liveRenderers += 1;
     const app = new Application();

@@ -9,7 +9,6 @@ import {
 import { type Draw, dealtBubble } from './draw';
 import type { Layout } from './layout';
 
-// The guide fades out along the shot's path, drawn in pieces this long (board units).
 const GUIDE_PIECE = 0.2;
 
 function pointAlong(points: Point[], distance: number): Point {

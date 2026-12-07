@@ -5,6 +5,5 @@ export default defineConfig((options) => ({
   format: ['esm'],
   dts: true,
   sourcemap: true,
-  // Don't wipe dist on every rebuild in watch mode, or the web app briefly loses it.
   clean: !options.watch,
 }));

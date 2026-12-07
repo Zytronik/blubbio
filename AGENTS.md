@@ -36,7 +36,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   or one explaining a cast. A rule that never fits a package is off in its `.oxlintrc.json`. When an agent needs correcting, prefer a
   rule there (with a message that says what to do instead) over a line here.
 - Prettier-formatted (`npm run format`).
-- No comments in `packages/game` and `packages/shared` (`no-comments`), the rest to follow: what
+- No comments in `packages/game`, `packages/shared` and `packages/visuals` (`no-comments`), the rest to follow: what
   a comment would say goes in a name, a type (`Ms`, `Percent`, `Tenths` from `packages/game`;
   `IsoTime`, `BySeat` from `packages/shared`), a test, or `docs/` for the why of a design.
   Elsewhere, comments only for what code can't say (why, constraints): no restating names, no

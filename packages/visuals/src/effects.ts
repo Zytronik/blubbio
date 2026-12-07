@@ -6,7 +6,6 @@ const EFFECT_MS = 200;
 
 export interface Effect {
   at: Point;
-  // Burning: popped by a burning bubble off a wall
   bubble: Bubble;
   start: number;
   falls: boolean;
