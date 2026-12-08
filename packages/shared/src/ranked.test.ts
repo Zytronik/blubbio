@@ -8,6 +8,7 @@ import {
   pairQueue,
   rankIndex,
   rankProgress,
+  rankShares,
   standingOf,
 } from './ranked';
 
@@ -75,5 +76,15 @@ describe('matchmaking', () => {
       { id: 'near', rating: 1505, since: 4000 },
     ];
     expect(pairQueue(queue, 5000)).toEqual([['old', 'near']]);
+  });
+});
+
+describe('rankShares', () => {
+  it('counts the players in every rank, empty ranks too', () => {
+    const shares = rankShares([5000, 0, 0], FIXED_LADDER);
+    expect(shares).toHaveLength(RANKS.length);
+    expect(shares.reduce((total, { players }) => total + players, 0)).toBe(3);
+    expect(shares[0]).toEqual({ rank: RANKS[0]?.id, players: 2 });
+    expect(shares.at(-1)).toEqual({ rank: RANKS.at(-1)?.id, players: 1 });
   });
 });

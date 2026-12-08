@@ -41,7 +41,8 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
 - **Bans and role changes** reach an open session with its next refresh, at most 15 minutes
   later. A ban ends the refresh tokens at once.
 - **games:** `replay_id` is null for games from before replays were kept. `settings_id` is the
-  season of a solo game, and null for versus. `seat` is the player's seat in the replay.
+  season of a solo game or a ranked match, and null for other versus matches, whose settings the
+  host may have changed. `seat` is the player's seat in the replay.
   `rating_change` is set for ranked matches only. A match is one game per registered player, all
   sharing one replay, saved in one transaction so a replay never exists without its games.
 - **replays:** one per played match, every round. `players`, `handlings`, `inputs`, `rainbows`
@@ -74,6 +75,36 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
 - A save names the versions it was edited from (`basedOn`). It's refused (409) once one of them
   isn't current any more, so two admins, or two tabs, can't silently undo each other's changes.
   The Global tab writes into every variant, so it names them all.
+
+## MCP
+
+`POST /api/mcp` is a read-only [Model Context Protocol](https://modelcontextprotocol.io)
+server, so Claude can answer questions about the game through the same services the app uses,
+not through the database. It speaks the protocol's tools part (`initialize`, `ping`,
+`tools/list`, `tools/call`) as plain JSON-RPC over POST, with no event stream (`GET` answers 405)
+and no state between requests. The tools are one table (`mcp/mcp.tools.ts`): each parses its
+arguments and calls an existing service. A tool's own logic goes into `packages/shared` or
+`packages/game`, where the app can use it too.
+
+It's off unless `MCP_TOKEN` is set (404), and every request needs `Authorization: Bearer
+<MCP_TOKEN>` (401). A request from a web page whose `Origin` isn't in `CORS_ORIGINS` gets 403,
+as the protocol asks against DNS rebinding; Claude and other servers send no `Origin`. The
+server's icons are the web app's `favicon.svg` and `icon-128.png`, at `WEB_URL`. Generate the
+token with `openssl rand -base64 48`, set it per environment, and change it to cut every client
+off. Connecting from Claude Code:
+`claude mcp add --transport http blubbio-dev <api>/api/mcp --header "Authorization: Bearer <token>"`.
+To browse and try the tools without Claude: `npx @modelcontextprotocol/inspector`.
+
+- `list_settings`: the season every mode and variant plays now, as the server has it loaded.
+- `get_settings`: a mode's full settings, by season id or what a variant plays now.
+- `compare_settings`: what changed between two seasons, by the admin page's labels.
+- `list_seasons`: a variant's seasons with how many games and players each had.
+- `get_game`: a recorded game's rounds, players, winners and each board's stats.
+- `ranked_ladder`: the top of the ranked leaderboard, players per rank and the unranked.
+- `solo_leaderboard`: a solo mode's global leaderboard, this season or another.
+- `live_overview`: who is online and what each is doing, the rooms and the running solo games.
+
+The MCP test checks that this list matches the tools.
 
 ## Library gotchas
 

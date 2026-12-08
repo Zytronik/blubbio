@@ -40,6 +40,7 @@ const room = (players: RoomPlayer[]): Room => ({
   players,
   status: 'waiting',
   ranked: false,
+  season: null,
   series: null,
 });
 

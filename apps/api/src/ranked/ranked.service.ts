@@ -10,11 +10,13 @@ import {
   idleDeviationSql,
   ladderOf,
   rankIndex,
+  rankShares,
   rate,
   standingOf,
   winChance,
   type LeaderboardScope,
   type RankLadder,
+  type RankedLadderOverview,
   type RankedGame,
   type RankedLeaderboardEntry,
   type RankedMatchFound,
@@ -152,6 +154,16 @@ export class RankedService implements OnModuleInit {
     }));
   }
 
+  async ladderOverview(): Promise<RankedLadderOverview> {
+    const [ratings, unranked] = await Promise.all([
+      this.rankedRatings(),
+      this.eligiblePlayers()
+        .andWhere(`${DEVIATION_NOW} >= :unranked`, { unranked: UNRANKED_DEVIATION })
+        .getCount(),
+    ]);
+    return { ranks: rankShares(ratings, ladderOf(ratings)), unranked };
+  }
+
   async games(userId: string, limit = 10): Promise<RankedGame[]> {
     const mine = await this.gameRows.find({
       where: { userId, ratingChange: Not(IsNull()) },
@@ -232,12 +244,17 @@ export class RankedService implements OnModuleInit {
     return { globalPlace: global + 1, nationalPlace: national === null ? null : national + 1 };
   }
 
-  private rankedPlayers(): SelectQueryBuilder<RankedRatingEntity> {
+  private eligiblePlayers(): SelectQueryBuilder<RankedRatingEntity> {
     return this.ratings
       .createQueryBuilder('ranked')
       .innerJoin('ranked.user', 'user')
-      .where(`${DEVIATION_NOW} < :unranked`, { unranked: UNRANKED_DEVIATION })
-      .andWhere('user.bannedAt IS NULL');
+      .where('user.bannedAt IS NULL');
+  }
+
+  private rankedPlayers(): SelectQueryBuilder<RankedRatingEntity> {
+    return this.eligiblePlayers().andWhere(`${DEVIATION_NOW} < :unranked`, {
+      unranked: UNRANKED_DEVIATION,
+    });
   }
 
   private async freshLadder(): Promise<void> {
@@ -245,11 +262,15 @@ export class RankedService implements OnModuleInit {
   }
 
   private async refreshLadder(): Promise<void> {
+    this.ladder = ladderOf(await this.rankedRatings());
+    this.ladderAt = Date.now();
+  }
+
+  private async rankedRatings(): Promise<number[]> {
     const rows = await this.rankedPlayers()
       .select('ranked.rating', 'rating')
       .orderBy('ranked.rating', 'DESC')
       .getRawMany<{ rating: number }>();
-    this.ladder = ladderOf(rows.map((row) => Number(row.rating)));
-    this.ladderAt = Date.now();
+    return rows.map((row) => Number(row.rating));
   }
 }

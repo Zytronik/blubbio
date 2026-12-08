@@ -55,6 +55,9 @@ export class AdminRoomResponse implements AdminRoom {
 
   ranked: boolean;
 
+  @ApiProperty({ type: Number, nullable: true, description: "A ranked room's season" })
+  season: number | null;
+
   @ApiProperty({ type: RoomSeriesResponse, nullable: true })
   series: RoomSeriesResponse | null;
 

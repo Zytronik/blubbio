@@ -156,7 +156,7 @@ export class RoomsGateway
   async handleConnection(socket: RoomSocket): Promise<void> {
     const { user } = socket.data;
     const { id } = user;
-    const cameOnline = this.presence.connected(id);
+    const cameOnline = this.presence.connected(user);
     this.presence.seen(user);
     await socket.join(playerChannel(id));
     if (cameOnline && isRegistered(user)) await this.announceOnline(user);
@@ -481,7 +481,7 @@ export class RoomsGateway
     if (!players) return;
     const room = this.rooms.get(roomId);
     if (!room) return;
-    const start = this.matches.start(roomId, players, roundSettings(room.game));
+    const start = this.matches.start(roomId, players, roundSettings(room.game), room.season);
     this.server.to(roomChannel(roomId)).emit('match:start', start);
     this.server
       .to(matchWatchers(roomId))
@@ -551,7 +551,8 @@ export class RoomsGateway
       (id) => this.presence.isOnline(id) && this.rooms.roomFor(id) === null,
     );
     for (const players of pairs) {
-      const room = this.rooms.createRanked(players, this.startingGame('standard'));
+      const season = this.gameSettings.currentFor('versus', 'ranked');
+      const room = this.rooms.createRanked(players, season);
       for (const { id } of players) {
         this.server.in(playerChannel(id)).socketsJoin(roomChannel(room.id));
       }

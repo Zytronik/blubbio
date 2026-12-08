@@ -214,6 +214,7 @@ export const ROOM: Room = {
   ],
   status: 'waiting',
   ranked: false,
+  season: null,
   series: null,
 };
 
@@ -337,6 +338,7 @@ export const ADMIN_ROOMS: AdminRoom[] = [
     ],
     status: 'playing',
     ranked: false,
+    season: null,
     series: { playerIds: ['user-3', 'user-4'], wins: [1, 2], round: 4 },
     createdAt: minutesAgo(25),
     gameStartedAt: minutesAgo(3),
@@ -371,6 +373,7 @@ export const ADMIN_ROOMS: AdminRoom[] = [
     ],
     status: 'playing',
     ranked: true,
+    season: 75,
     series: { playerIds: ['user-1', 'user-3'], wins: [2, 1], round: 4 },
     createdAt: minutesAgo(6),
     gameStartedAt: minutesAgo(1),

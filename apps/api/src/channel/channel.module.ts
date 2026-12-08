@@ -16,5 +16,6 @@ import { ChannelService } from './channel.service';
   ],
   controllers: [ChannelController, PlayersController, FriendsController],
   providers: [ChannelService],
+  exports: [ChannelService],
 })
 export class ChannelModule {}

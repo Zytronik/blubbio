@@ -20,6 +20,6 @@ import { SoloController } from './solo.controller';
   ],
   controllers: [GamesController, SoloController, ReplaysController],
   providers: [GamesService, SoloBestsService, ReplaysService],
-  exports: [GamesService, ReplaysService],
+  exports: [GamesService, ReplaysService, SoloBestsService],
 })
 export class GamesModule {}

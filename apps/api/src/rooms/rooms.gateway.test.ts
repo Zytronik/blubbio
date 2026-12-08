@@ -218,10 +218,10 @@ describe('rooms gateway', () => {
     expect(end).toMatchObject({ winner: 0, reason: 'left' });
     await alone;
     await vi.waitFor(() => expect(recordMatch).toHaveBeenCalledTimes(1));
-    const [players, rounds, winner] = recordMatch.mock.calls[0] ?? [];
+    const [players, rounds, outcome] = recordMatch.mock.calls[0] ?? [];
     expect(players?.map((player) => player.id)).toEqual(['ann', 'ben']);
     expect(rounds).toHaveLength(1);
-    expect(winner).toBe(0);
+    expect(outcome).toEqual({ winner: 0, season: null, ratingChanges: null });
   });
 
   it('ends the match for no one when the host ends it, and keeps nothing of the round', async () => {

@@ -3,13 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { API_PREFIX } from '@blubbio/shared';
 import { configureApp } from './app-setup';
 import { AppModule } from './app.module';
-
-function corsOrigins(): string[] {
-  return (process.env['CORS_ORIGINS'] ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter((origin) => origin !== '');
-}
+import { corsOrigins } from './common/web-addresses';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);

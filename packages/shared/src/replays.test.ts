@@ -20,6 +20,7 @@ import {
   replayFileName,
   roundWins,
   seatReplay,
+  summarizeRounds,
 } from './replays';
 
 const compress: Compress = (text) =>
@@ -138,6 +139,21 @@ describe('replay files', () => {
     expect(await errorOf(await encodeReplayFile({ ...file, settings }, compress))).toMatch(
       /damaged/,
     );
+  });
+});
+
+describe('summarizeRounds', () => {
+  it('counts every board of every round, and nothing under other rules', () => {
+    const rounds = summarizeRounds(file);
+    expect(rounds.map(({ boards }) => boards.length)).toEqual(
+      file.rounds.map(({ boards }) => boards.length),
+    );
+    expect(rounds[0]?.boards[0]).toMatchObject({
+      player: players[0],
+      summary: { duration: 5000, stats: { shots: 2 } },
+    });
+    const older = summarizeRounds({ ...file, rulesVersion: GAME_RULES_VERSION - 1 });
+    expect(older[0]?.boards.map(({ summary }) => summary)).toEqual([null, null]);
   });
 });
 

@@ -123,21 +123,7 @@ export class SoloBestsService {
     if (scope === 'national' && player.country === null) return { entries: [], you: null };
     const where: FindOptionsWhere<SoloBestEntity> =
       scope === 'national' ? { settingsId, country: player.country ?? '' } : { settingsId };
-    const bests = await this.soloBests.find({
-      where,
-      relations: { user: true, game: true },
-      select: {
-        userId: true,
-        settingsId: true,
-        result: true,
-        shotsPerSecond: true,
-        achievedAt: true,
-        user: { id: true, username: true, avatarUrl: true },
-        game: { id: true, replayId: true, headStartMs: true },
-      },
-      order: { result: direction(mode), achievedAt: 'ASC' },
-      take: SOLO_LEADERBOARD_SIZE,
-    });
+    const bests = await this.bests(mode, where);
     const entries = bests.map((best, index) => bestEntry(best, index + 1));
     if (!isRegistered(player) || bests.some((best) => best.userId === player.id)) {
       return { entries, you: null };
@@ -147,6 +133,11 @@ export class SoloBestsService {
       relations: { user: true, game: true },
     });
     return { entries, you: own ? bestEntry(own, await this.rank(mode, own, scope)) : null };
+  }
+
+  async top(mode: SoloMode, settingsId: number): Promise<SoloLeaderboardEntry[]> {
+    const bests = await this.bests(mode, { settingsId });
+    return bests.map((best, index) => bestEntry(best, index + 1));
   }
 
   async own(player: SessionUser, mode: SoloMode, settingsId: number): Promise<SoloLeaderboard> {
@@ -173,6 +164,27 @@ export class SoloBestsService {
       ),
     );
     return { entries, you: null };
+  }
+
+  private bests(
+    mode: SoloMode,
+    where: FindOptionsWhere<SoloBestEntity>,
+  ): Promise<SoloBestEntity[]> {
+    return this.soloBests.find({
+      where,
+      relations: { user: true, game: true },
+      select: {
+        userId: true,
+        settingsId: true,
+        result: true,
+        shotsPerSecond: true,
+        achievedAt: true,
+        user: { id: true, username: true, avatarUrl: true },
+        game: { id: true, replayId: true, headStartMs: true },
+      },
+      order: { result: direction(mode), achievedAt: 'ASC' },
+      take: SOLO_LEADERBOARD_SIZE,
+    });
   }
 
   private async rank(mode: SoloMode, best: Best, scope: LeaderboardScope): Promise<number> {

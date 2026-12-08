@@ -184,9 +184,10 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   Matchmaking is `MatchmakingService` in the rooms module, in memory: `ranked:join` / `ranked:leave`
   (users only), paired every second, offline players skipped and dropped after the reconnect
   grace. A pair gets a ranked room (`Room.ranked`: nobody manages, joins or changes seats; first to
-  `RANKED_FIRST_TO`, the `ranked` variant of versus), `ranked:found` for the VS screen and its first
-  round after `VS_SCREEN_MS`. Leaving loses it. At the end both ratings move (`settle`), the games
-  keep the change (`games.rating_change`) and each player gets `ranked:result`.
+  `RANKED_FIRST_TO`, the `ranked` variant of versus, whose season it keeps in `Room.season`),
+  `ranked:found` for the VS screen and its first round after `VS_SCREEN_MS`. Leaving loses it. At
+  the end both ratings move (`settle`), the games keep the change (`games.rating_change`) and their
+  season, and each player gets `ranked:result`.
 - Web: `RankedStore` (root, from the start) keeps the queue wherever the player is; solo modes stay
   playable while waiting, and a found match stops them and opens `/multi/ranked`.
   `<app-ranked-queue>` shows the wait away from that page; `<app-rank-badge>` and

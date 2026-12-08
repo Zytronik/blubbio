@@ -42,6 +42,12 @@ export interface MatchRound {
   winner: number | null;
 }
 
+interface MatchOutcome {
+  winner: number | null;
+  season: number | null;
+  ratingChanges: BySeat<number> | null;
+}
+
 @Injectable()
 export class GamesService {
   constructor(
@@ -83,11 +89,27 @@ export class GamesService {
     };
   }
 
+  async seasonPlay(seasonIds: number[]): Promise<Map<number, { games: number; players: number }>> {
+    const rows = await this.games
+      .createQueryBuilder('game')
+      .select('game.settingsId', 'season')
+      .addSelect('COUNT(DISTINCT COALESCE(game.replayId, game.id))', 'games')
+      .addSelect('COUNT(DISTINCT game.userId)', 'players')
+      .where('game.settingsId IN (:...seasonIds)', { seasonIds })
+      .groupBy('game.settingsId')
+      .getRawMany<{ season: number; games: string; players: string }>();
+    return new Map(
+      rows.map(({ season, games, players }) => [
+        Number(season),
+        { games: Number(games), players: Number(players) },
+      ]),
+    );
+  }
+
   async recordMatch(
     players: RoomPlayer[],
     rounds: MatchRound[],
-    winner: number | null,
-    ratingChanges: BySeat<number> | null = null,
+    { winner, season, ratingChanges }: MatchOutcome,
   ): Promise<void> {
     const played = rounds.map(({ replay, winner: roundWinner }) => {
       const boards = boardReplays(replay);
@@ -99,7 +121,7 @@ export class GamesService {
       const status: GameResult = winner === null ? 'ended' : seat === winner ? 'won' : 'lost';
       const stats = played.flatMap((round) => round.summaries[seat]?.stats ?? []);
       const summary = { duration, stats: combineStats(stats, duration) };
-      const game = this.newGame(player.id, 'versus', status, summary, seat, null);
+      const game = this.newGame(player.id, 'versus', status, summary, seat, season);
       game.ratingChange = ratingChanges?.[seat] ?? null;
       return game;
     });

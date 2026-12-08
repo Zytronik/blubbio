@@ -2,6 +2,7 @@ import {
   type GameInput,
   GAME_OUTCOMES,
   GAME_RULES_VERSION,
+  type GameSummary,
   type GameSettings,
   type HandlingSettings,
   type PlayStats,
@@ -9,6 +10,7 @@ import {
   SPRINT_SETTINGS,
   decodeInputs,
   encodeInputs,
+  summarizeReplay,
 } from '@blubbio/game';
 import { GAME_MODES, type GameMode, MAX_GAME_INPUTS } from './games';
 import { RAINBOW_LIMITS, parsePlayedSettings } from './game-settings';
@@ -130,6 +132,29 @@ export function seatReplay(file: ReplayFile, round: number, seat: number): Repla
   const { seed, duration } = played;
   const { handling, inputs, rainbow } = board;
   return { rulesVersion, settings, handling, seed, inputs, duration, rainbow };
+}
+
+export interface ReplayBoardSummary {
+  player: ReplayPlayer | null;
+  summary: GameSummary | null;
+}
+
+export interface ReplayRoundSummary {
+  winner: number | null;
+  duration: number;
+  boards: ReplayBoardSummary[];
+}
+
+export function summarizeRounds(file: ReplayFile): ReplayRoundSummary[] {
+  const playable = file.rulesVersion === GAME_RULES_VERSION;
+  return file.rounds.map(({ winner, duration, boards }, round) => ({
+    winner,
+    duration,
+    boards: boards.map((_, seat) => ({
+      player: file.players[seat] ?? null,
+      summary: playable ? summarizeReplay(seatReplay(file, round, seat)) : null,
+    })),
+  }));
 }
 
 export function roundWins(file: Pick<ReplayFile, 'players' | 'rounds'>): number[] {
