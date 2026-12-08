@@ -5,10 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type IsoTime, type PlayerCard, usernameKey } from '@blubbio/shared';
+import { type IsoTime, type PlayerCard } from '@blubbio/shared';
 import { Brackets, IsNull, Not, Repository } from 'typeorm';
 import { toPlayerCard } from '../users/player-card';
-import { UserEntity } from '../users/user.entity';
+import { Players } from '../users/players';
+import type { UserEntity } from '../users/user.entity';
 import { FriendshipEntity } from './friendship.entity';
 
 export interface FriendCard extends PlayerCard {
@@ -26,8 +27,7 @@ export class FriendshipsService {
   constructor(
     @InjectRepository(FriendshipEntity)
     private readonly friendships: Repository<FriendshipEntity>,
-    @InjectRepository(UserEntity)
-    private readonly users: Repository<UserEntity>,
+    private readonly players: Players,
   ) {}
 
   async areFriends(a: string, b: string): Promise<boolean> {
@@ -72,7 +72,7 @@ export class FriendshipsService {
   }
 
   async request(userId: string, username: string): Promise<void> {
-    const other = await this.player(username);
+    const other = await this.players.player(username);
     if (other.id === userId) throw new BadRequestException("You can't add yourself.");
     const pair = [userId, other.id].toSorted().join(':');
     await this.friendships.manager.transaction(async (manager) => {
@@ -100,20 +100,11 @@ export class FriendshipsService {
   }
 
   async remove(userId: string, username: string): Promise<void> {
-    const other = await this.player(username);
+    const other = await this.players.player(username);
     const { affected } = await this.friendships.delete([
       { requesterId: userId, addresseeId: other.id },
       { requesterId: other.id, addresseeId: userId },
     ]);
     if (!affected) throw new NotFoundException(`You and ${other.username} aren't friends.`);
-  }
-
-  private async player(username: string): Promise<UserEntity> {
-    const user = await this.users.findOneBy({
-      usernameKey: usernameKey(username),
-      bannedAt: IsNull(),
-    });
-    if (!user) throw new NotFoundException('No such player.');
-    return user;
   }
 }

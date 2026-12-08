@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import {
   normalizeUsername,
   profileImageError,
-  usernameKey,
   type Account,
   type ProfileImageKind,
   type PublicProfile,
@@ -13,6 +12,7 @@ import { Repository } from 'typeorm';
 import { BlobStorage } from '../common/blob-storage';
 import { RankedService } from '../ranked/ranked.service';
 import { sniffImageType } from '../common/image-type';
+import { Players } from './players';
 import { UserEntity } from './user.entity';
 
 export interface UploadedImage {
@@ -38,16 +38,16 @@ export class UsersService {
     private readonly users: Repository<UserEntity>,
     private readonly blobs: BlobStorage,
     private readonly ranked: RankedService,
+    private readonly players: Players,
   ) {}
 
   async usernameAvailability(username: string): Promise<UsernameAvailability> {
-    const taken = await this.users.existsBy({ usernameKey: usernameKey(username) });
-    return { username: normalizeUsername(username), available: !taken };
+    const taken = await this.players.named(username);
+    return { username: normalizeUsername(username), available: taken === null };
   }
 
   async profile(username: string): Promise<PublicProfile> {
-    const user = await this.users.findOneBy({ usernameKey: usernameKey(username) });
-    if (!user) throw new NotFoundException(`There's no player called ${username}.`);
+    const user = await this.players.player(username);
     return {
       username: user.username,
       avatarUrl: user.avatarUrl,

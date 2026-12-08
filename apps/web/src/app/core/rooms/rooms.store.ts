@@ -11,7 +11,7 @@ import type {
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
 import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
-import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from './socket.service';
+import { NO_ANSWER, SocketService } from './socket.service';
 
 interface RoomsState {
   listing: RoomSummary[] | null;
@@ -24,7 +24,8 @@ export const RoomsStore = signalStore(
   withMethods(
     (
       store,
-      { socket } = inject(SocketService),
+      sockets = inject(SocketService),
+      { socket } = sockets,
       toasts = inject(ToastStore),
       playerSettings = inject(SettingsStore),
     ) => {
@@ -48,7 +49,7 @@ export const RoomsStore = signalStore(
         watching = true;
         try {
           patchState(store, {
-            listing: await socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('rooms:watch'),
+            listing: await sockets.ask('rooms:watch'),
           });
         } catch {
           toasts.error("The room listing couldn't be loaded.");
@@ -66,14 +67,14 @@ export const RoomsStore = signalStore(
         },
         create: (settings: RoomSettings): Promise<boolean> =>
           settle(() =>
-            socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:create', {
+            sockets.ask('room:create', {
               settings,
               handling: playerSettings.settings().handling,
             }),
           ),
         join: (roomId: string): Promise<boolean> =>
           settle(() =>
-            socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:join', {
+            sockets.ask('room:join', {
               roomId,
               handling: playerSettings.settings().handling,
             }),
@@ -83,23 +84,20 @@ export const RoomsStore = signalStore(
           patchState(store, { room: null });
         },
         updateSettings: (settings: RoomSettings): Promise<boolean> =>
-          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:settings', settings)),
+          settle(() => sockets.ask('room:settings', settings)),
         changeMode: (mode: LobbyMode): Promise<boolean> =>
-          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:mode', mode)),
+          settle(() => sockets.ask('room:mode', mode)),
         updateGame: (game: RoomGame): Promise<boolean> =>
-          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:game', game)),
+          settle(() => sockets.ask('room:game', game)),
         kick: (playerId: string): Promise<boolean> =>
-          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:kick', playerId)),
+          settle(() => sockets.ask('room:kick', playerId)),
         makeHost: (playerId: string): Promise<boolean> =>
-          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:host', playerId)),
-        start: (): Promise<boolean> =>
-          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:start')),
-        end: (): Promise<boolean> =>
-          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:end')),
-        ready: (ready: boolean): Promise<boolean> =>
-          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:ready', ready)),
+          settle(() => sockets.ask('room:host', playerId)),
+        start: (): Promise<boolean> => settle(() => sockets.ask('room:start')),
+        end: (): Promise<boolean> => settle(() => sockets.ask('room:end')),
+        ready: (ready: boolean): Promise<boolean> => settle(() => sockets.ask('room:ready', ready)),
         play: (playing: boolean): Promise<boolean> =>
-          settle(() => socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('room:play', playing)),
+          settle(() => sockets.ask('room:play', playing)),
       };
     },
   ),

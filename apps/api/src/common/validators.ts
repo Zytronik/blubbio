@@ -62,8 +62,7 @@ export const IsControls = sharedRule('isControls', controlsError);
 export const IsAudioSettings = sharedRule('isAudioSettings', audioError);
 export const IsNotificationSettings = sharedRule('isNotificationSettings', notificationsError);
 
-export const IsPlayerInputs = sharedRule('isPlayerInputs', (value) =>
-  parseInputs(value, MAX_GAME_INPUTS) === null
-    ? `Inputs are up to ${MAX_GAME_INPUTS} of the player's own actions, in order of time.`
-    : null,
-);
+export const IsPlayerInputs = sharedRule('isPlayerInputs', (value) => {
+  const inputs = parseInputs(value, MAX_GAME_INPUTS);
+  return inputs.ok ? null : inputs.error;
+});

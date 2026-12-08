@@ -56,6 +56,7 @@ export { GAME_RULES_VERSION, type Replay } from './replay';
 export { applyHeadStart } from './head-start';
 export { NO_OPTIONS, type SoloOptions, applyOptions } from './options';
 export { MAX_SEED } from './rng';
+export type { Parsed } from './parsed';
 export {
   type AttackRow,
   type AttackTable,

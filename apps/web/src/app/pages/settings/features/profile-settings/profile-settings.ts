@@ -20,6 +20,7 @@ import { ImageField } from '../image-field/image-field';
 import { ToastStore } from '../../../../core/toasts/toast.store';
 import { ProfileService } from '../../../../core/profiles/profile.service';
 import { DEFAULT_AVATAR, DEFAULT_BANNER } from '../../../../core/profiles/default-images';
+import { keyed } from '../../../../core/pending/pending';
 
 @Component({
   selector: 'app-profile-settings',
@@ -94,16 +95,11 @@ export class ProfileSettings {
     call: () => Promise<Account>,
     done: string,
   ): Promise<void> {
-    this.pending.set(kind);
-    try {
+    await this.toasts.attempt(keyed(this.pending, kind), async () => {
       const account = await call();
       this.account.set(account);
       this.profiles.forget(account.username);
       this.toasts.success(done);
-    } catch (error: unknown) {
-      this.toasts.error(errorMessage(error));
-    } finally {
-      this.pending.set(null);
-    }
+    });
   }
 }

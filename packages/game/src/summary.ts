@@ -1,3 +1,4 @@
+import type { Parsed } from './parsed';
 import {
   type GameEvent,
   type GameState,
@@ -147,26 +148,34 @@ function isOneOf<T extends string>(options: readonly T[], value: unknown): value
   return options.some((option) => option === value);
 }
 
-export function parsePlayerInput(value: unknown): PlayerInput | null {
-  if (typeof value !== 'object' || value === null) return null;
+const NOT_AN_INPUT = "An input is a time and one of the player's own actions.";
+
+export function parsePlayerInput(value: unknown): Parsed<PlayerInput> {
+  const fail: Parsed<PlayerInput> = { ok: false, error: NOT_AN_INPUT };
+  if (typeof value !== 'object' || value === null) return fail;
   const t: unknown = Reflect.get(value, 't');
   const type: unknown = Reflect.get(value, 'type');
-  if (typeof t !== 'number' || !Number.isInteger(t) || t < 0) return null;
+  if (typeof t !== 'number' || !Number.isInteger(t) || t < 0) return fail;
   if (type === 'press' || type === 'release') {
     const control: unknown = Reflect.get(value, 'control');
-    return isOneOf(AIM_CONTROLS, control) ? { t, type, control } : null;
+    return isOneOf(AIM_CONTROLS, control) ? { ok: true, value: { t, type, control } } : fail;
   }
-  return isOneOf(BUTTONS, type) ? { t, type } : null;
+  return isOneOf(BUTTONS, type) ? { ok: true, value: { t, type } } : fail;
 }
 
-export function parseInputs(value: unknown, max: number): PlayerInput[] | null {
-  if (!Array.isArray(value) || value.length > max) return null;
+export function parseInputs(value: unknown, max: number): Parsed<PlayerInput[]> {
+  if (!Array.isArray(value) || value.length > max) {
+    return { ok: false, error: `Inputs are a list of up to ${max}.` };
+  }
   const entries: unknown[] = value;
   const inputs: PlayerInput[] = [];
   for (const entry of entries) {
     const input = parsePlayerInput(entry);
-    if (!input || input.t < (inputs.at(-1)?.t ?? 0)) return null;
-    inputs.push(input);
+    if (!input.ok) return input;
+    if (input.value.t < (inputs.at(-1)?.t ?? 0)) {
+      return { ok: false, error: 'Inputs come in order of time.' };
+    }
+    inputs.push(input.value);
   }
-  return inputs;
+  return { ok: true, value: inputs };
 }

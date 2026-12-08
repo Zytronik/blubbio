@@ -24,6 +24,7 @@ import { Repository } from 'typeorm';
 import { uniqueOrConflict } from '../common/database-errors';
 import { isLiveToken, parseSecretToken } from '../common/secret-token';
 import { SoloBestEntity } from '../games/solo-best.entity';
+import { Players } from '../users/players';
 import { UserEntity } from '../users/user.entity';
 import { PasswordResetTokenEntity } from './password-reset-token.entity';
 import { TokenService } from './token.service';
@@ -48,6 +49,7 @@ export class AuthService {
   constructor(
     @InjectRepository(UserEntity)
     private readonly users: Repository<UserEntity>,
+    private readonly players: Players,
     @InjectRepository(PasswordResetTokenEntity)
     private readonly resetTokens: Repository<PasswordResetTokenEntity>,
     private readonly tokens: TokenService,
@@ -77,7 +79,7 @@ export class AuthService {
     { username, password }: LoginRequest,
     lookUpCountry: () => Promise<string | null>,
   ): Promise<IssuedSession> {
-    const user = await this.users.findOneBy({ usernameKey: usernameKey(username) });
+    const user = await this.players.named(username);
     const valid = await compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || !valid) throw new UnauthorizedException('Wrong username or password.');
     if (user.bannedAt !== null) throw new ForbiddenException(BANNED);

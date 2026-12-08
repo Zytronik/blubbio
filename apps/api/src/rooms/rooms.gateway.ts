@@ -53,7 +53,8 @@ import {
   type WatchSoloResult,
 } from '@blubbio/shared';
 import type { Server, Socket } from 'socket.io';
-import { Logger } from '@nestjs/common';
+import { Logger, type OnModuleDestroy } from '@nestjs/common';
+import { KeyedTimers } from '../common/keyed-timers';
 import { TokenService } from '../auth/token.service';
 import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
@@ -79,6 +80,7 @@ type RoomSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, Sock
 const LISTING = 'listing';
 const RANKED = 'ranked';
 const MATCHMAKING_MS = 1000;
+const PAIRING = 'pairing';
 const RECONNECT_GRACE_MS = 15_000;
 const ROUND_PAUSE_MS = 4000;
 
@@ -116,14 +118,16 @@ export class RoomsGateway
   implements
     OnGatewayInit<RoomServer>,
     OnGatewayConnection<RoomSocket>,
-    OnGatewayDisconnect<RoomSocket>
+    OnGatewayDisconnect<RoomSocket>,
+    OnModuleDestroy
 {
   @WebSocketServer()
   private readonly server: RoomServer;
 
   private readonly logger = new Logger(RoomsGateway.name);
-  private readonly leaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
-  private readonly roomTimers = new Map<string, () => void>();
+  private readonly leaveTimers = new KeyedTimers();
+  private readonly roomTimers = new KeyedTimers();
+  private readonly pairing = new KeyedTimers();
 
   constructor(
     private readonly rooms: RoomsService,
@@ -148,9 +152,13 @@ export class RoomsGateway
       socket.data.user = user;
       next();
     });
-    setInterval(() => {
+    this.pairing.every(PAIRING, MATCHMAKING_MS, () => {
       this.matchmake().catch((error: unknown) => this.logger.error('Matchmaking failed', error));
-    }, MATCHMAKING_MS);
+    });
+  }
+
+  onModuleDestroy(): void {
+    for (const timers of [this.leaveTimers, this.roomTimers, this.pairing]) timers.stopAll();
   }
 
   async handleConnection(socket: RoomSocket): Promise<void> {
@@ -160,8 +168,7 @@ export class RoomsGateway
     this.presence.seen(user);
     await socket.join(playerChannel(id));
     if (cameOnline && isRegistered(user)) await this.announceOnline(user);
-    clearTimeout(this.leaveTimers.get(id));
-    this.leaveTimers.delete(id);
+    this.leaveTimers.stop(id);
     const room = this.rooms.setConnected(id, null);
     if (room) {
       await socket.join(roomChannel(room.id));
@@ -179,15 +186,11 @@ export class RoomsGateway
     const room = this.rooms.setConnected(id, this.matches.serverTime() + RECONNECT_GRACE_MS);
     if (room) this.broadcast(room);
     if (!room && !this.matchmaking.has(id)) return;
-    this.leaveTimers.set(
-      id,
-      setTimeout(() => {
-        this.leaveTimers.delete(id);
-        if (this.presence.isOnline(id)) return;
-        this.leaveQueue(id);
-        this.leaveRoom(id);
-      }, RECONNECT_GRACE_MS),
-    );
+    this.leaveTimers.after(id, RECONNECT_GRACE_MS, () => {
+      if (this.presence.isOnline(id)) return;
+      this.leaveQueue(id);
+      this.leaveRoom(id);
+    });
   }
 
   private async announceOnline({ id, username }: SessionUser): Promise<void> {
@@ -360,9 +363,11 @@ export class RoomsGateway
 
   @SubscribeMessage('solo:start')
   startSolo(@ConnectedSocket() socket: RoomSocket, @MessageBody() body: unknown): void {
-    const start = parseSoloStart(body);
-    const played = start && this.gameSettings.known(start.settingsId, start.mode);
-    if (!start || !played || chosenOptionsError(played.settings, start) !== null) return;
+    const parsed = parseSoloStart(body);
+    if (!parsed.ok) return;
+    const start = parsed.value;
+    const played = this.gameSettings.known(start.settingsId, start.mode);
+    if (!played || chosenOptionsError(played.settings, start) !== null) return;
     const { user } = socket.data;
     const settings = applyOptions(played.settings, start);
     const game = this.runningGames.start(user, start, settings);
@@ -373,8 +378,8 @@ export class RoomsGateway
   soloProgress(@ConnectedSocket() socket: RoomSocket, @MessageBody() body: unknown): void {
     const progress = parseSoloProgress(body);
     const { id } = socket.data.user;
-    if (progress && this.runningGames.progress(id, progress)) {
-      this.server.to(soloWatchers(id)).emit('watched:progress', progress);
+    if (progress.ok && this.runningGames.progress(id, progress.value)) {
+      this.server.to(soloWatchers(id)).emit('watched:progress', progress.value);
     }
   }
 
@@ -430,7 +435,7 @@ export class RoomsGateway
     const { id } = socket.data.user;
     const room = this.rooms.roomFor(id);
     const parsed = parsePlayerInput(input);
-    const seated = room && parsed ? this.matches.input(room.id, id, parsed) : null;
+    const seated = room && parsed.ok ? this.matches.input(room.id, id, parsed.value) : null;
     if (!room || !seated) return { ok: false };
     socket.to(roomChannel(room.id)).emit('match:input', seated);
     this.server.to(matchWatchers(room.id)).emit('watched:input', seated);
@@ -456,7 +461,7 @@ export class RoomsGateway
   }
 
   private roundEnded(roomId: string, end: MatchEnd): void {
-    this.stopTimer(roomId);
+    this.roomTimers.stop(roomId);
     this.server.to(roomChannel(roomId)).emit('match:end', end);
     this.server.to(matchWatchers(roomId)).emit('watched:matchEnd', end);
   }
@@ -486,26 +491,11 @@ export class RoomsGateway
     this.server
       .to(matchWatchers(roomId))
       .emit('watched:match', start, this.matches.usernames(roomId));
-    const ticking = setInterval(() => this.tick(roomId), MATCH_TICK_MS);
-    this.setTimer(roomId, () => clearInterval(ticking));
+    this.roomTimers.every(roomId, MATCH_TICK_MS, () => this.tick(roomId));
   }
 
   private startRoundIn(roomId: string, ms: number): void {
-    const waiting = setTimeout(() => {
-      this.roomTimers.delete(roomId);
-      this.startRound(roomId);
-    }, ms);
-    this.setTimer(roomId, () => clearTimeout(waiting));
-  }
-
-  private setTimer(roomId: string, stop: () => void): void {
-    this.stopTimer(roomId);
-    this.roomTimers.set(roomId, stop);
-  }
-
-  private stopTimer(roomId: string): void {
-    this.roomTimers.get(roomId)?.();
-    this.roomTimers.delete(roomId);
+    this.roomTimers.after(roomId, ms, () => this.startRound(roomId));
   }
 
   private continueSeries(roomId: string, next: SeriesNext): void {
@@ -519,7 +509,7 @@ export class RoomsGateway
   }
 
   private seriesOver(roomId: string, winner: number | null): void {
-    this.stopTimer(roomId);
+    this.roomTimers.stop(roomId);
     const room = this.rooms.finish(roomId);
     const playerIds = room?.series?.playerIds ?? [];
     if (room?.ranked && winner !== null) {

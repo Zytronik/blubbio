@@ -1,7 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { type FriendRelation, type FriendsOverview, relationTo } from '@blubbio/shared';
-import { errorMessage } from '../api/error-message';
 import { AuthStore } from '../auth/auth.store';
 import { ToastStore } from '../toasts/toast.store';
 import { ChannelApiService } from './channel-api.service';
@@ -25,15 +24,13 @@ export const FriendsStore = signalStore(
       call: () => Promise<FriendsOverview>,
       done: string,
     ): Promise<void> => {
-      patchState(store, { busy: username });
-      try {
-        patchState(store, { overview: await call() });
-        toasts.success(done);
-      } catch (error: unknown) {
-        toasts.error(errorMessage(error));
-      } finally {
-        patchState(store, { busy: null });
-      }
+      await toasts.attempt(
+        (on) => patchState(store, { busy: on ? username : null }),
+        async () => {
+          patchState(store, { overview: await call() });
+          toasts.success(done);
+        },
+      );
     };
 
     const relation = (username: string): FriendRelation | null => {

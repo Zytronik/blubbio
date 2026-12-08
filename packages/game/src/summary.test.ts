@@ -63,10 +63,13 @@ describe('parseInputs', () => {
       { t: 5, type: 'press', control: 'left', note: 'x'.repeat(1000) },
       { t: 9, type: 'shoot', control: 'left' },
     ];
-    expect(parseInputs(sent, 10)).toEqual([
-      { t: 5, type: 'press', control: 'left' },
-      { t: 9, type: 'shoot' },
-    ]);
+    expect(parseInputs(sent, 10)).toEqual({
+      ok: true,
+      value: [
+        { t: 5, type: 'press', control: 'left' },
+        { t: 9, type: 'shoot' },
+      ],
+    });
   });
 
   it('accepts well-formed inputs in order of time', () => {
@@ -75,15 +78,15 @@ describe('parseInputs', () => {
       { t: 10, type: 'shoot' },
       { t: 10, type: 'hold' },
     ];
-    expect(parseInputs(inputs, 10)).toEqual(inputs);
+    expect(parseInputs(inputs, 10)).toEqual({ ok: true, value: inputs });
   });
 
   it('refuses garbage: only the game sends it', () => {
-    expect(parseInputs([{ t: 10, type: 'garbage', rows: 2 }], 10)).toBeNull();
+    expect(parseInputs([{ t: 10, type: 'garbage', rows: 2 }], 10)).toMatchObject({ ok: false });
   });
 
   it('refuses unknown inputs, times out of order and too many inputs', () => {
-    expect(parseInputs([{ t: 0, type: 'teleport' }], 10)).toBeNull();
+    expect(parseInputs([{ t: 0, type: 'teleport' }], 10)).toMatchObject({ ok: false });
     expect(
       parseInputs(
         [
@@ -92,8 +95,8 @@ describe('parseInputs', () => {
         ],
         10,
       ),
-    ).toBeNull();
-    expect(parseInputs([{ t: 1.5, type: 'shoot' }], 10)).toBeNull();
+    ).toMatchObject({ ok: false });
+    expect(parseInputs([{ t: 1.5, type: 'shoot' }], 10)).toMatchObject({ ok: false });
     expect(
       parseInputs(
         [
@@ -102,7 +105,7 @@ describe('parseInputs', () => {
         ],
         1,
       ),
-    ).toBeNull();
-    expect(parseInputs('shoot', 10)).toBeNull();
+    ).toMatchObject({ ok: false });
+    expect(parseInputs('shoot', 10)).toMatchObject({ ok: false });
   });
 });

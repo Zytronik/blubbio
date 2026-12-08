@@ -80,7 +80,7 @@ function fakeSocket(acks: FakeSocket, events: FakeEvents): SocketService {
     disconnect: (): void => undefined,
     timeout: (): { emitWithAck: typeof emitWithAck } => ({ emitWithAck }),
   };
-  return { socket } as unknown as SocketService;
+  return { socket, ask: emitWithAck } as unknown as SocketService;
 }
 
 export function storyApp({

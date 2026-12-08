@@ -10,12 +10,11 @@ import {
   type ReplayFile,
   type ReplayPlayer,
   encodeReplayFile,
-  usernameKey,
 } from '@blubbio/shared';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import { type EntityManager, LessThan, Repository } from 'typeorm';
-import { UserEntity } from '../users/user.entity';
+import { Players } from '../users/players';
 import { GameEntity } from './game.entity';
 import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
 
@@ -57,16 +56,14 @@ export class ReplaysService {
     private readonly games: Repository<GameEntity>,
     @InjectRepository(ReplayEntity)
     private readonly replays: Repository<ReplayEntity>,
-    @InjectRepository(UserEntity)
-    private readonly users: Repository<UserEntity>,
+    private readonly players: Players,
   ) {}
 
   async profileGames(
     username: string,
     { mode, season, before }: ProfileGamesQuery,
   ): Promise<ProfileGamesPage> {
-    const user = await this.users.findOneBy({ usernameKey: usernameKey(username) });
-    if (!user) throw new NotFoundException(`There's no player called ${username}.`);
+    const user = await this.players.player(username);
     const games = await this.games.find({
       select: {
         id: true,

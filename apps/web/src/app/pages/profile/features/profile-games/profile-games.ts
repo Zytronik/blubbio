@@ -32,6 +32,7 @@ import { downloadReplay } from '../../../../core/replays/replay-bytes';
 import { ReplayFileStore } from '../../../../core/replays/replay-file.store';
 import { ReplaysApiService } from '../../../../core/replays/replays-api.service';
 import { ToastStore } from '../../../../core/toasts/toast.store';
+import { flag, keyed, whilePending } from '../../../../core/pending/pending';
 
 const TABLE = tableRecipe();
 
@@ -227,15 +228,11 @@ export class ProfileGames {
   }
 
   protected async download(gameId: string): Promise<void> {
-    this.downloading.set(gameId);
-    try {
-      const { file } = await this.api.replay(gameId);
-      await downloadReplay(file);
-    } catch (error: unknown) {
-      this.toasts.error(`The replay couldn't be downloaded. ${errorMessage(error)}`);
-    } finally {
-      this.downloading.set(null);
-    }
+    await this.toasts.attempt(
+      keyed(this.downloading, gameId),
+      async () => downloadReplay((await this.api.replay(gameId)).file),
+      "The replay couldn't be downloaded.",
+    );
   }
 
   protected openFile(event: Event): void {
@@ -246,17 +243,16 @@ export class ProfileGames {
   }
 
   private async load(username: string, filter: Filter, before: string | null): Promise<void> {
-    this.loading.set(true);
     this.problem.set(null);
     try {
-      const page = await this.api.profileGames(username, filter, before);
+      const page = await whilePending(flag(this.loading), () =>
+        this.api.profileGames(username, filter, before),
+      );
       if (username !== this.username() || filter !== this.filter()) return;
       this.games.update((games) => [...games, ...page.games]);
       this.hasMore.set(page.hasMore);
     } catch (error: unknown) {
       this.problem.set(errorMessage(error));
-    } finally {
-      this.loading.set(false);
     }
   }
 }

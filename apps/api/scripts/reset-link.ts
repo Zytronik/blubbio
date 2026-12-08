@@ -1,8 +1,9 @@
-import { normalizeEmail, passwordResetPath, usernameKey } from '@blubbio/shared';
+import { normalizeEmail, passwordResetPath } from '@blubbio/shared';
 import { issuePasswordResetToken, PASSWORD_RESET_TTL_MS } from '../src/auth/password-reset-tokens';
 import { PasswordResetTokenEntity } from '../src/auth/password-reset-token.entity';
 import { webUrl } from '../src/common/web-addresses';
 import dataSource from '../src/database/data-source';
+import { Players } from '../src/users/players';
 import { UserEntity } from '../src/users/user.entity';
 
 async function main(): Promise<void> {
@@ -15,7 +16,7 @@ async function main(): Promise<void> {
     const users = dataSource.getRepository(UserEntity);
     const user = who.includes('@')
       ? await users.findOneBy({ email: normalizeEmail(who) ?? '' })
-      : await users.findOneBy({ usernameKey: usernameKey(who) });
+      : await new Players(users).named(who);
     if (!user) throw new Error(`No player "${who}".`);
 
     const { token } = await issuePasswordResetToken(

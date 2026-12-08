@@ -5,17 +5,19 @@ import { ActiveGameService } from '../game/active-game.service';
 import { formatClock } from '../game/format-time';
 import { GAME_NOT_LOADED, GameLoader } from '../game/game-loader';
 import { ProfileService } from '../profiles/profile.service';
-import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from '../rooms/socket.service';
+import { NO_ANSWER, SocketService } from '../rooms/socket.service';
 import { SettingsStore } from '../settings/settings.store';
 import { ticker } from '../time/timers';
 import { ToastStore } from '../toasts/toast.store';
 import type { PerformanceTime } from '../time/performance-time';
+import { flag, whilePending } from '../pending/pending';
 
 const TICK_MS = 1000;
 
 @Injectable({ providedIn: 'root' })
 export class RankedStore {
-  private readonly socket = inject(SocketService).socket;
+  private readonly sockets = inject(SocketService);
+  private readonly socket = this.sockets.socket;
   private readonly toasts = inject(ToastStore);
   private readonly settings = inject(SettingsStore);
   private readonly loader = inject(GameLoader);
@@ -54,9 +56,7 @@ export class RankedStore {
   async watch(): Promise<void> {
     this.watching.set(true);
     try {
-      const { waited, ...status } = await this.socket
-        .timeout(ANSWER_TIMEOUT_MS)
-        .emitWithAck('ranked:watch');
+      const { waited, ...status } = await this.sockets.ask('ranked:watch');
       this.status.set(status);
       this.queuedAt.set(waited === null ? null : performance.now() - waited);
     } catch {}
@@ -68,12 +68,11 @@ export class RankedStore {
   }
 
   async join(): Promise<void> {
-    this.joining.set(true);
     try {
-      await this.loader.load();
-      const result = await this.socket
-        .timeout(ANSWER_TIMEOUT_MS)
-        .emitWithAck('ranked:join', { handling: this.settings.settings().handling });
+      const result = await whilePending(flag(this.joining), async () => {
+        await this.loader.load();
+        return this.sockets.ask('ranked:join', { handling: this.settings.settings().handling });
+      });
       if (!result.ok) {
         this.toasts.error(result.error);
         return;
@@ -82,8 +81,6 @@ export class RankedStore {
       this.queuedAt.set(performance.now());
     } catch {
       this.toasts.error(this.loader.loaded() ? NO_ANSWER : GAME_NOT_LOADED);
-    } finally {
-      this.joining.set(false);
     }
   }
 

@@ -10,7 +10,7 @@ import {
 import type { RunningGame } from './admin';
 import { isAdmin, type SessionUser } from './auth';
 import { MAX_GAME_INPUTS, MAX_SOLO_DURATION_MS, SOLO_MODES, type SoloMode } from './games';
-import { isOneOf, isRecord, isWholeIn } from './guards';
+import { type Parsed, isOneOf, isRecord, isWholeIn } from './guards';
 import type { MatchEnd, MatchSnapshot, MatchStart, MatchTick } from './match';
 import { parseHandling } from './settings';
 
@@ -33,8 +33,7 @@ export interface LiveSolo extends RunningGame, SoloStart, SoloProgress {
 export type WatchSoloResult = { ok: true; game: LiveSolo } | { ok: false; error: string };
 
 export type WatchMatchResult =
-  | { ok: true; snapshot: MatchSnapshot; usernames: string[] }
-  | { ok: false; error: string };
+  { ok: true; snapshot: MatchSnapshot; usernames: string[] } | { ok: false; error: string };
 
 export interface WatchClientEvents {
   'solo:start': (start: SoloStart) => void;
@@ -59,22 +58,32 @@ export function canWatch(user: Pick<SessionUser, 'role'>, isFriend = false): boo
   return isAdmin(user) || isFriend;
 }
 
-export function parseSoloStart(value: unknown): SoloStart | null {
-  if (!isRecord(value)) return null;
+export function parseSoloStart(value: unknown): Parsed<SoloStart> {
+  if (!isRecord(value)) return { ok: false, error: 'A solo start is an object.' };
   const { mode, settingsId, headStart, seed } = value;
   const handling = parseHandling(value['handling']);
+  if (!handling.ok) return handling;
   const validSeed = isWholeIn(seed, { min: 0, max: MAX_SEED });
   const validId = isWholeIn(settingsId, { min: 1, max: Number.MAX_SAFE_INTEGER });
   const validStart = isWholeIn(headStart, { min: 0, max: MAX_SOLO_DURATION_MS });
-  const valid = isOneOf(SOLO_MODES, mode) && validId && validSeed && validStart;
-  if (!valid || !handling.ok) return null;
-  return { mode, settingsId, headStart, seed, handling: handling.value };
+  if (!isOneOf(SOLO_MODES, mode) || !validId || !validSeed || !validStart) {
+    return {
+      ok: false,
+      error: 'A solo start names a solo mode, its settings, a seed and a head start.',
+    };
+  }
+  return { ok: true, value: { mode, settingsId, headStart, seed, handling: handling.value } };
 }
 
-export function parseSoloProgress(value: unknown): SoloProgress | null {
-  if (!isRecord(value)) return null;
+export function parseSoloProgress(value: unknown): Parsed<SoloProgress> {
+  if (!isRecord(value)) return { ok: false, error: 'Solo progress is an object.' };
   const { t } = value;
+  if (!isWholeIn(t, { min: 0, max: Number.MAX_SAFE_INTEGER })) {
+    return { ok: false, error: 'Solo progress has the game time it is complete up to.' };
+  }
   const inputs = parseInputs(value['inputs'], MAX_GAME_INPUTS);
-  if (!isWholeIn(t, { min: 0, max: Number.MAX_SAFE_INTEGER }) || inputs === null) return null;
-  return inputs.every((input) => input.t <= t) ? { t, inputs } : null;
+  if (!inputs.ok) return inputs;
+  return inputs.value.every((input) => input.t <= t)
+    ? { ok: true, value: { t, inputs: inputs.value } }
+    : { ok: false, error: 'Solo progress has no inputs after its time.' };
 }

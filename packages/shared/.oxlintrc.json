@@ -22,6 +22,7 @@
         "reason": "Shared code is plain TypeScript both apps use: no framework."
       }
     ],
-    "blubbio/no-comments": "error"
+    "blubbio/no-comments": "error",
+    "blubbio/parsed-result": "error"
   }
 }

@@ -22,8 +22,9 @@ export type GameSocket = Socket<
     RankedServerEvents,
   RoomClientEvents & MatchClientEvents & WatchClientEvents & RankedClientEvents
 >;
+type AnsweredSocket = ReturnType<GameSocket['timeout']>;
 
-export const ANSWER_TIMEOUT_MS = 8000;
+const ANSWER_TIMEOUT_MS = 8000;
 export const NO_ANSWER = "The server didn't answer. Are you online?";
 
 @Injectable({ providedIn: 'root' })
@@ -33,6 +34,9 @@ export class SocketService {
     autoConnect: false,
     auth: (send) => send({ token: this.auth.accessToken() }),
   });
+
+  readonly ask: AnsweredSocket['emitWithAck'] = (event, ...args) =>
+    this.socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck(event, ...args);
 
   constructor() {
     this.socket.on('connect_error', (error) => {

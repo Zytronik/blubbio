@@ -1,7 +1,7 @@
 import type { AdminRoom, RunningGame } from './admin';
 import type { ModeSettings } from './game-settings';
 import type { GameMode, Season, SoloLeaderboardEntry } from './games';
-import { isRecord } from './guards';
+import { type Parsed, isRecord } from './guards';
 import type { RankedLeaderboardEntry, RankedLadderOverview } from './ranked';
 import type { ReplayRoundSummary } from './replays';
 import type { ChannelStats, PlayerActivity } from './social';
@@ -32,13 +32,19 @@ export type JsonRpcResponse =
   | { jsonrpc: '2.0'; id: JsonRpcId | null; result: unknown }
   | { jsonrpc: '2.0'; id: JsonRpcId | null; error: { code: number; message: string } };
 
-export function parseJsonRpc(value: unknown): JsonRpcRequest | null {
-  if (!isRecord(value) || value['jsonrpc'] !== '2.0') return null;
+export function parseJsonRpc(value: unknown): Parsed<JsonRpcRequest> {
+  if (!isRecord(value) || value['jsonrpc'] !== '2.0') {
+    return { ok: false, error: 'Not a JSON-RPC 2.0 request.' };
+  }
   const { id, method, params } = value;
-  if (typeof method !== 'string') return null;
-  if (id !== undefined && typeof id !== 'string' && typeof id !== 'number') return null;
-  if (params !== undefined && !isRecord(params)) return null;
-  return { id: id ?? null, method, params: params ?? {} };
+  if (typeof method !== 'string') return { ok: false, error: 'The method is a string.' };
+  if (id !== undefined && typeof id !== 'string' && typeof id !== 'number') {
+    return { ok: false, error: 'The id is a string or a number.' };
+  }
+  if (params !== undefined && !isRecord(params)) {
+    return { ok: false, error: 'The params are an object.' };
+  }
+  return { ok: true, value: { id: id ?? null, method, params: params ?? {} } };
 }
 
 export interface McpTool {

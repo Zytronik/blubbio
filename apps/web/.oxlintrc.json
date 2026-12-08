@@ -43,7 +43,10 @@
     "blubbio/is-registered": "error",
     "blubbio/layers": "error",
     "blubbio/no-raw-storage": "error",
-    "blubbio/no-comments": "error"
+    "blubbio/no-comments": "error",
+    "blubbio/pending-action": "error",
+    "blubbio/socket-ask": "error",
+    "blubbio/parsed-result": "error"
   },
   "overrides": [
     {
@@ -51,6 +54,12 @@
       "rules": {
         "blubbio/no-raw-timers": "error",
         "blubbio/no-raw-socket-listeners": "error"
+      }
+    },
+    {
+      "files": ["src/app/core/rooms/clock.service.ts"],
+      "rules": {
+        "blubbio/socket-ask": "off"
       }
     }
   ]
