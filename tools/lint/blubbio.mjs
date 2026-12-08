@@ -292,6 +292,8 @@ const noExcuseComments = {
   },
 };
 
+const RELEASE_PLEASE_MARKER = 'x-release-please-version';
+
 const noComments = {
   meta: { type: 'suggestion' },
   create(context) {
@@ -299,6 +301,7 @@ const noComments = {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
           if (comment.value.startsWith('/ <reference')) continue;
+          if (comment.value.trim() === RELEASE_PLEASE_MARKER) continue;
           context.report({
             loc: comment.loc,
             message:
