@@ -647,14 +647,14 @@ function fieldsShapeError(value: unknown): string | null {
   return fieldsError(flat);
 }
 
-const parseFields = parserFrom<GameSettings>(fieldsShapeError, SPRINT_SETTINGS);
+export const parsePlayedSettings = parserFrom<GameSettings>(fieldsShapeError, SPRINT_SETTINGS);
 
 export function parseGameSettings(
   value: unknown,
   mode: GameMode,
   place: SettingsPlace = 'admin',
 ): Parsed<GameSettings> {
-  const parsed = parseFields(value);
+  const parsed = parsePlayedSettings(value);
   if (!parsed.ok) return parsed;
   const error =
     scopeError(parsed.value, place) ??

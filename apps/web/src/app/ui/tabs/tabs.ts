@@ -3,8 +3,8 @@ import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 
-export interface Tab {
-  id: string;
+export interface Tab<Id extends string = string> {
+  id: Id;
   label: string;
 }
 
@@ -42,9 +42,9 @@ export interface Tab {
     </div>
   `,
 })
-export class Tabs {
-  readonly tabs = input.required<Tab[]>();
-  readonly selected = model.required<string>();
+export class Tabs<Id extends string = string> {
+  readonly tabs = input.required<readonly Tab<Id>[]>();
+  readonly selected = model.required<Id>();
   readonly label = input.required<string>();
   readonly disabled = input(false);
   readonly pending = input(false);
