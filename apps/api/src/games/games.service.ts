@@ -83,6 +83,23 @@ export class GamesService {
     };
   }
 
+  async seasonPlay(seasonIds: number[]): Promise<Map<number, { games: number; players: number }>> {
+    const rows = await this.games
+      .createQueryBuilder('game')
+      .select('game.settingsId', 'season')
+      .addSelect('COUNT(*)', 'games')
+      .addSelect('COUNT(DISTINCT game.userId)', 'players')
+      .where('game.settingsId IN (:...seasonIds)', { seasonIds: [0, ...seasonIds] })
+      .groupBy('game.settingsId')
+      .getRawMany<{ season: number; games: string; players: string }>();
+    return new Map(
+      rows.map(({ season, games, players }) => [
+        Number(season),
+        { games: Number(games), players: Number(players) },
+      ]),
+    );
+  }
+
   async recordMatch(
     players: RoomPlayer[],
     rounds: MatchRound[],

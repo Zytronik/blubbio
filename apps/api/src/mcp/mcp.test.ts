@@ -1,0 +1,178 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { GAME_RULES_VERSION } from '@blubbio/game';
+import {
+  DEFAULT_SETTINGS,
+  type GameRecord,
+  type JsonRpcResponse,
+  MAX_SOLO_DURATION_MS,
+  type McpGame,
+  type McpLadder,
+  type McpLiveOverview,
+  type McpSeason,
+  type McpSettingsVersion,
+  type McpTool,
+  type ModeSettings,
+  type SettingsDifference,
+} from '@blubbio/shared';
+import { describe, expect, it } from 'vitest';
+import { admin, register } from '../testing/accounts';
+import { call } from '../testing/http';
+import { MCP_TEST_TOKEN, type TestApi, useTestApi } from '../testing/test-api';
+import { hasTestDatabase } from '../testing/test-database';
+
+async function rpc(api: TestApi, method: string, params: object = {}): Promise<JsonRpcResponse> {
+  const reply = await call<JsonRpcResponse>(api, 'POST', '/mcp', {
+    token: MCP_TEST_TOKEN,
+    body: { jsonrpc: '2.0', id: 1, method, params },
+  });
+  expect(reply.status).toBe(200);
+  return reply.body;
+}
+
+async function toolText(api: TestApi, name: string, args: object = {}): Promise<string> {
+  const answer = await rpc(api, 'tools/call', { name, arguments: args });
+  if (!('result' in answer)) throw new Error(`${name} failed: ${answer.error.message}`);
+  const { content, isError } = answer.result as { content: { text: string }[]; isError: boolean };
+  return `${isError ? 'ERROR ' : ''}${content[0]?.text ?? ''}`;
+}
+
+async function tool<T>(api: TestApi, name: string, args: object = {}): Promise<T> {
+  const text = await toolText(api, name, args);
+  if (text.startsWith('ERROR ')) throw new Error(text);
+  return JSON.parse(text) as T;
+}
+
+function documentedTools(): string[] {
+  const doc = readFileSync(join(__dirname, '../../../../docs/api.md'), 'utf8');
+  const section = doc.split('## MCP')[1]?.split('\n## ')[0] ?? '';
+  return [...section.matchAll(/^- `([a-z_]+)`/gm)].flatMap(([, name]) => (name ? [name] : []));
+}
+
+describe.skipIf(!hasTestDatabase)('mcp', () => {
+  const api = useTestApi();
+
+  describe('POST /mcp', () => {
+    it('introduces itself and lists the tools docs/api.md describes', async () => {
+      const hello = await rpc(api(), 'initialize', { protocolVersion: '2025-06-18' });
+      expect(hello).toMatchObject({
+        result: { protocolVersion: '2025-06-18', serverInfo: { name: 'blubbio' } },
+      });
+      const listed = await rpc(api(), 'tools/list');
+      const tools = (listed as { result: { tools: McpTool[] } }).result.tools;
+      expect(tools.map(({ name }) => name).toSorted()).toEqual(documentedTools().toSorted());
+    });
+
+    it('answers what every mode plays now and how it differs from another season', async () => {
+      const boss = await admin(api());
+      const versions = await tool<McpSettingsVersion[]>(api(), 'list_settings');
+      const ranked = versions.find(({ variant }) => variant === 'ranked');
+      if (!ranked) throw new Error('Ranked is loaded');
+      const current = await tool<ModeSettings>(api(), 'get_settings', {
+        mode: 'versus',
+        variant: 'ranked',
+      });
+      expect(current.id).toBe(ranked.id);
+      const rules = { ...current.settings.rules, rows: current.settings.rules.rows - 1 };
+      const saved = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus/ranked', {
+        token: boss.token,
+        body: { settings: { ...current.settings, rules }, basedOn: [current.id] },
+      });
+      expect(saved.status).toBe(200);
+      const differences = await tool<SettingsDifference[]>(api(), 'compare_settings', {
+        mode: 'versus',
+        from: current.id,
+        to: saved.body.id,
+      });
+      expect(differences).toEqual([
+        { label: 'Rows', path: 'rows', from: rules.rows + 1, to: rules.rows },
+      ]);
+      const seasons = await tool<McpSeason[]>(api(), 'list_seasons', {
+        mode: 'versus',
+        variant: 'ranked',
+      });
+      expect(seasons.map(({ id, games }) => ({ id, games }))).toEqual([
+        { id: saved.body.id, games: 0 },
+        { id: current.id, games: 0 },
+      ]);
+    });
+
+    it("counts a recorded game's stats and its season's games", async () => {
+      const ann = await register(api(), 'Ann');
+      const current = await tool<ModeSettings>(api(), 'get_settings', { mode: 'survival' });
+      const recorded = await call<GameRecord>(api(), 'POST', '/games', {
+        token: ann.token,
+        body: {
+          mode: 'survival',
+          settingsId: current.id,
+          rulesVersion: GAME_RULES_VERSION,
+          seed: 1,
+          handling: DEFAULT_SETTINGS.handling,
+          headStart: 0,
+          inputs: [],
+          duration: MAX_SOLO_DURATION_MS,
+        },
+      });
+      expect(recorded.status).toBe(201);
+      const game = await tool<McpGame>(api(), 'get_game', { gameId: recorded.body.id });
+      expect(game).toMatchObject({ id: recorded.body.id, mode: 'survival', seat: 0, wins: [0] });
+      expect(game.rounds[0]?.boards[0]).toMatchObject({
+        player: { username: 'Ann', registered: true },
+        summary: { status: 'lost', stats: { shots: recorded.body.stats.shots } },
+      });
+      const seasons = await tool<McpSeason[]>(api(), 'list_seasons', { mode: 'survival' });
+      expect(seasons[0]).toMatchObject({ id: current.id, games: 1, players: 1 });
+    });
+
+    it('shows the ladder and what is being played now', async () => {
+      const ladder = await tool<McpLadder>(api(), 'ranked_ladder');
+      expect(ladder.top).toEqual([]);
+      expect(ladder.overview.ranks).toHaveLength(16);
+      expect(ladder.overview.unranked).toBe(0);
+      const live = await tool<McpLiveOverview>(api(), 'live_overview');
+      expect(live).toMatchObject({ rooms: [], soloGames: [] });
+    });
+
+    it('tells a wrong tool or wrong arguments apart from a wrong method', async () => {
+      expect(await toolText(api(), 'get_settings', { mode: 'chess' })).toMatch(/^ERROR mode is/);
+      expect(await toolText(api(), 'get_settings', { mode: 'versus', season: 999_999 })).toMatch(
+        /^ERROR There's no versus season/,
+      );
+      expect(await rpc(api(), 'tools/call', { name: 'drop_tables' })).toMatchObject({
+        error: { code: -32602 },
+      });
+      expect(await rpc(api(), 'resources/list')).toMatchObject({ error: { code: -32601 } });
+    });
+
+    it('takes a notification without answering it', async () => {
+      const reply = await call(api(), 'POST', '/mcp', {
+        token: MCP_TEST_TOKEN,
+        body: { jsonrpc: '2.0', method: 'notifications/initialized' },
+      });
+      expect(reply.status).toBe(202);
+    });
+
+    it('turns away a wrong token, and is off without MCP_TOKEN', async () => {
+      const hello = { jsonrpc: '2.0', id: 1, method: 'ping' };
+      const wrong = await call(api(), 'POST', '/mcp', { token: 'guess', body: hello });
+      expect(wrong.status).toBe(401);
+      const player = await register(api(), 'Ann');
+      const signedIn = await call(api(), 'POST', '/mcp', { token: player.token, body: hello });
+      expect(signedIn.status).toBe(401);
+      delete process.env['MCP_TOKEN'];
+      try {
+        const off = await call(api(), 'POST', '/mcp', { token: MCP_TEST_TOKEN, body: hello });
+        expect(off.status).toBe(404);
+      } finally {
+        process.env['MCP_TOKEN'] = MCP_TEST_TOKEN;
+      }
+    });
+  });
+
+  describe('GET /mcp', () => {
+    it('has no event stream', async () => {
+      const reply = await call(api(), 'GET', '/mcp', { token: MCP_TEST_TOKEN });
+      expect(reply.status).toBe(405);
+    });
+  });
+});

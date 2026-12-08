@@ -108,16 +108,18 @@ export class ReplaysService {
     };
   }
 
-  async gameReplay(gameId: string): Promise<GameReplay> {
+  async replayOf(gameId: string): Promise<{ file: ReplayFile; seat: number }> {
     const game = await this.games.findOne({ where: { id: gameId }, relations: { replay: true } });
     if (!game?.replay || game.seat === null) {
       throw new NotFoundException("This game wasn't kept as a replay.");
     }
-    const file = await encodeReplayFile(toFile(game.replay), (text) => compress(text));
-    return {
-      file: Buffer.from(file).toString('base64'),
-      seat: game.seat,
-    };
+    return { file: toFile(game.replay), seat: game.seat };
+  }
+
+  async gameReplay(gameId: string): Promise<GameReplay> {
+    const { file, seat } = await this.replayOf(gameId);
+    const bytes = await encodeReplayFile(file, (text) => compress(text));
+    return { file: Buffer.from(bytes).toString('base64'), seat };
   }
 
   async forgetPlayer(userId: string, manager: EntityManager): Promise<void> {

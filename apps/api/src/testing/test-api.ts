@@ -8,6 +8,8 @@ import { BlobStorage } from '../common/blob-storage';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { resetDatabase, testDatabaseUrl } from './test-database';
 
+export const MCP_TEST_TOKEN = 'an MCP token only the tests use';
+
 export class FakeBlobStorage {
   readonly files = new Map<string, string>();
   readonly removed: string[] = [];
@@ -41,6 +43,7 @@ export async function startTestApi(): Promise<TestApi> {
     JWT_ACCESS_SECRET: 'a test secret, long enough for HS256 and never used elsewhere',
     COOKIE_SECURE: 'false',
     BLOB_READ_WRITE_TOKEN: 'test',
+    MCP_TOKEN: MCP_TEST_TOKEN,
   });
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
   configureApp(app, []);

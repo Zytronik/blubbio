@@ -75,6 +75,32 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
   isn't current any more, so two admins, or two tabs, can't silently undo each other's changes.
   The Global tab writes into every variant, so it names them all.
 
+## MCP
+
+`POST /api/mcp` is a read-only [Model Context Protocol](https://modelcontextprotocol.io)
+server, so Claude can answer questions about the game through the same services the app uses,
+not through the database. It speaks the protocol's tools part (`initialize`, `ping`,
+`tools/list`, `tools/call`) as plain JSON-RPC over POST, with no event stream (`GET` answers 405)
+and no state between requests. The tools are one table (`mcp/mcp.tools.ts`): each parses its
+arguments and calls an existing service. A tool's own logic goes into `packages/shared` or
+`packages/game`, where the app can use it too.
+
+It's off unless `MCP_TOKEN` is set (404), and every request needs `Authorization: Bearer
+<MCP_TOKEN>` (401). Generate the token with `openssl rand -base64 48`, set it per environment, and
+change it to cut every client off. Connecting from Claude Code:
+`claude mcp add --transport http blubbio-dev <api>/api/mcp --header "Authorization: Bearer <token>"`.
+To browse and try the tools without Claude: `npx @modelcontextprotocol/inspector`.
+
+- `list_settings`: the season every mode and variant plays now, as the server has it loaded.
+- `get_settings`: a mode's full settings, by season id or what a variant plays now.
+- `compare_settings`: what changed between two seasons, by the admin page's labels.
+- `list_seasons`: a variant's seasons with how many games and players each had.
+- `get_game`: a recorded game's rounds, players, winners and each board's stats.
+- `ranked_ladder`: the top of the ranked leaderboard, players per rank and the unranked.
+- `live_overview`: players online and playing, the rooms and the running solo games.
+
+The MCP test checks that this list matches the tools.
+
 ## Library gotchas
 
 - socket.io: `to([])` reaches everyone, not no one. Check for an empty list first.
