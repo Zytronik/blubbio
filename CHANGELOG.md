@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.30.0](https://github.com/Zytronik/blubbio/compare/v1.29.0...v1.30.0) (2026-12-08)
+
+
+### Features
+
+* **api:** add a read-only MCP server for game questions ([#266](https://github.com/Zytronik/blubbio/issues/266)) ([3131174](https://github.com/Zytronik/blubbio/commit/31311743eafdd9748ba13f742587de251e8a41d6))
+
+
+### Bug Fixes
+
+* parse player inputs and replay file settings instead of casting them ([#263](https://github.com/Zytronik/blubbio/issues/263)) ([e8f669f](https://github.com/Zytronik/blubbio/commit/e8f669f878135846527cc9ab2871a7e871c75149))
+
 ## [1.29.0](https://github.com/Zytronik/blubbio/compare/v1.28.0...v1.29.0) (2026-12-08)
 
 
