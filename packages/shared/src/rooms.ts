@@ -7,6 +7,8 @@ import type { MatchEnd } from './match';
 import type { Ms } from '@blubbio/game';
 import type { BySeat } from './units';
 
+export const ROUND_PAUSE_MS: Ms = 4000;
+
 export const ROOM_LIMITS = {
   name: { max: 30 },
   players: { min: 2, max: 8 },
