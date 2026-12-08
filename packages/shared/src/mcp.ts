@@ -59,13 +59,6 @@ export interface McpSeason extends Season {
   players: number;
 }
 
-export interface SettingsDifference {
-  label: string;
-  path: string;
-  from: unknown;
-  to: unknown;
-}
-
 export interface McpGame {
   id: string;
   mode: GameMode;

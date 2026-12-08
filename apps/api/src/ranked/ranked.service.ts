@@ -155,13 +155,12 @@ export class RankedService implements OnModuleInit {
   }
 
   async ladderOverview(): Promise<RankedLadderOverview> {
-    const ratings = await this.rankedRatings();
-    const unranked = await this.ratings
-      .createQueryBuilder('ranked')
-      .innerJoin('ranked.user', 'user')
-      .where(`${DEVIATION_NOW} >= :unranked`, { unranked: UNRANKED_DEVIATION })
-      .andWhere('user.bannedAt IS NULL')
-      .getCount();
+    const [ratings, unranked] = await Promise.all([
+      this.rankedRatings(),
+      this.eligiblePlayers()
+        .andWhere(`${DEVIATION_NOW} >= :unranked`, { unranked: UNRANKED_DEVIATION })
+        .getCount(),
+    ]);
     return { ranks: rankShares(ratings, ladderOf(ratings)), unranked };
   }
 
@@ -245,12 +244,17 @@ export class RankedService implements OnModuleInit {
     return { globalPlace: global + 1, nationalPlace: national === null ? null : national + 1 };
   }
 
-  private rankedPlayers(): SelectQueryBuilder<RankedRatingEntity> {
+  private eligiblePlayers(): SelectQueryBuilder<RankedRatingEntity> {
     return this.ratings
       .createQueryBuilder('ranked')
       .innerJoin('ranked.user', 'user')
-      .where(`${DEVIATION_NOW} < :unranked`, { unranked: UNRANKED_DEVIATION })
-      .andWhere('user.bannedAt IS NULL');
+      .where('user.bannedAt IS NULL');
+  }
+
+  private rankedPlayers(): SelectQueryBuilder<RankedRatingEntity> {
+    return this.eligiblePlayers().andWhere(`${DEVIATION_NOW} < :unranked`, {
+      unranked: UNRANKED_DEVIATION,
+    });
   }
 
   private async freshLadder(): Promise<void> {

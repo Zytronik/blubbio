@@ -63,12 +63,10 @@ export interface RankedLadderOverview {
 }
 
 export function rankShares(ratings: readonly number[], ladder: RankLadder): RankShare[] {
-  const counts = RANKS.map(() => 0);
-  for (const rating of ratings) {
-    const index = rankIndex(rating, ladder);
-    counts[index] = (counts[index] ?? 0) + 1;
-  }
-  return RANKS.map(({ id }, index) => ({ rank: id, players: counts[index] ?? 0 }));
+  return RANKS.map(({ id }, index) => ({
+    rank: id,
+    players: ratings.filter((rating) => rankIndex(rating, ladder) === index).length,
+  }));
 }
 
 export interface RankStep {

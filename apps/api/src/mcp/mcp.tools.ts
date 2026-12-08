@@ -144,10 +144,7 @@ export class McpTools {
       description:
         "A mode's full game settings: a season by its id, or what a variant plays now when no season is given.",
       args: { mode: MODE, variant: optional(VARIANT), season: optional(SEASON) },
-      run: ({ mode, variant, season }): ModeSettings | Promise<ModeSettings> =>
-        season === undefined
-          ? this.gameSettings.currentFor(mode, variant)
-          : this.season(mode, season),
+      run: ({ mode, ...which }): Promise<ModeSettings> => this.settingsFor(mode, which),
     }),
     tool({
       name: 'compare_settings',
@@ -155,7 +152,10 @@ export class McpTools {
         'What changed between two seasons of a mode, setting by setting, with the labels of the admin settings page.',
       args: { mode: MODE, from: SEASON, to: SEASON },
       run: async ({ mode, from, to }): Promise<SettingsDifference[]> => {
-        const [before, after] = await Promise.all([this.season(mode, from), this.season(mode, to)]);
+        const [before, after] = await Promise.all([
+          this.settingsFor(mode, { season: from }),
+          this.settingsFor(mode, { season: to }),
+        ]);
         return settingsDifferences(before.settings, after.settings);
       },
     }),
@@ -178,11 +178,8 @@ export class McpTools {
       description:
         "The global leaderboard of a solo mode's season, best first: each player's best result, a sprint's time in ms, a highscore's points or the ms a survival run reached. The season a variant plays now when no season is given.",
       args: { mode: SOLO_MODE, variant: optional(VARIANT), season: optional(SEASON) },
-      run: async ({ mode, variant, season }): Promise<McpSoloLeaderboard> => {
-        const { id } =
-          season === undefined
-            ? this.gameSettings.currentFor(mode, variant)
-            : await this.season(mode, season);
+      run: async ({ mode, ...which }): Promise<McpSoloLeaderboard> => {
+        const { id } = await this.settingsFor(mode, which);
         return { season: id, entries: await this.soloBests.top(mode, id) };
       },
     }),
@@ -241,9 +238,13 @@ export class McpTools {
     private readonly runningGames: RunningGamesService,
   ) {}
 
-  private async season(mode: GameMode, id: number): Promise<ModeSettings> {
-    const found = await this.gameSettings.find(id, mode);
-    if (!found) throw new NotFoundException(`There's no ${mode} season ${id}.`);
+  private async settingsFor(
+    mode: GameMode,
+    { variant, season }: { variant?: Variant; season?: number },
+  ): Promise<ModeSettings> {
+    if (season === undefined) return this.gameSettings.currentFor(mode, variant);
+    const found = await this.gameSettings.find(season, mode);
+    if (!found) throw new NotFoundException(`There's no ${mode} season ${season}.`);
     return found;
   }
 }

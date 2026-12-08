@@ -1,7 +1,13 @@
 import type { GameSettings } from '@blubbio/game';
 import { SETTING_FIELDS, settingValue } from './game-settings';
 import { isRecord } from './guards';
-import type { SettingsDifference } from './mcp';
+
+export interface SettingsDifference {
+  label: string;
+  path: string;
+  from: unknown;
+  to: unknown;
+}
 
 function leaves(value: unknown, path: string): [string, unknown][] {
   if (Array.isArray(value)) {
