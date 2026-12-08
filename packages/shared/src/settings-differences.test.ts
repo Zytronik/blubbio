@@ -33,6 +33,11 @@ describe('settingsDifferences', () => {
   });
 
   it('finds nothing between equal settings', () => {
-    expect(settingsDifferences(VERSUS_SETTINGS, structuredClone(VERSUS_SETTINGS))).toEqual([]);
+    const copy = {
+      ...VERSUS_SETTINGS,
+      rules: { ...VERSUS_SETTINGS.rules },
+      levels: VERSUS_SETTINGS.levels.map((level) => ({ ...level })),
+    };
+    expect(settingsDifferences(VERSUS_SETTINGS, copy)).toEqual([]);
   });
 });

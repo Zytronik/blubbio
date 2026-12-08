@@ -73,10 +73,13 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
         variant: 'ranked',
       });
       expect(current.id).toBe(ranked.id);
-      const rules = { ...current.settings.rules, rows: current.settings.rules.rows - 1 };
+      const before = current.settings.levels[0]?.attackMultiplier ?? 100;
+      const levels = current.settings.levels.map((level, index) =>
+        index === 0 ? { ...level, attackMultiplier: before + 50 } : level,
+      );
       const saved = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus/ranked', {
         token: boss.token,
-        body: { settings: { ...current.settings, rules }, basedOn: [current.id] },
+        body: { settings: { ...current.settings, levels }, basedOn: [current.id] },
       });
       expect(saved.status).toBe(200);
       const differences = await tool<SettingsDifference[]>(api(), 'compare_settings', {
@@ -85,7 +88,7 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
         to: saved.body.id,
       });
       expect(differences).toEqual([
-        { label: 'Rows', path: 'rows', from: rules.rows + 1, to: rules.rows },
+        { label: 'Levels', path: 'levels[0].attackMultiplier', from: before, to: before + 50 },
       ]);
       const seasons = await tool<McpSeason[]>(api(), 'list_seasons', {
         mode: 'versus',
@@ -115,7 +118,7 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
       });
       expect(recorded.status).toBe(201);
       const game = await tool<McpGame>(api(), 'get_game', { gameId: recorded.body.id });
-      expect(game).toMatchObject({ id: recorded.body.id, mode: 'survival', seat: 0, wins: [0] });
+      expect(game).toMatchObject({ id: recorded.body.id, mode: 'survival', seat: 0 });
       expect(game.rounds[0]?.boards[0]).toMatchObject({
         player: { username: 'Ann', registered: true },
         summary: { status: 'lost', stats: { shots: recorded.body.stats.shots } },

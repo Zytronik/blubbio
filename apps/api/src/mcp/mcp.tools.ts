@@ -51,7 +51,7 @@ function tool<I>(spec: ToolSpec<I>): RunnableTool {
   const { name, description, properties = {}, required = [] } = spec;
   return {
     tool: { name, description, inputSchema: { type: 'object', properties, required } },
-    async call(args) {
+    async call(args): Promise<Parsed<unknown>> {
       const input = spec.parse(args);
       return input.ok ? { ok: true, value: await spec.run(input.value) } : input;
     },
