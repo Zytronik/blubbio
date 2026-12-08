@@ -1,8 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { GAME_RULES_VERSION, summarizeReplay } from '@blubbio/game';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   GAME_MODES,
   type GameMode,
+  MODE_VARIANTS,
   type McpGame,
   type McpLadder,
   type McpLiveOverview,
@@ -10,16 +10,13 @@ import {
   type McpSettingsVersion,
   type McpTool,
   type ModeSettings,
-  type Parsed,
-  type ReplayFile,
   type SettingsDifference,
   type Variant,
   isOneOf,
-  isVariantOf,
   isWholeIn,
   roundWins,
-  seatReplay,
   settingsDifferences,
+  summarizeRounds,
 } from '@blubbio/shared';
 import { ChannelService } from '../channel/channel.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
@@ -29,99 +26,179 @@ import { RankedService } from '../ranked/ranked.service';
 import { RoomsService } from '../rooms/rooms.service';
 import { RunningGamesService } from '../rooms/running-games.service';
 
-type Args = Record<string, unknown>;
-type SettingsAsked = { mode: GameMode; season: number } | { mode: GameMode; variant?: Variant };
-type VariantAsked = { mode: GameMode; variant?: Variant };
-
-export interface RunnableTool {
-  tool: McpTool;
-  call(args: Args): Promise<Parsed<unknown>>;
+interface Arg<T> {
+  schema: { type: string; description: string; enum?: readonly string[] };
+  required: boolean;
+  parse(value: unknown, name: string): T;
 }
 
-interface ToolSpec<I> {
-  name: string;
-  description: string;
-  properties?: Record<string, object>;
-  required?: string[];
-  parse(args: Args): Parsed<I>;
-  run(input: I): Promise<unknown> | unknown;
-}
-
-function tool<I>(spec: ToolSpec<I>): RunnableTool {
-  const { name, description, properties = {}, required = [] } = spec;
+function arg<T>(
+  schema: Arg<T>['schema'],
+  is: (value: unknown) => value is T,
+  wanted: string,
+): Arg<T> {
   return {
-    tool: { name, description, inputSchema: { type: 'object', properties, required } },
-    async call(args): Promise<Parsed<unknown>> {
-      const input = spec.parse(args);
-      return input.ok ? { ok: true, value: await spec.run(input.value) } : input;
+    schema,
+    required: true,
+    parse(value, name): T {
+      if (is(value)) return value;
+      throw new BadRequestException(`${name} is ${wanted}.`);
     },
   };
 }
 
-const NONE: Parsed<null> = { ok: true, value: null };
+function optional<T>(inner: Arg<T>): Arg<T | undefined> {
+  return {
+    ...inner,
+    required: false,
+    parse: (value, name): T | undefined =>
+      value === undefined ? undefined : inner.parse(value, name),
+  };
+}
+
+const VARIANTS: readonly Variant[] = Object.values(MODE_VARIANTS).flat();
 const SEASON_ID = { min: 1, max: 2 ** 31 - 1 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const MODE = { type: 'string', enum: [...GAME_MODES], description: 'The game mode.' };
-const VARIANT = {
-  type: 'string',
-  description:
-    "The mode's variant, such as rising or ranked. The mode's first variant if left out.",
-};
-const SEASON = {
-  type: 'integer',
-  description: 'A settings version (season) id, from list_settings or list_seasons.',
-};
+const MODE = arg(
+  { type: 'string', enum: GAME_MODES, description: 'The game mode.' },
+  (value): value is GameMode => isOneOf(GAME_MODES, value),
+  `one of ${GAME_MODES.join(', ')}`,
+);
+const VARIANT = arg(
+  {
+    type: 'string',
+    description: "The mode's variant, such as rising or ranked; its first variant if left out.",
+  },
+  (value): value is Variant => isOneOf(VARIANTS, value),
+  'a variant, such as rising or ranked',
+);
+const SEASON = arg(
+  {
+    type: 'integer',
+    description: 'A season (settings version) id, from list_settings or list_seasons.',
+  },
+  (value): value is number => isWholeIn(value, SEASON_ID),
+  'a season id',
+);
+const GAME_ID = arg(
+  { type: 'string', description: "The game's id." },
+  (value): value is string => typeof value === 'string' && UUID.test(value),
+  'a game id',
+);
 
-function modeOf(args: Args): Parsed<GameMode> {
-  const { mode } = args;
-  return isOneOf(GAME_MODES, mode)
-    ? { ok: true, value: mode }
-    : { ok: false, error: `mode is one of ${GAME_MODES.join(', ')}.` };
+type Args = Record<string, Arg<unknown>>;
+type Input<A extends Args> = { [K in keyof A]: A[K] extends Arg<infer T> ? T : never };
+
+export interface RunnableTool {
+  tool: McpTool;
+  call(given: Record<string, unknown>): Promise<unknown>;
 }
 
-function variantOf(mode: GameMode, args: Args): Parsed<Variant | undefined> {
-  const { variant } = args;
-  if (variant === undefined) return { ok: true, value: undefined };
-  return isVariantOf(mode, variant)
-    ? { ok: true, value: variant }
-    : { ok: false, error: `${String(variant)} isn't a variant of ${mode}.` };
-}
-
-function seasonOf(args: Args, key: string): Parsed<number> {
-  const value = args[key];
-  return isWholeIn(value, SEASON_ID)
-    ? { ok: true, value }
-    : { ok: false, error: `${key} is a season id.` };
+function tool<A extends Args>(spec: {
+  name: string;
+  description: string;
+  args: A;
+  run(input: Input<A>): unknown;
+}): RunnableTool {
+  const { name, description, args, run } = spec;
+  const entries = Object.entries(args);
+  const properties = Object.fromEntries(entries.map(([key, { schema }]) => [key, schema]));
+  const required = entries.filter(([, entry]) => entry.required).map(([key]) => key);
+  return {
+    tool: { name, description, inputSchema: { type: 'object', properties, required } },
+    call: async (given): Promise<unknown> => {
+      const parsed = entries.map(([key, { parse }]) => [key, parse(given[key], key)]);
+      return run(Object.fromEntries(parsed) as Input<A>);
+    },
+  };
 }
 
 function versionOf({ id, mode, variant, since, savedBy }: ModeSettings): McpSettingsVersion {
   return { id, mode, variant, since, savedBy };
 }
 
-function gameOf(id: string, file: ReplayFile, seat: number): McpGame {
-  const summarized = file.rulesVersion === GAME_RULES_VERSION;
-  return {
-    id,
-    mode: file.mode,
-    playedAt: file.playedAt,
-    rulesVersion: file.rulesVersion,
-    seat,
-    wins: roundWins(file),
-    rounds: file.rounds.map(({ winner, duration, boards }, round) => ({
-      winner,
-      duration,
-      boards: boards.map((_, board) => ({
-        player: file.players[board] ?? null,
-        summary: summarized ? summarizeReplay(seatReplay(file, round, board)) : null,
-      })),
-    })),
-  };
-}
-
 @Injectable()
 export class McpTools {
-  readonly all: readonly RunnableTool[];
+  readonly all: readonly RunnableTool[] = [
+    tool({
+      name: 'list_settings',
+      description:
+        'The season every mode and variant plays right now, as the server has it loaded.',
+      args: {},
+      run: (): McpSettingsVersion[] => this.gameSettings.all().map(versionOf),
+    }),
+    tool({
+      name: 'get_settings',
+      description:
+        "A mode's full game settings: a season by its id, or what a variant plays now when no season is given.",
+      args: { mode: MODE, variant: optional(VARIANT), season: optional(SEASON) },
+      run: ({ mode, variant, season }): ModeSettings | Promise<ModeSettings> =>
+        season === undefined
+          ? this.gameSettings.currentFor(mode, variant)
+          : this.season(mode, season),
+    }),
+    tool({
+      name: 'compare_settings',
+      description:
+        'What changed between two seasons of a mode, setting by setting, with the labels of the admin settings page.',
+      args: { mode: MODE, from: SEASON, to: SEASON },
+      run: async ({ mode, from, to }): Promise<SettingsDifference[]> => {
+        const [before, after] = await Promise.all([this.season(mode, from), this.season(mode, to)]);
+        return settingsDifferences(before.settings, after.settings);
+      },
+    }),
+    tool({
+      name: 'list_seasons',
+      description:
+        "A variant's seasons, newest first, each with how many games were played in it and by how many players.",
+      args: { mode: MODE, variant: optional(VARIANT) },
+      run: async ({ mode, variant }): Promise<McpSeason[]> => {
+        const seasons = await this.gameSettings.seasons(mode, variant);
+        const played = await this.games.seasonPlay(seasons.map(({ id }) => id));
+        return seasons.map((season) => ({
+          ...season,
+          ...(played.get(season.id) ?? { games: 0, players: 0 }),
+        }));
+      },
+    }),
+    tool({
+      name: 'get_game',
+      description:
+        "A recorded game with every round: who played, who won, how long it lasted, and each board's stats counted from the replay. Stats are null for games played under older rules.",
+      args: { gameId: GAME_ID },
+      run: async ({ gameId }): Promise<McpGame> => {
+        const { file, seat } = await this.replays.replayOf(gameId);
+        const { mode, playedAt, rulesVersion } = file;
+        const rounds = summarizeRounds(file);
+        return { id: gameId, mode, playedAt, rulesVersion, seat, wins: roundWins(file), rounds };
+      },
+    }),
+    tool({
+      name: 'ranked_ladder',
+      description:
+        'The top of the ranked leaderboard, how many players are in each rank, and how many are still unranked.',
+      args: {},
+      run: async (): Promise<McpLadder> => {
+        const [top, overview] = await Promise.all([
+          this.ranked.leaderboard('global', null),
+          this.ranked.ladderOverview(),
+        ]);
+        return { top, overview };
+      },
+    }),
+    tool({
+      name: 'live_overview',
+      description:
+        "What's happening now: players online and playing, every room with its players, and the solo games being played.",
+      args: {},
+      run: async (): Promise<McpLiveOverview> => ({
+        stats: await this.channel.stats(),
+        rooms: this.rooms.adminRooms(),
+        soloGames: this.runningGames.all(),
+      }),
+    }),
+  ];
 
   constructor(
     private readonly gameSettings: GameSettingsService,
@@ -131,127 +208,7 @@ export class McpTools {
     private readonly channel: ChannelService,
     private readonly rooms: RoomsService,
     private readonly runningGames: RunningGamesService,
-  ) {
-    this.all = [
-      tool({
-        name: 'list_settings',
-        description:
-          'The settings version (season) every mode and variant plays right now, as the server has it loaded.',
-        parse: () => NONE,
-        run: (): McpSettingsVersion[] => this.gameSettings.all().map(versionOf),
-      }),
-      tool<SettingsAsked>({
-        name: 'get_settings',
-        description:
-          "A mode's full game settings: a season by its id, or what a variant plays now when no season is given.",
-        properties: { mode: MODE, variant: VARIANT, season: SEASON },
-        required: ['mode'],
-        parse: (args) => {
-          const mode = modeOf(args);
-          if (!mode.ok) return mode;
-          if (args['season'] !== undefined) {
-            const season = seasonOf(args, 'season');
-            return season.ok
-              ? { ok: true, value: { mode: mode.value, season: season.value } }
-              : season;
-          }
-          const variant = variantOf(mode.value, args);
-          return variant.ok
-            ? { ok: true, value: { mode: mode.value, variant: variant.value } }
-            : variant;
-        },
-        run: (input) =>
-          'season' in input
-            ? this.season(input.mode, input.season)
-            : this.gameSettings.currentFor(input.mode, input.variant),
-      }),
-      tool<{ mode: GameMode; from: number; to: number }>({
-        name: 'compare_settings',
-        description:
-          'What changed between two seasons of a mode, setting by setting, with the labels of the admin settings page.',
-        properties: { mode: MODE, from: SEASON, to: SEASON },
-        required: ['mode', 'from', 'to'],
-        parse: (args) => {
-          const mode = modeOf(args);
-          const from = seasonOf(args, 'from');
-          const to = seasonOf(args, 'to');
-          if (!mode.ok) return mode;
-          if (!from.ok) return from;
-          if (!to.ok) return to;
-          return { ok: true, value: { mode: mode.value, from: from.value, to: to.value } };
-        },
-        run: async ({ mode, from, to }): Promise<SettingsDifference[]> => {
-          const [before, after] = await Promise.all([
-            this.season(mode, from),
-            this.season(mode, to),
-          ]);
-          return settingsDifferences(before.settings, after.settings);
-        },
-      }),
-      tool<VariantAsked>({
-        name: 'list_seasons',
-        description:
-          "A variant's seasons, newest first, each with how many games were played in it and by how many players.",
-        properties: { mode: MODE, variant: VARIANT },
-        required: ['mode'],
-        parse: (args) => {
-          const mode = modeOf(args);
-          if (!mode.ok) return mode;
-          const variant = variantOf(mode.value, args);
-          return variant.ok
-            ? { ok: true, value: { mode: mode.value, variant: variant.value } }
-            : variant;
-        },
-        run: async ({ mode, variant }): Promise<McpSeason[]> => {
-          const seasons = await this.gameSettings.seasons(mode, variant);
-          const played = await this.games.seasonPlay(seasons.map(({ id }) => id));
-          return seasons.map((season) => ({
-            ...season,
-            ...(played.get(season.id) ?? { games: 0, players: 0 }),
-          }));
-        },
-      }),
-      tool<string>({
-        name: 'get_game',
-        description:
-          "A recorded game with every round: who played, who won, how long it lasted, and each board's stats counted from the replay. Stats are null for games played under older rules.",
-        properties: { gameId: { type: 'string', description: "The game's id." } },
-        required: ['gameId'],
-        parse: ({ gameId }) =>
-          typeof gameId === 'string' && UUID.test(gameId)
-            ? { ok: true, value: gameId }
-            : { ok: false, error: 'gameId is a game id.' },
-        run: async (gameId): Promise<McpGame> => {
-          const { file, seat } = await this.replays.replayOf(gameId);
-          return gameOf(gameId, file, seat);
-        },
-      }),
-      tool({
-        name: 'ranked_ladder',
-        description:
-          'The top of the ranked leaderboard, how many players are in each rank, and how many are still unranked.',
-        parse: () => NONE,
-        run: async (): Promise<McpLadder> => {
-          const [top, overview] = await Promise.all([
-            this.ranked.leaderboard('global', null),
-            this.ranked.ladderOverview(),
-          ]);
-          return { top, overview };
-        },
-      }),
-      tool({
-        name: 'live_overview',
-        description:
-          "What's happening now: players online and playing, every room with its players, and the solo games being played.",
-        parse: () => NONE,
-        run: async (): Promise<McpLiveOverview> => ({
-          stats: await this.channel.stats(),
-          rooms: this.rooms.adminRooms(),
-          soloGames: this.runningGames.all(),
-        }),
-      }),
-    ];
-  }
+  ) {}
 
   private async season(mode: GameMode, id: number): Promise<ModeSettings> {
     const found = await this.gameSettings.find(id, mode);

@@ -70,11 +70,7 @@ export class McpService {
       return failure(id, JSON_RPC_ERRORS.invalidParams, 'The arguments are an object.');
     }
     try {
-      const output = await found.call(args);
-      return result(
-        id,
-        output.ok ? toolText(JSON.stringify(output.value), false) : toolText(output.error, true),
-      );
+      return result(id, toolText(JSON.stringify(await found.call(args)), false));
     } catch (error) {
       if (error instanceof HttpException) return result(id, toolText(error.message, true));
       throw error;

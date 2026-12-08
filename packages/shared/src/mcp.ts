@@ -1,9 +1,8 @@
-import type { GameSummary } from '@blubbio/game';
 import type { AdminRoom, RunningGame } from './admin';
 import type { GameMode, Season, Variant } from './games';
 import { isRecord } from './guards';
 import type { RankedLeaderboardEntry, RankedLadderOverview } from './ranked';
-import type { ReplayPlayer } from './replays';
+import type { ReplayRoundSummary } from './replays';
 import type { ChannelStats } from './social';
 import type { IsoTime } from './units';
 
@@ -62,17 +61,6 @@ export interface SettingsDifference {
   to: unknown;
 }
 
-export interface McpBoard {
-  player: ReplayPlayer | null;
-  summary: GameSummary | null;
-}
-
-export interface McpRound {
-  winner: number | null;
-  duration: number;
-  boards: McpBoard[];
-}
-
 export interface McpGame {
   id: string;
   mode: GameMode;
@@ -80,7 +68,7 @@ export interface McpGame {
   rulesVersion: number;
   seat: number;
   wins: number[];
-  rounds: McpRound[];
+  rounds: ReplayRoundSummary[];
 }
 
 export interface McpLadder {
