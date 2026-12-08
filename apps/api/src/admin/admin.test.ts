@@ -52,7 +52,7 @@ describe.skipIf(!hasTestDatabase)('admin', () => {
     it('lists the solo games being played', async () => {
       const boss = await admin(api());
       const ann = await register(api(), 'Ann');
-      const sprint = await call<ModeSettings>(api(), 'GET', '/game-settings/sprint/standard', {
+      const sprint = await call<ModeSettings>(api(), 'GET', '/game-settings/sprint', {
         token: ann.token,
       });
       const socket = await connect(ann.token);
@@ -71,7 +71,6 @@ describe.skipIf(!hasTestDatabase)('admin', () => {
         .toEqual([
           expect.objectContaining({
             mode: 'sprint',
-            variant: 'standard',
             player: expect.objectContaining({ username: 'Ann' }),
           }),
         ]);

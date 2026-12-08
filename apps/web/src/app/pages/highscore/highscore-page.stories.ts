@@ -11,7 +11,7 @@ import { HighscorePage } from './highscore-page';
 function playing(settings: ModeSettings): ReturnType<typeof storyApp> {
   return storyApp({
     api: {
-      'GET game-settings/highscore/rising': settings,
+      'GET game-settings/highscore': settings,
       'GET solo/highscore/seasons': HIGHSCORE_SEASONS,
       'GET solo/highscore/leaderboard': HIGHSCORE_LEADERBOARD,
     },

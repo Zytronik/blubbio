@@ -1,5 +1,5 @@
 import type { AdminRoom, RunningGame } from './admin';
-import type { GameMode, Season, SoloLeaderboardEntry, Variant } from './games';
+import type { GameMode, Season, SoloLeaderboardEntry } from './games';
 import { isRecord } from './guards';
 import type { RankedLeaderboardEntry, RankedLadderOverview } from './ranked';
 import type { ReplayRoundSummary } from './replays';
@@ -49,7 +49,6 @@ export interface McpTool {
 export interface McpSettingsVersion {
   id: number;
   mode: GameMode;
-  variant: Variant;
   since: IsoTime;
   savedBy: string | null;
 }

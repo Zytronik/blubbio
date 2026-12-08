@@ -78,18 +78,17 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
     it('answers what every mode plays now and how it differs from another season', async () => {
       const boss = await admin(api());
       const versions = await tool<McpSettingsVersion[]>(api(), 'list_settings');
-      const ranked = versions.find(({ variant }) => variant === 'ranked');
+      const ranked = versions.find(({ mode }) => mode === 'versus');
       if (!ranked) throw new Error('Ranked is loaded');
       const current = await tool<ModeSettings>(api(), 'get_settings', {
         mode: 'versus',
-        variant: 'ranked',
       });
       expect(current.id).toBe(ranked.id);
       const before = current.settings.levels[0]?.attackMultiplier ?? 100;
       const levels = current.settings.levels.map((level, index) =>
         index === 0 ? { ...level, attackMultiplier: before + 50 } : level,
       );
-      const saved = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus/ranked', {
+      const saved = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus', {
         token: boss.token,
         body: { settings: { ...current.settings, levels }, basedOn: [current.id] },
       });
@@ -104,7 +103,6 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
       ]);
       const seasons = await tool<McpSeason[]>(api(), 'list_seasons', {
         mode: 'versus',
-        variant: 'ranked',
       });
       expect(seasons.slice(0, 2).map(({ id, games }) => ({ id, games }))).toEqual([
         { id: saved.body.id, games: 0 },

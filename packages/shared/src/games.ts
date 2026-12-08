@@ -17,22 +17,6 @@ export const SOLO_MODES = [
 ] as const satisfies readonly GameMode[];
 export type SoloMode = (typeof SOLO_MODES)[number];
 
-export const MODE_VARIANTS = {
-  sprint: ['standard'],
-  versus: ['ranked'],
-  highscore: ['rising'],
-  survival: ['classic'],
-} as const satisfies Readonly<Record<GameMode, readonly string[]>>;
-export type Variant = (typeof MODE_VARIANTS)[GameMode][number];
-
-export function isVariantOf(mode: GameMode, value: unknown): value is Variant {
-  return (MODE_VARIANTS[mode] as readonly unknown[]).includes(value);
-}
-
-export function defaultVariant(mode: GameMode): Variant {
-  return MODE_VARIANTS[mode][0];
-}
-
 export const MAX_GAME_INPUTS = 20_000;
 export const MAX_SOLO_DURATION_MS = 3_600_000;
 export const SOLO_LEADERBOARD_SIZE = 50;
@@ -72,7 +56,6 @@ export const LEADERBOARD_SCOPES = ['global', 'national'] as const;
 export type LeaderboardScope = (typeof LEADERBOARD_SCOPES)[number];
 
 export interface SoloSeasonQuery {
-  variant?: Variant;
   season?: number;
 }
 

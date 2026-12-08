@@ -70,8 +70,7 @@ describe('wiki', () => {
       timeLimit: 120_000,
       headStarts: [60_000, 90_000, 180_000],
     };
-    const page =
-      'Clear {sprint.clearTarget} in {highscore/rising.timeLimit}, from {survival/classic.headStarts}.';
+    const page = 'Clear {sprint.clearTarget} in {highscore.timeLimit}, from {survival.headStarts}.';
     expect(fillWiki(page, () => settings)).toBe('Clear 100 in 2 minutes, from 1:00, 1:30 or 3:00.');
     expect(fillWiki(page, () => null)).toBe('Clear … in …, from ….');
     expect(fillWiki('{sprint.nothing} and {chess.clearTarget}', () => settings)).toBe(

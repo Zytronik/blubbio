@@ -161,7 +161,7 @@ export class ProfileGames {
   protected readonly modeName = GAME_MODE_NAMES;
   protected readonly tab = signal('all');
   protected readonly seasons = resource({
-    loader: () => this.gameSettings.seasons('sprint', 'standard'),
+    loader: () => this.gameSettings.seasons('sprint'),
   });
   protected readonly season = signal<number | null>(null);
   protected readonly shownSeason = computed(

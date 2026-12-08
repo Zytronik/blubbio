@@ -49,7 +49,7 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
   and `wins` are by seat. The players are kept apart from the inputs, so lists can read the
   players without loading the inputs. Seeds are unsigned 32-bit, which JSON numbers hold.
   A player's `userId` is null for guests and deleted players.
-- **mode_settings:** what one variant plays, as an admin saved it. The latest row per variant is
+- **mode_settings:** what one mode plays, as an admin saved it. The latest row per mode is
   played, and a new row is written only when the settings change, so a season is the games of
   one row. `saved_by` is null for the first rows, which a migration wrote, and once the admin's
   account is gone.
@@ -67,14 +67,14 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
 
 ## Game settings
 
-- `GameSettingsService` loads every variant's latest `mode_settings` row at start and keeps them in
+- `GameSettingsService` loads every mode's latest `mode_settings` row at start and keeps them in
   memory; games and the admin page read that, never the table. So settings only change through
   the API (`PUT /api/admin/game-settings/…`): a row written to the database by hand stays
   unseen until the API restarts, and the admin page, still showing the old version, saves it
   back over.
 - A save names the versions it was edited from (`basedOn`). It's refused (409) once one of them
   isn't current any more, so two admins, or two tabs, can't silently undo each other's changes.
-  The Global tab writes into every variant, so it names them all.
+  The Global tab writes into every mode, so it names them all.
 
 ## MCP
 
@@ -95,10 +95,10 @@ off. Connecting from Claude Code:
 `claude mcp add --transport http blubbio-dev <api>/api/mcp --header "Authorization: Bearer <token>"`.
 To browse and try the tools without Claude: `npx @modelcontextprotocol/inspector`.
 
-- `list_settings`: the season every mode and variant plays now, as the server has it loaded.
-- `get_settings`: a mode's full settings, by season id or what a variant plays now.
+- `list_settings`: the season every mode plays now, as the server has it loaded.
+- `get_settings`: a mode's full settings, by season id or what it plays now.
 - `compare_settings`: what changed between two seasons, by the admin page's labels.
-- `list_seasons`: a variant's seasons with how many games and players each had.
+- `list_seasons`: a mode's seasons with how many games and players each had.
 - `get_game`: a recorded game's rounds, players, winners and each board's stats.
 - `ranked_ladder`: the top of the ranked leaderboard, players per rank and the unranked.
 - `solo_leaderboard`: a solo mode's global leaderboard, this season or another.

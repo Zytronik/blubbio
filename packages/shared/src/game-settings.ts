@@ -15,7 +15,7 @@ import {
   type SoloOptions,
   SPRINT_SETTINGS,
 } from '@blubbio/game';
-import type { GameMode, Variant } from './games';
+import type { GameMode } from './games';
 import { type Parsed, isOneOf, isRecord, isWholeIn, parserFrom } from './guards';
 import { INPUT_GRACE_MS } from './match';
 import {
@@ -31,7 +31,6 @@ export type SettingKey = keyof GameRules | Exclude<keyof GameSettings, 'rules'>;
 export interface ModeSettings {
   id: number;
   mode: GameMode;
-  variant: Variant;
   settings: GameSettings;
   since: string;
   savedBy: string | null;
@@ -680,16 +679,15 @@ export function withGlobalSettings(settings: GameSettings, from: object): GameSe
 }
 
 export type GlobalSave =
-  | { ok: true; value: ModeSettings[] }
-  | { ok: false; error: string; variant: ModeSettings };
+  { ok: true; value: ModeSettings[] } | { ok: false; error: string; mode: GameMode };
 
 export function withGlobalEverywhere(global: unknown, all: readonly ModeSettings[]): GlobalSave {
   const value: ModeSettings[] = [];
-  for (const variant of all) {
-    const merged = isRecord(global) ? withGlobalSettings(variant.settings, global) : global;
-    const parsed = parseGameSettings(merged, variant.mode);
-    if (!parsed.ok) return { ok: false, error: parsed.error, variant };
-    value.push({ ...variant, settings: parsed.value });
+  for (const current of all) {
+    const merged = isRecord(global) ? withGlobalSettings(current.settings, global) : global;
+    const parsed = parseGameSettings(merged, current.mode);
+    if (!parsed.ok) return { ok: false, error: parsed.error, mode: current.mode };
+    value.push({ ...current, settings: parsed.value });
   }
   return { ok: true, value };
 }

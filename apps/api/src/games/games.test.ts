@@ -19,18 +19,12 @@ import { call } from '../testing/http';
 import { type TestApi, useTestApi } from '../testing/test-api';
 import { hasTestDatabase } from '../testing/test-database';
 
-async function settingsOf(
-  api: TestApi,
-  token: string,
-  mode: SoloMode,
-  variant: string,
-): Promise<ModeSettings> {
-  return (await call<ModeSettings>(api, 'GET', `/game-settings/${mode}/${variant}`, { token }))
-    .body;
+async function settingsOf(api: TestApi, token: string, mode: SoloMode): Promise<ModeSettings> {
+  return (await call<ModeSettings>(api, 'GET', `/game-settings/${mode}`, { token })).body;
 }
 
 async function survivalRun(api: TestApi, account: Account, seed = 1): Promise<GameSubmission> {
-  const settings = await settingsOf(api, account.token, 'survival', 'classic');
+  const settings = await settingsOf(api, account.token, 'survival');
   return {
     mode: 'survival',
     settingsId: settings.id,
@@ -86,7 +80,6 @@ describe.skipIf(!hasTestDatabase)('games', () => {
         expect.objectContaining({
           username: 'Ann',
           mode: 'survival',
-          variant: 'classic',
           rank: 1,
           result: record.duration,
         }),
@@ -97,7 +90,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
 
     it('saves no game that was not finished', async () => {
       const ann = await register(api(), 'Ann');
-      const sprint = await settingsOf(api(), ann.token, 'sprint', 'standard');
+      const sprint = await settingsOf(api(), ann.token, 'sprint');
       const reply = await call(api(), 'POST', '/games', {
         token: ann.token,
         body: {
@@ -126,7 +119,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
     it.each([
       ['unknown settings', { settingsId: 999_999 }],
       ["another mode's settings", { mode: 'sprint' }],
-      ['a head start the variant does not offer', { headStart: 60_000 }],
+      ['a head start the mode does not offer', { headStart: 60_000 }],
       ['an unknown mode', { mode: 'versus' }],
       ['a negative seed', { seed: -1 }],
       ['bad handling', { handling: { aimSpeed: 0 } }],
@@ -156,23 +149,23 @@ describe.skipIf(!hasTestDatabase)('games', () => {
   });
 
   describe('GET /solo/:mode/seasons', () => {
-    it("lists a variant's seasons, the current one open-ended", async () => {
+    it("lists a mode's seasons, the current one open-ended", async () => {
       const boss = await admin(api());
-      const first = await call<Season[]>(api(), 'GET', '/solo/survival/seasons?variant=classic', {
+      const first = await call<Season[]>(api(), 'GET', '/solo/survival/seasons', {
         token: boss.token,
       });
       expect(first.status).toBe(200);
       expect(first.body[0]?.until).toBeNull();
 
-      const current = await settingsOf(api(), boss.token, 'survival', 'classic');
-      await call(api(), 'PUT', '/admin/game-settings/survival/classic', {
+      const current = await settingsOf(api(), boss.token, 'survival');
+      await call(api(), 'PUT', '/admin/game-settings/survival', {
         token: boss.token,
         body: {
           settings: { ...current.settings, hold: current.settings.hold === 'off' ? 'once' : 'off' },
           basedOn: [current.id],
         },
       });
-      const second = await call<Season[]>(api(), 'GET', '/solo/survival/seasons?variant=classic', {
+      const second = await call<Season[]>(api(), 'GET', '/solo/survival/seasons', {
         token: boss.token,
       });
       expect(second.body).toHaveLength(first.body.length + 1);
@@ -180,24 +173,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       expect(second.body[1]?.until).toBe(second.body[0]?.since);
     });
 
-    it("takes the mode's first variant when none is given", async () => {
-      const kim = await guest(api());
-      const reply = await call<Season[]>(api(), 'GET', '/solo/sprint/seasons', {
-        token: kim.accessToken,
-      });
-      const standard = await call<Season[]>(api(), 'GET', '/solo/sprint/seasons?variant=standard', {
-        token: kim.accessToken,
-      });
-      expect(reply.status).toBe(200);
-      expect(reply.body).toEqual(standard.body);
-    });
-
-    it.each([
-      ['/solo/versus/seasons'],
-      ['/solo/chess/seasons'],
-      ['/solo/sprint/seasons?variant=rising'],
-      ['/solo/sprint/seasons?variant=fast'],
-    ])('refuses %s', async (path) => {
+    it.each([['/solo/versus/seasons'], ['/solo/chess/seasons']])('refuses %s', async (path) => {
       const kim = await guest(api());
       expect((await call(api(), 'GET', path, { token: kim.accessToken })).status).toBe(400);
     });
@@ -209,14 +185,9 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       const ben = await register(api(), 'Ben');
       const annRun = await submit(api(), ann, await survivalRun(api(), ann, 1));
       const benRun = await submit(api(), ben, await survivalRun(api(), ben, 2));
-      const reply = await call<SoloLeaderboard>(
-        api(),
-        'GET',
-        '/solo/survival/leaderboard?variant=classic',
-        {
-          token: ann.token,
-        },
-      );
+      const reply = await call<SoloLeaderboard>(api(), 'GET', '/solo/survival/leaderboard', {
+        token: ann.token,
+      });
       expect(reply.status).toBe(200);
       const longer = annRun.duration >= benRun.duration ? 'Ann' : 'Ben';
       expect(reply.body.entries.map((entry) => entry.username)).toEqual(
@@ -235,7 +206,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       const reply = await call<SoloLeaderboard>(
         api(),
         'GET',
-        '/solo/survival/leaderboard?variant=classic&scope=national',
+        '/solo/survival/leaderboard?scope=national',
         {
           token: kim.accessToken,
         },
@@ -246,20 +217,17 @@ describe.skipIf(!hasTestDatabase)('games', () => {
     it('is empty for another season', async () => {
       const boss = await admin(api());
       await submit(api(), boss, await survivalRun(api(), boss));
-      const current = await settingsOf(api(), boss.token, 'survival', 'classic');
-      await call(api(), 'PUT', '/admin/game-settings/survival/classic', {
+      const current = await settingsOf(api(), boss.token, 'survival');
+      await call(api(), 'PUT', '/admin/game-settings/survival', {
         token: boss.token,
         body: {
           settings: { ...current.settings, hold: current.settings.hold === 'off' ? 'once' : 'off' },
           basedOn: [current.id],
         },
       });
-      const now = await call<SoloLeaderboard>(
-        api(),
-        'GET',
-        '/solo/survival/leaderboard?variant=classic',
-        { token: boss.token },
-      );
+      const now = await call<SoloLeaderboard>(api(), 'GET', '/solo/survival/leaderboard', {
+        token: boss.token,
+      });
       expect(now.body.entries).toEqual([]);
       const before = await call<SoloLeaderboard>(
         api(),
@@ -272,16 +240,13 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       expect(before.body.entries).toHaveLength(1);
     });
 
-    it.each([['scope=world'], ['season=0'], ['season=x'], ['variant=rising']])(
-      'refuses %s',
-      async (query) => {
-        const kim = await guest(api());
-        const reply = await call(api(), 'GET', `/solo/sprint/leaderboard?${query}`, {
-          token: kim.accessToken,
-        });
-        expect(reply.status).toBe(400);
-      },
-    );
+    it.each([['scope=world'], ['season=0'], ['season=x']])('refuses %s', async (query) => {
+      const kim = await guest(api());
+      const reply = await call(api(), 'GET', `/solo/sprint/leaderboard?${query}`, {
+        token: kim.accessToken,
+      });
+      expect(reply.status).toBe(400);
+    });
   });
 
   describe('GET /solo/:mode/mine', () => {
@@ -289,20 +254,14 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       const ann = await register(api(), 'Ann');
       const ben = await register(api(), 'Ben');
       await submit(api(), ben, await survivalRun(api(), ben));
-      const none = await call<SoloLeaderboard>(
-        api(),
-        'GET',
-        '/solo/survival/mine?variant=classic',
-        { token: ann.token },
-      );
+      const none = await call<SoloLeaderboard>(api(), 'GET', '/solo/survival/mine', {
+        token: ann.token,
+      });
       expect(none).toMatchObject({ status: 200, body: { entries: [] } });
       await submit(api(), ann, await survivalRun(api(), ann));
-      const mine = await call<SoloLeaderboard>(
-        api(),
-        'GET',
-        '/solo/survival/mine?variant=classic',
-        { token: ann.token },
-      );
+      const mine = await call<SoloLeaderboard>(api(), 'GET', '/solo/survival/mine', {
+        token: ann.token,
+      });
       expect(mine.body.entries.map((entry) => entry.username)).toEqual(['Ann']);
     });
 

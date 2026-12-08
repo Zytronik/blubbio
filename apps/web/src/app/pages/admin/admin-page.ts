@@ -73,7 +73,7 @@ export class AdminPage {
       {
         label: 'Game settings',
         path: '/admin/settings',
-        summary: 'Every mode and variant',
+        summary: 'Every mode',
       },
     ];
   });

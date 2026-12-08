@@ -43,14 +43,13 @@ const SETTINGS: RoomSettings = { name: 'Test room', maxPlayers: 4, isPrivate: fa
 const VERSUS: ModeSettings = {
   id: 1,
   mode: 'versus',
-  variant: 'ranked',
   settings: VERSUS_SETTINGS,
   since: '2026-01-01T00:00:00.000Z',
   savedBy: null,
 };
 
-const recordMatch = vi.fn(
-  (..._match: Parameters<GamesService['recordMatch']>): Promise<void> => Promise.resolve(),
+const recordMatch = vi.fn((..._match: Parameters<GamesService['recordMatch']>): Promise<void> =>
+  Promise.resolve(),
 );
 
 @Module({

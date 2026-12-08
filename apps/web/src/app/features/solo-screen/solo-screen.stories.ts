@@ -9,7 +9,7 @@ const meta: Meta<SoloScreen> = {
   component: SoloScreen,
   parameters: { layout: 'fullscreen' },
   decorators: [storyApp({ api: { 'GET solo/sprint/leaderboard': LEADERBOARD } })],
-  args: { mode: 'sprint', variant: 'standard', title: 'Sprint' },
+  args: { mode: 'sprint', title: 'Sprint' },
 };
 export default meta;
 type Story = StoryObj<SoloScreen>;

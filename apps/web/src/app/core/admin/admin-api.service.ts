@@ -12,7 +12,6 @@ import type {
   PasswordResetLink,
   RoleChange,
   RunningGame,
-  Variant,
 } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../api/api-url';
@@ -25,13 +24,9 @@ export class AdminApiService {
     return firstValueFrom(this.http.get<ModeSettings[]>(apiUrl('admin/game-settings')));
   }
 
-  saveGameSettings(
-    mode: GameMode,
-    variant: Variant,
-    update: GameSettingsUpdate,
-  ): Promise<ModeSettings> {
+  saveGameSettings(mode: GameMode, update: GameSettingsUpdate): Promise<ModeSettings> {
     return firstValueFrom(
-      this.http.put<ModeSettings>(apiUrl(`admin/game-settings/${mode}/${variant}`), update),
+      this.http.put<ModeSettings>(apiUrl(`admin/game-settings/${mode}`), update),
     );
   }
 

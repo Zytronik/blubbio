@@ -284,25 +284,21 @@ export const RUNNING_GAMES: RunningGame[] = [
   {
     player: { id: 'user-2', username: 'simitomorrow', isGuest: false },
     mode: 'sprint',
-    variant: 'standard',
     startedAt: minutesAgo(0.4),
   },
   {
     player: { id: 'guest-3', username: 'Guest-q1w2e3', isGuest: true },
     mode: 'sprint',
-    variant: 'standard',
     startedAt: minutesAgo(1.2),
   },
   {
     player: { id: 'user-4', username: 'popcorn', isGuest: false },
     mode: 'highscore',
-    variant: 'rising',
     startedAt: minutesAgo(0.9),
   },
   {
     player: { id: 'user-3', username: 'bubblequeen', isGuest: false },
     mode: 'survival',
-    variant: 'classic',
     startedAt: minutesAgo(2.5),
   },
 ];
@@ -569,7 +565,6 @@ export const PROFILE_GAMES: ProfileGamesPage = {
 export const SPRINT_MODE_SETTINGS: ModeSettings = {
   id: 2,
   mode: 'sprint',
-  variant: 'standard',
   settings: SPRINT_SETTINGS,
   since: minutesAgo(60 * 24 * 3),
   savedBy: 'Zytronik',
@@ -590,7 +585,6 @@ const HIGHSCORE_SETTINGS: GameSettings = {
 export const HIGHSCORE_MODE_SETTINGS: ModeSettings = {
   id: 7,
   mode: 'highscore',
-  variant: 'rising',
   settings: HIGHSCORE_SETTINGS,
   since: minutesAgo(60 * 24),
   savedBy: null,
@@ -636,7 +630,6 @@ const SURVIVAL_SETTINGS: GameSettings = {
 export const SURVIVAL_MODE_SETTINGS: ModeSettings = {
   id: 8,
   mode: 'survival',
-  variant: 'classic',
   settings: SURVIVAL_SETTINGS,
   since: minutesAgo(60 * 24),
   savedBy: null,
@@ -692,7 +685,6 @@ export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
   {
     id: 1,
     mode: 'versus',
-    variant: 'ranked',
     settings: VERSUS_SETTINGS,
     since: minutesAgo(60 * 24 * 40),
     savedBy: null,
@@ -702,7 +694,6 @@ export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
 export const LIVE_SOLO: LiveSolo = {
   player: { id: 'user-2', username: 'simitomorrow', isGuest: false },
   mode: 'sprint',
-  variant: 'standard',
   settingsId: SPRINT_MODE_SETTINGS.id,
   ...NO_OPTIONS,
   settings: SPRINT_SETTINGS,
@@ -773,7 +764,6 @@ export const NEWS: NewsItem[] = [
     username: SIMI.username,
     avatarUrl: null,
     mode: 'sprint',
-    variant: 'standard',
     rank: 1,
     result: 38_412,
     at: minutesAgo(4),
@@ -783,7 +773,6 @@ export const NEWS: NewsItem[] = [
     username: GAINZ.username,
     avatarUrl: GAINZ.avatarUrl,
     mode: 'highscore',
-    variant: 'rising',
     rank: 3,
     result: 182_400,
     at: minutesAgo(95),
@@ -793,7 +782,6 @@ export const NEWS: NewsItem[] = [
     username: QUEEN.username,
     avatarUrl: null,
     mode: 'survival',
-    variant: 'classic',
     rank: 7,
     result: 264_000,
     at: minutesAgo(60 * 30),
@@ -912,6 +900,6 @@ export const RANKED_LEADERBOARD: RankedLeaderboardEntry[] = [
 ];
 
 export const WIKI_SETTINGS = {
-  'GET game-settings/highscore/rising': HIGHSCORE_MODE_SETTINGS,
-  'GET game-settings/survival/classic': SURVIVAL_HEAD_START_SETTINGS,
+  'GET game-settings/highscore': HIGHSCORE_MODE_SETTINGS,
+  'GET game-settings/survival': SURVIVAL_HEAD_START_SETTINGS,
 };

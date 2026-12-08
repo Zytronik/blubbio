@@ -1,5 +1,5 @@
 import { usernameKey } from './auth';
-import type { SoloMode, Variant } from './games';
+import type { SoloMode } from './games';
 import type { IsoTime } from './units';
 
 export type PlayerActivity =
@@ -54,7 +54,6 @@ export interface NewsItem {
   username: string;
   avatarUrl: string | null;
   mode: SoloMode;
-  variant: Variant;
   rank: number;
   result: number;
   at: string;

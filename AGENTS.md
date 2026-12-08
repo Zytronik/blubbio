@@ -61,14 +61,13 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   modes use it: `docs/game-settings.md`. A game's `levels` change its rows, delays, pushed rows
   and points as it goes; a player's options (a head start) only ever become settings
   (`applyOptions`).
-- A mode has one or more variants (`MODE_VARIANTS`, the first is the default): highscore's
-  `rising`, survival's `classic`, sprint's `standard` and versus' `ranked`. Each setting has a scope
-  (`SettingField.scope`): `global` (one value for every variant, the Global tab), `mode`, `lobby`
+- Each mode has one line of settings; versus' is ranked's. Each setting has a scope
+  (`SettingField.scope`): `global` (one value for every mode, the Global tab), `mode`, `lobby`
   (only a room's host changes it) or `fixed`. Admins edit them at `/admin/settings`
   (`packages/shared/src/game-settings.ts`), checked by `gameSettingsError` within
-  `SETTING_FIELDS`' limits and what the mode needs. A variant plays its latest
+  `SETTING_FIELDS`' limits and what the mode needs. A mode plays its latest
   `mode_settings` row, new only when a save changes it (`GameSettingsService`, in memory). Games
-  start from `GET /api/game-settings/:mode/:variant` and name it (`settingsId`); a room's match
+  start from `GET /api/game-settings/:mode` and name it (`settingsId`); a room's match
   keeps its first round's. `SPRINT_SETTINGS` / `VERSUS_SETTINGS` were only the starting values.
 - Raise `GAME_RULES_VERSION` when the same inputs could play out differently; the engine's
   snapshot test fails then. Run `npm run game:freeze` first, so replays of the old rules stay
@@ -82,9 +81,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   rewritten as rules. Links between pages are `page.md#heading`, as on GitHub.
 - `wiki/glossary.md` holds the game's terms; every game setting has one entry naming its key
   (`` `bagSize` ``). The shared wiki test checks that and every link.
-- A value admins tune is never typed into a page: `{mode.key}` or `{mode/variant.key}`
-  (`fillWiki`, `WikiSettingsStore`) shows the live setting, so the page can't go stale. For that,
-  `GET /api/game-settings/:mode/:variant` needs no session.
+- A value admins tune is never typed into a page: `{mode.key}` (`fillWiki`, `WikiSettingsStore`)
+  shows the live setting, so the page can't go stale. For that, `GET /api/game-settings/:mode`
+  needs no session.
 - `<app-wiki-hint>` is the **?** for a setting's glossary entry (`setting`): the short form on
   hover or focus, the page on click.
 
@@ -112,7 +111,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - The levels editor on `/admin/settings` can write the table from curves (`levelsFromCurves`,
   `packages/shared/src/level-curves.ts`); only the table is saved.
 - API under `/api/admin` (`@AdminOnly()`): `rooms` (`AdminRoom`), `games` (`RunningGame`),
-  `game-settings` (`ModeSettings` per variant, `PUT /:mode/:variant`, `PUT /global` into every variant) and `users` (`AdminUser`,
+  `game-settings` (`ModeSettings` per mode, `PUT /:mode`, `PUT /global` into every mode) and `users` (`AdminUser`,
   `/:id/role`, `/:id/ban`, `/:id/reset-link`). A ban (`users.banned_at`)
   blocks login and refresh and ends the refresh tokens; role changes and bans reach an open
   session with its next refresh (≤ 15 min).
@@ -184,7 +183,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   Matchmaking is `MatchmakingService` in the rooms module, in memory: `ranked:join` / `ranked:leave`
   (users only), paired every second, offline players skipped and dropped after the reconnect
   grace. A pair gets a ranked room (`Room.ranked`: nobody manages, joins or changes seats; first to
-  `RANKED_FIRST_TO`, the `ranked` variant of versus, whose season it keeps in `Room.season`),
+  `RANKED_FIRST_TO`, versus' settings, whose season it keeps in `Room.season`),
   `ranked:found` for the VS screen and its first round after `VS_SCREEN_MS`. Leaving loses it. At
   the end both ratings move (`settle`), the games keep the change (`games.rating_change`) and their
   season, and each player gets `ranked:result`.
@@ -220,7 +219,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   mode decides this anew. The submission carries the game's end (`duration`), since a run can end
   after its last input; the server plays to it, at most the time limit or `MAX_SOLO_DURATION_MS`.
 - Options (`SoloOptions`, `packages/game`) are the player's picks before a run, among those the
-  variant offers (`chosenOptionsError`): a head start (where on the levels to start) on survival.
+  mode offers (`chosenOptionsError`): a head start (where on the levels to start) on survival.
   `applyOptions` makes them plain settings, so the replay keeps those; `games.head_start_ms`
   keeps the choice for the leaderboard's column.
 - All modes: `games` (one row per finished game, stats as jsonb). Solo modes: `solo_bests`, one row
@@ -229,9 +228,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   One page per mode shares the solo parts (`SoloRun`, `<app-game-view>`, `<app-solo-results>`,
   `<app-solo-leaderboard>`).
 - Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global,
-  per season: a variant's `mode_settings` row (`solo_bests` and `games.settings_id`;
-  `GET /api/solo/:mode/seasons|leaderboard|mine` with `?variant=` or `?season=`). A change to
-  what a variant plays starts a new one. Leaderboards and profiles pick one with
+  per season: a mode's `mode_settings` row (`solo_bests` and `games.settings_id`;
+  `GET /api/solo/:mode/seasons|leaderboard|mine`, `?season=` for an older one). A change to
+  what a mode plays starts a new one. Leaderboards and profiles pick one with
   `<app-season-picker>`.
   Only registered players' games reach the database. A player's country (ISO code in the session)
   is looked up from the IP (`CountryLookup`, `do-connecting-ip`) at registration, on login when

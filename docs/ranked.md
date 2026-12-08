@@ -51,7 +51,7 @@ The ladder is worked out again after every result and at least once an hour.
 | Allowed gap | 100 + 15 per second waited (the larger of the two players')           | `allowedGap`      |
 | Offline     | skipped; out of the queue after the 15 s reconnect grace              |                   |
 | VS screen   | 5 s before the first round                                            | `VS_SCREEN_MS`    |
-| Match       | first to 3 round wins, the `ranked` variant of versus                 | `RANKED_FIRST_TO` |
+| Match       | first to 3 round wins, versus' settings                               | `RANKED_FIRST_TO` |
 | Leaving     | loses the match, also during the VS screen                            |                   |
 
 ## Leaderboard

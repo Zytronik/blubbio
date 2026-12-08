@@ -13,10 +13,10 @@ import { SoloLeaderboard } from './solo-leaderboard';
 const meta: Meta<SoloLeaderboard> = {
   title: 'Features/Solo leaderboard',
   component: SoloLeaderboard,
-  args: { mode: 'sprint', variant: 'standard', extras: [] },
+  args: { mode: 'sprint', extras: [] },
   render: (args) => ({
     props: args,
-    template: `<app-solo-leaderboard [mode]="mode" [variant]="variant" [extras]="extras" />`,
+    template: `<app-solo-leaderboard [mode]="mode" [extras]="extras" />`,
   }),
 };
 export default meta;
@@ -31,7 +31,7 @@ export const Global: Story = {
   ],
 };
 export const Highscore: Story = {
-  args: { mode: 'highscore', variant: 'rising' },
+  args: { mode: 'highscore' },
   decorators: [
     storyApp({
       api: {
@@ -42,7 +42,7 @@ export const Highscore: Story = {
   ],
 };
 export const SurvivalHeadStart: Story = {
-  args: { mode: 'survival', variant: 'classic', extras: ['headStart'] },
+  args: { mode: 'survival', extras: ['headStart'] },
   decorators: [
     storyApp({
       api: {
@@ -59,7 +59,7 @@ export const NoTimes: Story = {
   decorators: [storyApp({ api: { 'GET solo/sprint/leaderboard': NO_SPRINTS } })],
 };
 export const NoScores: Story = {
-  args: { mode: 'highscore', variant: 'rising' },
+  args: { mode: 'highscore' },
   decorators: [
     storyApp({
       api: {

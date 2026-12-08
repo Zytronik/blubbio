@@ -447,7 +447,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
   });
 
   describe('socket solo:start', () => {
-    it('ignores games with unknown settings or options their variant lacks', async () => {
+    it('ignores games with unknown settings or options their settings lack', async () => {
       const boss = await admin(api());
       const ann = await player('Ann');
       ann.socket.emit('solo:start', {
@@ -476,7 +476,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const watcher = await connect(boss.token);
       const ann = await player('Ann');
       const sprint = (
-        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint/standard', {
+        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint', {
           token: ann.account.token,
         })
       ).body;
@@ -502,7 +502,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const watcher = await connect(boss.token);
       const ann = await player('Ann');
       const sprint = (
-        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint/standard', {
+        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint', {
           token: ann.account.token,
         })
       ).body;
@@ -535,7 +535,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
         body: { username: 'Ann' },
       });
       const sprint = (
-        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint/standard', {
+        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint', {
           token: ann.account.token,
         })
       ).body;

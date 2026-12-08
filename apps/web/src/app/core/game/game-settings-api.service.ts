@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { GameMode, ModeSettings, Season, SoloMode, Variant } from '@blubbio/shared';
+import type { GameMode, ModeSettings, Season, SoloMode } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../api/api-url';
 
@@ -8,13 +8,11 @@ import { apiUrl } from '../api/api-url';
 export class GameSettingsApiService {
   private readonly http = inject(HttpClient);
 
-  current(mode: GameMode, variant: Variant): Promise<ModeSettings> {
-    return firstValueFrom(this.http.get<ModeSettings>(apiUrl(`game-settings/${mode}/${variant}`)));
+  current(mode: GameMode): Promise<ModeSettings> {
+    return firstValueFrom(this.http.get<ModeSettings>(apiUrl(`game-settings/${mode}`)));
   }
 
-  seasons(mode: SoloMode, variant: Variant): Promise<Season[]> {
-    return firstValueFrom(
-      this.http.get<Season[]>(apiUrl(`solo/${mode}/seasons`), { params: { variant } }),
-    );
+  seasons(mode: SoloMode): Promise<Season[]> {
+    return firstValueFrom(this.http.get<Season[]>(apiUrl(`solo/${mode}/seasons`)));
   }
 }

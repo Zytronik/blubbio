@@ -30,7 +30,7 @@ export const WithoutSettings: Story = {
   decorators: [
     storyApp({
       session: null,
-      api: { 'GET game-settings/sprint/standard': new ApiError(503, 'Unavailable') },
+      api: { 'GET game-settings/sprint': new ApiError(503, 'Unavailable') },
     }),
   ],
 };

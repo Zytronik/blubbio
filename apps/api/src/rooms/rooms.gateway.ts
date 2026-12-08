@@ -365,7 +365,7 @@ export class RoomsGateway
     if (!start || !played || chosenOptionsError(played.settings, start) !== null) return;
     const { user } = socket.data;
     const settings = applyOptions(played.settings, start);
-    const game = this.runningGames.start(user, start, played, settings);
+    const game = this.runningGames.start(user, start, settings);
     this.server.to(soloWatchers(user.id)).emit('watched:solo', game);
   }
 
@@ -551,7 +551,7 @@ export class RoomsGateway
       (id) => this.presence.isOnline(id) && this.rooms.roomFor(id) === null,
     );
     for (const players of pairs) {
-      const season = this.gameSettings.currentFor('versus', 'ranked');
+      const season = this.gameSettings.currentFor('versus');
       const room = this.rooms.createRanked(players, season);
       for (const { id } of players) {
         this.server.in(playerChannel(id)).socketsJoin(roomChannel(room.id));

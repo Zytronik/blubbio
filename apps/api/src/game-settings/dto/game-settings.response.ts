@@ -20,9 +20,8 @@ import {
   type RainbowSettings,
   type ScoreTable,
 } from '@blubbio/game';
-import { GAME_MODES, type GameMode, type ModeSettings, type Variant } from '@blubbio/shared';
+import { GAME_MODES, type GameMode, type ModeSettings } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
-import { VARIANTS } from './game-mode.param';
 
 class GameRulesResponse implements GameRules {
   columns: number;
@@ -232,9 +231,6 @@ export class ModeSettingsResponse implements ModeSettings {
 
   @ApiProperty({ enum: GAME_MODES })
   mode: GameMode;
-
-  @ApiProperty({ enum: VARIANTS })
-  variant: Variant;
 
   settings: GameSettingsResponse;
   since: string;

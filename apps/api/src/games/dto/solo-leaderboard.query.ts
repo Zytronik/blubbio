@@ -5,12 +5,10 @@ import {
   type SoloLeaderboardQuery,
   type SoloMode,
   type SoloSeasonQuery,
-  type Variant,
 } from '@blubbio/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Min } from 'class-validator';
-import { VARIANTS } from '../../game-settings/dto/game-mode.param';
 
 export class SoloModeParam {
   @ApiProperty({ enum: SOLO_MODES })
@@ -19,15 +17,7 @@ export class SoloModeParam {
 }
 
 export class SeasonQuery implements SoloSeasonQuery {
-  @ApiPropertyOptional({
-    enum: VARIANTS,
-    description: "One of the mode's variants; its first when left out",
-  })
-  @IsOptional()
-  @IsIn(VARIANTS)
-  variant?: Variant;
-
-  @ApiPropertyOptional({ description: "A season id; the variant's current season when left out" })
+  @ApiPropertyOptional({ description: "A season id; the mode's current season when left out" })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
