@@ -20,7 +20,7 @@ import {
   boardReplays,
   bubblesLeft,
   combineStats,
-  summarizeMatch,
+  summarizeReplay,
   timeLeft,
 } from '@blubbio/game';
 import {
@@ -295,7 +295,8 @@ export class VersusView {
     const shown = rounds.length > 0 ? rounds : [{ start: this.session().start, end }];
     return shown.map((round) => {
       const replay = replayRecord(round.start, round.end.record);
-      return { end: round.end, boards: boardReplays(replay), summaries: summarizeMatch(replay) };
+      const boards = boardReplays(replay);
+      return { end: round.end, boards, summaries: boards.map(summarizeReplay) };
     });
   });
   protected readonly between = computed(() => {

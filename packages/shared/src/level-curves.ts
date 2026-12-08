@@ -1,6 +1,5 @@
 import type { Level, Messiness } from '@blubbio/game';
-import { LEVEL_COUNT } from './game-settings';
-import { CURVE_PARTS, type CurvePart, LEVEL_FIELDS } from './level-fields';
+import { CURVE_PARTS, type CurvePart, LEVEL_COUNT, LEVEL_FIELDS } from './level-fields';
 import { isWholeIn } from './guards';
 
 export const CURVE_SHAPES = ['linear', 'slowStart', 'fastStart', 'geometric'] as const;

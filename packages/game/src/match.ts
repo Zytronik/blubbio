@@ -46,12 +46,9 @@ export interface MatchTimeline {
   states: MatchState[];
 }
 
-export function createMatch(
-  settings: GameSettings,
-  handlings: HandlingSettings[],
-  seed: number,
-  rainbows?: number[],
-): MatchState {
+export type MatchSetup = Pick<MatchReplay, 'settings' | 'handlings' | 'seed' | 'rainbows'>;
+
+export function createMatch({ settings, handlings, seed, rainbows }: MatchSetup): MatchState {
   if (handlings.length < 2) throw new RangeError('A match needs at least two players');
   return {
     t: 0,
@@ -144,7 +141,7 @@ function playMatchInput(
 
 export function boardReplays(replay: MatchReplay): Replay[] {
   checkRulesVersion(replay);
-  let match = createMatch(replay.settings, replay.handlings, replay.seed, replay.rainbows);
+  let match = createMatch(replay);
   const applied: GameInput[][] = replay.handlings.map(() => []);
   for (const input of replay.inputs) {
     const played = playMatchInput(match, input);

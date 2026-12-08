@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type GameEvent, type GameState, type PlayerInput, step } from './game';
 import {
+  type MatchReplay,
   type MatchState,
   type SeatedInput,
   advanceMatch,
+  boardReplays,
   createMatch,
   createTimeline,
   hashMatch,
@@ -18,7 +20,7 @@ import {
 import { GAME_RULES_VERSION } from './replay';
 import { randomInt } from './rng';
 import { DEFAULT_HANDLING, type GameSettings, VERSUS_SETTINGS } from './settings';
-import { summarizeMatch } from './summary';
+import { type GameSummary, summarizeReplay } from './summary';
 import { type Bubbles, withBubbles } from './testing';
 
 const EMPTY: GameSettings = { ...VERSUS_SETTINGS, prefillRows: 0 };
@@ -29,7 +31,7 @@ const FULL_TOP = { 0: { ...Array.from({ length: 8 }, () => 0) } };
 const NEAR_DEATH = { ...FULL_TOP, 1: { ...Array.from({ length: 7 }, () => 1) } };
 
 function matchWith(boards: [Bubbles, number][], settings = EMPTY): MatchState {
-  const match = createMatch(settings, HANDLINGS, 1);
+  const match = createMatch({ settings, handlings: HANDLINGS, seed: 1 });
   return {
     ...match,
     boards: match.boards.map((board, seat) => {
@@ -77,6 +79,10 @@ function play(match: MatchState, inputs: SeatedInput[]): MatchState {
   return inputs.reduce((state, input) => stepMatch(state, input).state, match);
 }
 
+function summarize(replay: MatchReplay): GameSummary[] {
+  return boardReplays(replay).map(summarizeReplay);
+}
+
 function eventsOf(events: GameEvent[][], seat: number): GameEvent[] {
   return events[seat] ?? [];
 }
@@ -92,7 +98,7 @@ function ended(board: GameState, status: 'won' | 'lost', at: number, score = 0):
 
 describe('matches', () => {
   it('deal every player the same bubbles, each with their own handling', () => {
-    const [a, b] = createMatch(VERSUS_SETTINGS, HANDLINGS, 5).boards;
+    const [a, b] = createMatch({ settings: VERSUS_SETTINGS, handlings: HANDLINGS, seed: 5 }).boards;
     expect(a?.board).toEqual(b?.board);
     expect([a?.current, ...(a?.queue ?? [])]).toEqual([b?.current, ...(b?.queue ?? [])]);
     expect(b?.handling).toEqual(HANDLINGS[1]);
@@ -182,7 +188,7 @@ describe('matches', () => {
   });
 
   it('end a race with the first board to win, by points when both win at once', () => {
-    const [a, b] = createMatch(EMPTY, HANDLINGS, 1).boards;
+    const [a, b] = createMatch({ settings: EMPTY, handlings: HANDLINGS, seed: 1 }).boards;
     if (!a || !b) throw new Error('two boards');
     expect(matchResult({ t: 900, boards: [a, ended(b, 'won', 900)] })).toEqual({
       winner: 1,
@@ -198,8 +204,8 @@ describe('matches', () => {
 
   it('count every player their own stats from the replay', () => {
     const inputs = randomMatchInputs(11);
-    const match = play(createMatch(BUSY, HANDLINGS, 11), inputs);
-    const summaries = summarizeMatch({
+    const match = play(createMatch({ settings: BUSY, handlings: HANDLINGS, seed: 11 }), inputs);
+    const summaries = summarize({
       rulesVersion: GAME_RULES_VERSION,
       settings: BUSY,
       handlings: HANDLINGS,
@@ -223,8 +229,11 @@ describe('matches', () => {
         ? [seated, { ...seated, input: { t: seated.input.t, type: 'rainbow' as const } }]
         : [seated],
     );
-    const match = play(createMatch(BUSY, HANDLINGS, 12, rainbows), inputs);
-    const summaries = summarizeMatch({
+    const match = play(
+      createMatch({ settings: BUSY, handlings: HANDLINGS, seed: 12, rainbows }),
+      inputs,
+    );
+    const summaries = summarize({
       rulesVersion: GAME_RULES_VERSION,
       settings: BUSY,
       handlings: HANDLINGS,
@@ -245,7 +254,7 @@ describe('rollback', () => {
   it('ends the same whatever order and delay the inputs arrive with', () => {
     for (const seed of [1, 2, 3]) {
       const ordered = randomMatchInputs(seed);
-      const start = createMatch(BUSY, HANDLINGS, seed);
+      const start = createMatch({ settings: BUSY, handlings: HANDLINGS, seed });
       const end = (ordered.at(-1)?.input.t ?? 0) + 1000;
       const expected = advanceMatch(play(start, ordered), end).state;
       expect(expected.boards.some((board) => board.stats.garbageReceived > 0)).toBe(true);
@@ -298,7 +307,7 @@ describe('rollback', () => {
 
   it('takes an input back out as if it never came', () => {
     const inputs = randomMatchInputs(4).slice(0, 40);
-    const start = createMatch(BUSY, HANDLINGS, 4);
+    const start = createMatch({ settings: BUSY, handlings: HANDLINGS, seed: 4 });
     const full = inputs.reduce(
       (timeline, input) => insertInput(timeline, input).timeline,
       createTimeline(start),
@@ -314,9 +323,11 @@ describe('rollback', () => {
   });
 
   it('spots a different state in the hash', () => {
-    const match = createMatch(VERSUS_SETTINGS, HANDLINGS, 3);
+    const match = createMatch({ settings: VERSUS_SETTINGS, handlings: HANDLINGS, seed: 3 });
     const turned = stepMatch(match, { seat: 1, input: { t: 10, type: 'press', control: 'left' } });
-    expect(hashMatch(match)).toBe(hashMatch(createMatch(VERSUS_SETTINGS, HANDLINGS, 3)));
+    expect(hashMatch(match)).toBe(
+      hashMatch(createMatch({ settings: VERSUS_SETTINGS, handlings: HANDLINGS, seed: 3 })),
+    );
     expect(hashMatch(turned.state)).not.toBe(hashMatch(advanceMatch(match, 10).state));
   });
 });

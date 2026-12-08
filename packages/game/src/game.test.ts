@@ -533,9 +533,18 @@ describe('rainbow meter', () => {
     expect(nextRoundRainbow(settings, 100)).toBe(60);
     expect(nextRoundRainbow(settings, 1000)).toBe(200);
     expect(nextRoundRainbow(EMPTY, 100)).toBe(0);
-    const match = createMatch(settings, [DEFAULT_HANDLING, DEFAULT_HANDLING], 1, [60, 0]);
+    const match = createMatch({
+      settings,
+      handlings: [DEFAULT_HANDLING, DEFAULT_HANDLING],
+      seed: 1,
+      rainbows: [60, 0],
+    });
     expect(match.boards.map((board) => board.rainbow)).toEqual([60, 0]);
-    const fresh = createMatch(settings, [DEFAULT_HANDLING, DEFAULT_HANDLING], 1);
+    const fresh = createMatch({
+      settings,
+      handlings: [DEFAULT_HANDLING, DEFAULT_HANDLING],
+      seed: 1,
+    });
     expect(fresh.boards.map((board) => board.rainbow)).toEqual([10, 10]);
   });
 });

@@ -21,6 +21,7 @@ export {
 } from './game';
 export {
   type MatchReplay,
+  type MatchSetup,
   type MatchResult,
   type MatchState,
   type MatchTimeline,
@@ -87,10 +88,10 @@ export {
   type ClearCounts,
   type GameSummary,
   type PlayStats,
+  addCounts,
   combineStats,
   isPlayerInput,
   parseInputs,
   shotsPerSecond,
-  summarizeMatch,
   summarizeReplay,
 } from './summary';

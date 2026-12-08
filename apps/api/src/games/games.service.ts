@@ -12,7 +12,6 @@ import {
   boardReplays,
   combineStats,
   encodeInputs,
-  summarizeMatch,
   summarizeReplay,
 } from '@blubbio/game';
 import {
@@ -90,11 +89,10 @@ export class GamesService {
     winner: number | null,
     ratingChanges: BySeat<number> | null = null,
   ): Promise<void> {
-    const played = rounds.map(({ replay, winner: roundWinner }) => ({
-      boards: boardReplays(replay),
-      winner: roundWinner,
-      summaries: summarizeMatch(replay),
-    }));
+    const played = rounds.map(({ replay, winner: roundWinner }) => {
+      const boards = boardReplays(replay);
+      return { boards, winner: roundWinner, summaries: boards.map(summarizeReplay) };
+    });
     const duration = played.reduce((total, round) => total + (round.boards[0]?.duration ?? 0), 0);
     const games = players.flatMap((player, seat) => {
       if (player.isGuest) return [];

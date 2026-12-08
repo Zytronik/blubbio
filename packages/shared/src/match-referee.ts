@@ -35,7 +35,7 @@ export interface Referee {
 export function createReferee(start: MatchStart): Referee {
   return {
     start,
-    state: createMatch(start.settings, start.handlings, start.seed, start.rainbows),
+    state: createMatch(start),
     horizon: 0,
     settled: [],
     pending: [],

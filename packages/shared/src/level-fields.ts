@@ -16,6 +16,8 @@ type FieldFor<V> = [V] extends [Messiness]
     ? Named & { kind: 'numberOrNone'; range: Range; curve: true }
     : Named & { kind: 'number'; range: Range; curve: boolean };
 
+export const LEVEL_COUNT = { min: 1, max: 100 } as const;
+
 export const LEVEL_FIELDS = {
   from: {
     kind: 'number',
