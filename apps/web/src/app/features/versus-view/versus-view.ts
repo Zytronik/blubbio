@@ -520,7 +520,6 @@ export class VersusView {
         boards,
         times: boards.map((board) => board?.endedAt ?? board?.t ?? 0),
         events: seats.map((seat) => events[seat]),
-        followed: session.seat === null ? null : 0,
         muted: false,
       };
     });
