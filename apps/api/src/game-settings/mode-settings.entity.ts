@@ -1,5 +1,5 @@
 import type { GameSettings } from '@blubbio/game';
-import type { GameMode, Variant } from '@blubbio/shared';
+import type { GameMode } from '@blubbio/shared';
 import {
   Column,
   CreateDateColumn,
@@ -12,16 +12,13 @@ import {
 import { UserEntity } from '../users/user.entity';
 
 @Entity('mode_settings')
-@Index('IDX_mode_settings_variant', ['mode', 'variant', 'id'])
+@Index('IDX_mode_settings_mode', ['mode', 'id'])
 export class ModeSettingsEntity {
   @PrimaryGeneratedColumn({ primaryKeyConstraintName: 'PK_mode_settings' })
   id: number;
 
   @Column({ type: 'varchar', length: 16 })
   mode: GameMode;
-
-  @Column({ type: 'varchar', length: 16, default: 'standard' })
-  variant: Variant;
 
   @Column({ type: 'jsonb' })
   settings: GameSettings;

@@ -7,7 +7,7 @@ import { useTestApi } from '../testing/test-api';
 import { hasTestDatabase } from '../testing/test-database';
 
 const PUBLIC = [
-  'GET /game-settings/:mode/:variant',
+  'GET /game-settings/:mode',
   'GET /health',
   'GET /users/username-available',
   'POST /auth/guest',
@@ -23,7 +23,6 @@ function pathFor(route: Route): string {
   return route.path
     .replace(':id', '00000000-0000-4000-8000-000000000000')
     .replace(':mode', 'sprint')
-    .replace(':variant', 'standard')
     .replace(':username', 'Nobody');
 }
 

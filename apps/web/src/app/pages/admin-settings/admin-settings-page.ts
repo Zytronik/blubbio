@@ -9,14 +9,12 @@ import {
 } from '@angular/core';
 import type { GameSettings } from '@blubbio/game';
 import {
+  GAME_MODES,
   SOLO_MODES,
   type GameMode,
   type ModeSettings,
-  type Variant,
-  defaultVariant,
   gameSettingsError,
   isOneOf,
-  isVariantOf,
   sameSettings,
   usesSetting,
   withGlobalEverywhere,
@@ -29,47 +27,43 @@ import { Screen } from '../../ui/screen/screen';
 import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { errorMessage } from '../../core/api/error-message';
-import { GAME_MODE_NAMES, boardName, variantTabs } from '../../core/game/mode-names';
+import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { type SettingGroupFields, settingGroups } from '../../core/game/setting-groups';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { SettingsForm } from '../../features/settings-form/settings-form';
 
-type Drafts = Readonly<Record<string, GameSettings>>;
-
 const GLOBAL = 'global';
-const GLOBAL_SOURCE = { mode: 'versus', variant: 'ranked' } as const;
+const GLOBAL_SOURCE: GameMode = 'versus';
 
-const TABS: Tab[] = [
+type PanelId = typeof GLOBAL | GameMode;
+type Drafts = Readonly<Partial<Record<PanelId, GameSettings>>>;
+
+const MODE_LABELS: Record<GameMode, string> = { ...GAME_MODE_NAMES, versus: 'Ranked' };
+
+const TABS: Tab<PanelId>[] = [
   { id: GLOBAL, label: 'Global' },
-  { id: 'versus', label: 'Ranked' },
-  ...SOLO_MODES.map((mode) => ({ id: mode, label: GAME_MODE_NAMES[mode] })),
+  ...GAME_MODES.map((mode) => ({ id: mode, label: MODE_LABELS[mode] })),
 ];
 
 const SOLO_SEASONS = new Intl.ListFormat('en').format(
   SOLO_MODES.map((mode) => GAME_MODE_NAMES[mode]),
 );
 
-function key(mode: GameMode, variant: Variant): string {
-  return `${mode}:${variant}`;
-}
-
 interface Panel {
-  kind: 'global' | 'variant';
-  tab: string;
-  draftKey: string;
+  kind: 'global' | 'mode';
+  id: PanelId;
   name: string;
   groups: SettingGroupFields[];
   seasonWarning: string | null;
   savedText: string;
-  source: { mode: GameMode; variant: Variant };
+  source: GameMode;
   error: (draft: GameSettings, saved: readonly ModeSettings[]) => string | null;
   saved: (draft: GameSettings, current: GameSettings) => GameSettings;
 }
 
 const GLOBAL_PANEL: Panel = {
   kind: 'global',
-  tab: GLOBAL,
-  draftKey: GLOBAL,
+  id: GLOBAL,
   name: GLOBAL,
   groups: settingGroups((field) => field.scope === 'global'),
   seasonWarning: `Saving a change starts a new season in ${SOLO_SEASONS}: their leaderboards start empty.`,
@@ -77,26 +71,22 @@ const GLOBAL_PANEL: Panel = {
   source: GLOBAL_SOURCE,
   error: (draft, saved) => {
     const merged = withGlobalEverywhere(draft, saved);
-    if (merged.ok) return null;
-    const { mode, variant } = merged.variant;
-    return `${boardName(mode, variant)}: ${merged.error}`;
+    return merged.ok ? null : `${GAME_MODE_NAMES[merged.mode]}: ${merged.error}`;
   },
   saved: (draft, current) => withGlobalSettings(current, draft),
 };
 
-function variantPanel(mode: GameMode, variant: Variant): Panel {
+function modePanel(mode: GameMode): Panel {
   return {
-    kind: 'variant',
-    tab: variantTabs(mode).length > 1 ? variant : mode,
-    draftKey: key(mode, variant),
-    name:
-      mode === GLOBAL_SOURCE.mode ? GLOBAL_SOURCE.variant : boardName(mode, variant).toLowerCase(),
+    kind: 'mode',
+    id: mode,
+    name: MODE_LABELS[mode].toLowerCase(),
     groups: settingGroups((field) => field.scope === 'mode' && usesSetting(field, mode)),
     seasonWarning: isOneOf(SOLO_MODES, mode)
       ? `Saving a change starts a new ${GAME_MODE_NAMES[mode]} season: its leaderboard starts empty.`
       : null,
-    savedText: `${boardName(mode, variant)} settings saved. New games play with them.`,
-    source: { mode, variant },
+    savedText: `${MODE_LABELS[mode]} settings saved. New games play with them.`,
+    source: mode,
     error: (draft) => gameSettingsError(draft, mode),
     saved: (draft) => draft,
   };
@@ -110,11 +100,9 @@ function savedLine({ since, savedBy }: ModeSettings): string {
 }
 
 function draftsOf(saved: readonly ModeSettings[]): Drafts {
-  const source = saved.find(
-    ({ mode, variant }) => mode === GLOBAL_SOURCE.mode && variant === GLOBAL_SOURCE.variant,
-  );
+  const source = saved.find(({ mode }) => mode === GLOBAL_SOURCE);
   return Object.fromEntries([
-    ...saved.map(({ mode, variant, settings }) => [key(mode, variant), settings]),
+    ...saved.map(({ mode, settings }) => [mode, settings]),
     ...(source ? [[GLOBAL, source.settings]] : []),
   ]);
 }
@@ -131,11 +119,8 @@ function draftsOf(saved: readonly ModeSettings[]): Drafts {
         <p [class]="styles.muted">{{ errorText(error) }}</p>
       } @else if (drafts(); as drafts) {
         <app-tabs label="Settings of" [tabs]="tabs" [(selected)]="tab" />
-        @if (variantTabs().length > 1) {
-          <app-tabs label="Variant" [tabs]="variantTabs()" [(selected)]="variantTab" />
-        }
         @if (draft(); as draft) {
-          <div role="tabpanel" [attr.aria-labelledby]="'tab-' + panel().tab">
+          <div role="tabpanel" [attr.aria-labelledby]="'tab-' + panel().id">
             <app-settings-form
               [groups]="panel().groups"
               [settings]="draft"
@@ -181,32 +166,16 @@ export class AdminSettingsPage {
     const saved = this.saved.value();
     return saved ? draftsOf(saved) : null;
   });
-  protected readonly tab = signal<string>(GLOBAL);
-  private readonly mode = computed(
-    (): GameMode | null =>
-      [GLOBAL_SOURCE.mode, ...SOLO_MODES].find((mode) => mode === this.tab()) ?? null,
-  );
-  protected readonly variantTabs = computed(() => {
-    const mode = this.mode();
-    return mode === null ? [] : variantTabs(mode);
-  });
-  protected readonly variantTab = linkedSignal<string>(() => {
-    const mode = this.mode();
-    return mode === null ? '' : defaultVariant(mode);
-  });
+  protected readonly tab = signal<PanelId>(GLOBAL);
   protected readonly panel = computed((): Panel => {
-    const mode = this.mode();
-    if (mode === null) return GLOBAL_PANEL;
-    const chosen = this.variantTab();
-    return variantPanel(mode, isVariantOf(mode, chosen) ? chosen : defaultVariant(mode));
+    const tab = this.tab();
+    return tab === GLOBAL ? GLOBAL_PANEL : modePanel(tab);
   });
   protected readonly current = computed(() => {
-    const { mode, variant } = this.panel().source;
-    return (
-      this.saved.value()?.find((saved) => saved.mode === mode && saved.variant === variant) ?? null
-    );
+    const mode = this.panel().source;
+    return this.saved.value()?.find((saved) => saved.mode === mode) ?? null;
   });
-  protected readonly draft = computed(() => this.drafts()?.[this.panel().draftKey] ?? null);
+  protected readonly draft = computed(() => this.drafts()?.[this.panel().id] ?? null);
   protected readonly saving = signal(false);
   protected readonly error = computed(() => {
     const draft = this.draft();
@@ -232,12 +201,12 @@ export class AdminSettingsPage {
   };
 
   protected setDraft(settings: GameSettings): void {
-    this.replaceDraft(this.panel().draftKey, settings);
+    this.replaceDraft(this.panel().id, settings);
   }
 
   protected reset(): void {
     const current = this.current();
-    if (current) this.replaceDraft(this.panel().draftKey, current.settings);
+    if (current) this.replaceDraft(this.panel().id, current.settings);
   }
 
   protected async save(): Promise<void> {
@@ -247,7 +216,7 @@ export class AdminSettingsPage {
     this.saving.set(true);
     try {
       if (panel.kind === 'global') await this.saveGlobal(draft);
-      else await this.saveVariant(panel.source, draft);
+      else await this.saveMode(panel.source, draft);
       this.toasts.success(panel.savedText);
     } catch (error: unknown) {
       this.toasts.error(`The settings weren't saved. ${errorMessage(error)}`);
@@ -256,23 +225,15 @@ export class AdminSettingsPage {
     }
   }
 
-  private async saveVariant(
-    { mode, variant }: Panel['source'],
-    settings: GameSettings,
-  ): Promise<void> {
+  private async saveMode(mode: GameMode, settings: GameSettings): Promise<void> {
     const editing = this.current();
     if (!editing) throw new Error('The settings are still loading.');
-    const version = await this.api.saveGameSettings(mode, variant, {
-      settings,
-      basedOn: [editing.id],
-    });
+    const version = await this.api.saveGameSettings(mode, { settings, basedOn: [editing.id] });
     const drafts = this.drafts();
     this.saved.update((saved) =>
-      saved?.map((current) =>
-        current.mode === mode && current.variant === variant ? version : current,
-      ),
+      saved?.map((current) => (current.mode === mode ? version : current)),
     );
-    if (drafts) this.drafts.set({ ...drafts, [key(mode, variant)]: version.settings });
+    if (drafts) this.drafts.set({ ...drafts, [mode]: version.settings });
   }
 
   private async saveGlobal(global: GameSettings): Promise<void> {
@@ -289,7 +250,7 @@ export class AdminSettingsPage {
     }
   }
 
-  private replaceDraft(at: string, settings: GameSettings): void {
+  private replaceDraft(at: PanelId, settings: GameSettings): void {
     this.drafts.update((drafts) => (drafts ? { ...drafts, [at]: settings } : null));
   }
 }

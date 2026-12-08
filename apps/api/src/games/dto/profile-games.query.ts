@@ -11,7 +11,7 @@ export class ProfileGamesQueryParams implements ProfileGamesQuery {
 
   @ApiProperty({
     required: false,
-    description: "A season of a solo mode's variant: only its games. Only with that mode.",
+    description: 'A season of a solo mode: only its games. Only with that mode.',
   })
   @IsOptional()
   @Type(() => Number)

@@ -5,7 +5,6 @@ import {
   type ModeSettings,
   type SoloBest,
   type SoloMode,
-  type Variant,
   isBetterResult,
   soloResult,
 } from '@blubbio/shared';
@@ -71,10 +70,10 @@ export class SoloRun {
   readonly note = signal<string | null>(null);
   readonly starting = signal(false);
 
-  async play(mode: SoloMode, variant: Variant, options = NO_OPTIONS): Promise<void> {
+  async play(mode: SoloMode, options = NO_OPTIONS): Promise<void> {
     this.starting.set(true);
     try {
-      const settings = await this.gameSettings.current(mode, variant);
+      const settings = await this.gameSettings.current(mode);
       this.phase.set({ name: 'playing', settings, options });
     } catch (error: unknown) {
       this.toasts.error(`The game couldn't start. ${errorMessage(error)}`);

@@ -1,12 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  SOLO_MODES,
-  type PlayerIdentity,
-  type RunningGame,
-  type SoloMode,
-  type Variant,
-} from '@blubbio/shared';
-import { VARIANTS } from '../../game-settings/dto/game-mode.param';
+import { SOLO_MODES, type PlayerIdentity, type RunningGame, type SoloMode } from '@blubbio/shared';
 
 class PlayerIdentityResponse implements PlayerIdentity {
   id: string;
@@ -19,9 +12,6 @@ export class RunningGameResponse implements RunningGame {
 
   @ApiProperty({ enum: SOLO_MODES })
   mode: SoloMode;
-
-  @ApiProperty({ enum: VARIANTS })
-  variant: Variant;
 
   startedAt: string;
 }

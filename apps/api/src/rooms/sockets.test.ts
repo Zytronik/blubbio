@@ -1,9 +1,14 @@
 import {
   DEFAULT_SETTINGS,
+  LOBBY_MODES,
+  type MatchStart,
+  type ModeSettings,
   type RankedMatchFound,
   type Room,
   type RoomResult,
   type RoomSettings,
+  lobbyGameMode,
+  roundSettings,
 } from '@blubbio/shared';
 import { describe, expect, it } from 'vitest';
 import { type Account, admin, guest, register } from '../testing/accounts';
@@ -393,6 +398,24 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       expect(playing.status).toBe('playing');
       refused(await ann.socket.emitWithAck('room:start'));
     });
+
+    it.each(LOBBY_MODES)("plays a %s match on that mode's settings", async (mode) => {
+      const { ann, ben } = await room();
+      const current = (
+        await call<ModeSettings>(api(), 'GET', `/game-settings/${lobbyGameMode(mode)}`, {
+          token: ann.account.token,
+        })
+      ).body;
+      const { game } = roomOf(await ann.socket.emitWithAck('room:mode', mode));
+      expect(game).toEqual({ mode, settings: current.settings });
+      await ann.socket.emitWithAck('room:ready', true);
+      await ben.socket.emitWithAck('room:ready', true);
+      const starting = new Promise<MatchStart>((resolve) =>
+        ben.socket.once('match:start', resolve),
+      );
+      roomOf(await ann.socket.emitWithAck('room:start'));
+      expect((await starting).settings).toEqual(roundSettings(game));
+    });
   });
 
   describe('socket room:end', () => {
@@ -447,7 +470,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
   });
 
   describe('socket solo:start', () => {
-    it('ignores games with unknown settings or options their variant lacks', async () => {
+    it('ignores games with unknown settings or options their settings lack', async () => {
       const boss = await admin(api());
       const ann = await player('Ann');
       ann.socket.emit('solo:start', {
@@ -476,7 +499,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const watcher = await connect(boss.token);
       const ann = await player('Ann');
       const sprint = (
-        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint/standard', {
+        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint', {
           token: ann.account.token,
         })
       ).body;
@@ -502,7 +525,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const watcher = await connect(boss.token);
       const ann = await player('Ann');
       const sprint = (
-        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint/standard', {
+        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint', {
           token: ann.account.token,
         })
       ).body;
@@ -535,7 +558,7 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
         body: { username: 'Ann' },
       });
       const sprint = (
-        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint/standard', {
+        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint', {
           token: ann.account.token,
         })
       ).body;

@@ -1,6 +1,6 @@
 import type { GameSettings } from '@blubbio/game';
 import { type SettingKey, SETTING_FIELDS, settingValue } from './game-settings';
-import { GAME_MODES, type GameMode, type Variant, defaultVariant, isVariantOf } from './games';
+import { GAME_MODES, type GameMode } from './games';
 import { isOneOf } from './guards';
 
 export interface WikiEntry {
@@ -51,37 +51,33 @@ function firstParagraph(markdown: string): string {
     .replace(/\s+/g, ' ');
 }
 
-const PLACEHOLDER = /\{(\w+)(?:\/(\w+))?\.(\w+)\}/g;
+const PLACEHOLDER = /\{(\w+)\.(\w+)\}/g;
 
 export interface WikiSetting {
   mode: GameMode;
-  variant: Variant;
   key: SettingKey;
 }
 
-export function wikiSetting(placeholder: string): WikiSetting | null {
-  const [, mode, variant, key] = new RegExp(PLACEHOLDER.source).exec(placeholder) ?? [];
-  if (!isOneOf(GAME_MODES, mode)) return null;
-  const chosen = variant ?? defaultVariant(mode);
+function wikiSetting(mode: string | undefined, key: string | undefined): WikiSetting | null {
   const field = SETTING_FIELDS.find((candidate) => candidate.key === key);
-  if (!isVariantOf(mode, chosen) || !field) return null;
-  return { mode, variant: chosen, key: field.key };
+  if (!isOneOf(GAME_MODES, mode) || !field) return null;
+  return { mode, key: field.key };
 }
 
 export function wikiSettings(markdown: string): WikiSetting[] {
   return [...markdown.matchAll(PLACEHOLDER)]
-    .map(([placeholder]) => wikiSetting(placeholder))
+    .map(([, mode, key]) => wikiSetting(mode, key))
     .filter((setting) => setting !== null);
 }
 
 export function fillWiki(
   markdown: string,
-  settingsOf: (mode: GameMode, variant: Variant) => GameSettings | null,
+  settingsOf: (mode: GameMode) => GameSettings | null,
 ): string {
-  return markdown.replace(PLACEHOLDER, (placeholder) => {
-    const setting = wikiSetting(placeholder);
+  return markdown.replace(PLACEHOLDER, (placeholder, mode: string, key: string) => {
+    const setting = wikiSetting(mode, key);
     if (!setting) return placeholder;
-    const settings = settingsOf(setting.mode, setting.variant);
+    const settings = settingsOf(setting.mode);
     return settings ? settingText(setting.key, settingValue(settings, setting.key)) : '…';
   });
 }

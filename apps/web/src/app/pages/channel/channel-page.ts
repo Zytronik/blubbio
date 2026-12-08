@@ -17,7 +17,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { ChannelApiService } from '../../core/channel/channel-api.service';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { formatResult } from '../../core/game/format-result';
-import { boardName } from '../../core/game/mode-names';
+import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { timeAgo } from '../../core/dates/time-ago';
 import { FriendRow } from './features/friend-row/friend-row';
 import { Delay } from '../../core/time/timers';
@@ -30,8 +30,8 @@ function hours(ms: number): string {
   return `${COUNT.format(Math.floor(ms / 3_600_000))} h`;
 }
 
-function newsText({ mode, variant, rank, result }: NewsItem): string {
-  return `reached #${rank} in ${boardName(mode, variant)} with ${formatResult(mode, result)}`;
+function newsText({ mode, rank, result }: NewsItem): string {
+  return `reached #${rank} in ${GAME_MODE_NAMES[mode]} with ${formatResult(mode, result)}`;
 }
 
 @Component({

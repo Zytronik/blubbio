@@ -2,7 +2,6 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import {
   GAME_MODES,
   type GameMode,
-  MODE_VARIANTS,
   type McpGame,
   type McpLadder,
   type McpLiveOverview,
@@ -14,7 +13,6 @@ import {
   type SettingsDifference,
   SOLO_MODES,
   type SoloMode,
-  type Variant,
   isOneOf,
   isRegistered,
   isWholeIn,
@@ -62,7 +60,6 @@ function optional<T>(inner: Arg<T>): Arg<T | undefined> {
   };
 }
 
-const VARIANTS: readonly Variant[] = Object.values(MODE_VARIANTS).flat();
 const SEASON_ID = { min: 1, max: 2 ** 31 - 1 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -75,14 +72,6 @@ const SOLO_MODE = arg(
   { type: 'string', enum: SOLO_MODES, description: 'The solo game mode.' },
   (value): value is SoloMode => isOneOf(SOLO_MODES, value),
   `one of ${SOLO_MODES.join(', ')}`,
-);
-const VARIANT = arg(
-  {
-    type: 'string',
-    description: "The mode's variant, such as rising or ranked; its first variant if left out.",
-  },
-  (value): value is Variant => isOneOf(VARIANTS, value),
-  'a variant, such as rising or ranked',
 );
 const SEASON = arg(
   {
@@ -125,8 +114,8 @@ function tool<A extends Args>(spec: {
   };
 }
 
-function versionOf({ id, mode, variant, since, savedBy }: ModeSettings): McpSettingsVersion {
-  return { id, mode, variant, since, savedBy };
+function versionOf({ settings: _settings, ...version }: ModeSettings): McpSettingsVersion {
+  return version;
 }
 
 @Injectable()
@@ -134,17 +123,16 @@ export class McpTools {
   readonly all: readonly RunnableTool[] = [
     tool({
       name: 'list_settings',
-      description:
-        'The season every mode and variant plays right now, as the server has it loaded.',
+      description: 'The season every mode plays right now, as the server has it loaded.',
       args: {},
       run: (): McpSettingsVersion[] => this.gameSettings.all().map(versionOf),
     }),
     tool({
       name: 'get_settings',
       description:
-        "A mode's full game settings: a season by its id, or what a variant plays now when no season is given.",
-      args: { mode: MODE, variant: optional(VARIANT), season: optional(SEASON) },
-      run: ({ mode, ...which }): Promise<ModeSettings> => this.settingsFor(mode, which),
+        "A mode's full game settings: a season by its id, or what it plays now when no season is given.",
+      args: { mode: MODE, season: optional(SEASON) },
+      run: ({ mode, season }): Promise<ModeSettings> => this.settingsFor(mode, season),
     }),
     tool({
       name: 'compare_settings',
@@ -153,8 +141,8 @@ export class McpTools {
       args: { mode: MODE, from: SEASON, to: SEASON },
       run: async ({ mode, from, to }): Promise<SettingsDifference[]> => {
         const [before, after] = await Promise.all([
-          this.settingsFor(mode, { season: from }),
-          this.settingsFor(mode, { season: to }),
+          this.settingsFor(mode, from),
+          this.settingsFor(mode, to),
         ]);
         return settingsDifferences(before.settings, after.settings);
       },
@@ -162,10 +150,10 @@ export class McpTools {
     tool({
       name: 'list_seasons',
       description:
-        "A variant's seasons, newest first, each with how many games were played in it and by how many players.",
-      args: { mode: MODE, variant: optional(VARIANT) },
-      run: async ({ mode, variant }): Promise<McpSeason[]> => {
-        const seasons = await this.gameSettings.seasons(mode, variant);
+        "A mode's seasons, newest first, each with how many games were played in it and by how many players.",
+      args: { mode: MODE },
+      run: async ({ mode }): Promise<McpSeason[]> => {
+        const seasons = await this.gameSettings.seasons(mode);
         const played = await this.games.seasonPlay(seasons.map(({ id }) => id));
         return seasons.map((season) => ({
           ...season,
@@ -176,10 +164,10 @@ export class McpTools {
     tool({
       name: 'solo_leaderboard',
       description:
-        "The global leaderboard of a solo mode's season, best first: each player's best result, a sprint's time in ms, a highscore's points or the ms a survival run reached. The season a variant plays now when no season is given.",
-      args: { mode: SOLO_MODE, variant: optional(VARIANT), season: optional(SEASON) },
-      run: async ({ mode, ...which }): Promise<McpSoloLeaderboard> => {
-        const { id } = await this.settingsFor(mode, which);
+        "The global leaderboard of a solo mode's season, best first: each player's best result, a sprint's time in ms, a highscore's points or the ms a survival run reached. The season the mode plays now when no season is given.",
+      args: { mode: SOLO_MODE, season: optional(SEASON) },
+      run: async ({ mode, season }): Promise<McpSoloLeaderboard> => {
+        const { id } = await this.settingsFor(mode, season);
         return { season: id, entries: await this.soloBests.top(mode, id) };
       },
     }),
@@ -238,11 +226,8 @@ export class McpTools {
     private readonly runningGames: RunningGamesService,
   ) {}
 
-  private async settingsFor(
-    mode: GameMode,
-    { variant, season }: { variant?: Variant; season?: number },
-  ): Promise<ModeSettings> {
-    if (season === undefined) return this.gameSettings.currentFor(mode, variant);
+  private async settingsFor(mode: GameMode, season: number | undefined): Promise<ModeSettings> {
+    if (season === undefined) return this.gameSettings.currentFor(mode);
     const found = await this.gameSettings.find(season, mode);
     if (!found) throw new NotFoundException(`There's no ${mode} season ${season}.`);
     return found;

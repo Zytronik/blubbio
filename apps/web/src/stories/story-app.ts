@@ -95,7 +95,7 @@ export function storyApp({
     'POST auth/logout': {},
     'GET users/me/settings': DEFAULT_SETTINGS,
     'PUT users/me/settings': DEFAULT_SETTINGS,
-    'GET game-settings/sprint/standard': SPRINT_MODE_SETTINGS,
+    'GET game-settings/sprint': SPRINT_MODE_SETTINGS,
     'GET solo/sprint/seasons': SPRINT_SEASONS,
     'GET friends': NO_FRIENDS,
     ...api,

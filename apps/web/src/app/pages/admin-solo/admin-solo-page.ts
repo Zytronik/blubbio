@@ -11,7 +11,7 @@ import { formatSince, liveResource } from '../../core/api/live';
 import { ticker } from '../../core/time/timers';
 import { errorMessage } from '../../core/api/error-message';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
-import { GAME_MODE_NAMES, VARIANT_NAMES } from '../../core/game/mode-names';
+import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { FormButton } from '../../ui/form-button/form-button';
 
 @Component({
@@ -31,11 +31,7 @@ import { FormButton } from '../../ui/form-button/form-button';
               <div [class]="styles.text">
                 <app-player-name [username]="game.player.username" [class]="styles.name" />
                 <span [class]="styles.muted">
-                  {{ roles[game.player.isGuest ? 'guest' : 'user'] }} ·
-                  @if (game.variant !== 'standard') {
-                    {{ variants[game.variant] }} ·
-                  }
-                  started
+                  {{ roles[game.player.isGuest ? 'guest' : 'user'] }} · started
                   {{ game.startedAt | date: 'HH:mm:ss' }}
                 </span>
               </div>
@@ -63,7 +59,6 @@ export class AdminSoloPage {
   );
   protected readonly name = computed(() => GAME_MODE_NAMES[this.mode()].toLowerCase());
   protected readonly title = computed(() => `Running: ${GAME_MODE_NAMES[this.mode()]}`);
-  protected readonly variants = VARIANT_NAMES;
   protected readonly roles = ROLE_LABELS;
   protected readonly message = errorMessage;
   protected readonly loading = spinner();

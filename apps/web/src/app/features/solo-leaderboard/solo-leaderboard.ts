@@ -8,7 +8,7 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import type { SoloLeaderboard as Board, SoloMode, Variant } from '@blubbio/shared';
+import type { SoloLeaderboard as Board, SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { toastLoadErrors } from '../../core/api/toast-load-errors';
@@ -89,7 +89,6 @@ const EMPTY: Readonly<Record<SoloMode, Readonly<Record<Scope, string>>>> = {
 })
 export class SoloLeaderboard {
   readonly mode = input.required<SoloMode>();
-  readonly variant = input.required<Variant>();
   readonly extras = input<readonly LeaderboardExtra[]>([]);
 
   private readonly api = inject(GamesApiService);
@@ -110,11 +109,11 @@ export class SoloLeaderboard {
   });
 
   protected readonly seasons = resource({
-    params: () => ({ mode: this.mode(), variant: this.variant() }),
-    loader: ({ params }) => this.gameSettings.seasons(params.mode, params.variant),
+    params: () => this.mode(),
+    loader: ({ params }) => this.gameSettings.seasons(params),
   });
   protected readonly season = linkedSignal<unknown, number | null>({
-    source: () => [this.mode(), this.variant()],
+    source: () => this.mode(),
     computation: () => null,
   });
   protected readonly shownSeason = computed(() => {

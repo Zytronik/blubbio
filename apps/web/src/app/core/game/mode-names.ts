@@ -1,4 +1,4 @@
-import { MODE_VARIANTS, type GameMode, type Variant } from '@blubbio/shared';
+import type { GameMode } from '@blubbio/shared';
 
 export const GAME_MODE_NAMES: Readonly<Record<GameMode, string>> = {
   sprint: 'Sprint',
@@ -6,19 +6,3 @@ export const GAME_MODE_NAMES: Readonly<Record<GameMode, string>> = {
   highscore: 'Highscore',
   survival: 'Survival',
 };
-
-export const VARIANT_NAMES: Readonly<Record<Variant, string>> = {
-  standard: 'Standard',
-  ranked: 'Ranked',
-  rising: 'Rising',
-  classic: 'Classic',
-};
-
-export function variantTabs(mode: GameMode): { id: Variant; label: string }[] {
-  return MODE_VARIANTS[mode].map((id) => ({ id, label: VARIANT_NAMES[id] }));
-}
-
-export function boardName(mode: GameMode, variant: Variant): string {
-  const name = GAME_MODE_NAMES[mode];
-  return MODE_VARIANTS[mode].length > 1 ? `${name} ${VARIANT_NAMES[variant].toLowerCase()}` : name;
-}

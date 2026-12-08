@@ -6,10 +6,8 @@ import {
   type NewsItem,
   type PlayerActivity,
   type SoloMode,
-  type Variant,
 } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
-import { VARIANTS } from '../../game-settings/dto/game-mode.param';
 import { PlayerCardResponse } from '../../users/dto/player-card.response';
 
 export class ChannelStatsResponse implements ChannelStats {
@@ -29,9 +27,6 @@ export class NewsItemResponse implements NewsItem {
 
   @ApiProperty({ enum: SOLO_MODES })
   mode: SoloMode;
-
-  @ApiProperty({ enum: VARIANTS })
-  variant: Variant;
 
   rank: number;
   result: number;

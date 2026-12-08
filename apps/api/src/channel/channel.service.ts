@@ -50,16 +50,15 @@ export class ChannelService {
 
   async latestNews(): Promise<NewsItem[]> {
     const rows = await this.news.find({
-      relations: { user: true, settings: true },
+      relations: { user: true },
       order: { createdAt: 'DESC' },
       take: NEWS_SIZE,
     });
-    return rows.map(({ id, user, mode, settings, rank, result, createdAt }) => ({
+    return rows.map(({ id, user, mode, rank, result, createdAt }) => ({
       id,
       username: user.username,
       avatarUrl: user.avatarUrl,
       mode,
-      variant: settings.variant,
       rank,
       result,
       at: createdAt.toISOString(),

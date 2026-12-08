@@ -12,7 +12,7 @@ import { SurvivalPage } from './survival-page';
 function playing(settings: ModeSettings): ReturnType<typeof storyApp> {
   return storyApp({
     api: {
-      'GET game-settings/survival/classic': settings,
+      'GET game-settings/survival': settings,
       'GET solo/survival/seasons': SURVIVAL_SEASONS,
       'GET solo/survival/leaderboard': SURVIVAL_LEADERBOARD,
     },
@@ -36,7 +36,7 @@ export const Loading: Story = {
   decorators: [
     storyApp({
       api: {
-        'GET game-settings/survival/classic': PENDING,
+        'GET game-settings/survival': PENDING,
         'GET solo/survival/seasons': SURVIVAL_SEASONS,
         'GET solo/survival/leaderboard': SURVIVAL_LEADERBOARD,
       },

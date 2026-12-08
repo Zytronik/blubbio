@@ -103,12 +103,11 @@ describe('game settings', () => {
     });
   });
 
-  it('puts global settings into every variant, unless one of them cannot play them', () => {
-    const variants: ModeSettings[] = [
+  it('puts global settings into every mode, unless one of them cannot play them', () => {
+    const modes: ModeSettings[] = [
       {
         id: 1,
         mode: 'sprint',
-        variant: 'standard',
         settings: SPRINT_SETTINGS,
         since: '',
         savedBy: null,
@@ -116,19 +115,18 @@ describe('game settings', () => {
       {
         id: 2,
         mode: 'versus',
-        variant: 'ranked',
         settings: VERSUS_SETTINGS,
         since: '',
         savedBy: null,
       },
     ];
-    const saved = withGlobalEverywhere(withSetting(VERSUS_SETTINGS, 'hold', 'off'), variants);
+    const saved = withGlobalEverywhere(withSetting(VERSUS_SETTINGS, 'hold', 'off'), modes);
     expect(saved.ok && saved.value.map(({ settings }) => settings.hold)).toEqual(['off', 'off']);
     const huge = withSetting(VERSUS_SETTINGS, 'bagSize', 500);
-    const refused = withGlobalEverywhere(huge, variants);
-    expect(!refused.ok && refused.variant.mode).toBe('sprint');
-    expect(withGlobalEverywhere({ hold: 'off' }, variants).ok).toBe(false);
-    expect(withGlobalEverywhere('off', variants).ok).toBe(false);
+    const refused = withGlobalEverywhere(huge, modes);
+    expect(!refused.ok && refused.mode).toBe('sprint');
+    expect(withGlobalEverywhere({ hold: 'off' }, modes).ok).toBe(false);
+    expect(withGlobalEverywhere('off', modes).ok).toBe(false);
   });
 
   it('wants the messiness at the start to add up to 100%', () => {

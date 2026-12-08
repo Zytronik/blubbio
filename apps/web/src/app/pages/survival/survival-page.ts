@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import type { SoloOptions } from '@blubbio/game';
-import { defaultVariant } from '@blubbio/shared';
 import { spinner } from 'styled-system/recipes';
 import type { LeaderboardExtra } from '../../features/leaderboard-table/leaderboard-table';
 import { SoloScreen } from '../../features/solo-screen/solo-screen';
@@ -22,7 +21,6 @@ import { StartPicker } from './features/start-picker/start-picker';
   template: `
     <app-solo-screen
       mode="survival"
-      [variant]="variant"
       title="Survival"
       about="Rows push in faster and messier as time goes on. Stay alive as long as you can."
       [options]="options()"
@@ -41,19 +39,16 @@ import { StartPicker } from './features/start-picker/start-picker';
 export class SurvivalPage {
   private readonly gameSettings = inject(GameSettingsApiService);
 
-  protected readonly variant = defaultVariant('survival');
   protected readonly headStart = signal(0);
   protected readonly startSettings = resource({
-    loader: () => this.gameSettings.current('survival', this.variant),
+    loader: () => this.gameSettings.current('survival'),
   });
   protected readonly offersHeadStarts = computed(
     () => (this.startSettings.value()?.settings.headStarts.length ?? 0) > 0,
   );
-  protected readonly options = computed(
-    (): SoloOptions => ({
-      headStart: this.offersHeadStarts() ? this.headStart() : 0,
-    }),
-  );
+  protected readonly options = computed((): SoloOptions => ({
+    headStart: this.offersHeadStarts() ? this.headStart() : 0,
+  }));
   protected readonly extras = computed((): LeaderboardExtra[] =>
     this.offersHeadStarts() ? ['headStart'] : [],
   );

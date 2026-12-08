@@ -1,5 +1,5 @@
 import { VERSUS_SETTINGS } from '@blubbio/game';
-import { APP_VERSION, MODE_VARIANTS, type ModeSettings } from '@blubbio/shared';
+import { APP_VERSION, GAME_MODES, type ModeSettings } from '@blubbio/shared';
 import { describe, expect, it } from 'vitest';
 import { admin, guest, register } from '../testing/accounts';
 import { call } from '../testing/http';
@@ -27,63 +27,49 @@ async function versionIds(api: TestApi, token: string): Promise<number[]> {
 }
 
 async function current(api: TestApi, token: string): Promise<ModeSettings> {
-  return (await call<ModeSettings>(api, 'GET', '/game-settings/versus/ranked', { token })).body;
+  return (await call<ModeSettings>(api, 'GET', '/game-settings/versus', { token })).body;
 }
 
 describe.skipIf(!hasTestDatabase)('game settings', () => {
   const api = useTestApi();
 
-  describe('GET /game-settings/:mode/:variant', () => {
-    it('gives every variant of every mode, to guests too', async () => {
+  describe('GET /game-settings/:mode', () => {
+    it('gives every mode, to guests too', async () => {
       const kim = await guest(api());
-      for (const [mode, variants] of Object.entries(MODE_VARIANTS)) {
-        for (const variant of variants) {
-          const reply = await call<ModeSettings>(
-            api(),
-            'GET',
-            `/game-settings/${mode}/${variant}`,
-            {
-              token: kim.accessToken,
-            },
-          );
-          expect(reply.status, `${mode} ${variant}`).toBe(200);
-          expect(reply.body).toMatchObject({ mode, variant, id: expect.any(Number) });
-        }
+      for (const mode of GAME_MODES) {
+        const reply = await call<ModeSettings>(api(), 'GET', `/game-settings/${mode}`, {
+          token: kim.accessToken,
+        });
+        expect(reply.status, mode).toBe(200);
+        expect(reply.body).toMatchObject({ mode, id: expect.any(Number) });
       }
     });
 
     it('answers without a session, for the wiki', async () => {
-      const reply = await call<ModeSettings>(api(), 'GET', '/game-settings/sprint/standard');
+      const reply = await call<ModeSettings>(api(), 'GET', '/game-settings/sprint');
       expect(reply.status).toBe(200);
-      expect(reply.body).toMatchObject({ mode: 'sprint', variant: 'standard' });
+      expect(reply.body).toMatchObject({ mode: 'sprint' });
     });
 
-    it.each([
-      ['an unknown mode', '/game-settings/chess/standard'],
-      ['an unknown variant', '/game-settings/sprint/hard'],
-      ["another mode's variant", '/game-settings/sprint/rising'],
-    ])('refuses %s', async (_case, path) => {
+    it('refuses an unknown mode', async () => {
       const kim = await guest(api());
-      expect((await call(api(), 'GET', path, { token: kim.accessToken })).status).toBe(400);
+      const reply = await call(api(), 'GET', '/game-settings/chess', { token: kim.accessToken });
+      expect(reply.status).toBe(400);
     });
   });
 
   describe('GET /admin/game-settings', () => {
-    it('lists the current settings of every variant', async () => {
+    it('lists the current settings of every mode', async () => {
       const boss = await admin(api());
       const reply = await call<ModeSettings[]>(api(), 'GET', '/admin/game-settings', {
         token: boss.token,
       });
       expect(reply.status).toBe(200);
-      const listed = reply.body.map(({ mode, variant }) => `${mode}:${variant}`).toSorted();
-      const expected = Object.entries(MODE_VARIANTS)
-        .flatMap(([mode, variants]) => variants.map((variant) => `${mode}:${variant}`))
-        .toSorted();
-      expect(listed).toEqual(expected);
+      expect(reply.body.map(({ mode }) => mode)).toEqual(GAME_MODES);
     });
   });
 
-  describe('PUT /admin/game-settings/:mode/:variant', () => {
+  describe('PUT /admin/game-settings/:mode', () => {
     it('saves a new version that games start from, and names who saved it', async () => {
       const boss = await admin(api());
       const before = await current(api(), boss.token);
@@ -91,35 +77,35 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
         ...before.settings,
         prefillRows: before.settings.prefillRows === 7 ? 6 : 7,
       };
-      const reply = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus/ranked', {
+      const reply = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus', {
         token: boss.token,
         body: { settings, basedOn: [before.id] },
       });
       expect(reply.status).toBe(200);
       expect(reply.body.id).toBeGreaterThan(before.id);
-      expect(reply.body).toMatchObject({ mode: 'versus', variant: 'ranked', savedBy: 'Boss' });
+      expect(reply.body).toMatchObject({ mode: 'versus', savedBy: 'Boss' });
       expect(await current(api(), boss.token)).toEqual(reply.body);
     });
 
     it('keeps the version when nothing changed', async () => {
       const boss = await admin(api());
       const before = await current(api(), boss.token);
-      const reply = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus/ranked', {
+      const reply = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus', {
         token: boss.token,
         body: { settings: before.settings, basedOn: [before.id] },
       });
       expect(reply.body.id).toBe(before.id);
     });
 
-    it('changes only the variant it was saved for', async () => {
+    it('changes only the mode it was saved for', async () => {
       const boss = await admin(api());
       const sprint = (
-        await call<ModeSettings>(api(), 'GET', '/game-settings/sprint/standard', {
+        await call<ModeSettings>(api(), 'GET', '/game-settings/sprint', {
           token: boss.token,
         })
       ).body;
       const before = await current(api(), boss.token);
-      await call(api(), 'PUT', '/admin/game-settings/versus/ranked', {
+      await call(api(), 'PUT', '/admin/game-settings/versus', {
         token: boss.token,
         body: {
           settings: {
@@ -129,7 +115,7 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
           basedOn: [before.id],
         },
       });
-      const after = await call<ModeSettings>(api(), 'GET', '/game-settings/sprint/standard', {
+      const after = await call<ModeSettings>(api(), 'GET', '/game-settings/sprint', {
         token: boss.token,
       });
       expect(after.body).toEqual(sprint);
@@ -146,7 +132,7 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
     ])('refuses %s, and keeps the current version', async (_case, body) => {
       const boss = await admin(api());
       const before = await current(api(), boss.token);
-      const reply = await call(api(), 'PUT', '/admin/game-settings/versus/ranked', {
+      const reply = await call(api(), 'PUT', '/admin/game-settings/versus', {
         token: boss.token,
         body: { basedOn: [before.id], ...body },
       });
@@ -161,12 +147,12 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
         ...before.settings,
         prefillRows,
       });
-      const first = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus/ranked', {
+      const first = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus', {
         token: boss.token,
         body: { settings: edit(before.settings.prefillRows === 7 ? 6 : 7), basedOn: [before.id] },
       });
       expect(first.status).toBe(200);
-      const stale = await call(api(), 'PUT', '/admin/game-settings/versus/ranked', {
+      const stale = await call(api(), 'PUT', '/admin/game-settings/versus', {
         token: boss.token,
         body: { settings: edit(5), basedOn: [before.id] },
       });
@@ -174,23 +160,18 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
       expect(await current(api(), boss.token)).toEqual(first.body);
     });
 
-    it('refuses an unknown mode or a variant of another mode', async () => {
+    it('refuses an unknown mode', async () => {
       const boss = await admin(api());
-      for (const path of [
-        '/admin/game-settings/chess/standard',
-        '/admin/game-settings/versus/standard',
-      ]) {
-        const reply = await call(api(), 'PUT', path, {
-          token: boss.token,
-          body: { settings: VERSUS_SETTINGS },
-        });
-        expect(reply.status, path).toBe(400);
-      }
+      const reply = await call(api(), 'PUT', '/admin/game-settings/chess', {
+        token: boss.token,
+        body: { settings: VERSUS_SETTINGS },
+      });
+      expect(reply.status).toBe(400);
     });
 
     it('is for admins: a player gets nowhere', async () => {
       const ann = await register(api(), 'Ann');
-      const reply = await call(api(), 'PUT', '/admin/game-settings/versus/ranked', {
+      const reply = await call(api(), 'PUT', '/admin/game-settings/versus', {
         token: ann.token,
         body: { settings: VERSUS_SETTINGS },
       });
@@ -199,7 +180,7 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
   });
 
   describe('PUT /admin/game-settings/global', () => {
-    it('saves the global settings into every variant, and nothing else', async () => {
+    it('saves the global settings into every mode, and nothing else', async () => {
       const boss = await admin(api());
       const before = await current(api(), boss.token);
       const hold = before.settings.hold === 'off' ? 'once' : 'off';
@@ -215,7 +196,7 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
       );
     });
 
-    it("refuses settings a variant can't play, and saves none", async () => {
+    it("refuses settings a mode can't play, and saves none", async () => {
       const boss = await admin(api());
       const before = await current(api(), boss.token);
       const rules = { ...before.settings.rules, bagSize: 1 };
@@ -243,11 +224,11 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
       expect(reply.status).toBe(400);
     });
 
-    it('refuses a save when a variant was saved since, and saves none', async () => {
+    it('refuses a save when a mode was saved since, and saves none', async () => {
       const boss = await admin(api());
       const before = await current(api(), boss.token);
       const loaded = await versionIds(api(), boss.token);
-      const saved = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus/ranked', {
+      const saved = await call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus', {
         token: boss.token,
         body: {
           settings: { ...before.settings, prefillRows: before.settings.prefillRows === 7 ? 6 : 7 },

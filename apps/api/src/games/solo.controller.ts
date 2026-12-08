@@ -19,18 +19,15 @@ export class SoloController {
 
   @Get('seasons')
   @SignedIn()
-  @ApiBadRequestResponse({ description: 'Unknown mode, or a variant of another mode' })
-  seasons(
-    @Param() { mode }: SoloModeParam,
-    @Query() { variant }: SeasonQuery,
-  ): Promise<SeasonResponse[]> {
-    return this.gameSettings.seasons(mode, variant);
+  @ApiBadRequestResponse({ description: 'Unknown mode' })
+  seasons(@Param() { mode }: SoloModeParam): Promise<SeasonResponse[]> {
+    return this.gameSettings.seasons(mode);
   }
 
   @Get('leaderboard')
   @SignedIn()
   @ApiBadRequestResponse({
-    description: 'Unknown mode or scope, a variant of another mode, or a season that is no id',
+    description: 'Unknown mode or scope, or a season that is no id',
   })
   leaderboard(
     @CurrentUser() user: SessionUser,
@@ -43,7 +40,7 @@ export class SoloController {
   @Get('mine')
   @UsersOnly()
   @ApiBadRequestResponse({
-    description: 'Unknown mode, a variant of another mode, or a season that is no id',
+    description: 'Unknown mode, or a season that is no id',
   })
   mine(
     @CurrentUser() user: SessionUser,
@@ -53,7 +50,7 @@ export class SoloController {
     return this.soloBests.own(user, mode, this.season(mode, query));
   }
 
-  private season(mode: SoloMode, { variant, season }: SeasonQuery): number {
-    return season ?? this.gameSettings.currentFor(mode, variant).id;
+  private season(mode: SoloMode, { season }: SeasonQuery): number {
+    return season ?? this.gameSettings.currentFor(mode).id;
   }
 }

@@ -1,26 +1,25 @@
 # Game settings
 
-What each setting does and which modes use it. Admins edit them per mode and variant at
-`/admin/settings`; the fields, their limits and the checks are in
-`packages/shared/src/game-settings.ts`, the values in `packages/game/src/settings.ts`. A variant
-plays its latest version (`mode_settings`); a save that changes it starts a new version, which
-for a solo mode is a new season of its leaderboard.
+What each setting does and which modes use it. Admins edit them per mode at `/admin/settings`;
+the fields, their limits and the checks are in `packages/shared/src/game-settings.ts`, the values
+in `packages/game/src/settings.ts`. A mode plays its latest version (`mode_settings`); a save
+that changes it starts a new version, which for a solo mode is a new season of its leaderboard.
 
 What each term means for players: [the glossary](../wiki/glossary.md).
 
 Every setting has a scope (`SettingField.scope`):
 
-- **global**: the same in every mode and variant, so the modes stay consistent. The admin page's
-  Global tab edits them; `PUT /api/admin/game-settings/global` saves them into every variant
+- **global**: the same in every mode, so the modes stay consistent. The admin page's Global tab
+  edits them; `PUT /api/admin/game-settings/global` saves them into every mode
   (`withGlobalSettings`), each that changes getting a new version.
-- **mode**: each variant's own, on its mode's tab, only where the mode uses it.
+- **mode**: each mode's own, on its tab, only where the mode uses it.
 - **lobby**: `colors` and `clearSize`. Admin modes play the default (`SPRINT_SETTINGS`); only a
   room's host changes them.
 - **fixed**: `minAngle`, `maxAngle` and `messiness`. Never changed: `gameSettingsError` refuses
   anything but the default, in admin modes and rooms alike.
 
 A room plays `standard` (versus, from ranked's settings) or a race of sprint, highscore or
-survival (`LOBBY_MODES`), from that mode's default variant. The host may change every setting but
+survival (`LOBBY_MODES`), from that mode's settings. The host may change every setting but
 the fixed ones (`roomGameError`). A race's rounds silence the attack table (`roundSettings`):
 nobody sends garbage, and the round goes to the first board that wins (reaches `clearTarget`, or
 the most points at `timeLimit`) or to the last one standing (`matchResult`).

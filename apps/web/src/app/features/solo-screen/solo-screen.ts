@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { NO_OPTIONS, type SoloOptions } from '@blubbio/game';
-import type { SoloMode, Variant } from '@blubbio/shared';
+import type { SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { SoloRun } from '../../core/game/solo-run';
 import { FormButton } from '../../ui/form-button/form-button';
@@ -31,7 +31,7 @@ import { SoloResults } from '../solo-results/solo-results';
               </button>
             </div>
           </div>
-          <app-solo-leaderboard [mode]="mode()" [variant]="variant()" [extras]="extras()" />
+          <app-solo-leaderboard [mode]="mode()" [extras]="extras()" />
         </app-screen>
       }
       @case ('playing') {
@@ -60,7 +60,6 @@ import { SoloResults } from '../solo-results/solo-results';
 })
 export class SoloScreen {
   readonly mode = input.required<SoloMode>();
-  readonly variant = input.required<Variant>();
   readonly title = input.required<string>();
   readonly about = input<string>();
   readonly options = input<SoloOptions>(NO_OPTIONS);
@@ -73,6 +72,6 @@ export class SoloScreen {
   };
 
   protected play(): void {
-    void this.run.play(this.mode(), this.variant(), this.options());
+    void this.run.play(this.mode(), this.options());
   }
 }
