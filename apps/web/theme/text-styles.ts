@@ -5,6 +5,9 @@ export const textStyles = defineTextStyles({
     hero: {
       value: { fontSize: 'hero', lineHeight: 'none', fontWeight: 'black', letterSpacing: 'tight' },
     },
+    score: {
+      value: { fontSize: '3xl', lineHeight: 'none', fontWeight: 'black' },
+    },
     screen: {
       value: { fontSize: '2xl', lineHeight: 'tight', fontWeight: 'bold' },
     },
