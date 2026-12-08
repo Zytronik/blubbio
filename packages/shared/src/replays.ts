@@ -1,6 +1,7 @@
 import {
   type GameInput,
   GAME_OUTCOMES,
+  GAME_RULES_VERSION,
   type GameSettings,
   type HandlingSettings,
   type PlayStats,
@@ -10,7 +11,7 @@ import {
   encodeInputs,
 } from '@blubbio/game';
 import { GAME_MODES, type GameMode, MAX_GAME_INPUTS } from './games';
-import { RAINBOW_LIMITS } from './game-settings';
+import { RAINBOW_LIMITS, parsePlayedSettings } from './game-settings';
 import { isOneOf, isRecord, isWholeIn } from './guards';
 import { parseHandling } from './settings';
 import type { Ms, Tenths } from '@blubbio/game';
@@ -240,6 +241,14 @@ function parseHeader(
     return null;
   }
   if (!isWhole(rulesVersion, 1)) return null;
+  if (rulesVersion !== GAME_RULES_VERSION) {
+    return { mode, playedAt, rulesVersion, settings: otherRulesSettings(settings) };
+  }
+  const parsed = parsePlayedSettings(settings);
+  return parsed.ok ? { mode, playedAt, rulesVersion, settings: parsed.value } : null;
+}
+
+function otherRulesSettings(settings: Record<string, unknown>): GameSettings {
   const added = {
     burning: { perBag: 0, everyBags: 1, multiplier: 200 },
     rainbow: null,
@@ -247,12 +256,7 @@ function parseHeader(
     landingBubble: 100,
     perfectClearRows: 0,
   };
-  return {
-    mode,
-    playedAt,
-    rulesVersion,
-    settings: { ...added, ...settings } as unknown as GameSettings,
-  };
+  return { ...added, ...settings } as unknown as GameSettings;
 }
 
 function parseReplayBody(value: unknown): ReplayFile | null {
