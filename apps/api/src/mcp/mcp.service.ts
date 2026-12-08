@@ -9,6 +9,7 @@ import {
   isRecord,
   parseJsonRpc,
 } from '@blubbio/shared';
+import { webUrl } from '../common/web-addresses';
 import { McpTools } from './mcp.tools';
 
 const INSTRUCTIONS =
@@ -45,7 +46,14 @@ export class McpService {
         return result(id, {
           protocolVersion: isOneOf(MCP_PROTOCOL_VERSIONS, asked) ? asked : MCP_PROTOCOL_VERSIONS[0],
           capabilities: { tools: {} },
-          serverInfo: { name: 'blubbio', version: APP_VERSION },
+          serverInfo: {
+            name: 'blubbio',
+            version: APP_VERSION,
+            icons: [
+              { src: `${webUrl()}/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
+              { src: `${webUrl()}/icon-128.png`, mimeType: 'image/png', sizes: ['128x128'] },
+            ],
+          },
           instructions: INSTRUCTIONS,
         });
       }

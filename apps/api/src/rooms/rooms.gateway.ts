@@ -156,7 +156,7 @@ export class RoomsGateway
   async handleConnection(socket: RoomSocket): Promise<void> {
     const { user } = socket.data;
     const { id } = user;
-    const cameOnline = this.presence.connected(id);
+    const cameOnline = this.presence.connected(user);
     this.presence.seen(user);
     await socket.join(playerChannel(id));
     if (cameOnline && isRegistered(user)) await this.announceOnline(user);

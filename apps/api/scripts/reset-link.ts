@@ -1,6 +1,7 @@
 import { normalizeEmail, passwordResetPath, usernameKey } from '@blubbio/shared';
 import { issuePasswordResetToken, PASSWORD_RESET_TTL_MS } from '../src/auth/password-reset-tokens';
 import { PasswordResetTokenEntity } from '../src/auth/password-reset-token.entity';
+import { webUrl } from '../src/common/web-addresses';
 import dataSource from '../src/database/data-source';
 import { UserEntity } from '../src/users/user.entity';
 
@@ -21,12 +22,11 @@ async function main(): Promise<void> {
       dataSource.getRepository(PasswordResetTokenEntity),
       user.id,
     );
-    const webUrl = (process.env['WEB_URL'] || 'https://blubb.io').replace(/\/$/, '');
     const hours = PASSWORD_RESET_TTL_MS / (60 * 60 * 1000);
     console.log(
       `Reset link for "${user.username}" (${user.email ?? 'no email'}), valid ${hours} h:`,
     );
-    console.log(`${webUrl}${passwordResetPath(token)}`);
+    console.log(`${webUrl()}${passwordResetPath(token)}`);
   } finally {
     await dataSource.destroy();
   }

@@ -10,7 +10,7 @@ const AWAY_MS = 30_000;
 
 @Injectable()
 export class PresenceService {
-  private readonly tabs = new Map<string, number>();
+  private readonly tabs = new Map<string, { player: SessionUser; tabs: number }>();
   private readonly recentlyLeft = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly logger = new Logger(PresenceService.name);
 
@@ -28,9 +28,10 @@ export class PresenceService {
     });
   }
 
-  connected(playerId: string): boolean {
-    const tabs = this.tabs.get(playerId) ?? 0;
-    this.tabs.set(playerId, tabs + 1);
+  connected(player: SessionUser): boolean {
+    const playerId = player.id;
+    const tabs = this.tabs.get(playerId)?.tabs ?? 0;
+    this.tabs.set(playerId, { player, tabs: tabs + 1 });
     const back = this.recentlyLeft.has(playerId);
     clearTimeout(this.recentlyLeft.get(playerId));
     this.recentlyLeft.delete(playerId);
@@ -38,8 +39,8 @@ export class PresenceService {
   }
 
   disconnected(playerId: string): void {
-    const left = (this.tabs.get(playerId) ?? 1) - 1;
-    if (left > 0) this.tabs.set(playerId, left);
+    const open = this.tabs.get(playerId);
+    if (open && open.tabs > 1) open.tabs -= 1;
     else {
       this.tabs.delete(playerId);
       this.recentlyLeft.set(
@@ -51,6 +52,10 @@ export class PresenceService {
 
   isOnline(playerId: string): boolean {
     return this.tabs.has(playerId);
+  }
+
+  online(): SessionUser[] {
+    return [...this.tabs.values()].map(({ player }) => player);
   }
 
   onlineCount(): number {

@@ -1,12 +1,17 @@
 import type { AdminRoom, RunningGame } from './admin';
-import type { GameMode, Season, Variant } from './games';
+import type { GameMode, Season, SoloLeaderboardEntry, Variant } from './games';
 import { isRecord } from './guards';
 import type { RankedLeaderboardEntry, RankedLadderOverview } from './ranked';
 import type { ReplayRoundSummary } from './replays';
-import type { ChannelStats } from './social';
+import type { ChannelStats, PlayerActivity } from './social';
 import type { IsoTime } from './units';
 
-export const MCP_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'] as const;
+export const MCP_PROTOCOL_VERSIONS = [
+  '2025-11-25',
+  '2025-06-18',
+  '2025-03-26',
+  '2024-11-05',
+] as const;
 
 export type JsonRpcId = string | number;
 
@@ -71,13 +76,25 @@ export interface McpGame {
   rounds: ReplayRoundSummary[];
 }
 
+export interface McpSoloLeaderboard {
+  season: number;
+  entries: SoloLeaderboardEntry[];
+}
+
 export interface McpLadder {
   top: RankedLeaderboardEntry[];
   overview: RankedLadderOverview;
 }
 
+export interface McpOnlinePlayer {
+  username: string;
+  registered: boolean;
+  activity: PlayerActivity;
+}
+
 export interface McpLiveOverview {
   stats: ChannelStats;
+  online: McpOnlinePlayer[];
   rooms: AdminRoom[];
   soloGames: RunningGame[];
 }

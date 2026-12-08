@@ -115,14 +115,15 @@ export class SoloBestsService {
   }
 
   async leaderboard(
-    player: SessionUser,
+    player: SessionUser | null,
     mode: SoloMode,
     scope: LeaderboardScope,
     settingsId: number,
   ): Promise<SoloLeaderboard> {
-    if (scope === 'national' && player.country === null) return { entries: [], you: null };
+    const country = player?.country ?? null;
+    if (scope === 'national' && country === null) return { entries: [], you: null };
     const where: FindOptionsWhere<SoloBestEntity> =
-      scope === 'national' ? { settingsId, country: player.country ?? '' } : { settingsId };
+      scope === 'national' ? { settingsId, country: country ?? '' } : { settingsId };
     const bests = await this.soloBests.find({
       where,
       relations: { user: true, game: true },
@@ -139,7 +140,7 @@ export class SoloBestsService {
       take: SOLO_LEADERBOARD_SIZE,
     });
     const entries = bests.map((best, index) => bestEntry(best, index + 1));
-    if (!isRegistered(player) || bests.some((best) => best.userId === player.id)) {
+    if (!player || !isRegistered(player) || bests.some((best) => best.userId === player.id)) {
       return { entries, you: null };
     }
     const own = await this.soloBests.findOne({

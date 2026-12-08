@@ -11,14 +11,16 @@ import {
   type McpLiveOverview,
   type McpSeason,
   type McpSettingsVersion,
+  type McpSoloLeaderboard,
   type McpTool,
   type ModeSettings,
   type SettingsDifference,
 } from '@blubbio/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { admin, register } from '../testing/accounts';
 import { call } from '../testing/http';
 import { MCP_TEST_TOKEN, type TestApi, useTestApi } from '../testing/test-api';
+import { useSockets } from '../testing/sockets';
 import { hasTestDatabase } from '../testing/test-database';
 
 async function rpc(api: TestApi, method: string, params: object = {}): Promise<JsonRpcResponse> {
@@ -51,12 +53,22 @@ function documentedTools(): string[] {
 
 describe.skipIf(!hasTestDatabase)('mcp', () => {
   const api = useTestApi();
+  const connect = useSockets(() => api().url);
 
   describe('POST /mcp', () => {
     it('introduces itself and lists the tools docs/api.md describes', async () => {
-      const hello = await rpc(api(), 'initialize', { protocolVersion: '2025-06-18' });
+      const hello = await rpc(api(), 'initialize', { protocolVersion: '2025-11-25' });
       expect(hello).toMatchObject({
-        result: { protocolVersion: '2025-06-18', serverInfo: { name: 'blubbio' } },
+        result: {
+          protocolVersion: '2025-11-25',
+          serverInfo: {
+            name: 'blubbio',
+            icons: [
+              { src: 'https://blubb.io/favicon.svg', mimeType: 'image/svg+xml' },
+              { src: 'https://blubb.io/icon-128.png', mimeType: 'image/png' },
+            ],
+          },
+        },
       });
       const listed = await rpc(api(), 'tools/list');
       const tools = (listed as { result: { tools: McpTool[] } }).result.tools;
@@ -125,6 +137,32 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
       });
       const seasons = await tool<McpSeason[]>(api(), 'list_seasons', { mode: 'survival' });
       expect(seasons[0]).toMatchObject({ id: current.id, games: 1, players: 1 });
+      const board = await tool<McpSoloLeaderboard>(api(), 'solo_leaderboard', { mode: 'survival' });
+      expect(board).toMatchObject({
+        season: current.id,
+        entries: [{ rank: 1, username: 'Ann', replayGameId: recorded.body.id }],
+      });
+      expect(await toolText(api(), 'solo_leaderboard', { mode: 'versus' })).toMatch(/^ERROR mode/);
+      expect(
+        await toolText(api(), 'solo_leaderboard', { mode: 'sprint', season: current.id }),
+      ).toMatch(/^ERROR There's no sprint season/);
+    });
+
+    it("counts a ranked match once in its season's games", async () => {
+      const ann = await register(api(), 'Ann');
+      const ben = await register(api(), 'Ben');
+      const [annSocket, benSocket] = await Promise.all([connect(ann.token), connect(ben.token)]);
+      const firstRound = new Promise((resolve) => annSocket.once('match:start', resolve));
+      const handling = DEFAULT_SETTINGS.handling;
+      await annSocket.emitWithAck('ranked:join', { handling });
+      await benSocket.emitWithAck('ranked:join', { handling });
+      await firstRound;
+      benSocket.emit('room:leave');
+      const current = await tool<ModeSettings>(api(), 'get_settings', { mode: 'versus' });
+      await vi.waitFor(async () => {
+        const [season] = await tool<McpSeason[]>(api(), 'list_seasons', { mode: 'versus' });
+        expect(season).toMatchObject({ id: current.id, games: 1, players: 2 });
+      });
     });
 
     it('shows the ladder and what is being played now', async () => {
@@ -132,8 +170,15 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
       expect(ladder.top).toEqual([]);
       expect(ladder.overview.ranks).toHaveLength(16);
       expect(ladder.overview.unranked).toBe(0);
+      const ann = await register(api(), 'Ann');
+      await connect(ann.token);
+      await connect(ann.token);
       const live = await tool<McpLiveOverview>(api(), 'live_overview');
-      expect(live).toMatchObject({ rooms: [], soloGames: [] });
+      expect(live).toMatchObject({
+        online: [{ username: 'Ann', registered: true, activity: { kind: 'menus' } }],
+        rooms: [],
+        soloGames: [],
+      });
     });
 
     it('tells a wrong tool or wrong arguments apart from a wrong method', async () => {
@@ -162,6 +207,12 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
       const player = await register(api(), 'Ann');
       const signedIn = await call(api(), 'POST', '/mcp', { token: player.token, body: hello });
       expect(signedIn.status).toBe(401);
+      const fromAPage = await call(api(), 'POST', '/mcp', {
+        token: MCP_TEST_TOKEN,
+        body: hello,
+        headers: { Origin: 'https://example.com' },
+      });
+      expect(fromAPage.status).toBe(403);
       delete process.env['MCP_TOKEN'];
       try {
         const off = await call(api(), 'POST', '/mcp', { token: MCP_TEST_TOKEN, body: hello });

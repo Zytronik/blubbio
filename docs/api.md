@@ -87,8 +87,11 @@ arguments and calls an existing service. A tool's own logic goes into `packages/
 `packages/game`, where the app can use it too.
 
 It's off unless `MCP_TOKEN` is set (404), and every request needs `Authorization: Bearer
-<MCP_TOKEN>` (401). Generate the token with `openssl rand -base64 48`, set it per environment, and
-change it to cut every client off. Connecting from Claude Code:
+<MCP_TOKEN>` (401). A request from a web page whose `Origin` isn't in `CORS_ORIGINS` gets 403,
+as the protocol asks against DNS rebinding; Claude and other servers send no `Origin`. The
+server's icons are the web app's `favicon.svg` and `icon-128.png`, at `WEB_URL`. Generate the
+token with `openssl rand -base64 48`, set it per environment, and change it to cut every client
+off. Connecting from Claude Code:
 `claude mcp add --transport http blubbio-dev <api>/api/mcp --header "Authorization: Bearer <token>"`.
 To browse and try the tools without Claude: `npx @modelcontextprotocol/inspector`.
 
@@ -98,7 +101,8 @@ To browse and try the tools without Claude: `npx @modelcontextprotocol/inspector
 - `list_seasons`: a variant's seasons with how many games and players each had.
 - `get_game`: a recorded game's rounds, players, winners and each board's stats.
 - `ranked_ladder`: the top of the ranked leaderboard, players per rank and the unranked.
-- `live_overview`: players online and playing, the rooms and the running solo games.
+- `solo_leaderboard`: a solo mode's global leaderboard, this season or another.
+- `live_overview`: who is online and what each is doing, the rooms and the running solo games.
 
 The MCP test checks that this list matches the tools.
 

@@ -8,11 +8,15 @@ import {
   type McpLiveOverview,
   type McpSeason,
   type McpSettingsVersion,
+  type McpSoloLeaderboard,
   type McpTool,
   type ModeSettings,
   type SettingsDifference,
+  SOLO_MODES,
+  type SoloMode,
   type Variant,
   isOneOf,
+  isRegistered,
   isWholeIn,
   roundWins,
   settingsDifferences,
@@ -22,7 +26,9 @@ import { ChannelService } from '../channel/channel.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { GamesService } from '../games/games.service';
 import { ReplaysService } from '../games/replays.service';
+import { SoloBestsService } from '../games/solo-bests.service';
 import { RankedService } from '../ranked/ranked.service';
+import { PresenceService } from '../rooms/presence.service';
 import { RoomsService } from '../rooms/rooms.service';
 import { RunningGamesService } from '../rooms/running-games.service';
 
@@ -64,6 +70,11 @@ const MODE = arg(
   { type: 'string', enum: GAME_MODES, description: 'The game mode.' },
   (value): value is GameMode => isOneOf(GAME_MODES, value),
   `one of ${GAME_MODES.join(', ')}`,
+);
+const SOLO_MODE = arg(
+  { type: 'string', enum: SOLO_MODES, description: 'The solo game mode.' },
+  (value): value is SoloMode => isOneOf(SOLO_MODES, value),
+  `one of ${SOLO_MODES.join(', ')}`,
 );
 const VARIANT = arg(
   {
@@ -163,6 +174,20 @@ export class McpTools {
       },
     }),
     tool({
+      name: 'solo_leaderboard',
+      description:
+        "The global leaderboard of a solo mode's season, best first: each player's best result, a sprint's time in ms, a highscore's points or the ms a survival run reached. The season a variant plays now when no season is given.",
+      args: { mode: SOLO_MODE, variant: optional(VARIANT), season: optional(SEASON) },
+      run: async ({ mode, variant, season }): Promise<McpSoloLeaderboard> => {
+        const { id } =
+          season === undefined
+            ? this.gameSettings.currentFor(mode, variant)
+            : await this.season(mode, season);
+        const { entries } = await this.soloBests.leaderboard(null, mode, 'global', id);
+        return { season: id, entries };
+      },
+    }),
+    tool({
       name: 'get_game',
       description:
         "A recorded game with every round: who played, who won, how long it lasted, and each board's stats counted from the replay. Stats are null for games played under older rules.",
@@ -190,10 +215,15 @@ export class McpTools {
     tool({
       name: 'live_overview',
       description:
-        "What's happening now: players online and playing, every room with its players, and the solo games being played.",
+        "What's happening now: who is online and what each is doing, every room with its players, and the solo games being played.",
       args: {},
       run: async (): Promise<McpLiveOverview> => ({
         stats: await this.channel.stats(),
+        online: this.presence.online().map((player) => ({
+          username: player.username,
+          registered: isRegistered(player),
+          activity: this.presence.activity(player.id, null),
+        })),
         rooms: this.rooms.adminRooms(),
         soloGames: this.runningGames.all(),
       }),
@@ -204,9 +234,11 @@ export class McpTools {
     private readonly gameSettings: GameSettingsService,
     private readonly games: GamesService,
     private readonly replays: ReplaysService,
+    private readonly soloBests: SoloBestsService,
     private readonly ranked: RankedService,
     private readonly channel: ChannelService,
     private readonly rooms: RoomsService,
+    private readonly presence: PresenceService,
     private readonly runningGames: RunningGamesService,
   ) {}
 
