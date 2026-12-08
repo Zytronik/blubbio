@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.31.0](https://github.com/Zytronik/blubbio/compare/v1.30.1...v1.31.0) (2026-12-08)
+
+
+### Features
+
+* **visuals:** show the current level under the combo on every board ([#273](https://github.com/Zytronik/blubbio/issues/273)) ([95638e2](https://github.com/Zytronik/blubbio/commit/95638e21c831e2c06e295c6457ce93b0e487f384))
+* **web:** bigger time and points in highscore ([#274](https://github.com/Zytronik/blubbio/issues/274)) ([944faf6](https://github.com/Zytronik/blubbio/commit/944faf6e1c9611f9296b89ce728f7771631913be))
+* **web:** count down the seconds to the next round ([#275](https://github.com/Zytronik/blubbio/issues/275)) ([38c540c](https://github.com/Zytronik/blubbio/commit/38c540c0aa5ad92c29b2b1339de26b389e0d3fe9))
+* **web:** hear your opponent's board, and every board you watch ([#272](https://github.com/Zytronik/blubbio/issues/272)) ([a064102](https://github.com/Zytronik/blubbio/commit/a0641028597f7fecada090a808702778199e4a98))
+
+
+### Refactoring
+
+* lint rules for five repeated patterns ([#271](https://github.com/Zytronik/blubbio/issues/271)) ([5fee04b](https://github.com/Zytronik/blubbio/commit/5fee04bc3b66d4635118597ced6e96d090904e12))
+
 ## [1.30.1](https://github.com/Zytronik/blubbio/compare/v1.30.0...v1.30.1) (2026-12-08)
 
 
