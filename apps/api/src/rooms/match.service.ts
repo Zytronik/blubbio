@@ -142,7 +142,7 @@ export class MatchService {
     this.series.delete(roomId);
     if (!series || series.rounds.length === 0) return;
     this.games
-      .recordMatch(series.players, series.rounds, winner, series.season, ratingChanges)
+      .recordMatch(series.players, series.rounds, { winner, season: series.season, ratingChanges })
       .catch((error: unknown) => this.logger.error('Recording a versus match failed', error));
   }
 

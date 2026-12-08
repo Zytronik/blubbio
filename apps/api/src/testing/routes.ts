@@ -4,7 +4,7 @@ import { RequestMethod } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { MESSAGE_METADATA } from '@nestjs/websockets/constants';
 import { AdminAuthGuard, JwtAuthGuard, UserAuthGuard } from '../auth/jwt-auth.guard';
-import { McpTokenGuard } from '../mcp/mcp-token.guard';
+import { McpAccessGuard } from '../mcp/mcp-access.guard';
 
 export const SOURCE = join(__dirname, '..');
 
@@ -48,7 +48,7 @@ function accessOf(...targets: object[]): Access {
     const found: unknown = Reflect.getMetadata(GUARDS_METADATA, target);
     return Array.isArray(found) ? found : [];
   });
-  if (guards.includes(McpTokenGuard)) return 'mcpToken';
+  if (guards.includes(McpAccessGuard)) return 'mcpToken';
   if (guards.includes(AdminAuthGuard)) return 'adminOnly';
   if (guards.includes(UserAuthGuard)) return 'usersOnly';
   if (guards.includes(JwtAuthGuard)) return 'signedIn';

@@ -58,10 +58,6 @@ export class PresenceService {
     return [...this.tabs.values()].map(({ player }) => player);
   }
 
-  onlineCount(): number {
-    return this.tabs.size;
-  }
-
   playingCount(): number {
     return this.runningGames.all().length + this.rooms.playersInMatches();
   }

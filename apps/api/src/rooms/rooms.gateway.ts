@@ -481,9 +481,7 @@ export class RoomsGateway
     if (!players) return;
     const room = this.rooms.get(roomId);
     if (!room) return;
-    const season = room.ranked ? this.gameSettings.currentFor('versus', 'ranked') : null;
-    const settings = season?.settings ?? roundSettings(room.game);
-    const start = this.matches.start(roomId, players, settings, season?.id ?? null);
+    const start = this.matches.start(roomId, players, roundSettings(room.game), room.season);
     this.server.to(roomChannel(roomId)).emit('match:start', start);
     this.server
       .to(matchWatchers(roomId))
@@ -553,7 +551,8 @@ export class RoomsGateway
       (id) => this.presence.isOnline(id) && this.rooms.roomFor(id) === null,
     );
     for (const players of pairs) {
-      const room = this.rooms.createRanked(players, this.startingGame('standard'));
+      const season = this.gameSettings.currentFor('versus', 'ranked');
+      const room = this.rooms.createRanked(players, season);
       for (const { id } of players) {
         this.server.in(playerChannel(id)).socketsJoin(roomChannel(room.id));
       }

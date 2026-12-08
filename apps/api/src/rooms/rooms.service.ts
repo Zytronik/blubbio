@@ -10,6 +10,7 @@ import {
   seatedPlayers,
   type AdminRoom,
   type MatchEnd,
+  type ModeSettings,
   type Room,
   type RoomPlayer,
   type RoomResult,
@@ -94,23 +95,25 @@ export class RoomsService {
       players: [{ ...player, playing: true }],
       status: 'waiting',
       ranked: false,
+      season: null,
       series: null,
     };
     this.add(room);
     return room;
   }
 
-  createRanked(players: [RoomPlayer, RoomPlayer], game: RoomGame): Room {
+  createRanked(players: [RoomPlayer, RoomPlayer], { id, settings }: ModeSettings): Room {
     const seated = players.map((player) => ({ ...player, playing: true, ready: true }));
     const playerIds = seated.map((player) => player.id);
     const room: Room = {
       id: this.newRoomId(),
       settings: { name: 'Ranked match', maxPlayers: 2, isPrivate: true, firstTo: RANKED_FIRST_TO },
-      game,
+      game: { mode: 'standard', settings },
       hostId: players[0].id,
       players: seated,
       status: 'playing',
       ranked: true,
+      season: id,
       series: { playerIds, wins: [0, 0], round: 1 },
     };
     this.add(room).gameStartedAt = new Date();

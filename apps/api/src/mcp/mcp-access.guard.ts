@@ -23,7 +23,7 @@ function digest(text: string): Buffer {
 }
 
 @Injectable()
-export class McpTokenGuard implements CanActivate {
+export class McpAccessGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const expected = process.env['MCP_TOKEN'] ?? '';
     if (expected === '') throw new NotFoundException('MCP is off on this server.');
@@ -46,6 +46,6 @@ export function McpAccess(): ReturnType<typeof applyDecorators> {
     ApiUnauthorizedResponse({ description: 'Not the MCP token' }),
     ApiForbiddenResponse({ description: 'Sent from a web page that is not the game' }),
     ApiNotFoundResponse({ description: 'MCP is off: the server has no MCP_TOKEN' }),
-    UseGuards(McpTokenGuard),
+    UseGuards(McpAccessGuard),
   );
 }

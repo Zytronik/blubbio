@@ -183,8 +183,7 @@ export class McpTools {
           season === undefined
             ? this.gameSettings.currentFor(mode, variant)
             : await this.season(mode, season);
-        const { entries } = await this.soloBests.leaderboard(null, mode, 'global', id);
-        return { season: id, entries };
+        return { season: id, entries: await this.soloBests.top(mode, id) };
       },
     }),
     tool({

@@ -11,7 +11,7 @@ import {
 import { ApiAcceptedResponse, ApiBody, ApiOkResponse, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { JsonRpcResponse } from '@blubbio/shared';
 import type { Response } from 'express';
-import { McpAccess } from './mcp-token.guard';
+import { McpAccess } from './mcp-access.guard';
 import { McpService } from './mcp.service';
 
 @ApiTags('mcp')

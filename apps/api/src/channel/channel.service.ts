@@ -40,7 +40,7 @@ export class ChannelService {
     );
     const played: unknown = Array.isArray(rows) ? rows[0] : null;
     return {
-      online: this.presence.onlineCount(),
+      online: this.presence.online().length,
       playing: this.presence.playingCount(),
       registeredPlayers: await this.users.countBy({ bannedAt: IsNull() }),
       gamesPlayed: isRecord(played) ? Number(played['games']) : 0,

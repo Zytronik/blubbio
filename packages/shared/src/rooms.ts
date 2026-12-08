@@ -102,6 +102,7 @@ export interface Room {
   players: RoomPlayer[];
   status: RoomStatus;
   ranked: boolean;
+  season: number | null;
   series: RoomSeries | null;
 }
 
