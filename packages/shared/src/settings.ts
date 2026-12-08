@@ -143,7 +143,7 @@ export function parseSettings(value: unknown): PlayerSettings {
   const controls = isRecord(stored['controls']) ? stored['controls'] : {};
 
   const used = new Set<string>();
-  const parsedControls = {} as Controls;
+  const parsedControls: Controls = { ...DEFAULT_SETTINGS.controls };
   for (const action of CONTROL_ACTIONS) {
     const keys = controls[action];
     const wanted = isKeyList(keys) ? keys : DEFAULT_SETTINGS.controls[action];

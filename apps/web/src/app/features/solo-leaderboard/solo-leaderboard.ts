@@ -96,17 +96,17 @@ export class SoloLeaderboard {
   private readonly auth = inject(AuthStore);
   private readonly gameSettings = inject(GameSettingsApiService);
 
-  protected readonly scope = signal<string>('global');
+  protected readonly scope = signal<Scope>('global');
   protected readonly isGuest = this.auth.isGuest;
   protected readonly country = computed(() => this.auth.user()?.country ?? null);
-  protected readonly tabs = computed((): Tab[] => [
+  protected readonly tabs = computed((): Tab<Scope>[] => [
     { id: 'me', label: 'Me' },
     { id: 'national', label: this.country() ? `National (${this.country()})` : 'National' },
     { id: 'global', label: 'Global' },
   ]);
   protected readonly empty = computed(() => {
     const texts = EMPTY[this.mode()];
-    return texts[this.scope() as Scope] ?? texts.global;
+    return texts[this.scope()];
   });
 
   protected readonly seasons = resource({
@@ -148,7 +148,7 @@ export class SoloLeaderboard {
     toastLoadErrors(this.board, 'The leaderboard');
   }
 
-  private load(mode: SoloMode, scope: string, season: number): Promise<Board> {
+  private load(mode: SoloMode, scope: Scope, season: number): Promise<Board> {
     if (scope === 'global' || scope === 'national') {
       return this.api.leaderboard(mode, scope, season);
     }

@@ -96,7 +96,10 @@ describe('replay files', () => {
   it('plays settings from before burning bubbles and the rainbow meter with both off', async () => {
     const { burning: _, rainbow: __, ...settings } = file.settings;
     const decoded = await decodeReplayFile(
-      await encodeReplayFile({ ...file, settings: settings as GameSettings }, compress),
+      await encodeReplayFile(
+        { ...file, rulesVersion: 1, settings: settings as GameSettings },
+        compress,
+      ),
       decompress,
     );
     expect(decoded).toMatchObject({
@@ -128,6 +131,11 @@ describe('replay files', () => {
     expect(await errorOf(await encodeReplayFile({ ...file, rounds }, compress))).toMatch(/damaged/);
     const winner = file.rounds.map((round) => ({ ...round, winner: 2 }));
     expect(await errorOf(await encodeReplayFile({ ...file, rounds: winner }, compress))).toMatch(
+      /damaged/,
+    );
+    const rules = { ...file.settings.rules, rows: -3 };
+    const settings = { ...file.settings, rules };
+    expect(await errorOf(await encodeReplayFile({ ...file, settings }, compress))).toMatch(
       /damaged/,
     );
   });

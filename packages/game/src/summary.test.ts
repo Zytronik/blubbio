@@ -58,6 +58,17 @@ describe('combineStats', () => {
 });
 
 describe('parseInputs', () => {
+  it('keeps only what an input is made of', () => {
+    const sent = [
+      { t: 5, type: 'press', control: 'left', note: 'x'.repeat(1000) },
+      { t: 9, type: 'shoot', control: 'left' },
+    ];
+    expect(parseInputs(sent, 10)).toEqual([
+      { t: 5, type: 'press', control: 'left' },
+      { t: 9, type: 'shoot' },
+    ]);
+  });
+
   it('accepts well-formed inputs in order of time', () => {
     const inputs = [
       { t: 0, type: 'press', control: 'right' },

@@ -90,8 +90,8 @@ export {
   type PlayStats,
   addCounts,
   combineStats,
-  isPlayerInput,
   parseInputs,
+  parsePlayerInput,
   shotsPerSecond,
   summarizeReplay,
 } from './summary';

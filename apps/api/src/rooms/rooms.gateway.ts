@@ -8,7 +8,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import { type HandlingSettings, applyOptions, isPlayerInput } from '@blubbio/game';
+import { type HandlingSettings, applyOptions, parsePlayerInput } from '@blubbio/game';
 import {
   MATCH_TICK_MS,
   VS_SCREEN_MS,
@@ -429,7 +429,8 @@ export class RoomsGateway
   input(@ConnectedSocket() socket: RoomSocket, @MessageBody() input: unknown): InputResult {
     const { id } = socket.data.user;
     const room = this.rooms.roomFor(id);
-    const seated = room && isPlayerInput(input) ? this.matches.input(room.id, id, input) : null;
+    const parsed = parsePlayerInput(input);
+    const seated = room && parsed ? this.matches.input(room.id, id, parsed) : null;
     if (!room || !seated) return { ok: false };
     socket.to(roomChannel(room.id)).emit('match:input', seated);
     this.server.to(matchWatchers(room.id)).emit('watched:input', seated);
