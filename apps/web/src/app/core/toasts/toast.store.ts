@@ -1,4 +1,6 @@
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { errorMessage } from '../api/error-message';
+import { type Mark, whilePending } from '../pending/pending';
 
 export interface Toast {
   id: number;
@@ -25,9 +27,25 @@ export const ToastStore = signalStore(
       setTimeout(() => dismiss(toast.id), DURATION_MS[status]);
     };
 
+    const attempt = async (
+      mark: Mark,
+      work: () => Promise<unknown>,
+      failed?: string,
+    ): Promise<boolean> => {
+      try {
+        await whilePending(mark, work);
+        return true;
+      } catch (error: unknown) {
+        const message = errorMessage(error);
+        show('error', failed === undefined ? message : `${failed} ${message}`);
+        return false;
+      }
+    };
+
     return {
       success: (text: string): void => show('success', text),
       error: (text: string): void => show('error', text),
+      attempt,
       dismiss,
     };
   }),

@@ -15,13 +15,13 @@ import {
 } from '@blubbio/shared';
 import { AuthApiService } from '../../core/auth/auth-api.service';
 import { AuthStore } from '../../core/auth/auth.store';
-import { errorMessage } from '../../core/api/error-message';
 import { FormButton } from '../../ui/form-button/form-button';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
 import { checkForm, required, rule, ruleWithMessage } from '../../core/forms/validators';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { AUTH_STYLES, AuthPanel } from '../../ui/auth-panel/auth-panel';
 import { newPasswordControls } from '../../core/forms/new-password';
+import { flag } from '../../core/pending/pending';
 
 type Step = 'username' | 'login' | 'register' | 'forgot';
 
@@ -86,15 +86,10 @@ export class WelcomePage {
 
   protected async continue(): Promise<void> {
     if (!checkForm(this.usernameForm)) return;
-    this.checking.set(true);
-    try {
+    await this.toasts.attempt(flag(this.checking), async () => {
       const { available } = await this.api.usernameAvailability({ username: this.username() });
       this.go(available ? 'register' : 'login');
-    } catch (error: unknown) {
-      this.toasts.error(errorMessage(error));
-    } finally {
-      this.checking.set(false);
-    }
+    });
   }
 
   protected async playAsGuest(): Promise<void> {

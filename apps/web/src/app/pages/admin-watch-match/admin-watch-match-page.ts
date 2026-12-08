@@ -9,7 +9,7 @@ import { VersusView } from '../../features/versus-view/versus-view';
 import { ClockService } from '../../core/rooms/clock.service';
 import { MatchWatch } from '../../core/rooms/match-watch';
 import { keepWatching } from '../../core/rooms/keep-watching';
-import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from '../../core/rooms/socket.service';
+import { NO_ANSWER, SocketService } from '../../core/rooms/socket.service';
 
 type Watch =
   | { status: 'joining' }
@@ -46,7 +46,8 @@ const BACK = '/admin/rooms';
 export class AdminWatchMatchPage {
   readonly roomId = input.required<string>();
 
-  private readonly socket = inject(SocketService).socket;
+  private readonly sockets = inject(SocketService);
+  private readonly socket = this.sockets.socket;
   private readonly clock = inject(ClockService);
   private readonly router = inject(Router);
 
@@ -93,9 +94,7 @@ export class AdminWatchMatchPage {
 
   private async join(): Promise<void> {
     try {
-      const result = await this.socket
-        .timeout(ANSWER_TIMEOUT_MS)
-        .emitWithAck('watch:match', this.roomId());
+      const result = await this.sockets.ask('watch:match', this.roomId());
       if (result.ok) this.show(result.snapshot, result.usernames);
       else if (this.end() === null) this.watch.set({ status: 'failed', error: result.error });
     } catch {

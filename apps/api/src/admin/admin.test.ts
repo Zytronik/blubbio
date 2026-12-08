@@ -226,6 +226,15 @@ describe.skipIf(!hasTestDatabase)('admin', () => {
       expect(loginAgain.status).toBe(403);
     });
 
+    it("hides a banned player's profile and games", async () => {
+      const boss = await admin(api());
+      const ann = await register(api(), 'Ann');
+      await call(api(), 'PUT', `/admin/users/${ann.user.id}/ban`, { token: boss.token });
+      for (const path of ['/profiles/Ann', '/profiles/Ann/games']) {
+        expect((await call(api(), 'GET', path, { token: boss.token })).status).toBe(404);
+      }
+    });
+
     it('never bans yourself, and says when there is no such player', async () => {
       const boss = await admin(api());
       expect(

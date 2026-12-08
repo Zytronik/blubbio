@@ -17,6 +17,7 @@ import { formatGameTime } from './format-time';
 import { GameSettingsApiService } from './game-settings-api.service';
 import { GamesApiService } from './games-api.service';
 import { saveGuestBest } from './guest-bests';
+import { flag } from '../pending/pending';
 
 const NOT_SAVED = "This run isn't saved. Download the replay to keep it.";
 const REGISTER = 'Register to get on the leaderboards.';
@@ -71,16 +72,15 @@ export class SoloRun {
   readonly starting = signal(false);
 
   async play(mode: SoloMode, options = NO_OPTIONS): Promise<void> {
-    this.starting.set(true);
-    try {
-      const settings = await this.gameSettings.current(mode);
-      this.phase.set({ name: 'playing', settings, options });
-    } catch (error: unknown) {
-      this.toasts.error(`The game couldn't start. ${errorMessage(error)}`);
-      this.phase.set({ name: 'lobby' });
-    } finally {
-      this.starting.set(false);
-    }
+    const started = await this.toasts.attempt(
+      flag(this.starting),
+      async () => {
+        const settings = await this.gameSettings.current(mode);
+        this.phase.set({ name: 'playing', settings, options });
+      },
+      "The game couldn't start.",
+    );
+    if (!started) this.phase.set({ name: 'lobby' });
   }
 
   toLobby(): void {

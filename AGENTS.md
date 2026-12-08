@@ -30,8 +30,10 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - Our own lint rules (`tools/lint/blubbio.mjs`, oxlint `jsPlugins`) check what used to be prose
   here: deterministic `packages/game`, framework-free packages, web layers (`core/` < `ui/` <
   `features/` < `pages/`, a page keeps its parts), no raw timers or socket listeners in ui, features
-  and pages (`core/time/timers.ts`, `keepWatching`), browser storage only through
-  `core/storage/storage.ts`, `isRegistered()`, no JSDoc, no
+  and pages (`core/time/timers.ts`, `keepWatching`) or in the API (`KeyedTimers`), browser storage
+  only through `core/storage/storage.ts`, a pending state through `toasts.attempt` /
+  `whilePending`, socket requests through `SocketService.ask`, players found by name through
+  `Players`, exported parsers returning `Parsed<T>`, `isRegistered()`, no JSDoc, no
   lint-disable comments and no comment that excuses code, such as a TODO
   or one explaining a cast. A rule that never fits a package is off in its `.oxlintrc.json`. When an agent needs correcting, prefer a
   rule there (with a message that says what to do instead) over a line here.

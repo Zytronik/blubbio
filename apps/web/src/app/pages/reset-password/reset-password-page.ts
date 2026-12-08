@@ -19,6 +19,7 @@ import { ToastStore } from '../../core/toasts/toast.store';
 import { AUTH_STYLES, AuthPanel } from '../../ui/auth-panel/auth-panel';
 import { newPasswordControls } from '../../core/forms/new-password';
 import { MenuSound } from '../../core/audio/menu-sound';
+import { flag } from '../../core/pending/pending';
 
 type LinkState =
   | { status: 'checking' }
@@ -56,8 +57,8 @@ type LinkState =
         }
         @case ('valid') {
           <p [class]="styles.text">
-            For <span [class]="styles.name">{{ validUsername() }}</span
-            >. This logs you out on every device.
+            For <span [class]="styles.name">{{ validUsername() }}</span>. This logs you out on every
+            device.
           </p>
           <form [formGroup]="form" [class]="styles.form" (ngSubmit)="save()">
             <input type="hidden" autocomplete="username" [value]="validUsername()" />
@@ -132,16 +133,11 @@ export class ResetPasswordPage implements OnInit {
   protected async save(): Promise<void> {
     const token = this.token();
     if (!token || !checkForm(this.form)) return;
-    this.saving.set(true);
-    try {
+    await this.toasts.attempt(flag(this.saving), async () => {
       await this.api.resetPassword({ token, password: this.form.controls.password.value });
       await this.auth.logout();
       this.toasts.success('Password changed. Log in with your new one.');
       await this.router.navigateByUrl('/welcome');
-    } catch (error: unknown) {
-      this.toasts.error(errorMessage(error));
-    } finally {
-      this.saving.set(false);
-    }
+    });
   }
 }

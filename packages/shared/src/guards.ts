@@ -1,3 +1,7 @@
+import type { Parsed } from '@blubbio/game';
+
+export type { Parsed };
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -17,8 +21,6 @@ export function isOneOf<T extends string | number>(
 ): value is T {
   return (options as readonly unknown[]).includes(value);
 }
-
-export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 export function parserFrom<T extends object>(
   error: (value: unknown) => string | null,

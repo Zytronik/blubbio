@@ -31,6 +31,7 @@ import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { type SettingGroupFields, settingGroups } from '../../core/game/setting-groups';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { SettingsForm } from '../../features/settings-form/settings-form';
+import { flag } from '../../core/pending/pending';
 
 const GLOBAL = 'global';
 const GLOBAL_SOURCE: GameMode = 'versus';
@@ -213,16 +214,15 @@ export class AdminSettingsPage {
     const panel = this.panel();
     const draft = this.draft();
     if (!draft) return;
-    this.saving.set(true);
-    try {
-      if (panel.kind === 'global') await this.saveGlobal(draft);
-      else await this.saveMode(panel.source, draft);
-      this.toasts.success(panel.savedText);
-    } catch (error: unknown) {
-      this.toasts.error(`The settings weren't saved. ${errorMessage(error)}`);
-    } finally {
-      this.saving.set(false);
-    }
+    await this.toasts.attempt(
+      flag(this.saving),
+      async () => {
+        if (panel.kind === 'global') await this.saveGlobal(draft);
+        else await this.saveMode(panel.source, draft);
+        this.toasts.success(panel.savedText);
+      },
+      "The settings weren't saved.",
+    );
   }
 
   private async saveMode(mode: GameMode, settings: GameSettings): Promise<void> {

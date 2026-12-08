@@ -5,8 +5,9 @@ import { ClockService } from './clock.service';
 import type { MatchPlayback } from './match-playback';
 import { MatchSession } from './match-session';
 import { MatchWatch } from './match-watch';
-import { ANSWER_TIMEOUT_MS, SocketService } from './socket.service';
+import { SocketService } from './socket.service';
 import { RoomsStore } from './rooms.store';
+import { whilePending } from '../pending/pending';
 
 export interface FinishedRound {
   start: MatchStart;
@@ -15,7 +16,8 @@ export interface FinishedRound {
 
 @Injectable({ providedIn: 'root' })
 export class MatchService {
-  private readonly socket = inject(SocketService).socket;
+  private readonly sockets = inject(SocketService);
+  private readonly socket = this.sockets.socket;
   private readonly clock = inject(ClockService);
   private readonly auth = inject(AuthStore);
   private readonly rooms = inject(RoomsStore);
@@ -83,20 +85,18 @@ export class MatchService {
 
   private async sync(): Promise<void> {
     if (this.syncing) return;
-    this.syncing = true;
-    try {
-      const result = await this.socket.timeout(ANSWER_TIMEOUT_MS).emitWithAck('match:sync');
-      const session = this.session();
-      if (!result.ok) {
-        if (session && this.end() === null) this.close();
-      } else if (session && session.start.startsAt === result.snapshot.start.startsAt) {
-        session.resync(result.snapshot);
-      } else {
-        this.begin(result.snapshot);
-      }
-    } catch {
-    } finally {
-      this.syncing = false;
+    const result = await whilePending(
+      (on) => (this.syncing = on),
+      () => this.sockets.ask('match:sync'),
+    ).catch(() => null);
+    if (result === null) return;
+    const session = this.session();
+    if (!result.ok) {
+      if (session && this.end() === null) this.close();
+    } else if (session && session.start.startsAt === result.snapshot.start.startsAt) {
+      session.resync(result.snapshot);
+    } else {
+      this.begin(result.snapshot);
     }
   }
 }

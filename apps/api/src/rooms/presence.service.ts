@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { type IsoTime, type PlayerActivity, type SessionUser, isRegistered } from '@blubbio/shared';
 import { Repository } from 'typeorm';
+import { KeyedTimers } from '../common/keyed-timers';
 import { UserEntity } from '../users/user.entity';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
@@ -9,9 +10,9 @@ import { RunningGamesService } from './running-games.service';
 const AWAY_MS = 30_000;
 
 @Injectable()
-export class PresenceService {
+export class PresenceService implements OnModuleDestroy {
   private readonly connections = new Map<string, { player: SessionUser; tabs: number }>();
-  private readonly recentlyLeft = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly recentlyLeft = new KeyedTimers();
   private readonly logger = new Logger(PresenceService.name);
 
   constructor(
@@ -20,6 +21,10 @@ export class PresenceService {
     @InjectRepository(UserEntity)
     private readonly users: Repository<UserEntity>,
   ) {}
+
+  onModuleDestroy(): void {
+    this.recentlyLeft.stopAll();
+  }
 
   seen(player: SessionUser): void {
     if (!isRegistered(player)) return;
@@ -33,8 +38,7 @@ export class PresenceService {
     const tabs = this.connections.get(playerId)?.tabs ?? 0;
     this.connections.set(playerId, { player, tabs: tabs + 1 });
     const back = this.recentlyLeft.has(playerId);
-    clearTimeout(this.recentlyLeft.get(playerId));
-    this.recentlyLeft.delete(playerId);
+    this.recentlyLeft.stop(playerId);
     return tabs === 0 && !back;
   }
 
@@ -43,10 +47,7 @@ export class PresenceService {
     if (open && open.tabs > 1) this.connections.set(playerId, { ...open, tabs: open.tabs - 1 });
     else {
       this.connections.delete(playerId);
-      this.recentlyLeft.set(
-        playerId,
-        setTimeout(() => this.recentlyLeft.delete(playerId), AWAY_MS),
-      );
+      this.recentlyLeft.after(playerId, AWAY_MS, () => {});
     }
   }
 

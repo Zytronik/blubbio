@@ -7,7 +7,16 @@
   "jsPlugins": ["../../tools/lint/blubbio.mjs"],
   "rules": {
     "blubbio/is-registered": "error",
-    "blubbio/no-comments": "error"
+    "blubbio/no-comments": "error",
+    "blubbio/one-player-lookup": "error",
+    "blubbio/parsed-result": "error",
+    "blubbio/no-raw-timers": [
+      "error",
+      {
+        "where": "the API",
+        "instead": "use KeyedTimers (common/keyed-timers.ts) and stop them in onModuleDestroy, so nothing keeps running after the app closes."
+      }
+    ]
   },
   "overrides": [
     {
@@ -16,6 +25,12 @@
         "blubbio/no-comments": "off",
         "blubbio/no-disable-comments": "error",
         "blubbio/no-excuse-comments": "error"
+      }
+    },
+    {
+      "files": ["src/common/keyed-timers.ts"],
+      "rules": {
+        "blubbio/no-raw-timers": "off"
       }
     }
   ]

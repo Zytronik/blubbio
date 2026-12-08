@@ -25,6 +25,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
 import { copyText } from '../../core/toasts/copy-text';
 import { ToastStore } from '../../core/toasts/toast.store';
+import { keyed } from '../../core/pending/pending';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -277,17 +278,16 @@ export class AdminUsersPage {
   }
 
   protected async makeResetLink(user: AdminUser): Promise<void> {
-    this.busy.set(user.id);
-    try {
-      const { token, expiresAt } = await this.api.resetLink(user.id);
-      const url = `${location.origin}${passwordResetPath(token)}`;
-      this.linkField.setValue(url);
-      this.resetLink.set({ username: user.username, url, expiresAt });
-    } catch (error: unknown) {
-      this.toasts.error(`No reset link. ${errorMessage(error)}`);
-    } finally {
-      this.busy.set(null);
-    }
+    await this.toasts.attempt(
+      keyed(this.busy, user.id),
+      async () => {
+        const { token, expiresAt } = await this.api.resetLink(user.id);
+        const url = `${location.origin}${passwordResetPath(token)}`;
+        this.linkField.setValue(url);
+        this.resetLink.set({ username: user.username, url, expiresAt });
+      },
+      'No reset link.',
+    );
   }
 
   protected selectAll(event: FocusEvent): void {
@@ -302,15 +302,10 @@ export class AdminUsersPage {
   }
 
   private async act(user: AdminUser, change: () => Promise<unknown>, done: string): Promise<void> {
-    this.busy.set(user.id);
-    try {
+    await this.toasts.attempt(keyed(this.busy, user.id), async () => {
       await change();
       this.toasts.success(done);
       this.users.reload();
-    } catch (error: unknown) {
-      this.toasts.error(errorMessage(error));
-    } finally {
-      this.busy.set(null);
-    }
+    });
   }
 }

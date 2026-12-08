@@ -45,6 +45,7 @@ import { ToastStore } from '../../core/toasts/toast.store';
 import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
 import { type RoomChange, RoomGame } from './features/room-game/room-game';
 import { PlayerRow } from './ui/player-row/player-row';
+import { flag, keyed, whilePending } from '../../core/pending/pending';
 
 @Component({
   selector: 'app-room-page',
@@ -338,14 +339,11 @@ export class RoomPage implements OnInit {
 
   protected async ready(ready: boolean): Promise<void> {
     if (ready) {
-      this.gettingReady.set(true);
       try {
-        await this.loader.load();
+        await whilePending(flag(this.gettingReady), () => this.loader.load());
       } catch {
         this.toasts.error(GAME_NOT_LOADED);
         return;
-      } finally {
-        this.gettingReady.set(false);
       }
     }
     this.rooms.ready(ready);
@@ -387,12 +385,7 @@ export class RoomPage implements OnInit {
     change: RoomChange,
     request: () => Promise<boolean>,
   ): Promise<boolean> {
-    this.changing.set(change);
-    try {
-      return await request();
-    } finally {
-      this.changing.set(null);
-    }
+    return whilePending(keyed(this.changing, change), request);
   }
 
   protected async saveName(): Promise<void> {

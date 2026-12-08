@@ -133,9 +133,22 @@ const layers = {
   },
 };
 
+const WEB_TIMERS =
+  'use frameLoop, repeat, ticker, Delay or afterOtherListeners (core/time/timers.ts), which stop with their component. A workaround timer usually patches over a missing signal or input: fix that instead.';
+
 const noRawTimers = {
-  meta: { type: 'problem' },
+  meta: {
+    type: 'problem',
+    schema: [
+      {
+        type: 'object',
+        properties: { where: { type: 'string' }, instead: { type: 'string' } },
+        additionalProperties: false,
+      },
+    ],
+  },
   create(context) {
+    const { where = 'ui, features and pages', instead = WEB_TIMERS } = context.options[0] ?? {};
     return {
       CallExpression(node) {
         const { callee } = node;
@@ -149,12 +162,14 @@ const noRawTimers = {
         if (callee.type === 'MemberExpression' && callee.object.name !== 'window') return;
         context.report({
           node,
-          message: `No ${name} in ui, features and pages: use frameLoop, repeat, ticker, Delay or afterOtherListeners (core/time/timers.ts), which stop with their component. A workaround timer usually patches over a missing signal or input: fix that instead.`,
+          message: `No ${name} in ${where}: ${instead}`,
         });
       },
     };
   },
 };
+
+const homeOf = (context, home) => home.test(context.filename.replaceAll('\\', '/'));
 
 const STORAGES = new Set(['localStorage', 'sessionStorage']);
 const STORAGE_HOME = /core\/storage\/storage\.ts$/;
@@ -162,7 +177,7 @@ const STORAGE_HOME = /core\/storage\/storage\.ts$/;
 const noRawStorage = {
   meta: { type: 'problem' },
   create(context) {
-    if (STORAGE_HOME.test(context.filename.replaceAll('\\', '/'))) return {};
+    if (homeOf(context, STORAGE_HOME)) return {};
     return {
       Identifier(node) {
         if (!STORAGES.has(node.name)) return;
@@ -355,6 +370,86 @@ const noJsdoc = {
   },
 };
 
+const LOOKUPS = /^(find|exist|count)/;
+
+const onePlayerLookup = {
+  meta: { type: 'problem' },
+  create(context) {
+    if (homeOf(context, /users\/players\.ts$/)) return {};
+    return {
+      Property(node) {
+        if (node.key.type !== 'Identifier' || node.key.name !== 'usernameKey') return;
+        const call = node.parent.parent;
+        if (call?.type !== 'CallExpression' || call.callee.type !== 'MemberExpression') return;
+        if (!LOOKUPS.test(call.callee.property.name ?? '')) return;
+        context.report({
+          node,
+          message:
+            "Look players up by name through Players (users/players.ts): player() leaves banned ones out and says there's no such player, named() finds any account.",
+        });
+      },
+    };
+  },
+};
+
+const pendingAction = {
+  meta: { type: 'problem' },
+  create(context) {
+    if (homeOf(context, /core\/pending\/pending\.ts$/)) return {};
+    return {
+      TryStatement(node) {
+        if (!node.finalizer) return;
+        context.report({
+          node: node.finalizer,
+          message:
+            'No finally here: toasts.attempt(mark, work, failed) shows a pending state and the error toast, whilePending(mark, work) only the pending state (flag(signal) or keyed(signal, key), core/pending/pending.ts).',
+        });
+      },
+    };
+  },
+};
+
+const socketAsk = {
+  meta: { type: 'problem' },
+  create(context) {
+    if (homeOf(context, /core\/rooms\/socket\.service\.ts$/)) return {};
+    return {
+      CallExpression(node) {
+        const { callee } = node;
+        if (callee.type !== 'MemberExpression' || callee.computed) return;
+        if (callee.property.name !== 'emitWithAck') return;
+        context.report({
+          node,
+          message:
+            "Ask the server with SocketService.ask(event, ...args): it waits for the answer as long as every request does, and rejects when there's none (NO_ANSWER).",
+        });
+      },
+    };
+  },
+};
+
+const returnsNull = (type) =>
+  type?.type === 'TSUnionType' && type.types.some((member) => member.type === 'TSNullKeyword');
+
+const parsedResult = {
+  meta: { type: 'problem' },
+  create(context) {
+    return {
+      ExportNamedDeclaration(node) {
+        const fn = node.declaration;
+        if (fn?.type !== 'FunctionDeclaration' || !/^parse[A-Z]/.test(fn.id?.name ?? '')) return;
+        const input = fn.params[0]?.typeAnnotation?.typeAnnotation;
+        if (input?.type !== 'TSUnknownKeyword') return;
+        if (!returnsNull(fn.returnType?.typeAnnotation)) return;
+        context.report({
+          node: fn.id,
+          message: `${fn.id.name} is a parser others call: return Parsed<T> (ok and the value, or the error saying what's wrong), not T | null.`,
+        });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: 'blubbio' },
   rules: {
@@ -369,5 +464,9 @@ export default {
     'no-excuse-comments': noExcuseComments,
     'no-comments': noComments,
     'no-raw-storage': noRawStorage,
+    'one-player-lookup': onePlayerLookup,
+    'pending-action': pendingAction,
+    'socket-ask': socketAsk,
+    'parsed-result': parsedResult,
   },
 };

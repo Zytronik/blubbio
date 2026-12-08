@@ -9,7 +9,7 @@ import { Screen } from '../../ui/screen/screen';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
 import { keepWatching } from '../../core/rooms/keep-watching';
-import { ANSWER_TIMEOUT_MS, NO_ANSWER, SocketService } from '../../core/rooms/socket.service';
+import { NO_ANSWER, SocketService } from '../../core/rooms/socket.service';
 import { SoloWatcher } from './solo-watcher';
 
 type Watch =
@@ -49,7 +49,8 @@ export class WatchSoloPage {
   readonly mode = input<SoloMode | null>(null);
   readonly playerId = input.required<string>();
 
-  private readonly socket = inject(SocketService).socket;
+  private readonly sockets = inject(SocketService);
+  private readonly socket = this.sockets.socket;
   private readonly loader = inject(GameLoader);
 
   protected readonly watch = signal<Watch>({ status: 'joining' });
@@ -95,9 +96,7 @@ export class WatchSoloPage {
       return;
     }
     try {
-      const result = await this.socket
-        .timeout(ANSWER_TIMEOUT_MS)
-        .emitWithAck('watch:solo', this.playerId());
+      const result = await this.sockets.ask('watch:solo', this.playerId());
       if (!result.ok) {
         this.watch.set({ status: 'failed', error: result.error });
         return;

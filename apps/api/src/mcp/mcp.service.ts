@@ -36,9 +36,8 @@ export class McpService {
 
   async answer(body: unknown): Promise<JsonRpcResponse | null> {
     const request = parseJsonRpc(body);
-    if (!request)
-      return failure(null, JSON_RPC_ERRORS.invalidRequest, 'Not a JSON-RPC 2.0 request.');
-    const { id, method, params } = request;
+    if (!request.ok) return failure(null, JSON_RPC_ERRORS.invalidRequest, request.error);
+    const { id, method, params } = request.value;
     if (id === null) return null;
     switch (method) {
       case 'initialize': {
