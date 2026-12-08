@@ -615,8 +615,7 @@ export class ReplayView {
         this.show(next, 0, true);
         return null;
       }
-      const followed = this.watchedIndex();
-      const watched = boards[followed];
+      const watched = boards[this.watchedIndex()];
       if (watched) this.stats.set(statRows(player.stats(watched, t), this.replay().file.mode));
       this.t.set(t);
       this.playing.set(player.playing);
@@ -626,7 +625,6 @@ export class ReplayView {
         boards,
         times: boards.map((board) => board.endedAt ?? t),
         events,
-        followed,
         muted: !player.playing || player.speed > MAX_SOUND_SPEED,
       };
     });

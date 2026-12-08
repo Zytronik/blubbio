@@ -167,7 +167,7 @@ export class GameStage {
         if (sound !== null) this.audio.play(sound);
         this.banner.set(banner);
       }
-      return { boards: [state], times: [t], events: [events], followed: 0, muted: false };
+      return { boards: [state], times: [t], events: [events], muted: false };
     });
   }
 }

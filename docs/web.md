@@ -52,6 +52,8 @@ current.file)`, so another replay gets a new view: a view plays the one it start
   monotone cubic (PCHIP): smooth, but never above a peak or below zero between two samples.
 - **Game sounds** play as the first version of the game played them. A clear follows its shot in
   the same batch of events, which tells whether it bounced off a wall first.
+  Every board on screen plays its own: a player hears their opponent too, and a watcher hears
+  every board they watch.
 
 ## Guests' saved bests
 
