@@ -102,11 +102,20 @@ function explanation({ winner, reason }: MatchEnd, seat: number | null, finish: 
   return winner === null ? 'Both topped out at the same moment.' : 'Knockout.';
 }
 
-function progressOf(board: GameState | undefined): string | null {
+interface Progress {
+  count: string;
+  unit: string;
+}
+
+function progressOf(board: GameState | undefined): Progress | null {
   if (!board) return null;
   const left = bubblesLeft(board);
-  if (left !== null) return `${left} left`;
-  return board.settings.score ? `${formatPoints(board.stats.score)} points` : null;
+  if (left !== null) return { count: String(left), unit: 'left' };
+  return board.settings.score ? { count: formatPoints(board.stats.score), unit: 'points' } : null;
+}
+
+function sameProgress(a: readonly (Progress | null)[], b: readonly (Progress | null)[]): boolean {
+  return a.length === b.length && a.every((line, i) => line?.count === b[i]?.count);
 }
 
 function roundHeadline(
@@ -132,7 +141,7 @@ function seatsOf(session: MatchPlayback): number[] {
   template: `
     <main [class]="styles.root">
       <header [class]="styles.hud">
-        <span [class]="styles.time">{{ time() }}</span>
+        <span [class]="scored() ? styles.scoreTime : styles.time">{{ time() }}</span>
         @if (!watching()) {
           <dl [class]="styles.readout" aria-label="Connection">
             <dt>Ping</dt>
@@ -184,7 +193,10 @@ function seatsOf(session: MatchPlayback): number[] {
                 <span [class]="styles.muted">(you)</span>
               }
               @if (progress()[$index]; as line) {
-                <span [class]="styles.progress">{{ line }}</span>
+                <span [class]="styles.progress">
+                  <span [class]="scored() ? styles.scoreCount : undefined">{{ line.count }}</span>
+                  {{ line.unit }}
+                </span>
               }
             </h2>
             <div #stage [class]="styles.stage">
@@ -272,6 +284,7 @@ export class VersusView {
   private readonly stages = viewChildren<ElementRef<HTMLElement>>('stage');
 
   protected readonly seats = computed(() => seatsOf(this.session()));
+  protected readonly scored = computed(() => this.mode() === 'highscore');
   protected readonly watching = computed(() => this.session().seat === null);
   protected readonly ping = computed(() => {
     const ping = this.clock.ping();
@@ -285,7 +298,7 @@ export class VersusView {
   private readonly boards = new MountedBoards<BoardRenderer>();
   protected readonly loading = signal<'loading' | 'failed' | 'done'>('loading');
   protected readonly banners = boardBanners();
-  protected readonly progress = signal<(string | null)[]>([]);
+  protected readonly progress = signal<(Progress | null)[]>([], { equal: sameProgress });
 
   protected readonly scoreLine = computed(() => {
     const score = this.score();
@@ -389,6 +402,11 @@ export class VersusView {
       color: 'mode.rooms',
       fontVariantNumeric: 'tabular-nums',
     }),
+    scoreTime: css({
+      textStyle: 'heading.score',
+      color: 'mode.rooms',
+      fontVariantNumeric: 'tabular-nums',
+    }),
     readout: css({
       display: 'grid',
       gridAutoFlow: 'column',
@@ -407,8 +425,14 @@ export class VersusView {
       minH: '0',
     }),
     board: css({ display: 'flex', flexDir: 'column', gap: 'field', minH: '0' }),
-    name: css({ display: 'flex', gap: 'field', textStyle: 'body.label' }),
-    progress: css({ flex: '1', textAlign: 'end', fontVariantNumeric: 'tabular-nums' }),
+    name: css({ display: 'flex', alignItems: 'baseline', gap: 'field', textStyle: 'body.label' }),
+    progress: css({
+      flex: '1',
+      textAlign: 'end',
+      whiteSpace: 'nowrap',
+      fontVariantNumeric: 'tabular-nums',
+    }),
+    scoreCount: css({ textStyle: 'heading.score' }),
     muted: css({ layerStyle: 'muted' }),
     stage: css({ pos: 'relative', flex: '1', minH: '0', overflow: 'hidden' }),
     banner: css({
@@ -545,8 +569,7 @@ export class VersusView {
     const { state } = session;
     const first = state.boards[seats[0] ?? 0];
     this.time.set(formatGameTime((first && timeLeft(first, state.t)) ?? state.t));
-    const progress = seats.map((seat) => progressOf(state.boards[seat]));
-    if (progress.join() !== this.progress().join()) this.progress.set(progress);
+    this.progress.set(seats.map((seat) => progressOf(state.boards[seat])));
     if (session instanceof MatchSession) {
       const { numbers } = session;
       this.graces.set(seats.map((seat) => numbers.graces[seat] ?? 0).join(' / ') + ' ms');

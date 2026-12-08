@@ -1,10 +1,14 @@
-import type { MatchEnd, MatchSnapshot } from '@blubbio/shared';
+import type { LobbyMode, MatchEnd, MatchSnapshot } from '@blubbio/shared';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import type { FinishedRound } from '../../core/rooms/match.service';
 import { MatchSession } from '../../core/rooms/match-session';
 import { MatchWatch } from '../../core/rooms/match-watch';
-import { MATCH_RECORD, MATCH_SNAPSHOT } from '../../../stories/sample-data';
+import {
+  HIGHSCORE_MODE_SETTINGS,
+  MATCH_RECORD,
+  MATCH_SNAPSHOT,
+} from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import type { MatchScore } from '../../core/rooms/series-score';
 import { VersusView } from './versus-view';
@@ -16,6 +20,7 @@ interface Args {
   canEnd: boolean;
   snapshot: MatchSnapshot;
   watching: boolean;
+  mode: LobbyMode;
 }
 
 const meta: Meta<Args> = {
@@ -29,16 +34,25 @@ const meta: Meta<Args> = {
     canEnd: false,
     snapshot: MATCH_SNAPSHOT,
     watching: false,
+    mode: 'standard',
   },
-  render: ({ end, score, rounds, canEnd, snapshot, watching }) => {
+  render: ({ end, score, rounds, canEnd, snapshot, watching, mode }) => {
     const session = watching
       ? new MatchWatch(snapshot)
       : new MatchSession(snapshot, 0, () => undefined);
     if (end) session.stop();
     return {
       moduleMetadata: { imports: [VersusView] },
-      props: { session, end, score, rounds, canEnd, usernames: ['Zytronik', 'Guest-a8b3cd'] },
-      template: `<app-versus-view [session]="session" [end]="end" [score]="score" [rounds]="rounds" [canEnd]="canEnd" [usernames]="usernames" />`,
+      props: {
+        session,
+        end,
+        score,
+        rounds,
+        canEnd,
+        mode,
+        usernames: ['Zytronik', 'Guest-a8b3cd'],
+      },
+      template: `<app-versus-view [session]="session" [end]="end" [score]="score" [rounds]="rounds" [canEnd]="canEnd" [mode]="mode" [usernames]="usernames" />`,
     };
   },
 };
@@ -62,6 +76,15 @@ export const OpponentLeft: Story = {
 };
 export const EndedByHost: Story = {
   args: { end: { winner: null, reason: 'host', record: MATCH_RECORD } },
+};
+export const Highscore: Story = {
+  args: {
+    mode: 'highscore',
+    snapshot: {
+      ...MATCH_SNAPSHOT,
+      start: { ...MATCH_SNAPSHOT.start, settings: HIGHSCORE_MODE_SETTINGS.settings },
+    },
+  },
 };
 export const Watching: Story = { args: { watching: true } };
 export const WatchedToTheEnd: Story = {
