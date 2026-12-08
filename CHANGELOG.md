@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.29.0](https://github.com/Zytronik/blubbio/compare/v1.28.0...v1.29.0) (2026-12-08)
+
+
+### Features
+
+* show combos, correct ranked stats and protect settings saves ([#261](https://github.com/Zytronik/blubbio/issues/261)) ([4fdcf0e](https://github.com/Zytronik/blubbio/commit/4fdcf0efcbd9253beebf5bbcfec1d0cf4e73d2c9))
+
 ## [1.28.0](https://github.com/Zytronik/blubbio/compare/v1.27.0...v1.28.0) (2026-12-07)
 
 
