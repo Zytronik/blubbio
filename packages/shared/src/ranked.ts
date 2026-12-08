@@ -52,6 +52,25 @@ export function rankIndex(rating: number, ladder: RankLadder): number {
   return index;
 }
 
+export interface RankShare {
+  rank: RankId;
+  players: number;
+}
+
+export interface RankedLadderOverview {
+  ranks: RankShare[];
+  unranked: number;
+}
+
+export function rankShares(ratings: readonly number[], ladder: RankLadder): RankShare[] {
+  const counts = RANKS.map(() => 0);
+  for (const rating of ratings) {
+    const index = rankIndex(rating, ladder);
+    counts[index] = (counts[index] ?? 0) + 1;
+  }
+  return RANKS.map(({ id }, index) => ({ rank: id, players: counts[index] ?? 0 }));
+}
+
 export interface RankStep {
   rank: RankId;
   at: number;
