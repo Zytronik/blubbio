@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.30.1](https://github.com/Zytronik/blubbio/compare/v1.30.0...v1.30.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **shared:** show the current version again ([#267](https://github.com/Zytronik/blubbio/issues/267)) ([d895e29](https://github.com/Zytronik/blubbio/commit/d895e29dda4d817cbbf7af126426b87223315c68))
+* **web:** clear sounds play when the shot bubble lands ([#270](https://github.com/Zytronik/blubbio/issues/270)) ([0a89809](https://github.com/Zytronik/blubbio/commit/0a89809cf3bb64590815f32b144be1a563681f6f))
+
+
+### Refactoring
+
+* one settings line per mode, no variants ([#269](https://github.com/Zytronik/blubbio/issues/269)) ([642326a](https://github.com/Zytronik/blubbio/commit/642326a41cf3f61b0e897b871c0dfddd34e16cfd))
+
 ## [1.30.0](https://github.com/Zytronik/blubbio/compare/v1.29.0...v1.30.0) (2026-12-08)
 
 
