@@ -36,6 +36,7 @@ interface Series {
   rounds: MatchRound[];
   rainbows: BySeat<Tenths>;
   referee: Referee | null;
+  season: number | null;
 }
 
 interface Playing {
@@ -54,7 +55,12 @@ export class MatchService {
     return performance.now();
   }
 
-  start(roomId: string, players: RoomPlayer[], first: GameSettings): MatchStart {
+  start(
+    roomId: string,
+    players: RoomPlayer[],
+    first: GameSettings,
+    season: number | null,
+  ): MatchStart {
     const series = this.series.get(roomId);
     const settings = series?.rounds[0]?.replay.settings ?? first;
     const start: MatchStart = {
@@ -68,7 +74,9 @@ export class MatchService {
     };
     const referee = createReferee(start);
     if (series) series.referee = referee;
-    else this.series.set(roomId, { players: [...players], rounds: [], rainbows: [], referee });
+    else {
+      this.series.set(roomId, { players: [...players], rounds: [], rainbows: [], referee, season });
+    }
     return start;
   }
 
@@ -134,7 +142,7 @@ export class MatchService {
     this.series.delete(roomId);
     if (!series || series.rounds.length === 0) return;
     this.games
-      .recordMatch(series.players, series.rounds, winner, ratingChanges)
+      .recordMatch(series.players, series.rounds, winner, series.season, ratingChanges)
       .catch((error: unknown) => this.logger.error('Recording a versus match failed', error));
   }
 

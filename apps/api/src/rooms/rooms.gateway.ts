@@ -481,7 +481,9 @@ export class RoomsGateway
     if (!players) return;
     const room = this.rooms.get(roomId);
     if (!room) return;
-    const start = this.matches.start(roomId, players, roundSettings(room.game));
+    const season = room.ranked ? this.gameSettings.currentFor('versus', 'ranked') : null;
+    const settings = season?.settings ?? roundSettings(room.game);
+    const start = this.matches.start(roomId, players, settings, season?.id ?? null);
     this.server.to(roomChannel(roomId)).emit('match:start', start);
     this.server
       .to(matchWatchers(roomId))

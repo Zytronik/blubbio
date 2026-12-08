@@ -41,7 +41,8 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
 - **Bans and role changes** reach an open session with its next refresh, at most 15 minutes
   later. A ban ends the refresh tokens at once.
 - **games:** `replay_id` is null for games from before replays were kept. `settings_id` is the
-  season of a solo game, and null for versus. `seat` is the player's seat in the replay.
+  season of a solo game or a ranked match, and null for other versus matches, whose settings the
+  host may have changed. `seat` is the player's seat in the replay.
   `rating_change` is set for ranked matches only. A match is one game per registered player, all
   sharing one replay, saved in one transaction so a replay never exists without its games.
 - **replays:** one per played match, every round. `players`, `handlings`, `inputs`, `rainbows`
