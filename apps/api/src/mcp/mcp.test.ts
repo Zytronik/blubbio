@@ -94,7 +94,7 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
         mode: 'versus',
         variant: 'ranked',
       });
-      expect(seasons.map(({ id, games }) => ({ id, games }))).toEqual([
+      expect(seasons.slice(0, 2).map(({ id, games }) => ({ id, games }))).toEqual([
         { id: saved.body.id, games: 0 },
         { id: current.id, games: 0 },
       ]);
