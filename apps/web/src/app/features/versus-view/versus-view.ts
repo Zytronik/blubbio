@@ -31,6 +31,7 @@ import {
   replayFile,
   replayRecord,
   seriesWinner,
+  ROUND_PAUSE_MS,
 } from '@blubbio/shared';
 import type { BoardRenderer } from '@blubbio/visuals';
 import { css } from 'styled-system/css';
@@ -56,13 +57,14 @@ import type { MatchPlayback } from '../../core/rooms/match-playback';
 import type { FinishedRound } from '../../core/rooms/match.service';
 import { MatchSession } from '../../core/rooms/match-session';
 import { SettingsStore } from '../../core/settings/settings.store';
-import { repeat } from '../../core/time/timers';
+import { repeat, ticker } from '../../core/time/timers';
 
 const TABLE = tableRecipe();
 
 const COUNTDOWN_STEP_MS = 1000;
 const GO_MS = 500;
 const PING_EVERY_MS = 2000;
+const COUNTDOWN_TICK_MS = 250;
 
 const MATCH_TAB = 'match';
 
@@ -199,7 +201,8 @@ function seatsOf(session: MatchPlayback): number[] {
               <h2 id="round-result" [class]="styles.headline">{{ round.headline }}</h2>
               <p [class]="styles.bigScore">{{ round.score }}</p>
               <p [class]="styles.muted" role="status">
-                First to {{ round.firstTo }} · the next round starts in a moment.
+                First to {{ round.firstTo }} · the next round starts
+                {{ nextRoundIn() > 0 ? 'in ' + nextRoundIn() + ' s' : 'now' }}.
               </p>
             </section>
           </div>
@@ -309,6 +312,13 @@ export class VersusView {
       score: this.scoreOf(score),
       firstTo: score.firstTo,
     };
+  });
+  private readonly endedAt = computed(() => (this.end() ? performance.now() : null));
+  private readonly now = ticker(COUNTDOWN_TICK_MS);
+  protected readonly nextRoundIn = computed(() => {
+    const endedAt = this.endedAt();
+    if (endedAt === null) return 0;
+    return Math.max(0, Math.ceil((endedAt + ROUND_PAUSE_MS - this.now()) / 1000));
   });
   protected readonly shownTab = linkedSignal(() => {
     this.end();

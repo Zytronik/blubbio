@@ -51,6 +51,7 @@ import {
   type WatchMatchResult,
   type WatchServerEvents,
   type WatchSoloResult,
+  ROUND_PAUSE_MS,
 } from '@blubbio/shared';
 import type { Server, Socket } from 'socket.io';
 import { Logger } from '@nestjs/common';
@@ -80,7 +81,6 @@ const LISTING = 'listing';
 const RANKED = 'ranked';
 const MATCHMAKING_MS = 1000;
 const RECONNECT_GRACE_MS = 15_000;
-const ROUND_PAUSE_MS = 4000;
 
 function playerChannel(playerId: string): string {
   return `player:${playerId}`;
