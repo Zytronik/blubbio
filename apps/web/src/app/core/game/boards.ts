@@ -2,6 +2,7 @@ import { signal, type WritableSignal } from '@angular/core';
 import type { GameEvent, GameState } from '@blubbio/game';
 import type { BoardRenderer } from '@blubbio/visuals';
 import type { AudioService } from '../audio/audio.service';
+import type { Sfx } from '../audio/sounds';
 import { frameLoop } from '../time/timers';
 import { eventSounds } from './game-sounds';
 
@@ -19,6 +20,7 @@ export function drawBoards(
   frame: (now: number) => BoardsFrame | null,
 ): () => void {
   let heard: { index: number; board: GameState } | null = null;
+  let pending: { sound: Sfx; at: number }[] = [];
   return frameLoop((now) => {
     const shown = frame(now);
     if (!shown) return;
@@ -28,16 +30,20 @@ export function drawBoards(
     });
     const index = shown.followed;
     const board = index === null ? undefined : shown.boards[index];
+    if (index === null || !board || shown.muted || heard?.index !== index) pending = [];
     if (index === null || !board) {
       heard = null;
       return;
     }
     if (heard?.index === index && !shown.muted) {
-      for (const sound of eventSounds(shown.events[index] ?? [], heard.board, board)) {
-        audio.play(sound);
+      for (const { sound, delay } of eventSounds(shown.events[index] ?? [], heard.board, board)) {
+        pending.push({ sound, at: now + delay });
       }
     }
     heard = { index, board };
+    const due = pending.filter(({ at }) => at <= now);
+    pending = pending.filter(({ at }) => at > now);
+    for (const { sound } of due) audio.play(sound);
   });
 }
 

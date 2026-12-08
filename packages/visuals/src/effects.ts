@@ -30,17 +30,26 @@ export type Effect =
     };
 
 type Flight = Extract<Effect, { kind: 'flight' }>;
+type Shot = Extract<GameEvent, { type: 'shot' }>;
+
+function flightPath(event: Shot, state: GameState): Point[] {
+  return [...event.path, cellCenter(state.board, event.target)];
+}
+
+function flightMs(length: number): number {
+  return Math.min(MAX_FLIGHT_MS, length / FLIGHT_SPEED);
+}
+
+export function shotFlightMs(event: Shot, state: GameState): number {
+  return flightMs(pathLength(flightPath(event, state)));
+}
 
 function endOf(effect: Effect): number {
   return effect.kind === 'pop' ? effect.start + POP_MS : effect.lands + LANDING_MS;
 }
 
-function flightOf(
-  event: Extract<GameEvent, { type: 'shot' }>,
-  state: GameState,
-  now: number,
-): Flight {
-  const path = [...event.path, cellCenter(state.board, event.target)];
+function flightOf(event: Shot, state: GameState, now: number): Flight {
+  const path = flightPath(event, state);
   const length = pathLength(path);
   return {
     kind: 'flight',
@@ -49,7 +58,7 @@ function flightOf(
     bubble: { color: event.color, burning: event.burning },
     target: event.target,
     start: now,
-    lands: now + Math.min(MAX_FLIGHT_MS, length / FLIGHT_SPEED),
+    lands: now + flightMs(length),
   };
 }
 
