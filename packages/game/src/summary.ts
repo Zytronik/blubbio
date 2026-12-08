@@ -140,26 +140,33 @@ export function combineStats(games: PlayStats[], duration: number): PlayStats {
   return { ...total, shotsPerSecond: shotsPerSecond(total.shots, duration) };
 }
 
-const AIM_CONTROLS = new Set(['left', 'right', 'toggle']);
-const BUTTONS = new Set(['center', 'mirror', 'shoot', 'hold', 'rainbow']);
+const AIM_CONTROLS = ['left', 'right', 'toggle'] as const;
+const BUTTONS = ['center', 'mirror', 'shoot', 'hold', 'rainbow'] as const;
 
-export function isPlayerInput(value: unknown): value is PlayerInput {
-  if (typeof value !== 'object' || value === null) return false;
-  const input = value as Record<string, unknown>;
-  const { t, type } = input;
-  if (typeof t !== 'number' || !Number.isInteger(t) || t < 0) return false;
+function isOneOf<T extends string>(options: readonly T[], value: unknown): value is T {
+  return options.some((option) => option === value);
+}
+
+export function parsePlayerInput(value: unknown): PlayerInput | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const t: unknown = Reflect.get(value, 't');
+  const type: unknown = Reflect.get(value, 'type');
+  if (typeof t !== 'number' || !Number.isInteger(t) || t < 0) return null;
   if (type === 'press' || type === 'release') {
-    return typeof input['control'] === 'string' && AIM_CONTROLS.has(input['control']);
+    const control: unknown = Reflect.get(value, 'control');
+    return isOneOf(AIM_CONTROLS, control) ? { t, type, control } : null;
   }
-  return typeof type === 'string' && BUTTONS.has(type);
+  return isOneOf(BUTTONS, type) ? { t, type } : null;
 }
 
 export function parseInputs(value: unknown, max: number): PlayerInput[] | null {
   if (!Array.isArray(value) || value.length > max) return null;
-  let last = 0;
-  for (const input of value as unknown[]) {
-    if (!isPlayerInput(input) || input.t < last) return null;
-    last = input.t;
+  const entries: unknown[] = value;
+  const inputs: PlayerInput[] = [];
+  for (const entry of entries) {
+    const input = parsePlayerInput(entry);
+    if (!input || input.t < (inputs.at(-1)?.t ?? 0)) return null;
+    inputs.push(input);
   }
-  return value as PlayerInput[];
+  return inputs;
 }
