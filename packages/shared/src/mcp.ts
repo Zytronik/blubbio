@@ -1,4 +1,5 @@
 import type { AdminRoom, RunningGame } from './admin';
+import type { ModeSettings } from './game-settings';
 import type { GameMode, Season, SoloLeaderboardEntry } from './games';
 import { isRecord } from './guards';
 import type { RankedLeaderboardEntry, RankedLadderOverview } from './ranked';
@@ -46,12 +47,7 @@ export interface McpTool {
   inputSchema: { type: 'object'; properties: Record<string, object>; required: string[] };
 }
 
-export interface McpSettingsVersion {
-  id: number;
-  mode: GameMode;
-  since: IsoTime;
-  savedBy: string | null;
-}
+export type McpSettingsVersion = Omit<ModeSettings, 'settings'>;
 
 export interface McpSeason extends Season {
   games: number;

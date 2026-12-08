@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import type { GameSettings } from '@blubbio/game';
 import {
+  GAME_MODES,
   SOLO_MODES,
   type GameMode,
   type ModeSettings,
@@ -31,15 +32,17 @@ import { type SettingGroupFields, settingGroups } from '../../core/game/setting-
 import { ToastStore } from '../../core/toasts/toast.store';
 import { SettingsForm } from '../../features/settings-form/settings-form';
 
-type Drafts = Readonly<Record<string, GameSettings>>;
-
 const GLOBAL = 'global';
 const GLOBAL_SOURCE: GameMode = 'versus';
 
-const TABS: Tab[] = [
+type PanelId = typeof GLOBAL | GameMode;
+type Drafts = Readonly<Partial<Record<PanelId, GameSettings>>>;
+
+const MODE_LABELS: Record<GameMode, string> = { ...GAME_MODE_NAMES, versus: 'Ranked' };
+
+const TABS: Tab<PanelId>[] = [
   { id: GLOBAL, label: 'Global' },
-  { id: 'versus', label: 'Ranked' },
-  ...SOLO_MODES.map((mode) => ({ id: mode, label: GAME_MODE_NAMES[mode] })),
+  ...GAME_MODES.map((mode) => ({ id: mode, label: MODE_LABELS[mode] })),
 ];
 
 const SOLO_SEASONS = new Intl.ListFormat('en').format(
@@ -48,8 +51,7 @@ const SOLO_SEASONS = new Intl.ListFormat('en').format(
 
 interface Panel {
   kind: 'global' | 'mode';
-  tab: string;
-  draftKey: string;
+  id: PanelId;
   name: string;
   groups: SettingGroupFields[];
   seasonWarning: string | null;
@@ -61,8 +63,7 @@ interface Panel {
 
 const GLOBAL_PANEL: Panel = {
   kind: 'global',
-  tab: GLOBAL,
-  draftKey: GLOBAL,
+  id: GLOBAL,
   name: GLOBAL,
   groups: settingGroups((field) => field.scope === 'global'),
   seasonWarning: `Saving a change starts a new season in ${SOLO_SEASONS}: their leaderboards start empty.`,
@@ -78,14 +79,13 @@ const GLOBAL_PANEL: Panel = {
 function modePanel(mode: GameMode): Panel {
   return {
     kind: 'mode',
-    tab: mode,
-    draftKey: mode,
-    name: mode === 'versus' ? 'ranked' : GAME_MODE_NAMES[mode].toLowerCase(),
+    id: mode,
+    name: MODE_LABELS[mode].toLowerCase(),
     groups: settingGroups((field) => field.scope === 'mode' && usesSetting(field, mode)),
     seasonWarning: isOneOf(SOLO_MODES, mode)
       ? `Saving a change starts a new ${GAME_MODE_NAMES[mode]} season: its leaderboard starts empty.`
       : null,
-    savedText: `${GAME_MODE_NAMES[mode]} settings saved. New games play with them.`,
+    savedText: `${MODE_LABELS[mode]} settings saved. New games play with them.`,
     source: mode,
     error: (draft) => gameSettingsError(draft, mode),
     saved: (draft) => draft,
@@ -120,7 +120,7 @@ function draftsOf(saved: readonly ModeSettings[]): Drafts {
       } @else if (drafts(); as drafts) {
         <app-tabs label="Settings of" [tabs]="tabs" [(selected)]="tab" />
         @if (draft(); as draft) {
-          <div role="tabpanel" [attr.aria-labelledby]="'tab-' + panel().tab">
+          <div role="tabpanel" [attr.aria-labelledby]="'tab-' + panel().id">
             <app-settings-form
               [groups]="panel().groups"
               [settings]="draft"
@@ -166,20 +166,16 @@ export class AdminSettingsPage {
     const saved = this.saved.value();
     return saved ? draftsOf(saved) : null;
   });
-  protected readonly tab = signal<string>(GLOBAL);
-  private readonly mode = computed(
-    (): GameMode | null =>
-      [GLOBAL_SOURCE, ...SOLO_MODES].find((mode) => mode === this.tab()) ?? null,
-  );
+  protected readonly tab = signal<PanelId>(GLOBAL);
   protected readonly panel = computed((): Panel => {
-    const mode = this.mode();
-    return mode === null ? GLOBAL_PANEL : modePanel(mode);
+    const tab = this.tab();
+    return tab === GLOBAL ? GLOBAL_PANEL : modePanel(tab);
   });
   protected readonly current = computed(() => {
     const mode = this.panel().source;
     return this.saved.value()?.find((saved) => saved.mode === mode) ?? null;
   });
-  protected readonly draft = computed(() => this.drafts()?.[this.panel().draftKey] ?? null);
+  protected readonly draft = computed(() => this.drafts()?.[this.panel().id] ?? null);
   protected readonly saving = signal(false);
   protected readonly error = computed(() => {
     const draft = this.draft();
@@ -205,12 +201,12 @@ export class AdminSettingsPage {
   };
 
   protected setDraft(settings: GameSettings): void {
-    this.replaceDraft(this.panel().draftKey, settings);
+    this.replaceDraft(this.panel().id, settings);
   }
 
   protected reset(): void {
     const current = this.current();
-    if (current) this.replaceDraft(this.panel().draftKey, current.settings);
+    if (current) this.replaceDraft(this.panel().id, current.settings);
   }
 
   protected async save(): Promise<void> {
@@ -254,7 +250,7 @@ export class AdminSettingsPage {
     }
   }
 
-  private replaceDraft(at: string, settings: GameSettings): void {
+  private replaceDraft(at: PanelId, settings: GameSettings): void {
     this.drafts.update((drafts) => (drafts ? { ...drafts, [at]: settings } : null));
   }
 }

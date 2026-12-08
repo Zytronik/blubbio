@@ -61,7 +61,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   modes use it: `docs/game-settings.md`. A game's `levels` change its rows, delays, pushed rows
   and points as it goes; a player's options (a head start) only ever become settings
   (`applyOptions`).
-- Each mode has one line of settings; versus' is ranked's. Each setting has a scope
+- Each mode has one line of settings (its `mode_settings` rows are its seasons); versus' are the
+  ranked ones, which rooms play as `standard` (`LOBBY_MODES`). Each setting has a scope
   (`SettingField.scope`): `global` (one value for every mode, the Global tab), `mode`, `lobby`
   (only a room's host changes it) or `fixed`. Admins edit them at `/admin/settings`
   (`packages/shared/src/game-settings.ts`), checked by `gameSettingsError` within

@@ -114,8 +114,8 @@ function tool<A extends Args>(spec: {
   };
 }
 
-function versionOf({ id, mode, since, savedBy }: ModeSettings): McpSettingsVersion {
-  return { id, mode, since, savedBy };
+function versionOf({ settings: _settings, ...version }: ModeSettings): McpSettingsVersion {
+  return version;
 }
 
 @Injectable()

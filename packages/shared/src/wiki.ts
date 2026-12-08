@@ -58,8 +58,7 @@ export interface WikiSetting {
   key: SettingKey;
 }
 
-export function wikiSetting(placeholder: string): WikiSetting | null {
-  const [, mode, key] = new RegExp(PLACEHOLDER.source).exec(placeholder) ?? [];
+function wikiSetting(mode: string | undefined, key: string | undefined): WikiSetting | null {
   const field = SETTING_FIELDS.find((candidate) => candidate.key === key);
   if (!isOneOf(GAME_MODES, mode) || !field) return null;
   return { mode, key: field.key };
@@ -67,7 +66,7 @@ export function wikiSetting(placeholder: string): WikiSetting | null {
 
 export function wikiSettings(markdown: string): WikiSetting[] {
   return [...markdown.matchAll(PLACEHOLDER)]
-    .map(([placeholder]) => wikiSetting(placeholder))
+    .map(([, mode, key]) => wikiSetting(mode, key))
     .filter((setting) => setting !== null);
 }
 
@@ -75,8 +74,8 @@ export function fillWiki(
   markdown: string,
   settingsOf: (mode: GameMode) => GameSettings | null,
 ): string {
-  return markdown.replace(PLACEHOLDER, (placeholder) => {
-    const setting = wikiSetting(placeholder);
+  return markdown.replace(PLACEHOLDER, (placeholder, mode: string, key: string) => {
+    const setting = wikiSetting(mode, key);
     if (!setting) return placeholder;
     const settings = settingsOf(setting.mode);
     return settings ? settingText(setting.key, settingValue(settings, setting.key)) : '…';

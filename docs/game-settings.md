@@ -19,7 +19,7 @@ Every setting has a scope (`SettingField.scope`):
   anything but the default, in admin modes and rooms alike.
 
 A room plays `standard` (versus, from ranked's settings) or a race of sprint, highscore or
-survival (`LOBBY_MODES`), from that mode's. The host may change every setting but
+survival (`LOBBY_MODES`), from that mode's settings. The host may change every setting but
 the fixed ones (`roomGameError`). A race's rounds silence the attack table (`roundSettings`):
 nobody sends garbage, and the round goes to the first board that wins (reaches `clearTarget`, or
 the most points at `timeLimit`) or to the last one standing (`matchResult`).
