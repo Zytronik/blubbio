@@ -91,6 +91,7 @@ export const tokens = defineTokens({
     md: { value: '1rem' },
     xl: { value: '1.5rem' },
     '2xl': { value: 'clamp(1.75rem, 4vw, 2.5rem)' },
+    '3xl': { value: 'clamp(2.5rem, 6vw, 4rem)' },
     hero: { value: 'clamp(3rem, 10vw, 8rem)' },
   },
   fontWeights: {

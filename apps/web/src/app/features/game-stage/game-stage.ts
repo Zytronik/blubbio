@@ -58,14 +58,16 @@ function levelLabel(state: GameState): string | null {
       <aside [class]="styles.hud" aria-label="Stats">
         <ng-content />
         <span [class]="timeClass()">{{ time() }}</span>
+        @if (points(); as shown) {
+          <p [class]="styles.score">
+            <span [class]="styles.label">Points</span>
+            <span [class]="styles.points">{{ shown }}</span>
+          </p>
+        }
         <dl [class]="styles.stats">
           @if (remaining() !== null) {
             <dt [class]="styles.label">Left</dt>
             <dd [class]="styles.value">{{ remaining() }}</dd>
-          }
-          @if (points() !== null) {
-            <dt [class]="styles.label">Points</dt>
-            <dd [class]="styles.value">{{ points() }}</dd>
           }
           @if (level() !== null) {
             <dt [class]="styles.label">Level</dt>
@@ -95,11 +97,14 @@ export class GameStage {
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
 
   protected readonly time = signal(formatGameTime(0));
+  protected readonly points = signal<string | null>(null);
   protected readonly timeClass = computed(() =>
-    cx(this.styles.time, MODE_TEXT_COLORS[this.mode()]),
+    cx(
+      this.points() === null ? this.styles.time : this.styles.scoreTime,
+      MODE_TEXT_COLORS[this.mode()],
+    ),
   );
   protected readonly remaining = signal<number | null>(null);
-  protected readonly points = signal<string | null>(null);
   protected readonly level = signal<string | null>(null);
   protected readonly bannerClass = computed(() =>
     cx(this.styles.banner, MODE_TEXT_COLORS[this.mode()]),
@@ -121,6 +126,9 @@ export class GameStage {
     }),
     hud: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
     time: css({ textStyle: 'heading.screen', fontVariantNumeric: 'tabular-nums' }),
+    scoreTime: css({ textStyle: 'heading.score', fontVariantNumeric: 'tabular-nums' }),
+    score: css({ display: 'flex', flexDir: 'column' }),
+    points: css({ textStyle: 'heading.score', fontVariantNumeric: 'tabular-nums' }),
     stats: css({ display: 'grid', gridTemplateColumns: 'auto auto', gap: 'field' }),
     label: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     value: css({ textStyle: 'body.label', fontVariantNumeric: 'tabular-nums' }),
