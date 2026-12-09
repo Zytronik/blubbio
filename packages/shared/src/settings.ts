@@ -59,7 +59,7 @@ export const SETTING_LIMITS = {
   colorfulness: { min: 0, max: 100 },
 } as const;
 
-export const DEFAULT_BUBBLE_COLORS: BubbleColors = { hue: 29, colorfulness: 100 };
+export const DEFAULT_BUBBLE_COLORS: BubbleColors = { hue: 201, colorfulness: 100 };
 
 export const DEFAULT_SETTINGS: PlayerSettings = {
   handling: DEFAULT_HANDLING,

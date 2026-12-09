@@ -2,15 +2,32 @@ import { ChangeDetectionStrategy, Component, computed, input, model } from '@ang
 import {
   SETTING_LIMITS,
   type BubbleColors,
-  bubbleColor,
+  type Vision,
+  closestPair,
   heptagonColors,
   heptagonHues,
+  wheelColor,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 
 const RADIUS = 90;
 const WEDGE_DEGREES = 5;
 const CORNER_RADIUS = 9;
+const SWATCH_RADIUS = 8;
+const CLEAR_DISTANCE = 0.1;
+const APART_DISTANCE = 0.05;
+
+const SEEN_BY: Readonly<Record<Vision, string>> = {
+  normal: 'for everyone',
+  deutan: 'for players with green-weak color blindness',
+  protan: 'for players with red-weak color blindness',
+};
+
+function verdict(distance: number): string {
+  if (distance >= CLEAR_DISTANCE) return 'Every pair stays clearly apart.';
+  if (distance >= APART_DISTANCE) return 'Every pair stays apart.';
+  return 'Two colors look alike: turn the wheel a little.';
+}
 
 interface Point {
   x: number;
@@ -30,13 +47,14 @@ function wedge(hue: number): string {
 
 const WHEEL = Array.from({ length: 360 / WEDGE_DEGREES }, (_, i) => {
   const hue = i * WEDGE_DEGREES;
-  return { path: wedge(hue), color: bubbleColor(hue + WEDGE_DEGREES / 2, 100) };
+  return { path: wedge(hue), color: wheelColor(hue + WEDGE_DEGREES / 2, 100) };
 });
-const CENTER = bubbleColor(0, 0);
+const CENTER = wheelColor(0, 0);
 
 @Component({
   selector: 'app-bubble-color-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class]': 'styles.root' },
   template: `
     <svg
       viewBox="-100 -100 200 200"
@@ -68,6 +86,18 @@ const CENTER = bubbleColor(0, 0);
         />
       }
     </svg>
+    @if (closest(); as pair) {
+      <p [class]="styles.readout" role="status">
+        <span [class]="styles.verdict">{{ pair.verdict }}</span>
+        <span [class]="styles.pair">
+          Most alike {{ pair.seenBy }}
+          <svg viewBox="-20 -10 40 20" [class]="styles.swatches" aria-hidden="true">
+            <circle cx="-9" [attr.r]="swatchRadius" [attr.fill]="pair.colors[0]" />
+            <circle cx="9" [attr.r]="swatchRadius" [attr.fill]="pair.colors[1]" />
+          </svg>
+        </span>
+      </p>
+    }
   `,
 })
 export class BubbleColorPicker {
@@ -77,6 +107,7 @@ export class BubbleColorPicker {
   protected readonly wheel = WHEEL;
   protected readonly center = CENTER;
   protected readonly cornerRadius = CORNER_RADIUS;
+  protected readonly swatchRadius = SWATCH_RADIUS;
 
   protected readonly corners = computed(() => {
     const { hue, colorfulness } = this.colors();
@@ -86,6 +117,11 @@ export class BubbleColorPicker {
       ...pointAt(corner, radius),
       color: colors[i] ?? CENTER,
     }));
+  });
+  protected readonly closest = computed(() => {
+    if (this.disabled()) return null;
+    const pair = closestPair(heptagonColors(this.colors()));
+    return pair && { ...pair, verdict: verdict(pair.distance), seenBy: SEEN_BY[pair.vision] };
   });
   protected readonly outline = computed(() =>
     this.corners()
@@ -97,6 +133,11 @@ export class BubbleColorPicker {
   );
 
   protected readonly styles = {
+    root: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
+    readout: css({ display: 'flex', flexDir: 'column', gap: '4', textStyle: 'body.small' }),
+    verdict: css({ textStyle: 'body.label' }),
+    pair: css({ display: 'flex', alignItems: 'center', gap: 'field', layerStyle: 'muted' }),
+    swatches: css({ w: '48', h: '24' }),
     wheel: css({ w: 'colorWheel', h: 'colorWheel', cursor: 'grab', touchAction: 'none' }),
     disabled: css({ w: 'colorWheel', h: 'colorWheel', opacity: 'inactive' }),
   };

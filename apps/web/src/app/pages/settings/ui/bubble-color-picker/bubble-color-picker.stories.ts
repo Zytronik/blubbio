@@ -12,6 +12,6 @@ export default meta;
 type Story = StoryObj<BubbleColorPicker>;
 
 export const Brightest: Story = {};
-export const Turned: Story = { args: { colors: { hue: 200, colorfulness: 100 } } };
+export const AlikeColors: Story = { args: { colors: { hue: 170, colorfulness: 100 } } };
 export const Muted: Story = { args: { colors: { hue: 60, colorfulness: 35 } } };
 export const Disabled: Story = { args: { disabled: true } };

@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { HEPTAGON_CORNERS, bubbleColor, heptagonColors, heptagonHues } from './bubble-colors';
+import {
+  HEPTAGON_CORNERS,
+  closestPair,
+  heptagonColors,
+  heptagonHues,
+  wheelColor,
+} from './bubble-colors';
 import { DEFAULT_BUBBLE_COLORS, bubblesError, parseSettings } from './settings';
 
 const HEX = /^#[0-9a-f]{6}$/;
+const CLASSIC = ['#ff0000', '#ffa600', '#ffff00', '#00ff00', '#00ffff', '#ff00ff', '#ffffff'];
+
+function distanceOf(hexes: readonly string[]): number {
+  return closestPair(hexes)?.distance ?? 0;
+}
 
 describe('bubble colors', () => {
   it('spreads seven hues evenly from the chosen one', () => {
@@ -19,8 +30,32 @@ describe('bubble colors', () => {
     expect(new Set(colors).size).toBe(HEPTAGON_CORNERS);
   });
 
+  it('keeps the default colors apart for red-green color blind players too', () => {
+    const defaults = closestPair(heptagonColors(DEFAULT_BUBBLE_COLORS));
+    expect(defaults?.distance).toBeGreaterThan(0.12);
+    expect(distanceOf(heptagonColors(DEFAULT_BUBBLE_COLORS))).toBeGreaterThan(
+      3 * distanceOf(CLASSIC),
+    );
+  });
+
+  it('keeps most turns of the heptagon at least as distinct as the classic colors', () => {
+    const turns = Array.from({ length: 36 }, (_, i) => i * 10);
+    const distinct = turns.filter(
+      (hue) => distanceOf(heptagonColors({ hue, colorfulness: 100 })) >= distanceOf(CLASSIC),
+    );
+    expect(distinct.length).toBeGreaterThan((turns.length * 3) / 4);
+  });
+
+  it('names the pair that looks most alike and for whom', () => {
+    expect(closestPair(['#ffff00', '#00ff00', '#0000ff'])).toMatchObject({
+      colors: ['#ffff00', '#00ff00'],
+      vision: 'protan',
+    });
+    expect(closestPair(['#123456'])).toBeNull();
+  });
+
   it('turns grey without colorfulness', () => {
-    const grey = bubbleColor(120, 0);
+    const grey = wheelColor(120, 0);
     expect(grey.slice(1, 3)).toBe(grey.slice(3, 5));
     expect(grey.slice(3, 5)).toBe(grey.slice(5, 7));
   });
