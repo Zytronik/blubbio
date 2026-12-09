@@ -197,7 +197,8 @@ export function seriesWinner(wins: readonly number[], firstTo: number): number |
 }
 
 export type SeriesNext =
-  { over: false; series: RoomSeries } | { over: true; series: RoomSeries; winner: number | null };
+  | { over: false; series: RoomSeries }
+  | { over: true; series: RoomSeries; winner: number | null };
 
 export function afterRound(
   series: RoomSeries,
