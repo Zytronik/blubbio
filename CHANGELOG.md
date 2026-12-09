@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.0](https://github.com/Zytronik/blubbio/compare/v1.31.0...v1.32.0) (2026-12-08)
+
+
+### Features
+
+* **web:** bigger time and points in highscore matches ([#277](https://github.com/Zytronik/blubbio/issues/277)) ([aad6d36](https://github.com/Zytronik/blubbio/commit/aad6d36caf30d9b8ef75e9b0514459dba51a2e36))
+
 ## [1.31.0](https://github.com/Zytronik/blubbio/compare/v1.30.1...v1.31.0) (2026-12-08)
 
 
