@@ -39,17 +39,27 @@ export interface NotificationSettings {
   friendsOnline: boolean;
 }
 
+export interface BubbleColors {
+  hue: number;
+  colorfulness: number;
+}
+
 export interface PlayerSettings {
   handling: HandlingSettings;
   controls: Controls;
   audio: AudioSettings;
   notifications: NotificationSettings;
+  bubbles: BubbleColors | null;
 }
 
 export const SETTING_LIMITS = {
   aimSpeed: { min: 1, max: 240 },
   volume: { min: 0, max: 100 },
+  hue: { min: 0, max: 359 },
+  colorfulness: { min: 0, max: 100 },
 } as const;
+
+export const DEFAULT_BUBBLE_COLORS: BubbleColors = { hue: 29, colorfulness: 100 };
 
 export const DEFAULT_SETTINGS: PlayerSettings = {
   handling: DEFAULT_HANDLING,
@@ -67,6 +77,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   },
   audio: { music: 50, sfx: 50 },
   notifications: { friendsOnline: true },
+  bubbles: null,
 };
 
 const KEY_CODE = /^[A-Za-z0-9]{1,32}$/;
@@ -114,6 +125,20 @@ export function notificationsError(value: unknown): string | null {
   return null;
 }
 
+export function bubblesError(value: unknown): string | null {
+  if (value === null) return null;
+  if (!isRecord(value)) return 'Bubble colors are missing.';
+  if (!isWholeIn(value['hue'], SETTING_LIMITS.hue)) {
+    return rangeMessage('Hue', SETTING_LIMITS.hue);
+  }
+  if (!isWholeIn(value['colorfulness'], SETTING_LIMITS.colorfulness)) {
+    return rangeMessage('Colorfulness', SETTING_LIMITS.colorfulness);
+  }
+  return null;
+}
+
+const parseBubbles = parserFrom<BubbleColors>(bubblesError, DEFAULT_BUBBLE_COLORS);
+
 const parseAudio = parserFrom<AudioSettings>(audioError, DEFAULT_SETTINGS.audio);
 const parseNotifications = parserFrom<NotificationSettings>(
   notificationsError,
@@ -159,5 +184,12 @@ export function parseSettings(value: unknown): PlayerSettings {
       parseNotifications(stored['notifications']),
       DEFAULT_SETTINGS.notifications,
     ),
+    bubbles: parsedBubbles(stored['bubbles']),
   };
+}
+
+function parsedBubbles(value: unknown): BubbleColors | null {
+  if (value === null || value === undefined) return null;
+  const parsed = parseBubbles(value);
+  return parsed.ok ? parsed.value : null;
 }

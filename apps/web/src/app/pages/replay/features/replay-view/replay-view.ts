@@ -25,6 +25,7 @@ import { boardBanners, drawBoards } from '../../../../core/game/boards';
 import { MODE_TEXT_COLORS } from '../../../../core/game/mode-colors';
 import { GAME_MODE_NAMES } from '../../../../core/game/mode-names';
 import { readPalette } from '../../../../core/game/palette';
+import { SettingsStore } from '../../../../core/settings/settings.store';
 import { type StatRow, statRows } from '../../../../core/game/stat-rows';
 import { downloadReplay } from '../../../../core/replays/replay-bytes';
 import { type ReplayEngine, loadReplayEngine } from '../../../../core/replays/replay-engines';
@@ -223,6 +224,7 @@ export class ReplayView {
 
   private readonly router = inject(Router);
   private readonly audio = inject(AudioService);
+  private readonly settings = inject(SettingsStore);
   private readonly backKeyHandler = inject(BackKey);
   private readonly stages = viewChildren<ElementRef<HTMLElement>>('stage');
 
@@ -453,7 +455,10 @@ export class ReplayView {
         () =>
           Promise.all(
             this.stages().map(({ nativeElement: stage }) =>
-              engine.BoardRenderer.create(stage, readPalette(stage)),
+              engine.BoardRenderer.create(
+                stage,
+                readPalette(stage, this.settings.settings().bubbles),
+              ),
             ),
           ),
         (renderers) => {

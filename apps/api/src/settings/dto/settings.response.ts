@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   KEYS_PER_ACTION,
   type AudioSettings,
+  type BubbleColors,
   type NotificationSettings,
   type Controls,
   type PlayerSettings,
@@ -33,6 +34,14 @@ export class NotificationSettingsResponse implements NotificationSettings {
   friendsOnline: boolean;
 }
 
+export class BubbleColorsResponse implements BubbleColors {
+  @ApiProperty({ minimum: 0, maximum: 359, description: 'Hue of the first color, in degrees' })
+  hue: number;
+
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  colorfulness: number;
+}
+
 export class SettingsResponse implements PlayerSettings {
   handling: HandlingSettingsResponse;
 
@@ -42,4 +51,11 @@ export class SettingsResponse implements PlayerSettings {
   audio: AudioSettingsResponse;
 
   notifications: NotificationSettingsResponse;
+
+  @ApiProperty({
+    type: BubbleColorsResponse,
+    nullable: true,
+    description: 'Own bubble colors, or null for the classic ones',
+  })
+  bubbles: BubbleColorsResponse | null;
 }

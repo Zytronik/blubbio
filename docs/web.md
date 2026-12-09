@@ -50,6 +50,10 @@ current.file)`, so another replay gets a new view: a view plays the one it start
 - The versus view shows each player's input lateness while playing, to tune the input grace.
 - **The rate graph** is drawn with cubic curves through evenly spaced values, with the slopes of a
   monotone cubic (PCHIP): smooth, but never above a peak or below zero between two samples.
+- **Bubble colors**: a player's own colors (`bubbles` in their settings, `null` for the classic
+  ones) are seven hues 360/7° apart, at one OKLCH lightness, so neighbours differ as much as they
+  can (`heptagonColors`). A hue the screen can't show at that colorfulness keeps its hue and loses
+  colorfulness. Every board a player sees uses their colors, opponents' and replays' too.
 - **Game sounds** play as the first version of the game played them. A clear follows its shot in
   the same batch of events, which tells whether it bounced off a wall first.
   Every board on screen plays its own: a player hears their opponent too, and a watcher hears

@@ -41,3 +41,15 @@ export const Audio: Story = {
     await expect(await canvas.findByText('Music')).toBeInTheDocument();
   },
 };
+export const Bubbles: Story = {
+  decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Bubbles' }));
+    const own = await canvas.findByLabelText('Own colors');
+    await expect(own).not.toBeChecked();
+    await expect(await canvas.findByLabelText('Hue')).toBeDisabled();
+    await userEvent.click(own);
+    await expect(await canvas.findByLabelText('Hue')).toBeEnabled();
+  },
+};
