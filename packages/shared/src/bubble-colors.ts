@@ -1,8 +1,8 @@
 import type { BubbleColors } from './settings';
 
-export const HEPTAGON_CORNERS = 7;
+const CORNER_LIGHTNESS = [0.86, 0.74, 0.62, 0.68, 0.8, 0.92, 0.55];
 
-const CORNER_LIGHTNESS = [0.86, 0.74, 0.62, 0.68, 0.8, 0.92, 0.55] as const;
+export const HEPTAGON_CORNERS = CORNER_LIGHTNESS.length;
 const WHEEL_LIGHTNESS = 0.74;
 const MAX_CHROMA = 0.37;
 const CHROMA_STEPS = 20;
@@ -102,17 +102,20 @@ export function wheelColor(hue: number, colorfulness: number): string {
   return color(WHEEL_LIGHTNESS, hue, colorfulness);
 }
 
-export function heptagonHues(hue: number): number[] {
-  return Array.from(
-    { length: HEPTAGON_CORNERS },
-    (_, corner) => (hue + (corner * 360) / HEPTAGON_CORNERS) % 360,
-  );
+export interface Corner {
+  hue: number;
+  color: string;
 }
 
-export function heptagonColors({ hue, colorfulness }: BubbleColors): string[] {
-  return heptagonHues(hue).map((corner, i) =>
-    color(CORNER_LIGHTNESS[i] ?? WHEEL_LIGHTNESS, corner, colorfulness),
-  );
+export function heptagon({ hue, colorfulness }: BubbleColors): Corner[] {
+  return CORNER_LIGHTNESS.map((lightness, i) => {
+    const corner = (hue + (i * 360) / HEPTAGON_CORNERS) % 360;
+    return { hue: corner, color: color(lightness, corner, colorfulness) };
+  });
+}
+
+export function heptagonColors(bubbles: BubbleColors): string[] {
+  return heptagon(bubbles).map((corner) => corner.color);
 }
 
 export interface ClosestPair {

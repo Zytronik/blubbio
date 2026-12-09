@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, within } from 'storybook/test';
 import { ACCOUNT } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { SettingsPage } from './settings-page';
@@ -50,6 +50,11 @@ export const Bubbles: Story = {
     await expect(own).not.toBeChecked();
     await expect(await canvas.findByLabelText('Hue')).toBeDisabled();
     await userEvent.click(own);
-    await expect(await canvas.findByLabelText('Hue')).toBeEnabled();
+    const hue = await canvas.findByLabelText('Hue');
+    await expect(hue).toBeEnabled();
+    await fireEvent.input(hue, { target: { value: '202' } });
+    await userEvent.click(own);
+    await userEvent.click(own);
+    await expect(await canvas.findByText('202°')).toBeInTheDocument();
   },
 };

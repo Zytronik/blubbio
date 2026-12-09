@@ -35,6 +35,9 @@ export class NotificationSettingsResponse implements NotificationSettings {
 }
 
 export class BubbleColorsResponse implements BubbleColors {
+  @ApiProperty({ description: 'Own colors; false: the classic ones' })
+  own: boolean;
+
   @ApiProperty({ minimum: 0, maximum: 359, description: 'Hue of the first color, in degrees' })
   hue: number;
 
@@ -52,10 +55,5 @@ export class SettingsResponse implements PlayerSettings {
 
   notifications: NotificationSettingsResponse;
 
-  @ApiProperty({
-    type: BubbleColorsResponse,
-    nullable: true,
-    description: 'Own bubble colors, or null for the classic ones',
-  })
-  bubbles: BubbleColorsResponse | null;
+  bubbles: BubbleColorsResponse;
 }

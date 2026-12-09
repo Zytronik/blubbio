@@ -50,8 +50,8 @@ current.file)`, so another replay gets a new view: a view plays the one it start
 - The versus view shows each player's input lateness while playing, to tune the input grace.
 - **The rate graph** is drawn with cubic curves through evenly spaced values, with the slopes of a
   monotone cubic (PCHIP): smooth, but never above a peak or below zero between two samples.
-- **Bubble colors**: a player's own colors (`bubbles` in their settings, `null` for the classic
-  ones) are a heptagon on the OKLCH wheel: seven hues 360/7° apart, each corner at its own
+- **Bubble colors**: a player's own colors (`bubbles` in their settings; `own: false` keeps the
+  classic ones and the chosen turn) are a heptagon on the OKLCH wheel: seven hues 360/7° apart, each corner at its own
   lightness (`heptagonColors`). One lightness for all seven left two colors the same for red-green
   color blind players; alternating light and dark keeps them apart. A hue the screen can't show at
   that colorfulness keeps its hue and loses colorfulness. The default turn (201°) was the best of a

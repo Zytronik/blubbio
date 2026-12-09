@@ -1,8 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { BoardRenderer } from '@blubbio/visuals';
+import { BoardRenderer, type Palette } from '@blubbio/visuals';
 import { AudioService } from '../audio/audio.service';
 import { SettingsStore } from '../settings/settings.store';
-import { readPalette } from './palette';
+import { readFont, readPalette } from './palette';
 
 export const GAME_NOT_LOADED = "The game couldn't load. Check your connection and reload the page.";
 
@@ -28,11 +28,15 @@ export class GameLoader {
 
   async board(stage: HTMLElement): Promise<BoardRenderer> {
     await this.load();
-    return BoardRenderer.create(stage, readPalette(stage, this.settings.settings().bubbles));
+    return BoardRenderer.create(stage, this.palette(stage));
+  }
+
+  palette(stage: HTMLElement): Palette {
+    return readPalette(stage, this.settings.settings().bubbles);
   }
 
   private async loadAll(): Promise<void> {
-    const { font } = readPalette(document.documentElement, null);
+    const font = readFont();
     const sounds = Promise.race([
       this.audio.preload(),
       new Promise<void>((resolve) => setTimeout(resolve, SOUNDS_WAIT_MS)),

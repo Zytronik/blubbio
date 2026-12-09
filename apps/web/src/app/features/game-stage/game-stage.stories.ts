@@ -53,7 +53,10 @@ export const OwnBubbleColors: Story = {
         {
           provide: SettingsStore,
           useValue: {
-            settings: signal({ ...DEFAULT_SETTINGS, bubbles: { hue: 200, colorfulness: 100 } }),
+            settings: signal({
+              ...DEFAULT_SETTINGS,
+              bubbles: { own: true, hue: 200, colorfulness: 100 },
+            }),
           },
         },
       ],

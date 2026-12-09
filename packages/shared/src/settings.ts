@@ -40,6 +40,7 @@ export interface NotificationSettings {
 }
 
 export interface BubbleColors {
+  own: boolean;
   hue: number;
   colorfulness: number;
 }
@@ -49,7 +50,7 @@ export interface PlayerSettings {
   controls: Controls;
   audio: AudioSettings;
   notifications: NotificationSettings;
-  bubbles: BubbleColors | null;
+  bubbles: BubbleColors;
 }
 
 export const SETTING_LIMITS = {
@@ -58,8 +59,6 @@ export const SETTING_LIMITS = {
   hue: { min: 0, max: 359 },
   colorfulness: { min: 0, max: 100 },
 } as const;
-
-export const DEFAULT_BUBBLE_COLORS: BubbleColors = { hue: 201, colorfulness: 100 };
 
 export const DEFAULT_SETTINGS: PlayerSettings = {
   handling: DEFAULT_HANDLING,
@@ -77,7 +76,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   },
   audio: { music: 50, sfx: 50 },
   notifications: { friendsOnline: true },
-  bubbles: null,
+  bubbles: { own: false, hue: 201, colorfulness: 100 },
 };
 
 const KEY_CODE = /^[A-Za-z0-9]{1,32}$/;
@@ -126,8 +125,7 @@ export function notificationsError(value: unknown): string | null {
 }
 
 export function bubblesError(value: unknown): string | null {
-  if (value === null) return null;
-  if (!isRecord(value)) return 'Bubble colors are missing.';
+  if (!isRecord(value) || typeof value['own'] !== 'boolean') return 'Bubble colors are missing.';
   if (!isWholeIn(value['hue'], SETTING_LIMITS.hue)) {
     return rangeMessage('Hue', SETTING_LIMITS.hue);
   }
@@ -137,13 +135,12 @@ export function bubblesError(value: unknown): string | null {
   return null;
 }
 
-const parseBubbles = parserFrom<BubbleColors>(bubblesError, DEFAULT_BUBBLE_COLORS);
-
 const parseAudio = parserFrom<AudioSettings>(audioError, DEFAULT_SETTINGS.audio);
 const parseNotifications = parserFrom<NotificationSettings>(
   notificationsError,
   DEFAULT_SETTINGS.notifications,
 );
+const parseBubbles = parserFrom<BubbleColors>(bubblesError, DEFAULT_SETTINGS.bubbles);
 
 export function controlsError(value: unknown): string | null {
   if (!isRecord(value)) return 'Controls are missing.';
@@ -184,12 +181,6 @@ export function parseSettings(value: unknown): PlayerSettings {
       parseNotifications(stored['notifications']),
       DEFAULT_SETTINGS.notifications,
     ),
-    bubbles: parsedBubbles(stored['bubbles']),
+    bubbles: orDefault(parseBubbles(stored['bubbles']), DEFAULT_SETTINGS.bubbles),
   };
-}
-
-function parsedBubbles(value: unknown): BubbleColors | null {
-  if (value === null || value === undefined) return null;
-  const parsed = parseBubbles(value);
-  return parsed.ok ? parsed.value : null;
 }

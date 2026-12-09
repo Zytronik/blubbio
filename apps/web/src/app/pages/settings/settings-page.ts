@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
   CONTROL_ACTIONS,
-  DEFAULT_BUBBLE_COLORS,
   DEFAULT_SETTINGS,
   SETTING_LIMITS,
   type AudioSettings,
@@ -118,16 +117,15 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
             />
           }
           @case ('bubbles') {
-            @let own = settings.bubbles;
+            @let bubbles = settings.bubbles;
             <app-checkbox-field
               label="Own colors"
               hint="Seven colors evenly around the color wheel, as different from each other as they can be. Off: the classic colors."
-              [checked]="own !== null"
-              (checkedChange)="store.update({ bubbles: $event ? defaultBubbles : null })"
+              [checked]="bubbles.own"
+              (checkedChange)="setBubbles('own', $event)"
             />
             <app-bubble-color-picker
-              [colors]="own ?? defaultBubbles"
-              [disabled]="own === null"
+              [colors]="bubbles"
               (colorsChange)="store.update({ bubbles: $event })"
             />
             <app-slider-field
@@ -136,9 +134,9 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
               unit="°"
               [min]="limits.hue.min"
               [max]="limits.hue.max"
-              [defaultValue]="defaultBubbles.hue"
-              [value]="(own ?? defaultBubbles).hue"
-              [disabled]="own === null"
+              [defaultValue]="defaults.bubbles.hue"
+              [value]="bubbles.hue"
+              [disabled]="!bubbles.own"
               (valueChange)="setBubbles('hue', $event)"
             />
             <app-slider-field
@@ -147,9 +145,9 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
               unit=" %"
               [min]="limits.colorfulness.min"
               [max]="limits.colorfulness.max"
-              [defaultValue]="defaultBubbles.colorfulness"
-              [value]="(own ?? defaultBubbles).colorfulness"
-              [disabled]="own === null"
+              [defaultValue]="defaults.bubbles.colorfulness"
+              [value]="bubbles.colorfulness"
+              [disabled]="!bubbles.own"
               (valueChange)="setBubbles('colorfulness', $event)"
             />
           }
@@ -199,7 +197,6 @@ export class SettingsPage {
   protected readonly controls = CONTROLS;
   protected readonly defaults = DEFAULT_SETTINGS;
   protected readonly limits = SETTING_LIMITS;
-  protected readonly defaultBubbles = DEFAULT_BUBBLE_COLORS;
 
   protected readonly styles = {
     note: css({ textStyle: 'body.small', layerStyle: 'muted' }),
@@ -216,9 +213,8 @@ export class SettingsPage {
     await this.router.navigateByUrl('/welcome');
   }
 
-  protected setBubbles(key: keyof BubbleColors, value: number): void {
-    const current = this.store.settings().bubbles ?? DEFAULT_BUBBLE_COLORS;
-    this.store.update({ bubbles: { ...current, [key]: value } });
+  protected setBubbles<K extends keyof BubbleColors>(key: K, value: BubbleColors[K]): void {
+    this.store.update({ bubbles: { ...this.store.settings().bubbles, [key]: value } });
   }
 
   protected setVolume(key: keyof AudioSettings, value: number): void {

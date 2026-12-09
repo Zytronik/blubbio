@@ -239,7 +239,7 @@ describe.skipIf(!hasTestDatabase)('users', () => {
       audio: { music: 0, sfx: 100 },
       notifications: { friendsOnline: false },
       controls: { ...DEFAULT_SETTINGS.controls, shoot: ['Space', 'KeyX'] },
-      bubbles: { hue: 200, colorfulness: 60 },
+      bubbles: { own: true, hue: 200, colorfulness: 60 },
     };
 
     it('saves them for this player only', async () => {
@@ -263,7 +263,7 @@ describe.skipIf(!hasTestDatabase)('users', () => {
         token: ann.token,
         body: older,
       });
-      expect(saved).toMatchObject({ status: 200, body: { bubbles: null } });
+      expect(saved).toMatchObject({ status: 200, body: { bubbles: DEFAULT_SETTINGS.bubbles } });
     });
 
     it.each([
@@ -278,8 +278,13 @@ describe.skipIf(!hasTestDatabase)('users', () => {
       ],
       ['notifications that are no yes or no', { notifications: { friendsOnline: 'yes' } }],
       ['missing audio', { audio: undefined }],
-      ['a hue past 359', { bubbles: { hue: 360, colorfulness: 50 } }],
-      ['colorfulness that is no whole number', { bubbles: { hue: 10, colorfulness: 0.5 } }],
+      ['a hue past 359', { bubbles: { own: true, hue: 360, colorfulness: 50 } }],
+      [
+        'colorfulness that is no whole number',
+        { bubbles: { own: true, hue: 10, colorfulness: 0.5 } },
+      ],
+      ['bubble colors without own', { bubbles: { hue: 10, colorfulness: 50 } }],
+      ['bubble colors as null', { bubbles: null }],
       ['an unknown field', { theme: 'dark' }],
     ])('refuses %s and keeps what was saved', async (_case, change) => {
       const ann = await register(api(), 'Ann');

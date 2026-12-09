@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, model } from '@angular/core';
 import {
   SETTING_LIMITS,
   type BubbleColors,
   type Vision,
   closestPair,
-  heptagonColors,
-  heptagonHues,
+  heptagon,
   wheelColor,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
@@ -58,7 +57,7 @@ const CENTER = wheelColor(0, 0);
   template: `
     <svg
       viewBox="-100 -100 200 200"
-      [class]="disabled() ? styles.disabled : styles.wheel"
+      [class]="colors().own ? styles.wheel : styles.disabled"
       role="img"
       [attr.aria-label]="label()"
       (pointerdown)="grab($event)"
@@ -102,25 +101,20 @@ const CENTER = wheelColor(0, 0);
 })
 export class BubbleColorPicker {
   readonly colors = model.required<BubbleColors>();
-  readonly disabled = input(false);
 
   protected readonly wheel = WHEEL;
   protected readonly center = CENTER;
   protected readonly cornerRadius = CORNER_RADIUS;
   protected readonly swatchRadius = SWATCH_RADIUS;
 
+  private readonly heptagon = computed(() => heptagon(this.colors()));
   protected readonly corners = computed(() => {
-    const { hue, colorfulness } = this.colors();
-    const radius = (RADIUS * colorfulness) / 100;
-    const colors = heptagonColors(this.colors());
-    return heptagonHues(hue).map((corner, i) => ({
-      ...pointAt(corner, radius),
-      color: colors[i] ?? CENTER,
-    }));
+    const radius = (RADIUS * this.colors().colorfulness) / 100;
+    return this.heptagon().map(({ hue, color }) => ({ ...pointAt(hue, radius), color }));
   });
   protected readonly closest = computed(() => {
-    if (this.disabled()) return null;
-    const pair = closestPair(heptagonColors(this.colors()));
+    if (!this.colors().own) return null;
+    const pair = closestPair(this.heptagon().map(({ color }) => color));
     return pair && { ...pair, verdict: verdict(pair.distance), seenBy: SEEN_BY[pair.vision] };
   });
   protected readonly outline = computed(() =>
@@ -143,7 +137,7 @@ export class BubbleColorPicker {
   };
 
   protected grab(event: PointerEvent): void {
-    if (this.disabled() || !(event.currentTarget instanceof SVGSVGElement)) return;
+    if (!this.colors().own || !(event.currentTarget instanceof SVGSVGElement)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     this.pick(event, event.currentTarget);
   }
@@ -161,6 +155,7 @@ export class BubbleColorPicker {
     const degrees = Math.round((Math.atan2(-y, x) * 180) / Math.PI);
     const { max } = SETTING_LIMITS.colorfulness;
     this.colors.set({
+      own: true,
       hue: (degrees + 360) % 360,
       colorfulness: Math.min(max, Math.round((Math.hypot(x, y) / RADIUS) * 100)),
     });

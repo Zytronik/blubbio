@@ -1,8 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
 import type { Controls, PlayerSettings } from '@blubbio/shared';
 import {
   IsAudioSettings,
-  IsBubbleColorsOrNull,
+  IsBubbleColors,
   IsControls,
   IsHandlingSettings,
   IsNotificationSettings,
@@ -29,11 +28,6 @@ export class SettingsBody implements PlayerSettings {
   @IsNotificationSettings()
   notifications: NotificationSettingsResponse;
 
-  @ApiProperty({
-    type: BubbleColorsResponse,
-    nullable: true,
-    description: 'Own bubble colors, or null for the classic ones',
-  })
-  @IsBubbleColorsOrNull()
-  bubbles: BubbleColorsResponse | null;
+  @IsBubbleColors()
+  bubbles: BubbleColorsResponse;
 }
