@@ -600,6 +600,7 @@ export class ReplayView {
     const round = this.round();
     const next = round < this.rounds().length - 1 ? round + 1 : null;
     let nextAt: number | null = null;
+    const solo = this.replay().file.players.length === 1;
     return drawBoards(this.audio, this.renderers, (now) => {
       const wasPlaying = player.playing;
       const frame = this.frameOf(player, now);
@@ -622,7 +623,7 @@ export class ReplayView {
       this.t.set(t);
       this.playing.set(player.playing);
       this.speed.set(player.speed);
-      this.banners.set(boards.map((board) => bannerOf(board, boards.length === 1)));
+      this.banners.set(boards.map((board) => bannerOf(board, solo)));
       return {
         boards,
         times: boards.map((board) => board.endedAt ?? t),
