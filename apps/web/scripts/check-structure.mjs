@@ -126,6 +126,22 @@ for (const [file, text] of source) {
     );
   }
 }
+const CONTROL_HOMES = [
+  /^ui\//,
+  /^features\/slider-field\//,
+  /^features\/(levels-curves|levels-editor|setting-editor)\//,
+];
+for (const [file, text] of source) {
+  if (CONTROL_HOMES.some((home) => home.test(file))) continue;
+  for (const match of text.matchAll(/<(input|select|textarea)\b[^>]*>/g)) {
+    const tag = match[0];
+    if (/\bappFieldControl\b/.test(tag) || /\btype="(hidden|file)"/.test(tag)) continue;
+    const line = text.slice(0, match.index).split('\n').length;
+    problems.push(
+      `${file}:${line}: a raw <${match[1]}>: put it in <app-form-field> with appFieldControl, or use app-checkbox-field or app-slider-field. Only ui/ and the admin table editors draw their own.`,
+    );
+  }
+}
 if (existsSync(path.join(APP, 'components'))) {
   problems.push('components/: components live in ui/, features/ or their page.');
 }
@@ -136,5 +152,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  'Web structure: every component in its place, with its stories; everything clickable sounds.',
+  'Web structure: every component in its place, with its stories; everything clickable sounds; every field a house control.',
 );

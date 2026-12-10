@@ -284,7 +284,9 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
   folder per subject). A feature component renders other components, a UI component none. The
   app shell (`app.ts`) is on every page, so what it uses counts as used on two or more pages.
   `scripts/check-structure.mjs` (part of `lint`) says where each one belongs and checks its stories'
-  titles. A page is `pages/<page>/<page>-page.ts` (`StartMenuPage`), a component `<name>/<name>.ts`
+  titles, and refuses a raw `<input>`, `<select>` or `<textarea>` outside `ui/` and the admin table
+  editors: fields are `<app-form-field>` with `appFieldControl`, `app-checkbox-field` or
+  `app-slider-field`. Build from these and the recipes before writing a new component. A page is `pages/<page>/<page>-page.ts` (`StartMenuPage`), a component `<name>/<name>.ts`
   with its `*.stories.ts` next to it.
 - Stories never use the network: `storyApp()` (`src/stories/story-app.ts`) logs in and answers
   the API and the socket with sample data (`src/stories/sample-data.ts`). `npm run test -w web`

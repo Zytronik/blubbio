@@ -1,17 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FEATURE_STATUSES, type FeatureRequest, type FeatureStatus } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { input as inputRecipe, listItem } from 'styled-system/recipes';
+import { listItem } from 'styled-system/recipes';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { MenuSound } from '../../../../core/audio/menu-sound';
 import { timeAgo } from '../../../../core/dates/time-ago';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { FEATURE_STATUS_NAMES } from '../../../../core/roadmap/feature-status-names';
+import { FormsModule } from '@angular/forms';
+import { FieldControl, FormField } from '../../../../ui/form-field/form-field';
 
 @Component({
   selector: 'app-request-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName, MenuSound, FormButton],
+  imports: [PlayerName, MenuSound, FormButton, FormsModule, FormField, FieldControl],
   host: { '[class]': 'row' },
   template: `
     @let shown = request();
@@ -39,20 +41,19 @@ import { FEATURE_STATUS_NAMES } from '../../../../core/roadmap/feature-status-na
       </span>
     </div>
     @if (managing()) {
-      <select
-        appMenuSound
-        #status
-        aria-label="Status"
-        [class]="select"
-        [disabled]="pending()"
-        (change)="statusChanged.emit(statusOf(status.value))"
-      >
-        @for (option of statuses; track option) {
-          <option [value]="option" [selected]="option === shown.status">
-            {{ names[option] }}
-          </option>
-        }
-      </select>
+      <app-form-field label="Status" [pending]="pending()">
+        <select
+          appFieldControl
+          appMenuSound
+          [ngModel]="shown.status"
+          [disabled]="pending()"
+          (ngModelChange)="statusChanged.emit($event)"
+        >
+          @for (option of statuses; track option) {
+            <option [value]="option">{{ names[option] }}</option>
+          }
+        </select>
+      </app-form-field>
       <button
         type="button"
         appButton
@@ -82,7 +83,6 @@ export class RequestRow {
   protected readonly names = FEATURE_STATUS_NAMES;
   protected readonly ago = computed(() => timeAgo(this.request().createdAt, this.now()));
   protected readonly row = listItem({ layout: 'row' });
-  protected readonly select = inputRecipe({ width: 'auto' });
   protected readonly styles = {
     text: css({ display: 'flex', flexDir: 'column', gap: '2', flex: '1', minW: '0' }),
     title: css({ textStyle: 'body.default', fontWeight: 'bold' }),
@@ -90,8 +90,4 @@ export class RequestRow {
     meta: css({ display: 'flex', gap: '4', textStyle: 'body.small', layerStyle: 'muted' }),
     status: css({ textStyle: 'body.label', layerStyle: 'muted' }),
   };
-
-  protected statusOf(value: string): FeatureStatus {
-    return FEATURE_STATUSES.find((status) => status === value) ?? this.request().status;
-  }
 }

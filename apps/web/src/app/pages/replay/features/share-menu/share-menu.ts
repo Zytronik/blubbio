@@ -8,12 +8,14 @@ import {
   signal,
 } from '@angular/core';
 import { css } from 'styled-system/css';
-import { input as inputRecipe, link } from 'styled-system/recipes';
+import { link } from 'styled-system/recipes';
 import { CheckboxField } from '../../../../ui/checkbox-field/checkbox-field';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { formatGameTime } from '../../../../core/game/format-time';
 import { ToastStore } from '../../../../core/toasts/toast.store';
 import { MenuSound } from '../../../../core/audio/menu-sound';
+import { FormsModule } from '@angular/forms';
+import { FieldControl, FormField } from '../../../../ui/form-field/form-field';
 
 interface SharedPlace {
   round: number | null;
@@ -32,7 +34,7 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
 @Component({
   selector: 'app-share-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuSound, CheckboxField, FormButton],
+  imports: [MenuSound, CheckboxField, FormButton, FormsModule, FormField, FieldControl],
   host: { '[class]': 'styles.root', '(document:keydown.escape)': 'close($event)' },
   template: `
     <button
@@ -53,7 +55,9 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
           [label]="'Start at ' + startText()"
           [(checked)]="fromNow"
         />
-        <input [class]="styles.url" readonly [value]="url()" aria-label="Link" />
+        <app-form-field label="Link">
+          <input appFieldControl readonly [ngModel]="url()" />
+        </app-form-field>
         <div [class]="styles.actions">
           @if (canShare) {
             <button type="button" appButton size="sm" (click)="share()">Share…</button>
@@ -123,7 +127,6 @@ export class ShareMenu {
       bg: 'bg.raised',
       rounded: 'md',
     }),
-    url: inputRecipe(),
     actions: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'stack' }),
     link: link(),
   };
