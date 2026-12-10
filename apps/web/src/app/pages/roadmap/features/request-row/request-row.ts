@@ -6,24 +6,28 @@ import { PlayerName } from '../../../../features/player-name/player-name';
 import { MenuSound } from '../../../../core/audio/menu-sound';
 import { timeAgo } from '../../../../core/dates/time-ago';
 import { FormButton } from '../../../../ui/form-button/form-button';
-import { VoteButton } from '../../ui/vote-button/vote-button';
 import { FEATURE_STATUS_NAMES } from '../../../../core/roadmap/feature-status-names';
 
 @Component({
   selector: 'app-request-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName, VoteButton, MenuSound, FormButton],
+  imports: [PlayerName, MenuSound, FormButton],
   host: { '[class]': 'row' },
   template: `
     @let shown = request();
-    <app-vote-button
-      [votes]="shown.votes"
-      [voted]="shown.voted"
-      [title]="shown.title"
+    <button
+      type="button"
+      appButton
+      size="sm"
+      [tone]="shown.voted ? 'primary' : 'secondary'"
+      [attr.aria-pressed]="shown.voted"
+      [attr.aria-label]="(shown.voted ? 'Take back your vote for ' : 'Vote for ') + shown.title"
       [disabled]="!canVote()"
       [pending]="pending()"
-      (toggled)="voted.emit($event)"
-    />
+      (click)="voted.emit(!shown.voted)"
+    >
+      ▲ {{ shown.votes }}
+    </button>
     <div [class]="styles.text">
       <span [class]="styles.title">{{ shown.title }}</span>
       @if (shown.description) {
@@ -84,16 +88,7 @@ export class RequestRow {
     title: css({ textStyle: 'body.default', fontWeight: 'bold' }),
     description: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     meta: css({ display: 'flex', gap: '4', textStyle: 'body.small', layerStyle: 'muted' }),
-    status: css({
-      textStyle: 'body.label',
-      px: '8',
-      py: '2',
-      rounded: 'full',
-      borderWidth: 'thin',
-      borderStyle: 'solid',
-      borderColor: 'border.strong',
-      layerStyle: 'muted',
-    }),
+    status: css({ textStyle: 'body.label', layerStyle: 'muted' }),
   };
 
   protected statusOf(value: string): FeatureStatus {
