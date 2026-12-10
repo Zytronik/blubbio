@@ -15,7 +15,8 @@ export type PageMode =
   | 'highscore'
   | 'survival'
   | 'ranked'
-  | 'rooms';
+  | 'rooms'
+  | 'roadmap';
 
 @Component({
   selector: 'app-screen',
@@ -65,6 +66,7 @@ export class Screen {
     survival: css({ textStyle: 'heading.hero', color: 'mode.survival' }),
     ranked: css({ textStyle: 'heading.hero', color: 'mode.ranked' }),
     rooms: css({ textStyle: 'heading.hero', color: 'mode.rooms' }),
+    roadmap: css({ textStyle: 'heading.hero', color: 'mode.roadmap' }),
   };
   protected readonly titleStyles = computed(() => this.titles[this.mode()]);
 

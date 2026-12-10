@@ -14,6 +14,7 @@ import { type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
 import type {
   Account,
   ChannelStats,
+  FeatureRequest,
   FriendsOverview,
   NewsItem,
   PlayerCard,
@@ -903,3 +904,40 @@ export const WIKI_SETTINGS = {
   'GET game-settings/highscore': HIGHSCORE_MODE_SETTINGS,
   'GET game-settings/survival': SURVIVAL_HEAD_START_SETTINGS,
 };
+
+function featureRequest(
+  id: number,
+  title: string,
+  change: Partial<FeatureRequest> = {},
+): FeatureRequest {
+  return {
+    id,
+    title,
+    description: '',
+    author: 'Necromantic',
+    createdAt: minutesAgo(id * 600),
+    status: 'open',
+    shippedIn: null,
+    votes: 1,
+    voted: false,
+    ...change,
+  };
+}
+
+export const FEATURE_REQUESTS: FeatureRequest[] = [
+  featureRequest(1, 'Own bubble colors', { status: 'now', votes: 41, author: 'Smack' }),
+  featureRequest(2, 'Free-for-all rooms', {
+    status: 'planned',
+    votes: 67,
+    description: 'Up to 8 boards in one match.',
+  }),
+  featureRequest(3, 'Hear your opponent', { status: 'shipped', shippedIn: '1.31.0', votes: 15 }),
+  featureRequest(4, 'Spectator chat in rooms', { status: 'review', votes: 23, voted: true }),
+  featureRequest(5, 'Replay seek by round', {
+    votes: 18,
+    author: 'Smack',
+    description: 'Jump to the start of any round.',
+  }),
+  featureRequest(6, 'Daily challenge seed', { votes: 4, author: 'Zytronik', voted: true }),
+  featureRequest(7, 'Mobile controls', { status: 'declined', votes: 9 }),
+];

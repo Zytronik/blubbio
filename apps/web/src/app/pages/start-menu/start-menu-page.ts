@@ -34,6 +34,11 @@ export class StartMenuPage {
       },
       { label: 'Wiki', path: '/wiki', text: 'How the game works: its modes, mechanics and terms.' },
       { label: 'Patch notes', path: '/patch-notes', text: 'What changed in each update.' },
+      {
+        label: 'Roadmap',
+        path: '/roadmap',
+        text: "What's coming next, and vote for the features you want.",
+      },
       ...(this.auth.isAdmin()
         ? [
             {

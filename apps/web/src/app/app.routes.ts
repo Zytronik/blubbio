@@ -8,6 +8,7 @@ import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
 import { AdminSettingsPage } from './pages/admin-settings/admin-settings-page';
 import { AdminSoloPage } from './pages/admin-solo/admin-solo-page';
 import { AdminUsersPage } from './pages/admin-users/admin-users-page';
+import { RoadmapPage } from './pages/roadmap/roadmap-page';
 import { ChannelPage } from './pages/channel/channel-page';
 import { AdminWatchMatchPage } from './pages/admin-watch-match/admin-watch-match-page';
 import { WatchSoloPage } from './pages/watch-solo/watch-solo-page';
@@ -52,6 +53,7 @@ export const routes: Routes = [
     children: [
       { path: '', component: StartMenuPage, title: 'blubb.io' },
       { path: 'channel', component: ChannelPage, title: 'Channel · blubb.io' },
+      { path: 'roadmap', component: RoadmapPage, title: 'Roadmap · blubb.io' },
       { path: 'watch/:playerId', component: WatchSoloPage, title: 'Watching · blubb.io' },
       { path: 'solo', component: SoloMenuPage, title: 'Singleplayer · blubb.io' },
       {

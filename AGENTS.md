@@ -147,6 +147,17 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   one (those who came online meanwhile in one toast), unless turned off (`notifications` in their
   settings, on the Profile tab).
 
+## Roadmap
+
+- `/roadmap` (web): the roadmap (requests in `now`, `planned` and `shipped`, `ROADMAP_COLUMNS`) and
+  players' feature requests below it, sorted by votes or newest. Types:
+  `packages/shared/src/roadmap.ts`; one status per request (`FeatureStatus`) puts it on the roadmap
+  or in the list, so the two never need syncing.
+- Users post (`POST /api/roadmap`, with their own vote) and vote (`PUT|DELETE
+/api/roadmap/:id/vote`, one per player: `feature_votes`' key); guests only read. Admins set the
+  status (`PUT /api/admin/roadmap/:id/status`; `shipped` keeps the `APP_VERSION` it shipped in) and
+  delete (`DELETE /api/admin/roadmap/:id`), from the same list, which shows them every request.
+
 ## Rooms
 
 - Multiplayer rooms over socket.io (`RoomsGateway`), in memory: one API instance. Events are typed
