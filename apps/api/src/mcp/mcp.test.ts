@@ -191,7 +191,7 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
       });
       const [match] = await tool<RankedMatch[]>(api(), 'ranked_matches');
       expect(match?.season).toBe(current.id);
-      expect(match?.players.map(({ username, won }) => [username, won]).toSorted()).toEqual([
+      expect(match?.players.map(({ player, won }) => [player.username, won]).toSorted()).toEqual([
         ['Ann', true],
         ['Ben', false],
       ]);

@@ -16,7 +16,7 @@ import { containing } from '../common/ilike';
 import { FriendshipsService } from '../friends/friendships.service';
 import { toPlayerCard } from '../users/player-card';
 import { GameEntity } from '../games/game.entity';
-import { GAME_MATCH_ID } from '../games/match-id';
+import { matchIdSql } from '../games/match-id';
 import { NewsEntity } from '../games/news.entity';
 import { PresenceService } from '../rooms/presence.service';
 import { UserEntity } from '../users/user.entity';
@@ -59,7 +59,7 @@ export class ChannelService {
       this.games
         .createQueryBuilder('game')
         .select(`to_char(game.playedAt AT TIME ZONE 'UTC', 'YYYY-MM-DD')`, 'day')
-        .addSelect(`COUNT(DISTINCT ${GAME_MATCH_ID})`, 'games')
+        .addSelect(`COUNT(DISTINCT ${matchIdSql('game')})`, 'games')
         .addSelect('COUNT(DISTINCT game.userId)', 'players')
         .addSelect('SUM(game.durationMs)', 'playtime')
         .where('game.playedAt >= :since', { since })

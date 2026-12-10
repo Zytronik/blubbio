@@ -18,7 +18,6 @@ import {
   type RankLadder,
   type RankedLadderOverview,
   type RankedMatch,
-  type PlayerCard,
   type RankedGame,
   type RankedLeaderboardEntry,
   type RankedMatchFound,
@@ -27,7 +26,7 @@ import {
   type Rating,
 } from '@blubbio/shared';
 import { DataSource, In, Repository, type SelectQueryBuilder } from 'typeorm';
-import { GAME_MATCH_ID, matchIdOf } from '../games/match-id';
+import { matchIdOf, matchIdSql } from '../games/match-id';
 import { GameEntity } from '../games/game.entity';
 import { toPlayerCard } from '../users/player-card';
 import { UserEntity } from '../users/user.entity';
@@ -52,10 +51,6 @@ function ratingNow(row: RankedRatingEntity, now: number): Rating {
     { rating, deviation, volatility },
     Math.floor((now - lastPlayedAt.getTime()) / DAY_MS),
   );
-}
-
-function cardOf({ id, username, avatarUrl, country }: PlayerCard): PlayerCard {
-  return { id, username, avatarUrl, country };
 }
 
 @Injectable()
@@ -173,16 +168,16 @@ export class RankedService implements OnModuleInit {
 
   async games(userId: string, limit = 10): Promise<RankedGame[]> {
     const matches = await this.recentMatches(limit, userId);
-    return matches.flatMap(({ playedAt, players }) => {
-      const me = players.find((side) => side.id === userId);
+    return matches.flatMap(({ playedAt, wins, players }) => {
+      const me = players.find((side) => side.player.id === userId);
       if (!me) return [];
       const other = players.find((side) => side !== me);
       return [
         {
           gameId: me.gameId,
-          opponent: other ? cardOf(other) : null,
+          opponent: other?.player ?? null,
           won: me.won,
-          score: [me.wins, other?.wins ?? 0],
+          score: [wins[me.seat] ?? 0, wins[1 - me.seat] ?? 0],
           change: me.ratingChange,
           playedAt,
         },
@@ -194,12 +189,17 @@ export class RankedService implements OnModuleInit {
     const ids = await this.gameRows
       .createQueryBuilder('game')
       .innerJoin('game.user', 'user')
-      .select(GAME_MATCH_ID, 'match')
+      .select(matchIdSql('game'), 'match')
       .addSelect('MAX(game.playedAt)', 'playedAt')
       .where('game.ratingChange IS NOT NULL')
+      .andWhere(
+        userId === undefined
+          ? 'TRUE'
+          : `${matchIdSql('game')} IN (SELECT ${matchIdSql('own')} FROM games own WHERE own.user_id = :userId AND own.rating_change IS NOT NULL)`,
+        { userId },
+      )
       .groupBy('match')
       .having('BOOL_AND(user.bannedAt IS NULL)')
-      .andHaving(userId === undefined ? 'TRUE' : 'BOOL_OR(game.userId = :userId)', { userId })
       .orderBy('"playedAt"', 'DESC')
       .limit(limit)
       .getRawMany<{ match: string }>();
@@ -216,13 +216,14 @@ export class RankedService implements OnModuleInit {
       const match = matches.get(key) ?? {
         playedAt: row.playedAt.toISOString(),
         season: row.settingsId,
+        wins: row.replay?.wins ?? [],
         players: [],
       };
       match.players.push({
-        ...toPlayerCard(row.user),
+        player: toPlayerCard(row.user),
         gameId: row.id,
+        seat: row.seat ?? 0,
         won: row.status === 'won',
-        wins: row.replay?.wins[row.seat ?? 0] ?? 0,
         ratingChange: row.ratingChange ?? 0,
       });
       matches.set(key, match);

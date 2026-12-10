@@ -41,6 +41,11 @@ function toFeatureRequest(row: FeatureRow): FeatureRequest {
   };
 }
 
+function visibleTo(viewer: SessionUser | null): string {
+  if (viewer && isAdmin(viewer)) return 'TRUE';
+  return 'author.bannedAt IS NULL OR request.status IN (:...roadmap)';
+}
+
 @Injectable()
 export class RoadmapService {
   constructor(
@@ -52,12 +57,7 @@ export class RoadmapService {
 
   async all(viewer: SessionUser | null): Promise<FeatureRequest[]> {
     const rows = await this.rows(viewer)
-      .where(
-        viewer && isAdmin(viewer)
-          ? 'TRUE'
-          : 'author.bannedAt IS NULL OR request.status IN (:...roadmap)',
-        { roadmap: ROADMAP_COLUMNS },
-      )
+      .where(visibleTo(viewer), { roadmap: ROADMAP_COLUMNS })
       .orderBy('votes', 'DESC')
       .addOrderBy('request.created_at', 'DESC')
       .getRawMany<FeatureRow>();

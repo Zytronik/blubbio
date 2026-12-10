@@ -182,16 +182,18 @@ export interface RankedLeaderboardEntry {
 
 export const RANKED_LEADERBOARD_SIZE = 50;
 
-export interface RankedSide extends PlayerCard {
+export interface RankedSide {
+  player: PlayerCard;
   gameId: string;
+  seat: number;
   won: boolean;
-  wins: number;
   ratingChange: number;
 }
 
 export interface RankedMatch {
   playedAt: IsoTime;
   season: number | null;
+  wins: number[];
   players: RankedSide[];
 }
 
