@@ -22,7 +22,7 @@ import { SOLO_COUNTDOWN_MS, soloBanner } from '../../core/game/solo-banner';
 import { SocketService } from '../../core/rooms/socket.service';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { type GameDriver, type GameFrame, GameStage } from '../game-stage/game-stage';
-import { GameSession } from './game-session';
+import { GameSession } from '../../core/game/game-session';
 import { Delay, repeat } from '../../core/time/timers';
 
 const END_PAUSE_MS = 1500;

@@ -7,13 +7,21 @@ export function readFont(): string {
   return getComputedStyle(document.documentElement).getPropertyValue('--fonts-body').trim();
 }
 
-export function readPalette(element: HTMLElement, bubbles: BubbleColors): Palette {
+function reader(element: HTMLElement): (name: string) => string {
   const style = getComputedStyle(element);
-  const read = (name: string): string => style.getPropertyValue(`--colors-${name}`).trim();
+  return (name) => style.getPropertyValue(`--colors-${name}`).trim();
+}
+
+export function bubbleColors(element: HTMLElement, bubbles: BubbleColors): string[] {
+  if (bubbles.own) return heptagonColors(bubbles);
+  const read = reader(element);
+  return BUBBLE_TOKENS.map((name) => read(`bubble-${name}`));
+}
+
+export function readPalette(element: HTMLElement, bubbles: BubbleColors): Palette {
+  const read = reader(element);
   return {
-    bubbles: bubbles.own
-      ? heptagonColors(bubbles)
-      : BUBBLE_TOKENS.map((name) => read(`bubble-${name}`)),
+    bubbles: bubbleColors(element, bubbles),
     rim: read('bubble-rim'),
     shade: read('bubble-shade'),
     board: read('bg-surface'),

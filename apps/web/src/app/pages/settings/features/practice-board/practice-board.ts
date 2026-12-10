@@ -3,10 +3,8 @@ import {
   Component,
   type ElementRef,
   afterNextRender,
-  effect,
   inject,
   signal,
-  untracked,
   viewChild,
 } from '@angular/core';
 import type { GameEvent, GameSettings } from '@blubbio/game';
@@ -18,11 +16,10 @@ import { GameLoader } from '../../../../core/game/game-loader';
 import { GameSettingsApiService } from '../../../../core/game/game-settings-api.service';
 import { type ActionEvent, readKeyboard } from '../../../../core/game/keyboard';
 import { MountedBoards } from '../../../../core/game/mounted-boards';
-import { readPalette } from '../../../../core/game/palette';
+import { bubbleColors } from '../../../../core/game/palette';
 import { practiceSettings } from '../../../../core/game/practice';
 import { SettingsStore } from '../../../../core/settings/settings.store';
-import { Delay } from '../../../../core/time/timers';
-import { GameSession } from '../../../../features/game-view/game-session';
+import { GameSession } from '../../../../core/game/game-session';
 import { GameLoading } from '../../../../ui/game-loading/game-loading';
 
 const RESTART_MS = 1000;
@@ -60,15 +57,8 @@ export class PracticeBoard {
   private readonly gameSettings = inject(GameSettingsApiService);
   private readonly store = inject(SettingsStore);
   private readonly audio = inject(AudioService);
-  private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
+  private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly boards = new MountedBoards<BoardRenderer>();
-  private readonly restartDelay = new Delay();
-
-  private settings: GameSettings | null = null;
-  private session: GameSession | null = null;
-  private renderer: BoardRenderer | null = null;
-  private pending: GameEvent[] = [];
-  private restarting = false;
 
   protected readonly loading = signal<'loading' | 'failed' | 'done'>('loading');
   protected readonly focused = signal(false);
@@ -99,69 +89,60 @@ export class PracticeBoard {
   };
 
   constructor() {
-    afterNextRender(() => {
-      const stage = this.stage()?.nativeElement;
-      if (!stage) return;
-      this.boards
-        .mount(
-          async () => {
-            const [{ settings }, renderer] = await Promise.all([
-              this.gameSettings.current('highscore'),
-              this.loader.board(stage),
-            ]);
-            this.settings = practiceSettings(settings);
-            return [renderer];
-          },
-          ([renderer]) => {
-            this.loading.set('done');
-            if (!renderer) return (): void => undefined;
-            this.renderer = renderer;
-            return this.run(renderer);
-          },
-        )
-        .catch(() => this.loading.set('failed'));
-    });
-    effect((onCleanup) => {
-      const stage = this.stage()?.nativeElement;
-      const { controls } = this.store.settings();
-      if (!stage) return;
-      onCleanup(readKeyboard(controls, (event) => this.onAction(event), stage));
-    });
-    effect(() => {
-      const { bubbles } = this.store.settings();
-      untracked(() => {
-        const stage = this.stage()?.nativeElement;
-        if (stage && this.renderer) this.renderer.recolor(readPalette(stage, bubbles).bubbles);
-      });
-    });
+    afterNextRender(() => void this.start());
   }
 
-  private onAction(event: ActionEvent): void {
-    const { session } = this;
-    if (!session) return;
-    if (event.pressed && event.action === 'restart') this.restart();
-    else if (event.action !== 'back') this.pending.push(...session.act(event));
+  private async start(): Promise<void> {
+    const stage = this.stage().nativeElement;
+    try {
+      const [{ settings }] = await Promise.all([
+        this.gameSettings.current('highscore'),
+        this.loader.load(),
+      ]);
+      await this.boards.mount(
+        async () => [await this.loader.board(stage)],
+        (renderers) => {
+          this.loading.set('done');
+          return this.run(stage, renderers, practiceSettings(settings));
+        },
+      );
+    } catch {
+      this.loading.set('failed');
+    }
   }
 
-  private restart(): void {
-    this.restartDelay.cancel();
-    this.restarting = false;
-    this.session?.restart(performance.now());
-  }
+  private run(
+    stage: HTMLElement,
+    renderers: readonly BoardRenderer[],
+    settings: GameSettings,
+  ): () => void {
+    let applied = this.store.settings();
+    const session = new GameSession(settings, applied.handling, 0, performance.now());
+    let pending: GameEvent[] = [];
+    const onAction = (event: ActionEvent): void => {
+      if (event.pressed && event.action === 'restart') session.restart(performance.now());
+      else if (event.action !== 'back') pending.push(...session.act(event));
+    };
+    let stopKeys = readKeyboard(applied.controls, onAction, stage);
 
-  private run(renderer: BoardRenderer): () => void {
-    return drawBoards(this.audio, [renderer], (now) => {
-      const { settings } = this;
-      if (!settings) return null;
-      this.session ??= new GameSession(settings, this.store.settings().handling, 0, now);
-      const { session } = this;
-      session.useHandling(this.store.settings().handling);
-      const events = [...this.pending, ...session.update(now)];
-      this.pending = [];
+    const stopFrames = drawBoards(this.audio, renderers, (now) => {
+      const current = this.store.settings();
+      session.useHandling(current.handling);
+      if (current.controls !== applied.controls) {
+        stopKeys();
+        stopKeys = readKeyboard(current.controls, onAction, stage);
+      }
+      if (current.bubbles !== applied.bubbles) {
+        const colors = bubbleColors(stage, current.bubbles);
+        for (const renderer of renderers) renderer.recolor(colors);
+      }
+      applied = current;
+
+      const events = [...pending, ...session.update(now)];
+      pending = [];
       const { state } = session;
-      if (state.status !== 'playing' && !this.restarting) {
-        this.restarting = true;
-        this.restartDelay.run(RESTART_MS, () => this.restart());
+      if (state.endedAt !== null && session.gameTime(now) >= state.endedAt + RESTART_MS) {
+        session.restart(now);
       }
       return {
         boards: [state],
@@ -170,5 +151,9 @@ export class PracticeBoard {
         muted: !this.focused(),
       };
     });
+    return () => {
+      stopFrames();
+      stopKeys();
+    };
   }
 }

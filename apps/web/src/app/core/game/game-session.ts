@@ -10,8 +10,8 @@ import {
   createGame,
   step,
 } from '@blubbio/game';
-import { KeyInputs } from '../../core/game/key-inputs';
-import type { ActionEvent } from '../../core/game/keyboard';
+import { KeyInputs } from './key-inputs';
+import type { ActionEvent } from './keyboard';
 
 export class GameSession {
   state!: GameState;

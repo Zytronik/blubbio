@@ -20,11 +20,12 @@ export function readKeyboard(
     for (const code of codes) actionOf.set(code, action);
   }
   const held = new Set<string>();
+  const scoped = target !== window;
 
   const onKey = (event: Event): void => {
     if (!(event instanceof KeyboardEvent)) return;
     if (isAllowedShortcut(event) || event.defaultPrevented) return;
-    if (target !== window && event.code === 'Tab') return;
+    if (scoped && event.code === 'Tab') return;
     event.preventDefault();
     const action = actionOf.get(event.code);
     if (action === undefined) return;
@@ -47,7 +48,7 @@ export function readKeyboard(
     if (document.hidden) releaseAll();
   };
 
-  const leaving = target === window ? 'blur' : 'focusout';
+  const leaving = scoped ? 'focusout' : 'blur';
   target.addEventListener('keydown', onKey);
   target.addEventListener('keyup', onKey);
   target.addEventListener(leaving, releaseAll);
