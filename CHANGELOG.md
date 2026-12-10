@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.0](https://github.com/Zytronik/blubbio/compare/v1.33.0...v1.34.0) (2026-12-10)
+
+
+### Features
+
+* a roadmap page where you suggest features and vote for them ([#281](https://github.com/Zytronik/blubbio/issues/281)) ([fcb4f09](https://github.com/Zytronik/blubbio/commit/fcb4f09d2dc73e3df6e122f63641714a68ad3979))
+
 ## [1.33.0](https://github.com/Zytronik/blubbio/compare/v1.32.0...v1.33.0) (2026-12-10)
 
 
