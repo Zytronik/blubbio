@@ -61,7 +61,7 @@ import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { RankedService } from '../ranked/ranked.service';
 import { MatchService } from './match.service';
-import { MatchmakingService, type Queued } from './matchmaking.service';
+import { MatchmakingService, type Pair } from './matchmaking.service';
 import { PresenceService } from './presence.service';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
@@ -540,20 +540,23 @@ export class RoomsGateway
       Date.now(),
       (id) => this.presence.isOnline(id) && this.rooms.roomFor(id) === null,
     );
-    for (const pair of pairs) {
-      try {
-        await this.startRanked(pair);
-      } catch (error: unknown) {
-        this.logger.error('A ranked match could not start; both players are queued again', error);
-        for (const { player, rating, since } of pair) this.matchmaking.join(player, rating, since);
-      }
-    }
+    for (const pair of pairs) await this.startRanked(pair);
     if (pairs.length > 0) this.broadcastQueue();
   }
 
-  private async startRanked(pair: [Queued, Queued]): Promise<void> {
-    const players: [RoomPlayer, RoomPlayer] = [pair[0].player, pair[1].player];
-    const found = await this.ranked.matchFound(players.map(({ id }) => id));
+  private async startRanked(players: Pair): Promise<void> {
+    const found = await this.ranked
+      .matchFound(players.map(({ id }) => id))
+      .catch((error: unknown) => {
+        this.logger.error('A ranked match could not start; both players stay queued', error);
+        return null;
+      });
+    const ready = players.every(({ id }) => this.presence.isOnline(id));
+    if (!found || !ready) {
+      for (const { id } of players) this.matchmaking.release(id);
+      return;
+    }
+    if (!this.matchmaking.claim(players)) return;
     const room = this.rooms.createRanked(players, this.gameSettings.currentFor('versus'));
     for (const { id } of players) {
       this.server.in(playerChannel(id)).socketsJoin(roomChannel(room.id));

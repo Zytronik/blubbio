@@ -2,11 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { pairQueue, type RoomPlayer } from '@blubbio/shared';
 import type { Ms } from '@blubbio/game';
 
-export interface Queued {
+interface Queued {
   player: RoomPlayer;
   rating: number;
   since: number;
+  starting: boolean;
 }
+
+export type Pair = [RoomPlayer, RoomPlayer];
 
 @Injectable()
 export class MatchmakingService {
@@ -26,24 +29,44 @@ export class MatchmakingService {
   }
 
   join(player: RoomPlayer, rating: number, now: number): void {
-    const since = this.queue.get(player.id)?.since ?? now;
-    this.queue.set(player.id, { player, rating, since });
+    const queued = this.queue.get(player.id);
+    this.queue.set(player.id, {
+      player,
+      rating,
+      since: queued?.since ?? now,
+      starting: queued?.starting ?? false,
+    });
   }
 
   leave(playerId: string): boolean {
     return this.queue.delete(playerId);
   }
 
-  match(now: number, canPlay: (playerId: string) => boolean): [Queued, Queued][] {
+  match(now: number, canPlay: (playerId: string) => boolean): Pair[] {
     const entries = [...this.queue.values()]
-      .filter(({ player }) => canPlay(player.id))
+      .filter(({ player, starting }) => !starting && canPlay(player.id))
       .map(({ player, rating, since }) => ({ id: player.id, rating, since }));
     return pairQueue(entries, now).flatMap(([first, second]) => {
       const a = this.queue.get(first);
       const b = this.queue.get(second);
-      this.queue.delete(first);
-      this.queue.delete(second);
-      return a && b ? [[a, b] as [Queued, Queued]] : [];
+      if (!a || !b) return [];
+      a.starting = true;
+      b.starting = true;
+      return [[a.player, b.player] as Pair];
     });
+  }
+
+  claim(pair: Pair): boolean {
+    const claimed = pair.every(({ id }) => this.queue.get(id)?.starting === true);
+    for (const { id } of pair) {
+      if (claimed) this.queue.delete(id);
+      else this.release(id);
+    }
+    return claimed;
+  }
+
+  release(playerId: string): void {
+    const queued = this.queue.get(playerId);
+    if (queued) queued.starting = false;
   }
 }

@@ -43,6 +43,7 @@ import { PlayerName } from '../player-name/player-name';
 import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { AudioService } from '../../core/audio/audio.service';
 import { ActiveGameService } from '../../core/game/active-game.service';
+import { endBanner } from '../../core/game/end-banner';
 import { formatGameTime } from '../../core/game/format-time';
 import { formatPoints } from '../../core/game/format-result';
 import { boardBanners, drawBoards } from '../../core/game/boards';
@@ -579,7 +580,8 @@ export class VersusView {
     }
     const counted = session.seat;
     const banners = seats.map((seat) => {
-      if (state.boards[seat]?.status === 'lost') return 'KO';
+      const end = endBanner(state.boards[seat]?.status ?? 'playing', false);
+      if (end !== null) return end;
       if (counted !== null && seat !== counted) return null;
       if (t < 0) return String(Math.ceil(-t / COUNTDOWN_STEP_MS));
       return t < GO_MS ? 'Go!' : null;

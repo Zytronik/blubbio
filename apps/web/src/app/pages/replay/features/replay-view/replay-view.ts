@@ -12,7 +12,6 @@ import {
   viewChildren,
 } from '@angular/core';
 import { Router, RouterLink, type UrlTree } from '@angular/router';
-import type { GameState } from '@blubbio/game';
 import { roundWins, seatReplay } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
@@ -24,7 +23,7 @@ import { formatGameTime } from '../../../../core/game/format-time';
 import { boardBanners, drawBoards } from '../../../../core/game/boards';
 import { GameLoader } from '../../../../core/game/game-loader';
 import { MODE_TEXT_COLORS } from '../../../../core/game/mode-colors';
-import { SOLO_LOST } from '../../../../core/game/solo-banner';
+import { endBanner } from '../../../../core/game/end-banner';
 import { GAME_MODE_NAMES } from '../../../../core/game/mode-names';
 import { type StatRow, statRows } from '../../../../core/game/stat-rows';
 import { downloadReplay } from '../../../../core/replays/replay-bytes';
@@ -68,11 +67,6 @@ const KEY_COMMANDS: Readonly<Record<string, ReplayCommand>> = {
 };
 
 type Renderer = Awaited<ReturnType<ReplayEngine['BoardRenderer']['create']>>;
-
-function bannerOf(board: GameState, solo: boolean): string | null {
-  if (board.status === 'lost') return solo ? SOLO_LOST : 'KO';
-  return board.status === 'won' ? 'Finished!' : null;
-}
 
 @Component({
   selector: 'app-replay-view',
@@ -259,10 +253,10 @@ export class ReplayView {
     () =>
       this.replay().file.players[this.watchedSeat()] ?? { username: 'Player', registered: false },
   );
+  protected readonly solo = computed(() => this.replay().file.players.length === 1);
   protected readonly score = computed(() => {
-    const { file } = this.replay();
-    if (file.players.length !== 2) return null;
-    return this.scoreAfter(file.rounds.length - 1);
+    if (this.solo()) return null;
+    return this.scoreAfter(this.replay().file.rounds.length - 1);
   });
   protected readonly graph = computed(() => {
     const player = this.player();
@@ -600,7 +594,7 @@ export class ReplayView {
     const round = this.round();
     const next = round < this.rounds().length - 1 ? round + 1 : null;
     let nextAt: number | null = null;
-    const solo = this.replay().file.players.length === 1;
+    const solo = this.solo();
     return drawBoards(this.audio, this.renderers, (now) => {
       const wasPlaying = player.playing;
       const frame = this.frameOf(player, now);
@@ -623,7 +617,7 @@ export class ReplayView {
       this.t.set(t);
       this.playing.set(player.playing);
       this.speed.set(player.speed);
-      this.banners.set(boards.map((board) => bannerOf(board, solo)));
+      this.banners.set(boards.map((board) => endBanner(board.status, solo)));
       return {
         boards,
         times: boards.map((board) => board.endedAt ?? t),
