@@ -209,7 +209,7 @@ export class SettingsPage {
     note: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     layout: css({
       display: 'grid',
-      gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) minmax(0, 1fr)' },
+      gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) auto' },
       alignItems: 'start',
       gap: 'section',
     }),

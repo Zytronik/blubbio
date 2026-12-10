@@ -66,10 +66,10 @@ export class PracticeBoard {
   protected readonly focused = signal(false);
 
   protected readonly styles = {
-    root: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
+    root: css({ display: 'flex', flexDir: 'column', gap: 'field', w: 'practiceBoard' }),
     stage: css({
       pos: 'relative',
-      h: 'practiceBoard',
+      h: 'practiceBoardHeight',
       bg: 'bg.canvas',
       rounded: 'md',
       borderWidth: 'thin',
