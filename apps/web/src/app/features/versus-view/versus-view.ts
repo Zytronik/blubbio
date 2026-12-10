@@ -580,7 +580,8 @@ export class VersusView {
     }
     const counted = session.seat;
     const banners = seats.map((seat) => {
-      const end = endBanner(state.boards[seat]?.status ?? 'playing', false);
+      const board = state.boards[seat];
+      const end = board ? endBanner(board.status, false) : null;
       if (end !== null) return end;
       if (counted !== null && seat !== counted) return null;
       if (t < 0) return String(Math.ceil(-t / COUNTDOWN_STEP_MS));

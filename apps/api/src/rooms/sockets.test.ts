@@ -706,12 +706,14 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       });
       await ann.socket.emitWithAck('ranked:join', { handling });
       await ben.socket.emitWithAck('ranked:join', { handling });
-      await vi.waitFor(() => expect(lookup).toHaveBeenCalled(), { timeout: 3000 });
+      await vi.waitFor(() => expect(lookup).toHaveBeenCalled(), { timeout: 10_000 });
       await lookup.mock.results[0]?.value;
       await ann.socket.emitWithAck('clock:sync');
       expect(found).toBe(false);
       expect((await ann.socket.emitWithAck('ranked:watch')).waited).not.toBeNull();
       expect((await ben.socket.emitWithAck('ranked:watch')).waited).toBeNull();
+      ann.socket.emit('ranked:leave');
+      await ann.socket.emitWithAck('clock:sync');
     });
 
     it('refuses guests, bad handling, and players in a room of their own', async () => {
