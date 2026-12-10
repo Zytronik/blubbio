@@ -19,6 +19,7 @@ export * from './ranked';
 export * from './replays';
 export * from './rooms';
 export * from './settings';
+export * from './bubble-colors';
 export * from './settings-differences';
 export * from './social';
 export * from './version';

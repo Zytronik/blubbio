@@ -9,6 +9,7 @@ import {
   isValidGuestName,
   isValidPassword,
   usernameError,
+  bubblesError,
 } from '@blubbio/shared';
 import { parseInputs } from '@blubbio/game';
 import { ValidateBy, type ValidationOptions } from 'class-validator';
@@ -61,6 +62,9 @@ export const IsHandlingSettings = sharedRule('isHandlingSettings', handlingError
 export const IsControls = sharedRule('isControls', controlsError);
 export const IsAudioSettings = sharedRule('isAudioSettings', audioError);
 export const IsNotificationSettings = sharedRule('isNotificationSettings', notificationsError);
+export const IsBubbleColors = sharedRule('isBubbleColors', (value) =>
+  value === undefined ? null : bubblesError(value),
+);
 
 export const IsPlayerInputs = sharedRule('isPlayerInputs', (value) => {
   const inputs = parseInputs(value, MAX_GAME_INPUTS);

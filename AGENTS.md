@@ -278,8 +278,8 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
 - Stories never use the network: `storyApp()` (`src/stories/story-app.ts`) logs in and answers
   the API and the socket with sample data (`src/stories/sample-data.ts`). `npm run test -w web`
   renders every story in Chromium (Storybook's Vitest addon); a story that throws fails CI.
-- Player settings (controls, handling, audio): rules in `packages/shared/src/settings.ts`, state in
-  `SettingsStore`; saved to `/api/users/me/settings` for users, `localStorage` for guests.
+- Player settings (controls, handling, audio, bubble colors): rules in `packages/shared/src/settings.ts`,
+  state in `SettingsStore`; saved to `/api/users/me/settings` for users, `localStorage` for guests.
   Profile picture and banner (users only): `/api/users/me/avatar|banner`, files in Vercel Blob.
   Without their own, everyone gets the defaults (`core/profiles/default-images.ts`, files in
   `public/images`); pictures always through `<app-avatar>`.

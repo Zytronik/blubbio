@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   SETTING_LIMITS,
   type AudioSettings,
+  type BubbleColors,
   type ControlAction,
 } from '@blubbio/shared';
 import type { HandlingSettings } from '@blubbio/game';
@@ -16,6 +17,7 @@ import { SliderField } from '../../features/slider-field/slider-field';
 import { Screen } from '../../ui/screen/screen';
 import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
 import { ProfileSettings } from './features/profile-settings/profile-settings';
+import { BubbleColorPicker } from './ui/bubble-color-picker/bubble-color-picker';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { FormButton } from '../../ui/form-button/form-button';
@@ -40,7 +42,16 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, Tabs, KeyBindingField, SliderField, CheckboxField, ProfileSettings, FormButton],
+  imports: [
+    Screen,
+    Tabs,
+    KeyBindingField,
+    SliderField,
+    CheckboxField,
+    ProfileSettings,
+    FormButton,
+    BubbleColorPicker,
+  ],
   template: `
     <app-screen title="Configuration" mode="config" back="/">
       <app-tabs label="Settings" [tabs]="tabs" [(selected)]="tab" />
@@ -105,6 +116,41 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
               (committed)="audio.play('clear')"
             />
           }
+          @case ('bubbles') {
+            @let bubbles = settings.bubbles;
+            <app-checkbox-field
+              label="Own colors"
+              hint="Seven colors evenly around the color wheel, as different from each other as they can be. Off: the classic colors."
+              [checked]="bubbles.own"
+              (checkedChange)="setBubbles('own', $event)"
+            />
+            <app-bubble-color-picker
+              [colors]="bubbles"
+              (colorsChange)="store.update({ bubbles: $event })"
+            />
+            <app-slider-field
+              label="Hue"
+              hint="Turns the heptagon: where on the wheel the first color sits."
+              unit="°"
+              [min]="limits.hue.min"
+              [max]="limits.hue.max"
+              [defaultValue]="defaults.bubbles.hue"
+              [value]="bubbles.hue"
+              [disabled]="!bubbles.own"
+              (valueChange)="setBubbles('hue', $event)"
+            />
+            <app-slider-field
+              label="Colorfulness"
+              hint="From grey in the middle of the wheel to the brightest colors at its edge."
+              unit=" %"
+              [min]="limits.colorfulness.min"
+              [max]="limits.colorfulness.max"
+              [defaultValue]="defaults.bubbles.colorfulness"
+              [value]="bubbles.colorfulness"
+              [disabled]="!bubbles.own"
+              (valueChange)="setBubbles('colorfulness', $event)"
+            />
+          }
           @case ('profile') {
             @if (auth.isGuest()) {
               <p [class]="styles.note">
@@ -143,6 +189,7 @@ export class SettingsPage {
     { id: 'controls', label: 'Controls' },
     { id: 'handling', label: 'Handling' },
     { id: 'audio', label: 'Audio' },
+    { id: 'bubbles', label: 'Bubbles' },
     { id: 'profile', label: 'Profile' },
   ];
   protected readonly tab = signal('controls');
@@ -164,6 +211,10 @@ export class SettingsPage {
     await this.auth.logout();
     this.toasts.success(wasGuest ? 'See you next time!' : 'Logged out.');
     await this.router.navigateByUrl('/welcome');
+  }
+
+  protected setBubbles<K extends keyof BubbleColors>(key: K, value: BubbleColors[K]): void {
+    this.store.update({ bubbles: { ...this.store.settings().bubbles, [key]: value } });
   }
 
   protected setVolume(key: keyof AudioSettings, value: number): void {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, within } from 'storybook/test';
 import { ACCOUNT } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { SettingsPage } from './settings-page';
@@ -39,5 +39,22 @@ export const Audio: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Audio' }));
     await expect(await canvas.findByText('Music')).toBeInTheDocument();
+  },
+};
+export const Bubbles: Story = {
+  decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Bubbles' }));
+    const own = await canvas.findByLabelText('Own colors');
+    await expect(own).not.toBeChecked();
+    await expect(await canvas.findByLabelText('Hue')).toBeDisabled();
+    await userEvent.click(own);
+    const hue = await canvas.findByLabelText('Hue');
+    await expect(hue).toBeEnabled();
+    await fireEvent.input(hue, { target: { value: '202' } });
+    await userEvent.click(own);
+    await userEvent.click(own);
+    await expect(await canvas.findByText('202°')).toBeInTheDocument();
   },
 };

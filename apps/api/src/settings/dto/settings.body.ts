@@ -1,6 +1,7 @@
 import type { Controls, PlayerSettings } from '@blubbio/shared';
 import {
   IsAudioSettings,
+  IsBubbleColors,
   IsControls,
   IsHandlingSettings,
   IsNotificationSettings,
@@ -8,6 +9,7 @@ import {
 import {
   ApiControls,
   AudioSettingsResponse,
+  BubbleColorsResponse,
   HandlingSettingsResponse,
   NotificationSettingsResponse,
 } from './settings.response';
@@ -25,4 +27,7 @@ export class SettingsBody implements PlayerSettings {
 
   @IsNotificationSettings()
   notifications: NotificationSettingsResponse;
+
+  @IsBubbleColors()
+  bubbles: BubbleColorsResponse;
 }

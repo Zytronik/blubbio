@@ -8,9 +8,12 @@ import {
   createGame,
   step,
 } from '@blubbio/game';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { DEFAULT_SETTINGS } from '@blubbio/shared';
+import { signal } from '@angular/core';
+import { type Meta, type StoryObj, applicationConfig } from '@storybook/angular-vite';
 import { HIGHSCORE_MODE_SETTINGS, SURVIVAL_MODE_SETTINGS } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
+import { SettingsStore } from '../../core/settings/settings.store';
 import { type GameDriver, GameStage } from './game-stage';
 
 function shown(state: GameState, banner: string | null = null, t = 0): GameDriver {
@@ -42,6 +45,23 @@ export const NewGame: Story = {};
 export const WithBanner: Story = { args: { driver: still('Finished!') } };
 export const Highscore: Story = {
   args: { mode: 'highscore', driver: still(null, HIGHSCORE_MODE_SETTINGS.settings, 45_000) },
+};
+export const OwnBubbleColors: Story = {
+  decorators: [
+    applicationConfig({
+      providers: [
+        {
+          provide: SettingsStore,
+          useValue: {
+            settings: signal({
+              ...DEFAULT_SETTINGS,
+              bubbles: { own: true, hue: 200, colorfulness: 100 },
+            }),
+          },
+        },
+      ],
+    }),
+  ],
 };
 export const Survival: Story = {
   args: { mode: 'survival', driver: still(null, SURVIVAL_MODE_SETTINGS.settings, 95_000) },
