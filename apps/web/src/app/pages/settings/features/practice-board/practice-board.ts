@@ -43,7 +43,9 @@ const RESTART_MS = 1000;
       @if (loading() !== 'done') {
         <app-game-loading [failed]="loading() === 'failed'" />
       } @else if (!focused()) {
-        <p [class]="styles.overlay">Click to try your settings</p>
+        <p [class]="styles.overlay">
+          <span [class]="styles.label">Click to try your settings</span>
+        </p>
       }
     </div>
     <p id="practice-hint" [class]="styles.hint">
@@ -77,14 +79,13 @@ export class PracticeBoard {
     }),
     overlay: css({
       pos: 'absolute',
-      inset: '0',
+      insetX: '0',
+      insetBlockEnd: '16',
       display: 'flex',
-      alignItems: 'center',
       justifyContent: 'center',
-      bg: 'bg.overlay',
-      textStyle: 'body.label',
       pointerEvents: 'none',
     }),
+    label: css({ px: '12', py: '4', bg: 'bg.overlay', rounded: 'full', textStyle: 'body.label' }),
     hint: css({ textStyle: 'body.small', layerStyle: 'muted' }),
   };
 
