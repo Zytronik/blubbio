@@ -10,7 +10,8 @@ import {
   lobbyGameMode,
   roundSettings,
 } from '@blubbio/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { RankedService } from '../ranked/ranked.service';
 import { type Account, admin, guest, register } from '../testing/accounts';
 import { call } from '../testing/http';
 import { type GameSocket, useSockets } from '../testing/sockets';
@@ -671,6 +672,20 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const cid = await player('Cid');
       const listed = await cid.socket.emitWithAck('rooms:watch');
       expect(listed).toEqual([]);
+    });
+
+    it('queues a pair again when their match cannot start, and pairs them next time', async () => {
+      const lookup = vi
+        .spyOn(api().service(RankedService), 'matchFound')
+        .mockRejectedValueOnce(new Error('Database down'));
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      const found = new Promise((resolve) => ann.socket.once('ranked:found', resolve));
+      await ann.socket.emitWithAck('ranked:join', { handling });
+      await ben.socket.emitWithAck('ranked:join', { handling });
+      expect(await found).toMatchObject({ roomId: expect.any(String) });
+      expect(lookup).toHaveBeenCalledTimes(2);
+      lookup.mockRestore();
     });
 
     it('refuses guests, bad handling, and players in a room of their own', async () => {

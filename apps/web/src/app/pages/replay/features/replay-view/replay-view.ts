@@ -24,6 +24,7 @@ import { formatGameTime } from '../../../../core/game/format-time';
 import { boardBanners, drawBoards } from '../../../../core/game/boards';
 import { GameLoader } from '../../../../core/game/game-loader';
 import { MODE_TEXT_COLORS } from '../../../../core/game/mode-colors';
+import { SOLO_LOST } from '../../../../core/game/solo-banner';
 import { GAME_MODE_NAMES } from '../../../../core/game/mode-names';
 import { type StatRow, statRows } from '../../../../core/game/stat-rows';
 import { downloadReplay } from '../../../../core/replays/replay-bytes';
@@ -68,8 +69,8 @@ const KEY_COMMANDS: Readonly<Record<string, ReplayCommand>> = {
 
 type Renderer = Awaited<ReturnType<ReplayEngine['BoardRenderer']['create']>>;
 
-function bannerOf(board: GameState): string | null {
-  if (board.status === 'lost') return 'KO';
+function bannerOf(board: GameState, solo: boolean): string | null {
+  if (board.status === 'lost') return solo ? SOLO_LOST : 'KO';
   return board.status === 'won' ? 'Finished!' : null;
 }
 
@@ -621,7 +622,7 @@ export class ReplayView {
       this.t.set(t);
       this.playing.set(player.playing);
       this.speed.set(player.speed);
-      this.banners.set(boards.map(bannerOf));
+      this.banners.set(boards.map((board) => bannerOf(board, boards.length === 1)));
       return {
         boards,
         times: boards.map((board) => board.endedAt ?? t),

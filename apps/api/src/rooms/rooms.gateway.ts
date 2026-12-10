@@ -61,7 +61,7 @@ import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { RankedService } from '../ranked/ranked.service';
 import { MatchService } from './match.service';
-import { MatchmakingService } from './matchmaking.service';
+import { MatchmakingService, type Queued } from './matchmaking.service';
 import { PresenceService } from './presence.service';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
@@ -540,21 +540,27 @@ export class RoomsGateway
       Date.now(),
       (id) => this.presence.isOnline(id) && this.rooms.roomFor(id) === null,
     );
-    for (const players of pairs) {
-      const season = this.gameSettings.currentFor('versus');
-      const room = this.rooms.createRanked(players, season);
-      for (const { id } of players) {
-        this.server.in(playerChannel(id)).socketsJoin(roomChannel(room.id));
+    for (const pair of pairs) {
+      try {
+        await this.startRanked(pair);
+      } catch (error: unknown) {
+        this.logger.error('A ranked match could not start; both players are queued again', error);
+        for (const { player, rating, since } of pair) this.matchmaking.join(player, rating, since);
       }
-      const found = await this.ranked.matchFound(
-        room.id,
-        players.map((player) => player.id),
-      );
-      for (const { id } of players) this.server.to(playerChannel(id)).emit('ranked:found', found);
-      this.broadcast(room);
-      this.startRoundIn(room.id, VS_SCREEN_MS);
     }
     if (pairs.length > 0) this.broadcastQueue();
+  }
+
+  private async startRanked(pair: [Queued, Queued]): Promise<void> {
+    const players: [RoomPlayer, RoomPlayer] = [pair[0].player, pair[1].player];
+    const found = await this.ranked.matchFound(players.map(({ id }) => id));
+    const room = this.rooms.createRanked(players, this.gameSettings.currentFor('versus'));
+    for (const { id } of players) {
+      this.server.in(playerChannel(id)).socketsJoin(roomChannel(room.id));
+      this.server.to(playerChannel(id)).emit('ranked:found', { ...found, roomId: room.id });
+    }
+    this.broadcast(room);
+    this.startRoundIn(room.id, VS_SCREEN_MS);
   }
 
   private leaveQueue(playerId: string): void {

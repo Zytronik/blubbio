@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { pairQueue, type RoomPlayer } from '@blubbio/shared';
 import type { Ms } from '@blubbio/game';
 
-interface Queued {
+export interface Queued {
   player: RoomPlayer;
   rating: number;
   since: number;
@@ -34,16 +34,16 @@ export class MatchmakingService {
     return this.queue.delete(playerId);
   }
 
-  match(now: number, canPlay: (playerId: string) => boolean): [RoomPlayer, RoomPlayer][] {
+  match(now: number, canPlay: (playerId: string) => boolean): [Queued, Queued][] {
     const entries = [...this.queue.values()]
       .filter(({ player }) => canPlay(player.id))
       .map(({ player, rating, since }) => ({ id: player.id, rating, since }));
     return pairQueue(entries, now).flatMap(([first, second]) => {
-      const a = this.queue.get(first)?.player;
-      const b = this.queue.get(second)?.player;
+      const a = this.queue.get(first);
+      const b = this.queue.get(second);
       this.queue.delete(first);
       this.queue.delete(second);
-      return a && b ? [[a, b] as [RoomPlayer, RoomPlayer]] : [];
+      return a && b ? [[a, b] as [Queued, Queued]] : [];
     });
   }
 }
