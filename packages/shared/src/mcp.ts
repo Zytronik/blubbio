@@ -2,7 +2,7 @@ import type { AdminRoom, RunningGame } from './admin';
 import type { ModeSettings } from './game-settings';
 import type { GameMode, Season, SoloLeaderboardEntry, SoloMode } from './games';
 import { type Parsed, isRecord } from './guards';
-import type { RankedGame, RankedLeaderboardEntry, RankedLadderOverview } from './ranked';
+import type { RankedLeaderboardEntry, RankedLadderOverview, RankedMatch } from './ranked';
 import type { PublicProfile } from './profile';
 import type { ProfileGame, ReplayRoundSummary } from './replays';
 import type { ChannelStats, PlayerActivity } from './social';
@@ -94,39 +94,6 @@ export interface McpLiveOverview {
   soloGames: RunningGame[];
 }
 
-export const SEASON_METRICS = [
-  'durationMs',
-  'score',
-  'shotsPerSecond',
-  'cleared',
-  'maxCombo',
-  'attack',
-] as const;
-export type SeasonMetric = (typeof SEASON_METRICS)[number];
-
-export interface Spread {
-  p10: number;
-  median: number;
-  p90: number;
-}
-
-export interface McpSeasonStats {
-  mode: GameMode;
-  season: number;
-  games: number;
-  players: number;
-  won: number;
-  metrics: Record<SeasonMetric, Spread> | null;
-}
-
-export interface McpActivityDay {
-  day: string;
-  games: number;
-  players: number;
-  playtimeMs: number;
-  registrations: number;
-}
-
 export interface McpPlayerBest {
   mode: SoloMode;
   season: number;
@@ -137,19 +104,5 @@ export interface McpPlayer {
   profile: PublicProfile;
   bests: McpPlayerBest[];
   recentGames: ProfileGame[];
-  rankedGames: RankedGame[];
-}
-
-export interface McpRankedSide {
-  username: string;
-  won: boolean;
-  wins: number;
-  ratingChange: number;
-}
-
-export interface McpRankedMatch {
-  gameId: string;
-  playedAt: IsoTime;
-  season: number | null;
-  players: McpRankedSide[];
+  rankedMatches: RankedMatch[];
 }

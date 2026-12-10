@@ -4,11 +4,11 @@ import {
   type FeatureRequest,
   type FeatureStatus,
   GAME_MODES,
-  type McpActivityDay,
+  type ActivityDay,
   type McpPlayer,
   type McpPlayerBest,
-  type McpRankedMatch,
-  type McpSeasonStats,
+  type RankedMatch,
+  type SeasonStats,
   type NewsItem,
   USERNAME_MAX_LENGTH,
   type GameMode,
@@ -239,7 +239,7 @@ export class McpTools {
       description:
         "How a mode's season played: games, players, games won, and the 10th percentile, median and 90th percentile of each board's duration (ms), score, shots per second, bubbles cleared, best combo and attack. One row per board: a versus match counts each player's. The season the mode plays now when no season is given; with compare_settings, it shows what a settings change did.",
       args: { mode: MODE, season: optional(SEASON) },
-      run: async ({ mode, season }): Promise<McpSeasonStats> => {
+      run: async ({ mode, season }): Promise<SeasonStats> => {
         const { id } = await this.settingsFor(mode, season);
         return this.games.seasonStats(mode, id);
       },
@@ -247,14 +247,14 @@ export class McpTools {
     tool({
       name: 'player',
       description:
-        "A registered player: their public profile with ranked standing, their best in each solo mode's current season with its rank, their latest games, and their latest ranked matches. Unknown or banned players aren't found.",
+        "A registered player: their public profile with ranked standing, their best in each solo mode's current season with its rank, their latest games, and their latest ranked matches (as ranked_matches gives them). Unknown or banned players aren't found.",
       args: { username: USERNAME },
       run: async ({ username }): Promise<McpPlayer> => {
         const user = await this.players.player(username);
-        const [profile, recent, rankedGames, bests] = await Promise.all([
-          this.users.profile(username),
-          this.replays.profileGames(username, {}),
-          this.ranked.games(user.id),
+        const [profile, recent, rankedMatches, bests] = await Promise.all([
+          this.users.profileOf(user),
+          this.replays.gamesOf(user, {}),
+          this.ranked.recentMatches(DEFAULT_LIMIT, user.id),
           Promise.all(
             SOLO_MODES.map(async (mode): Promise<McpPlayerBest> => {
               const { id } = await this.settingsFor(mode, undefined);
@@ -263,20 +263,20 @@ export class McpTools {
             }),
           ),
         ]);
-        return { profile, bests, recentGames: recent.games, rankedGames };
+        return { profile, bests, recentGames: recent.games, rankedMatches };
       },
     }),
     tool({
       name: 'activity',
       description: `Day by day (UTC), newest last: games played, players who played, time played by all boards together (ms) and new registrations. The last ${DEFAULT_DAYS} days when no days are given.`,
       args: { days: optional(DAYS) },
-      run: ({ days }): Promise<McpActivityDay[]> =>
+      run: ({ days }): Promise<ActivityDay[]> =>
         this.channel.activity(days ?? DEFAULT_DAYS, new Date()),
     }),
     tool({
       name: 'feature_requests',
       description:
-        "Players' feature requests from the roadmap page, the most voted first: title, description, author, status (open, review, planned, now, shipped, declined), the version a shipped one came in, and votes.",
+        "Players' feature requests from the roadmap page (banned players' hidden), the most voted first: title, description, author, status (open, review, planned, now, shipped, declined), the version a shipped one came in, and votes.",
       args: { status: optional(STATUS) },
       run: async ({ status }): Promise<FeatureRequest[]> => {
         const all = await this.roadmap.all(null);
@@ -285,9 +285,9 @@ export class McpTools {
     }),
     tool({
       name: 'ranked_matches',
-      description: `The latest ranked matches, newest first, each with both players, who won, the rounds each won, the rating each gained or lost and the season. One player's matches when a username is given; ${DEFAULT_LIMIT} when no limit is given.`,
+      description: `The latest ranked matches without banned players, newest first, each with both players, who won, the rounds each won, the rating each gained or lost and the season. One player's matches when a username is given; ${DEFAULT_LIMIT} when no limit is given.`,
       args: { username: optional(USERNAME), limit: optional(LIMIT) },
-      run: async ({ username, limit }): Promise<McpRankedMatch[]> => {
+      run: async ({ username, limit }): Promise<RankedMatch[]> => {
         const user = username === undefined ? undefined : await this.players.player(username);
         return this.ranked.recentMatches(limit ?? DEFAULT_LIMIT, user?.id);
       },
@@ -295,7 +295,7 @@ export class McpTools {
     tool({
       name: 'news',
       description:
-        "The channel's news: the latest results that reached a solo mode's global top, with player, mode, rank and result.",
+        "The channel's news (banned players' hidden): the latest results that reached a solo mode's global top, with player, mode, rank and result.",
       args: {},
       run: (): Promise<NewsItem[]> => this.channel.latestNews(),
     }),

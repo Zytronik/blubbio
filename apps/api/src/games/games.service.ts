@@ -19,10 +19,11 @@ import {
   type GameRecord,
   type GameResult,
   type GameSubmission,
-  type McpSeasonStats,
   SEASON_METRICS,
   type SeasonMetric,
+  type SeasonStats,
   type Spread,
+  byMetric,
   type PlayedRound,
   type RoomPlayer,
   MAX_SOLO_DURATION_MS,
@@ -133,7 +134,7 @@ export class GamesService {
     );
   }
 
-  async seasonStats(mode: GameMode, season: number): Promise<McpSeasonStats> {
+  async seasonStats(mode: GameMode, season: number): Promise<SeasonStats> {
     const spreads = SEASON_METRICS.map(
       (metric) =>
         `percentile_cont(ARRAY[0.1, 0.5, 0.9]) WITHIN GROUP (ORDER BY ${METRIC_SQL[metric]}) AS "${metric}"`,
@@ -153,17 +154,7 @@ export class GamesService {
       games,
       players: Number(row?.players ?? 0),
       won: Number(row?.won ?? 0),
-      metrics:
-        row && games > 0
-          ? {
-              durationMs: spreadOf(row.durationMs),
-              score: spreadOf(row.score),
-              shotsPerSecond: spreadOf(row.shotsPerSecond),
-              cleared: spreadOf(row.cleared),
-              maxCombo: spreadOf(row.maxCombo),
-              attack: spreadOf(row.attack),
-            }
-          : null,
+      metrics: row && games > 0 ? byMetric((metric) => spreadOf(row[metric])) : null,
     };
   }
 

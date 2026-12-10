@@ -5,7 +5,7 @@ import {
   PLAYER_SEARCH_LIMIT,
   type ChannelStats,
   type FriendsOverview,
-  type McpActivityDay,
+  type ActivityDay,
   type NewsItem,
   type PlayerCard,
   isRecord,
@@ -51,7 +51,7 @@ export class ChannelService {
     };
   }
 
-  async activity(days: number, now: Date): Promise<McpActivityDay[]> {
+  async activity(days: number, now: Date): Promise<ActivityDay[]> {
     const since = new Date(now.getTime() - (days - 1) * DAY_MS);
     since.setUTCHours(0, 0, 0, 0);
     const [played, joined] = await Promise.all([
@@ -72,21 +72,24 @@ export class ChannelService {
         .groupBy('day')
         .getRawMany<{ day: string; registrations: string }>(),
     ]);
+    const playedOn = new Map(played.map((row) => [row.day, row]));
+    const joinedOn = new Map(joined.map((row) => [row.day, row.registrations]));
     return Array.from({ length: days }, (_, i) => {
       const day = new Date(since.getTime() + i * DAY_MS).toISOString().slice(0, 10);
-      const games = played.find((row) => row.day === day);
+      const games = playedOn.get(day);
       return {
         day,
         games: Number(games?.games ?? 0),
         players: Number(games?.players ?? 0),
         playtimeMs: Number(games?.playtime ?? 0),
-        registrations: Number(joined.find((row) => row.day === day)?.registrations ?? 0),
+        registrations: Number(joinedOn.get(day) ?? 0),
       };
     });
   }
 
   async latestNews(): Promise<NewsItem[]> {
     const rows = await this.news.find({
+      where: { user: { bannedAt: IsNull() } },
       relations: { user: true },
       order: { createdAt: 'DESC' },
       take: NEWS_SIZE,

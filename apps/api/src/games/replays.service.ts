@@ -15,6 +15,7 @@ import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import { type EntityManager, LessThan, Repository } from 'typeorm';
 import { Players } from '../users/players';
+import type { UserEntity } from '../users/user.entity';
 import { GameEntity } from './game.entity';
 import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
 
@@ -59,11 +60,14 @@ export class ReplaysService {
     private readonly players: Players,
   ) {}
 
-  async profileGames(
-    username: string,
+  async profileGames(username: string, query: ProfileGamesQuery): Promise<ProfileGamesPage> {
+    return this.gamesOf(await this.players.player(username), query);
+  }
+
+  async gamesOf(
+    user: UserEntity,
     { mode, season, before }: ProfileGamesQuery,
   ): Promise<ProfileGamesPage> {
-    const user = await this.players.player(username);
     const games = await this.games.find({
       select: {
         id: true,

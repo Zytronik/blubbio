@@ -49,6 +49,7 @@ export class RoadmapService {
 
   async all(viewer: SessionUser | null): Promise<FeatureRequest[]> {
     const rows = await this.rows(viewer)
+      .where('author.bannedAt IS NULL')
       .orderBy('votes', 'DESC')
       .addOrderBy('request.created_at', 'DESC')
       .getRawMany<FeatureRow>();

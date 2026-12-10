@@ -17,7 +17,7 @@ import {
   type LeaderboardScope,
   type RankLadder,
   type RankedLadderOverview,
-  type McpRankedMatch,
+  type RankedMatch,
   type RankedGame,
   type RankedLeaderboardEntry,
   type RankedMatchFound,
@@ -25,7 +25,7 @@ import {
   type RankedStanding,
   type Rating,
 } from '@blubbio/shared';
-import { DataSource, IsNull, Not, Repository, type SelectQueryBuilder } from 'typeorm';
+import { DataSource, In, IsNull, Not, Repository, type SelectQueryBuilder } from 'typeorm';
 import { GameEntity } from '../games/game.entity';
 import { toPlayerCard } from '../users/player-card';
 import { UserEntity } from '../users/user.entity';
@@ -198,25 +198,27 @@ export class RankedService implements OnModuleInit {
     });
   }
 
-  async recentMatches(limit: number, userId?: string): Promise<McpRankedMatch[]> {
-    const ranked = { ratingChange: Not(IsNull()) };
-    const own = userId
-      ? await this.gameRows.find({
-          where: { ...ranked, userId },
-          order: { playedAt: 'DESC' },
-          take: limit,
-        })
-      : null;
-    if (own?.length === 0) return [];
+  async recentMatches(limit: number, userId?: string): Promise<RankedMatch[]> {
+    const ids = await this.gameRows
+      .createQueryBuilder('game')
+      .innerJoin('game.user', 'user')
+      .select('COALESCE(game.replayId, game.id)', 'match')
+      .addSelect('MAX(game.playedAt)', 'playedAt')
+      .where('game.ratingChange IS NOT NULL')
+      .groupBy('match')
+      .having('BOOL_AND(user.bannedAt IS NULL)')
+      .andHaving(userId === undefined ? 'TRUE' : 'BOOL_OR(game.userId = :userId)', { userId })
+      .orderBy('"playedAt"', 'DESC')
+      .limit(limit)
+      .getRawMany<{ match: string }>();
+    const matchIds = ids.map(({ match }) => match);
+    if (matchIds.length === 0) return [];
     const rows = await this.gameRows.find({
-      where: own
-        ? own.map(({ id, replayId }) => (replayId === null ? { id } : { replayId }))
-        : ranked,
+      where: [{ replayId: In(matchIds) }, { id: In(matchIds) }],
       relations: { user: true, replay: true },
-      order: { playedAt: 'DESC', seat: 'ASC' },
-      take: own ? undefined : limit * 2,
+      order: { seat: 'ASC' },
     });
-    const matches = new Map<string, McpRankedMatch>();
+    const matches = new Map<string, RankedMatch>();
     for (const row of rows) {
       const key = row.replayId ?? row.id;
       const match = matches.get(key) ?? {
@@ -233,7 +235,7 @@ export class RankedService implements OnModuleInit {
       });
       matches.set(key, match);
     }
-    return [...matches.values()].slice(0, limit);
+    return matchIds.flatMap((match) => matches.get(match) ?? []);
   }
 
   private async row(userId: string): Promise<RankedRatingEntity> {

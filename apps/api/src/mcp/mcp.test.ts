@@ -7,14 +7,14 @@ import {
   type GameRecord,
   type JsonRpcResponse,
   MAX_SOLO_DURATION_MS,
-  type McpActivityDay,
+  type ActivityDay,
   type McpGame,
   type McpLadder,
   type McpLiveOverview,
   type McpPlayer,
-  type McpRankedMatch,
+  type RankedMatch,
   type McpSeason,
-  type McpSeasonStats,
+  type SeasonStats,
   type McpSettingsVersion,
   type McpSoloLeaderboard,
   type McpTool,
@@ -146,14 +146,14 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
         season: current.id,
         entries: [{ rank: 1, username: 'Ann', replayGameId: recorded.body.id }],
       });
-      const stats = await tool<McpSeasonStats>(api(), 'season_stats', { mode: 'survival' });
+      const stats = await tool<SeasonStats>(api(), 'season_stats', { mode: 'survival' });
       expect(stats).toMatchObject({ season: current.id, games: 1, players: 1, won: 0 });
       expect(stats.metrics?.durationMs).toEqual({
         p10: recorded.body.duration,
         median: recorded.body.duration,
         p90: recorded.body.duration,
       });
-      const days = await tool<McpActivityDay[]>(api(), 'activity', { days: 3 });
+      const days = await tool<ActivityDay[]>(api(), 'activity', { days: 3 });
       expect(days).toHaveLength(3);
       expect(days.at(-1)).toMatchObject({ games: 1, players: 1, registrations: 1 });
       const player = await tool<McpPlayer>(api(), 'player', { username: 'ann' });
@@ -164,6 +164,9 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
         { username: 'Ann', mode: 'survival', rank: 1 },
       ]);
       expect(await toolText(api(), 'player', { username: 'Nobody' })).toMatch(/^ERROR/);
+      const boss = await admin(api());
+      await call(api(), 'PUT', `/admin/users/${ann.user.id}/ban`, { token: boss.token });
+      expect(await tool<NewsItem[]>(api(), 'news')).toEqual([]);
       expect(await toolText(api(), 'activity', { days: 91 })).toMatch(/^ERROR days/);
       expect(await toolText(api(), 'solo_leaderboard', { mode: 'versus' })).toMatch(/^ERROR mode/);
       expect(
@@ -186,16 +189,21 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
         const [season] = await tool<McpSeason[]>(api(), 'list_seasons', { mode: 'versus' });
         expect(season).toMatchObject({ id: current.id, games: 1, players: 2 });
       });
-      const [match] = await tool<McpRankedMatch[]>(api(), 'ranked_matches');
+      const [match] = await tool<RankedMatch[]>(api(), 'ranked_matches');
       expect(match?.season).toBe(current.id);
       expect(match?.players.map(({ username, won }) => [username, won]).toSorted()).toEqual([
         ['Ann', true],
         ['Ben', false],
       ]);
-      expect(await tool<McpRankedMatch[]>(api(), 'ranked_matches', { username: 'Ben' })).toEqual([
+      expect(await tool<RankedMatch[]>(api(), 'ranked_matches', { username: 'Ben' })).toEqual([
         match,
       ]);
-      const empty = await tool<McpSeasonStats>(api(), 'season_stats', { mode: 'sprint' });
+      const player = await tool<McpPlayer>(api(), 'player', { username: 'Ann' });
+      expect(player.rankedMatches).toEqual([match]);
+      const boss = await admin(api());
+      await call(api(), 'PUT', `/admin/users/${ben.user.id}/ban`, { token: boss.token });
+      expect(await tool<RankedMatch[]>(api(), 'ranked_matches')).toEqual([]);
+      const empty = await tool<SeasonStats>(api(), 'season_stats', { mode: 'sprint' });
       expect(empty).toMatchObject({ games: 0, metrics: null });
     });
 
@@ -216,6 +224,8 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
       expect(await tool<FeatureRequest[]>(api(), 'feature_requests', { status: 'open' })).toEqual(
         [],
       );
+      await call(api(), 'PUT', `/admin/users/${ann.user.id}/ban`, { token: boss.token });
+      expect(await tool<FeatureRequest[]>(api(), 'feature_requests')).toEqual([]);
     });
 
     it('shows the ladder and what is being played now', async () => {
