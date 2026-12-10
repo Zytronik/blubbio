@@ -69,3 +69,11 @@ export function relationTo(overview: FriendsOverview, username: string): FriendR
   if (overview.outgoing.some(same)) return 'requested';
   return overview.incoming.some(same) ? 'requestedYou' : 'none';
 }
+
+export interface ActivityDay {
+  day: string;
+  games: number;
+  players: number;
+  playtimeMs: number;
+  registrations: number;
+}

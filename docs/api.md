@@ -103,6 +103,16 @@ To browse and try the tools without Claude: `npx @modelcontextprotocol/inspector
 - `ranked_ladder`: the top of the ranked leaderboard, players per rank and the unranked.
 - `solo_leaderboard`: a solo mode's global leaderboard, this season or another.
 - `live_overview`: who is online and what each is doing, the rooms and the running solo games.
+- `season_stats`: how a season played: games, players, wins, and the spread (10th percentile,
+  median, 90th percentile) of each board's duration, score, shots per second, clears, best combo
+  and attack. With `compare_settings` it shows what a settings change did.
+- `player`: a registered player's public profile and ranked standing, their best in each solo
+  mode's current season, their latest games and ranked matches. Banned players aren't found.
+- `activity`: games, players, time played and registrations per day (UTC), up to 90 days.
+- `feature_requests`: the roadmap page's requests by votes, all or of one status.
+- `ranked_matches`: the latest ranked matches, both players' results and rating changes, all or
+  one player's.
+- `news`: the channel's latest results that reached a solo mode's global top.
 
 The MCP test checks that this list matches the tools.
 

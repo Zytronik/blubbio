@@ -12,6 +12,6 @@ import { UsersService } from './users.service';
   imports: [TypeOrmModule.forFeature([UserEntity]), RankedModule],
   controllers: [UsersController, ProfilesController],
   providers: [UsersService, Players, BlobStorage],
-  exports: [Players],
+  exports: [Players, UsersService],
 })
 export class UsersModule {}

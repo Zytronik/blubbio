@@ -47,7 +47,10 @@ export class UsersService {
   }
 
   async profile(username: string): Promise<PublicProfile> {
-    const user = await this.players.player(username);
+    return this.profileOf(await this.players.player(username));
+  }
+
+  async profileOf(user: UserEntity): Promise<PublicProfile> {
     return {
       username: user.username,
       avatarUrl: user.avatarUrl,

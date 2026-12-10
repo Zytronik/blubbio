@@ -2,7 +2,7 @@ import type { HandlingSettings } from '@blubbio/game';
 import type { LeaderboardScope } from './games';
 import type { PlayerCard } from './social';
 import type { Ms } from '@blubbio/game';
-import type { BySeat } from './units';
+import type { BySeat, IsoTime } from './units';
 
 export const RANKS = [
   { id: 'e_minus', glyph: 'ε', name: 'E-', top: 100 },
@@ -181,6 +181,21 @@ export interface RankedLeaderboardEntry {
 }
 
 export const RANKED_LEADERBOARD_SIZE = 50;
+
+export interface RankedSide {
+  player: PlayerCard;
+  gameId: string;
+  seat: number;
+  won: boolean;
+  ratingChange: number;
+}
+
+export interface RankedMatch {
+  playedAt: IsoTime;
+  season: number | null;
+  wins: number[];
+  players: RankedSide[];
+}
 
 export interface RankedGame {
   gameId: string;

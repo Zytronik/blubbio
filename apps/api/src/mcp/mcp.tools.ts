@@ -1,6 +1,16 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  FEATURE_STATUSES,
+  type FeatureRequest,
+  type FeatureStatus,
   GAME_MODES,
+  type ActivityDay,
+  type McpPlayer,
+  type McpPlayerBest,
+  type RankedMatch,
+  type SeasonStats,
+  type NewsItem,
+  USERNAME_MAX_LENGTH,
   type GameMode,
   type McpGame,
   type McpLadder,
@@ -29,6 +39,9 @@ import { RankedService } from '../ranked/ranked.service';
 import { PresenceService } from '../rooms/presence.service';
 import { RoomsService } from '../rooms/rooms.service';
 import { RunningGamesService } from '../rooms/running-games.service';
+import { RoadmapService } from '../roadmap/roadmap.service';
+import { Players } from '../users/players';
+import { UsersService } from '../users/users.service';
 
 interface Arg<T> {
   schema: { type: string; description: string; enum?: readonly string[] };
@@ -61,6 +74,10 @@ function optional<T>(inner: Arg<T>): Arg<T | undefined> {
 }
 
 const SEASON_ID = { min: 1, max: 2 ** 31 - 1 };
+const MAX_DAYS = 90;
+const MAX_LIMIT = 50;
+const DEFAULT_DAYS = 14;
+const DEFAULT_LIMIT = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const MODE = arg(
@@ -80,6 +97,27 @@ const SEASON = arg(
   },
   (value): value is number => isWholeIn(value, SEASON_ID),
   'a season id',
+);
+const USERNAME = arg(
+  { type: 'string', description: "A registered player's username." },
+  (value): value is string =>
+    typeof value === 'string' && value.length > 0 && value.length <= USERNAME_MAX_LENGTH,
+  'a username',
+);
+const DAYS = arg(
+  { type: 'integer', description: `How many days back, today included: 1 to ${MAX_DAYS}.` },
+  (value): value is number => isWholeIn(value, { min: 1, max: MAX_DAYS }),
+  `a whole number of days from 1 to ${MAX_DAYS}`,
+);
+const LIMIT = arg(
+  { type: 'integer', description: `How many at most: 1 to ${MAX_LIMIT}.` },
+  (value): value is number => isWholeIn(value, { min: 1, max: MAX_LIMIT }),
+  `a whole number from 1 to ${MAX_LIMIT}`,
+);
+const STATUS = arg(
+  { type: 'string', enum: FEATURE_STATUSES, description: 'Only requests with this status.' },
+  (value): value is FeatureStatus => isOneOf(FEATURE_STATUSES, value),
+  `one of ${FEATURE_STATUSES.join(', ')}`,
 );
 const GAME_ID = arg(
   { type: 'string', description: "The game's id." },
@@ -197,6 +235,71 @@ export class McpTools {
       },
     }),
     tool({
+      name: 'season_stats',
+      description:
+        "How a mode's season played: games, players, games won, and the 10th percentile, median and 90th percentile of each board's duration (ms), score, shots per second, bubbles cleared, best combo and attack. One row per board: a versus match counts each player's. The season the mode plays now when no season is given; with compare_settings, it shows what a settings change did.",
+      args: { mode: MODE, season: optional(SEASON) },
+      run: async ({ mode, season }): Promise<SeasonStats> => {
+        const { id } = await this.settingsFor(mode, season);
+        return this.games.seasonStats(mode, id);
+      },
+    }),
+    tool({
+      name: 'player',
+      description:
+        "A registered player: their public profile with ranked standing, their best in each solo mode's current season with its rank, their latest games, and their latest ranked matches (as ranked_matches gives them). Unknown or banned players aren't found.",
+      args: { username: USERNAME },
+      run: async ({ username }): Promise<McpPlayer> => {
+        const user = await this.players.player(username);
+        const [profile, recent, rankedMatches, bests] = await Promise.all([
+          this.users.profileOf(user),
+          this.replays.gamesOf(user, {}),
+          this.ranked.recentMatches(DEFAULT_LIMIT, user.id),
+          Promise.all(
+            SOLO_MODES.map(async (mode): Promise<McpPlayerBest> => {
+              const { id } = await this.settingsFor(mode, undefined);
+              const best = await this.soloBests.bestOf(user.id, mode, { settingsId: id });
+              return { mode, season: id, best };
+            }),
+          ),
+        ]);
+        return { profile, bests, recentGames: recent.games, rankedMatches };
+      },
+    }),
+    tool({
+      name: 'activity',
+      description: `Day by day (UTC), newest last: games played, players who played, time played by all boards together (ms) and new registrations. The last ${DEFAULT_DAYS} days when no days are given.`,
+      args: { days: optional(DAYS) },
+      run: ({ days }): Promise<ActivityDay[]> =>
+        this.channel.activity(days ?? DEFAULT_DAYS, new Date()),
+    }),
+    tool({
+      name: 'feature_requests',
+      description:
+        "Players' feature requests from the roadmap page (banned players' hidden), the most voted first: title, description, author, status (open, review, planned, now, shipped, declined), the version a shipped one came in, and votes.",
+      args: { status: optional(STATUS) },
+      run: async ({ status }): Promise<FeatureRequest[]> => {
+        const all = await this.roadmap.all(null);
+        return status === undefined ? all : all.filter((request) => request.status === status);
+      },
+    }),
+    tool({
+      name: 'ranked_matches',
+      description: `The latest ranked matches without banned players, newest first, each with both players, who won, the rounds each won, the rating each gained or lost and the season. One player's matches when a username is given; ${DEFAULT_LIMIT} when no limit is given.`,
+      args: { username: optional(USERNAME), limit: optional(LIMIT) },
+      run: async ({ username, limit }): Promise<RankedMatch[]> => {
+        const user = username === undefined ? undefined : await this.players.player(username);
+        return this.ranked.recentMatches(limit ?? DEFAULT_LIMIT, user?.id);
+      },
+    }),
+    tool({
+      name: 'news',
+      description:
+        "The channel's news (banned players' hidden): the latest results that reached a solo mode's global top, with player, mode, rank and result.",
+      args: {},
+      run: (): Promise<NewsItem[]> => this.channel.latestNews(),
+    }),
+    tool({
       name: 'live_overview',
       description:
         "What's happening now: who is online and what each is doing, every room with its players, and the solo games being played.",
@@ -224,6 +327,9 @@ export class McpTools {
     private readonly rooms: RoomsService,
     private readonly presence: PresenceService,
     private readonly runningGames: RunningGamesService,
+    private readonly players: Players,
+    private readonly users: UsersService,
+    private readonly roadmap: RoadmapService,
   ) {}
 
   private async settingsFor(mode: GameMode, season: number | undefined): Promise<ModeSettings> {

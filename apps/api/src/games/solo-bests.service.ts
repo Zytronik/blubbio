@@ -128,11 +128,20 @@ export class SoloBestsService {
     if (!isRegistered(player) || bests.some((best) => best.userId === player.id)) {
       return { entries, you: null };
     }
+    return { entries, you: await this.bestOf(player.id, mode, where, scope) };
+  }
+
+  async bestOf(
+    userId: string,
+    mode: SoloMode,
+    where: FindOptionsWhere<SoloBestEntity>,
+    scope: LeaderboardScope = 'global',
+  ): Promise<SoloLeaderboardEntry | null> {
     const own = await this.soloBests.findOne({
-      where: { userId: player.id, ...where },
+      where: { userId, ...where },
       relations: { user: true, game: true },
     });
-    return { entries, you: own ? bestEntry(own, await this.rank(mode, own, scope)) : null };
+    return own ? bestEntry(own, await this.rank(mode, own, scope)) : null;
   }
 
   async top(mode: SoloMode, settingsId: number): Promise<SoloLeaderboardEntry[]> {

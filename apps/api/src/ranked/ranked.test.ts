@@ -122,6 +122,30 @@ describe.skipIf(!hasTestDatabase)('ranked', () => {
       expect(reply.body[0]).toMatchObject({ won: false, opponent: null });
     });
 
+    it('keeps both scores of a match whose opponent is gone', async () => {
+      const ann = await register(api(), 'Ann');
+      const ben = await register(api(), 'Ben');
+      const [{ id: replayId }] = (await api().dataSource.query(
+        `INSERT INTO "replays" ("id", "mode", "rules_version", "settings", "duration_ms", "players", "wins", "rounds")
+         VALUES (gen_random_uuid(), 'versus', 1, '{}', 60000, '[]', '[3, 2]', '[]') RETURNING "id"`,
+      )) as { id: string }[];
+      for (const [account, seat, status, change] of [
+        [ann, 0, 'won', 12],
+        [ben, 1, 'lost', -12],
+      ] as const) {
+        await api().dataSource.query(
+          `INSERT INTO "games" ("id", "user_id", "mode", "status", "duration_ms", "stats", "rating_change", "replay_id", "seat")
+           VALUES (gen_random_uuid(), $1, 'versus', $2, 60000, '{}', $3, $4, $5)`,
+          [account.user.id, status, change, replayId, seat],
+        );
+      }
+      const before = await call<RankedGame[]>(api(), 'GET', '/ranked/games', { token: ann.token });
+      expect(before.body).toMatchObject([{ score: [3, 2], opponent: { username: 'Ben' } }]);
+      await api().dataSource.query(`DELETE FROM "games" WHERE "user_id" = $1`, [ben.user.id]);
+      const after = await call<RankedGame[]>(api(), 'GET', '/ranked/games', { token: ann.token });
+      expect(after.body).toMatchObject([{ score: [3, 2], opponent: null, won: true }]);
+    });
+
     it("shows nobody else's games", async () => {
       const ann = await register(api(), 'Ann');
       const ben = await register(api(), 'Ben');

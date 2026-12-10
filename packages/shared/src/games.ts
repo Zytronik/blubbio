@@ -111,3 +111,35 @@ export interface SoloLeaderboard {
   entries: SoloLeaderboardEntry[];
   you: SoloLeaderboardEntry | null;
 }
+
+export const SEASON_METRICS = [
+  'durationMs',
+  'score',
+  'shotsPerSecond',
+  'cleared',
+  'maxCombo',
+  'attack',
+] as const;
+export type SeasonMetric = (typeof SEASON_METRICS)[number];
+
+export function byMetric<T>(value: (metric: SeasonMetric) => T): Record<SeasonMetric, T> {
+  return Object.fromEntries(SEASON_METRICS.map((metric) => [metric, value(metric)])) as Record<
+    SeasonMetric,
+    T
+  >;
+}
+
+export interface Spread {
+  p10: number;
+  median: number;
+  p90: number;
+}
+
+export interface SeasonStats {
+  mode: GameMode;
+  season: number;
+  games: number;
+  players: number;
+  won: number;
+  metrics: Record<SeasonMetric, Spread> | null;
+}

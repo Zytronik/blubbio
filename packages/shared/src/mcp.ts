@@ -1,9 +1,10 @@
 import type { AdminRoom, RunningGame } from './admin';
 import type { ModeSettings } from './game-settings';
-import type { GameMode, Season, SoloLeaderboardEntry } from './games';
+import type { GameMode, Season, SoloLeaderboardEntry, SoloMode } from './games';
 import { type Parsed, isRecord } from './guards';
-import type { RankedLeaderboardEntry, RankedLadderOverview } from './ranked';
-import type { ReplayRoundSummary } from './replays';
+import type { RankedLeaderboardEntry, RankedLadderOverview, RankedMatch } from './ranked';
+import type { PublicProfile } from './profile';
+import type { ProfileGame, ReplayRoundSummary } from './replays';
 import type { ChannelStats, PlayerActivity } from './social';
 import type { IsoTime } from './units';
 
@@ -91,4 +92,17 @@ export interface McpLiveOverview {
   online: McpOnlinePlayer[];
   rooms: AdminRoom[];
   soloGames: RunningGame[];
+}
+
+export interface McpPlayerBest {
+  mode: SoloMode;
+  season: number;
+  best: SoloLeaderboardEntry | null;
+}
+
+export interface McpPlayer {
+  profile: PublicProfile;
+  bests: McpPlayerBest[];
+  recentGames: ProfileGame[];
+  rankedMatches: RankedMatch[];
 }

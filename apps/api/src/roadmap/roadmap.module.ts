@@ -9,5 +9,6 @@ import { RoadmapService } from './roadmap.service';
   imports: [TypeOrmModule.forFeature([FeatureRequestEntity, FeatureVoteEntity])],
   controllers: [RoadmapController, AdminRoadmapController],
   providers: [RoadmapService],
+  exports: [RoadmapService],
 })
 export class RoadmapModule {}

@@ -5,11 +5,14 @@ import {
   type FeatureRequest,
   type FeatureStatus,
   type NewFeatureRequest,
+  ROADMAP_COLUMNS,
   type SessionUser,
+  isAdmin,
   isRegistered,
 } from '@blubbio/shared';
 import { Repository, type SelectQueryBuilder } from 'typeorm';
 import { FeatureRequestEntity } from './feature-request.entity';
+import { UserEntity } from '../users/user.entity';
 import { FeatureVoteEntity } from './feature-vote.entity';
 
 interface FeatureRow {
@@ -38,6 +41,11 @@ function toFeatureRequest(row: FeatureRow): FeatureRequest {
   };
 }
 
+function visibleTo(viewer: SessionUser | null): string {
+  if (viewer && isAdmin(viewer)) return 'TRUE';
+  return 'author.bannedAt IS NULL OR request.status IN (:...roadmap)';
+}
+
 @Injectable()
 export class RoadmapService {
   constructor(
@@ -47,8 +55,9 @@ export class RoadmapService {
     private readonly votes: Repository<FeatureVoteEntity>,
   ) {}
 
-  async all(viewer: SessionUser): Promise<FeatureRequest[]> {
+  async all(viewer: SessionUser | null): Promise<FeatureRequest[]> {
     const rows = await this.rows(viewer)
+      .where(visibleTo(viewer), { roadmap: ROADMAP_COLUMNS })
       .orderBy('votes', 'DESC')
       .addOrderBy('request.created_at', 'DESC')
       .getRawMany<FeatureRow>();
@@ -96,12 +105,13 @@ export class RoadmapService {
     return toFeatureRequest(row);
   }
 
-  private rows(viewer: SessionUser): SelectQueryBuilder<FeatureRequestEntity> {
-    const voterId = isRegistered(viewer) ? viewer.id : null;
+  private rows(viewer: SessionUser | null): SelectQueryBuilder<FeatureRequestEntity> {
+    const voterId = viewer && isRegistered(viewer) ? viewer.id : null;
     return this.requests
       .createQueryBuilder('request')
       .innerJoin('request.author', 'author')
       .leftJoin(FeatureVoteEntity, 'vote', 'vote.request_id = request.id')
+      .leftJoin(UserEntity, 'voter', 'voter.id = vote.user_id')
       .select('request.id', 'id')
       .addSelect('request.title', 'title')
       .addSelect('request.description', 'description')
@@ -109,7 +119,7 @@ export class RoadmapService {
       .addSelect('request.created_at', 'createdAt')
       .addSelect('request.status', 'status')
       .addSelect('request.shipped_in', 'shippedIn')
-      .addSelect('COUNT(vote.user_id)', 'votes')
+      .addSelect('COUNT(vote.user_id) FILTER (WHERE voter.banned_at IS NULL)', 'votes')
       .addSelect('COALESCE(BOOL_OR(vote.user_id = :voterId), false)', 'voted')
       .setParameter('voterId', voterId)
       .groupBy('request.id')
