@@ -18,6 +18,7 @@ import { Screen } from '../../ui/screen/screen';
 import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
 import { ProfileSettings } from './features/profile-settings/profile-settings';
 import { BubbleColorPicker } from './ui/bubble-color-picker/bubble-color-picker';
+import { PracticeBoard } from './features/practice-board/practice-board';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { FormButton } from '../../ui/form-button/form-button';
@@ -51,129 +52,135 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
     ProfileSettings,
     FormButton,
     BubbleColorPicker,
+    PracticeBoard,
   ],
   template: `
     <app-screen title="Configuration" mode="config" back="/">
       <app-tabs label="Settings" [tabs]="tabs" [(selected)]="tab" />
 
       @let settings = store.settings();
-      <section role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
-        @switch (tab()) {
-          @case ('controls') {
-            <p [class]="styles.note">
-              Click a slot, then press a key. Right-click a slot to clear it.
-            </p>
-            @for (action of actions; track action) {
-              <app-key-binding-field
-                [label]="controls[action].label"
-                [hint]="controls[action].hint"
-                [keys]="settings.controls[action]"
-                [defaultKeys]="defaults.controls[action]"
-                (keysChange)="store.bindKeys(action, $event)"
-              />
-            }
-          }
-          @case ('handling') {
-            <app-slider-field
-              label="Aim speed"
-              hint="How fast the cannon turns."
-              unit=" °/s"
-              [min]="limits.aimSpeed.min"
-              [max]="limits.aimSpeed.max"
-              [defaultValue]="defaults.handling.aimSpeed"
-              [value]="settings.handling.aimSpeed"
-              (valueChange)="setHandling('aimSpeed', $event)"
-            />
-            <app-slider-field
-              label="Toggle aim speed"
-              hint="How fast it turns while you hold the aim toggle, slower or faster than aim speed."
-              unit=" °/s"
-              [min]="limits.aimSpeed.min"
-              [max]="limits.aimSpeed.max"
-              [defaultValue]="defaults.handling.toggleAimSpeed"
-              [value]="settings.handling.toggleAimSpeed"
-              (valueChange)="setHandling('toggleAimSpeed', $event)"
-            />
-          }
-          @case ('audio') {
-            <app-slider-field
-              label="Music"
-              unit=" %"
-              [min]="limits.volume.min"
-              [max]="limits.volume.max"
-              [defaultValue]="defaults.audio.music"
-              [value]="settings.audio.music"
-              (valueChange)="setVolume('music', $event)"
-            />
-            <app-slider-field
-              label="Sound effects"
-              unit=" %"
-              [min]="limits.volume.min"
-              [max]="limits.volume.max"
-              [defaultValue]="defaults.audio.sfx"
-              [value]="settings.audio.sfx"
-              (valueChange)="setVolume('sfx', $event)"
-              (committed)="audio.play('clear')"
-            />
-          }
-          @case ('bubbles') {
-            @let bubbles = settings.bubbles;
-            <app-checkbox-field
-              label="Own colors"
-              hint="Seven colors evenly around the color wheel, as different from each other as they can be. Off: the classic colors."
-              [checked]="bubbles.own"
-              (checkedChange)="setBubbles('own', $event)"
-            />
-            <app-bubble-color-picker
-              [colors]="bubbles"
-              (colorsChange)="store.update({ bubbles: $event })"
-            />
-            <app-slider-field
-              label="Hue"
-              hint="Turns the heptagon: where on the wheel the first color sits."
-              unit="°"
-              [min]="limits.hue.min"
-              [max]="limits.hue.max"
-              [defaultValue]="defaults.bubbles.hue"
-              [value]="bubbles.hue"
-              [disabled]="!bubbles.own"
-              (valueChange)="setBubbles('hue', $event)"
-            />
-            <app-slider-field
-              label="Colorfulness"
-              hint="From grey in the middle of the wheel to the brightest colors at its edge."
-              unit=" %"
-              [min]="limits.colorfulness.min"
-              [max]="limits.colorfulness.max"
-              [defaultValue]="defaults.bubbles.colorfulness"
-              [value]="bubbles.colorfulness"
-              [disabled]="!bubbles.own"
-              (valueChange)="setBubbles('colorfulness', $event)"
-            />
-          }
-          @case ('profile') {
-            @if (auth.isGuest()) {
+      <div [class]="styles.layout">
+        <section role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()" [class]="styles.panel">
+          @switch (tab()) {
+            @case ('controls') {
               <p [class]="styles.note">
-                Guests have no profile. Register to keep your settings and times and to get a
-                profile picture.
+                Click a slot, then press a key. Right-click a slot to clear it.
               </p>
-            } @else {
-              <app-profile-settings />
-              <app-checkbox-field
-                label="Friends coming online"
-                hint="A notification when one of your friends comes online, unless you're playing."
-                [checked]="settings.notifications.friendsOnline"
-                (checkedChange)="store.update({ notifications: { friendsOnline: $event } })"
+              @for (action of actions; track action) {
+                <app-key-binding-field
+                  [label]="controls[action].label"
+                  [hint]="controls[action].hint"
+                  [keys]="settings.controls[action]"
+                  [defaultKeys]="defaults.controls[action]"
+                  (keysChange)="store.bindKeys(action, $event)"
+                />
+              }
+            }
+            @case ('handling') {
+              <app-slider-field
+                label="Aim speed"
+                hint="How fast the cannon turns."
+                unit=" °/s"
+                [min]="limits.aimSpeed.min"
+                [max]="limits.aimSpeed.max"
+                [defaultValue]="defaults.handling.aimSpeed"
+                [value]="settings.handling.aimSpeed"
+                (valueChange)="setHandling('aimSpeed', $event)"
+              />
+              <app-slider-field
+                label="Toggle aim speed"
+                hint="How fast it turns while you hold the aim toggle, slower or faster than aim speed."
+                unit=" °/s"
+                [min]="limits.aimSpeed.min"
+                [max]="limits.aimSpeed.max"
+                [defaultValue]="defaults.handling.toggleAimSpeed"
+                [value]="settings.handling.toggleAimSpeed"
+                (valueChange)="setHandling('toggleAimSpeed', $event)"
               />
             }
-            <div>
-              <button type="button" appButton tone="secondary" (click)="logout()">
-                {{ auth.isGuest() ? 'Leave' : 'Log out' }}
-              </button>
-            </div>
+            @case ('audio') {
+              <app-slider-field
+                label="Music"
+                unit=" %"
+                [min]="limits.volume.min"
+                [max]="limits.volume.max"
+                [defaultValue]="defaults.audio.music"
+                [value]="settings.audio.music"
+                (valueChange)="setVolume('music', $event)"
+              />
+              <app-slider-field
+                label="Sound effects"
+                unit=" %"
+                [min]="limits.volume.min"
+                [max]="limits.volume.max"
+                [defaultValue]="defaults.audio.sfx"
+                [value]="settings.audio.sfx"
+                (valueChange)="setVolume('sfx', $event)"
+                (committed)="audio.play('clear')"
+              />
+            }
+            @case ('bubbles') {
+              @let bubbles = settings.bubbles;
+              <app-checkbox-field
+                label="Own colors"
+                hint="Seven colors evenly around the color wheel, as different from each other as they can be. Off: the classic colors."
+                [checked]="bubbles.own"
+                (checkedChange)="setBubbles('own', $event)"
+              />
+              <app-bubble-color-picker
+                [colors]="bubbles"
+                (colorsChange)="store.update({ bubbles: $event })"
+              />
+              <app-slider-field
+                label="Hue"
+                hint="Turns the heptagon: where on the wheel the first color sits."
+                unit="°"
+                [min]="limits.hue.min"
+                [max]="limits.hue.max"
+                [defaultValue]="defaults.bubbles.hue"
+                [value]="bubbles.hue"
+                [disabled]="!bubbles.own"
+                (valueChange)="setBubbles('hue', $event)"
+              />
+              <app-slider-field
+                label="Colorfulness"
+                hint="From grey in the middle of the wheel to the brightest colors at its edge."
+                unit=" %"
+                [min]="limits.colorfulness.min"
+                [max]="limits.colorfulness.max"
+                [defaultValue]="defaults.bubbles.colorfulness"
+                [value]="bubbles.colorfulness"
+                [disabled]="!bubbles.own"
+                (valueChange)="setBubbles('colorfulness', $event)"
+              />
+            }
+            @case ('profile') {
+              @if (auth.isGuest()) {
+                <p [class]="styles.note">
+                  Guests have no profile. Register to keep your settings and times and to get a
+                  profile picture.
+                </p>
+              } @else {
+                <app-profile-settings />
+                <app-checkbox-field
+                  label="Friends coming online"
+                  hint="A notification when one of your friends comes online, unless you're playing."
+                  [checked]="settings.notifications.friendsOnline"
+                  (checkedChange)="store.update({ notifications: { friendsOnline: $event } })"
+                />
+              }
+              <div>
+                <button type="button" appButton tone="secondary" (click)="logout()">
+                  {{ auth.isGuest() ? 'Leave' : 'Log out' }}
+                </button>
+              </div>
+            }
           }
+        </section>
+        @if (tab() !== 'profile') {
+          <app-practice-board [class]="styles.practice" />
         }
-      </section>
+      </div>
     </app-screen>
   `,
 })
@@ -200,6 +207,14 @@ export class SettingsPage {
 
   protected readonly styles = {
     note: css({ textStyle: 'body.small', layerStyle: 'muted' }),
+    layout: css({
+      display: 'grid',
+      gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) minmax(0, 1fr)' },
+      alignItems: 'start',
+      gap: 'section',
+    }),
+    panel: css({ display: 'flex', flexDir: 'column', gap: 'stack', minW: '0' }),
+    practice: css({ pos: { lg: 'sticky' }, insetBlockStart: 'section' }),
   };
 
   protected setHandling(key: keyof HandlingSettings, value: number): void {

@@ -22,7 +22,7 @@ export class GameSession {
 
   constructor(
     private readonly settings: GameSettings,
-    private readonly handling: HandlingSettings,
+    private handling: HandlingSettings,
     private readonly countdown: number,
     now: number,
   ) {
@@ -35,6 +35,12 @@ export class GameSession {
     this.state = createGame(this.settings, this.handling, this.seed);
     this.startsAt = now + this.countdown;
     this.keys.restart();
+  }
+
+  useHandling(handling: HandlingSettings): void {
+    if (handling === this.handling) return;
+    this.handling = handling;
+    this.state = { ...this.state, handling };
   }
 
   countdownLeft(now: number): number {

@@ -71,6 +71,7 @@ export const tokens = defineTokens({
     keySlot: { value: '112px' },
     slider: { value: '200px' },
     colorWheel: { value: '240px' },
+    practiceBoard: { value: '480px' },
     numberInput: { value: '96px' },
     seekBar: { value: '80px' },
     sidebar: { value: '300px' },
