@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.0](https://github.com/Zytronik/blubbio/compare/v1.32.0...v1.33.0) (2026-12-10)
+
+
+### Features
+
+* **web:** pick your own bubble colors ([#279](https://github.com/Zytronik/blubbio/issues/279)) ([7545a91](https://github.com/Zytronik/blubbio/commit/7545a91d894caa71400c31cd0d927ee0564db6aa))
+
 ## [1.32.0](https://github.com/Zytronik/blubbio/compare/v1.31.0...v1.32.0) (2026-12-08)
 
 
