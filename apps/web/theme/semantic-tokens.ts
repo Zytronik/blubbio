@@ -25,6 +25,7 @@ export const semanticTokens = defineSemanticTokens({
       survival: { value: '{colors.orange.500}' },
       ranked: { value: '{colors.crimson.700}' },
       rooms: { value: '{colors.plum.700}' },
+      roadmap: { value: '{colors.sky.500}' },
     },
     rank: {
       e: { value: '{colors.gray.500}' },

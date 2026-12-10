@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import type { NewsItem } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { input as inputRecipe, listItem, spinner } from 'styled-system/recipes';
+import { listItem, spinner } from 'styled-system/recipes';
 import { FriendButton } from '../../features/friend-button/friend-button';
 import { PlayerName } from '../../features/player-name/player-name';
 import { Screen } from '../../ui/screen/screen';
@@ -22,6 +22,8 @@ import { timeAgo } from '../../core/dates/time-ago';
 import { FriendRow } from './features/friend-row/friend-row';
 import { Delay } from '../../core/time/timers';
 import { FormButton } from '../../ui/form-button/form-button';
+import { FormsModule } from '@angular/forms';
+import { FieldControl, FormField } from '../../ui/form-field/form-field';
 
 const SEARCH_DELAY_MS = 300;
 const COUNT = new Intl.NumberFormat('en');
@@ -37,7 +39,16 @@ function newsText({ mode, rank, result }: NewsItem): string {
 @Component({
   selector: 'app-channel-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, FriendButton, FriendRow, PlayerName, FormButton],
+  imports: [
+    Screen,
+    FriendButton,
+    FriendRow,
+    PlayerName,
+    FormButton,
+    FormsModule,
+    FormField,
+    FieldControl,
+  ],
   template: `
     <app-screen title="Channel" back="/">
       <section aria-label="Stats" [class]="styles.stats">
@@ -113,14 +124,9 @@ function newsText({ mode, rank, result }: NewsItem): string {
 
       <section [class]="styles.section" aria-labelledby="channel-search">
         <h2 id="channel-search" [class]="styles.heading">Find players</h2>
-        <input
-          #query
-          type="search"
-          placeholder="Search by name"
-          aria-label="Search players by name"
-          [class]="styles.search"
-          (input)="search(query.value)"
-        />
+        <app-form-field label="Search by name">
+          <input appFieldControl type="search" ngModel (ngModelChange)="search($event)" />
+        </app-form-field>
         @if (results.hasValue()) {
           @for (player of results.value(); track player.id) {
             <div [class]="styles.item">
@@ -218,7 +224,6 @@ export class ChannelPage {
     name: css({ textStyle: 'body.label' }),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     text: css({ textStyle: 'body.default' }),
-    search: inputRecipe(),
   };
 
   constructor() {

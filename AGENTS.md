@@ -147,6 +147,17 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   one (those who came online meanwhile in one toast), unless turned off (`notifications` in their
   settings, on the Profile tab).
 
+## Roadmap
+
+- `/roadmap` (web): the roadmap (requests in `now`, `planned` and `shipped`, `ROADMAP_COLUMNS`) and
+  players' feature requests below it, sorted by votes or newest. Types:
+  `packages/shared/src/roadmap.ts`; one status per request (`FeatureStatus`) puts it on the roadmap
+  or in the list, so the two never need syncing.
+- Users post (`POST /api/roadmap`, with their own vote) and vote (`PUT|DELETE
+/api/roadmap/:id/vote`, one per player: `feature_votes`' key); guests only read. Admins set the
+  status (`PUT /api/admin/roadmap/:id/status`; `shipped` keeps the `APP_VERSION` it shipped in) and
+  delete (`DELETE /api/admin/roadmap/:id`), from the same list, which shows them every request.
+
 ## Rooms
 
 - Multiplayer rooms over socket.io (`RoomsGateway`), in memory: one API instance. Events are typed
@@ -273,7 +284,9 @@ src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES
   folder per subject). A feature component renders other components, a UI component none. The
   app shell (`app.ts`) is on every page, so what it uses counts as used on two or more pages.
   `scripts/check-structure.mjs` (part of `lint`) says where each one belongs and checks its stories'
-  titles. A page is `pages/<page>/<page>-page.ts` (`StartMenuPage`), a component `<name>/<name>.ts`
+  titles, and refuses a raw `<input>`, `<select>` or `<textarea>` outside `ui/` and the admin table
+  editors: fields are `<app-form-field>` with `appFieldControl`, `app-checkbox-field` or
+  `app-slider-field`. Build from these and the recipes before writing a new component. A page is `pages/<page>/<page>-page.ts` (`StartMenuPage`), a component `<name>/<name>.ts`
   with its `*.stories.ts` next to it.
 - Stories never use the network: `storyApp()` (`src/stories/story-app.ts`) logs in and answers
   the API and the socket with sample data (`src/stories/sample-data.ts`). `npm run test -w web`
