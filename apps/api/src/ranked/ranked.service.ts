@@ -18,6 +18,7 @@ import {
   type RankLadder,
   type RankedLadderOverview,
   type RankedMatch,
+  type PlayerCard,
   type RankedGame,
   type RankedLeaderboardEntry,
   type RankedMatchFound,
@@ -25,7 +26,8 @@ import {
   type RankedStanding,
   type Rating,
 } from '@blubbio/shared';
-import { DataSource, In, IsNull, Not, Repository, type SelectQueryBuilder } from 'typeorm';
+import { DataSource, In, Repository, type SelectQueryBuilder } from 'typeorm';
+import { GAME_MATCH_ID, matchIdOf } from '../games/match-id';
 import { GameEntity } from '../games/game.entity';
 import { toPlayerCard } from '../users/player-card';
 import { UserEntity } from '../users/user.entity';
@@ -50,6 +52,10 @@ function ratingNow(row: RankedRatingEntity, now: number): Rating {
     { rating, deviation, volatility },
     Math.floor((now - lastPlayedAt.getTime()) / DAY_MS),
   );
+}
+
+function cardOf({ id, username, avatarUrl, country }: PlayerCard): PlayerCard {
+  return { id, username, avatarUrl, country };
 }
 
 @Injectable()
@@ -166,35 +172,21 @@ export class RankedService implements OnModuleInit {
   }
 
   async games(userId: string, limit = 10): Promise<RankedGame[]> {
-    const mine = await this.gameRows.find({
-      where: { userId, ratingChange: Not(IsNull()) },
-      relations: { replay: true },
-      order: { playedAt: 'DESC' },
-      take: limit,
-    });
-    if (mine.length === 0) return [];
-    const shared = mine.flatMap(({ replayId, id }) =>
-      replayId === null ? [] : [{ replayId, id: Not(id) }],
-    );
-    const opponents =
-      shared.length === 0
-        ? []
-        : await this.gameRows.find({ where: shared, relations: { user: true } });
-    return mine.map((game) => {
-      const opponent =
-        game.replayId === null
-          ? undefined
-          : opponents.find((other) => other.replayId === game.replayId);
-      const wins = game.replay?.wins ?? [];
-      const seat = game.seat ?? 0;
-      return {
-        gameId: game.id,
-        opponent: opponent ? toPlayerCard(opponent.user) : null,
-        won: game.status === 'won',
-        score: [wins[seat] ?? 0, wins[1 - seat] ?? 0],
-        change: game.ratingChange ?? 0,
-        playedAt: game.playedAt.toISOString(),
-      };
+    const matches = await this.recentMatches(limit, userId);
+    return matches.flatMap(({ playedAt, players }) => {
+      const me = players.find((side) => side.id === userId);
+      if (!me) return [];
+      const other = players.find((side) => side !== me);
+      return [
+        {
+          gameId: me.gameId,
+          opponent: other ? cardOf(other) : null,
+          won: me.won,
+          score: [me.wins, other?.wins ?? 0],
+          change: me.ratingChange,
+          playedAt,
+        },
+      ];
     });
   }
 
@@ -202,7 +194,7 @@ export class RankedService implements OnModuleInit {
     const ids = await this.gameRows
       .createQueryBuilder('game')
       .innerJoin('game.user', 'user')
-      .select('COALESCE(game.replayId, game.id)', 'match')
+      .select(GAME_MATCH_ID, 'match')
       .addSelect('MAX(game.playedAt)', 'playedAt')
       .where('game.ratingChange IS NOT NULL')
       .groupBy('match')
@@ -220,15 +212,15 @@ export class RankedService implements OnModuleInit {
     });
     const matches = new Map<string, RankedMatch>();
     for (const row of rows) {
-      const key = row.replayId ?? row.id;
+      const key = matchIdOf(row);
       const match = matches.get(key) ?? {
-        gameId: row.id,
         playedAt: row.playedAt.toISOString(),
         season: row.settingsId,
         players: [],
       };
       match.players.push({
-        username: row.user.username,
+        ...toPlayerCard(row.user),
+        gameId: row.id,
         won: row.status === 'won',
         wins: row.replay?.wins[row.seat ?? 0] ?? 0,
         ratingChange: row.ratingChange ?? 0,

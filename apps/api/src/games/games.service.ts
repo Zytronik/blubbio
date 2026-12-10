@@ -38,6 +38,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { GameSettingsService } from '../game-settings/game-settings.service';
+import { GAME_MATCH_ID } from './match-id';
 import { GameEntity } from './game.entity';
 import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
 import { SoloBestsService } from './solo-bests.service';
@@ -121,7 +122,7 @@ export class GamesService {
     const rows = await this.games
       .createQueryBuilder('game')
       .select('game.settingsId', 'season')
-      .addSelect('COUNT(DISTINCT COALESCE(game.replayId, game.id))', 'games')
+      .addSelect(`COUNT(DISTINCT ${GAME_MATCH_ID})`, 'games')
       .addSelect('COUNT(DISTINCT game.userId)', 'players')
       .where('game.settingsId IN (:...seasonIds)', { seasonIds })
       .groupBy('game.settingsId')
@@ -141,7 +142,7 @@ export class GamesService {
     );
     const row = await this.games
       .createQueryBuilder('game')
-      .select('COUNT(DISTINCT COALESCE(game.replayId, game.id))', 'games')
+      .select(`COUNT(DISTINCT ${GAME_MATCH_ID})`, 'games')
       .addSelect('COUNT(DISTINCT game.userId)', 'players')
       .addSelect("COUNT(*) FILTER (WHERE game.status = 'won')", 'won')
       .addSelect(spreads.join(', '))

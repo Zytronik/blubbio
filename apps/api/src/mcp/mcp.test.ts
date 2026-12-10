@@ -224,8 +224,14 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
       expect(await tool<FeatureRequest[]>(api(), 'feature_requests', { status: 'open' })).toEqual(
         [],
       );
+      await call(api(), 'POST', '/roadmap', {
+        token: ann.token,
+        body: { title: 'Bubble skins', description: '' },
+      });
       await call(api(), 'PUT', `/admin/users/${ann.user.id}/ban`, { token: boss.token });
-      expect(await tool<FeatureRequest[]>(api(), 'feature_requests')).toEqual([]);
+      expect(
+        (await tool<FeatureRequest[]>(api(), 'feature_requests')).map(({ title }) => title),
+      ).toEqual(['Spectator chat']);
     });
 
     it('shows the ladder and what is being played now', async () => {

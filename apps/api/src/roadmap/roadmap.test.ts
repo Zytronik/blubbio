@@ -47,6 +47,27 @@ describe.skipIf(!hasTestDatabase)('roadmap', () => {
     });
   });
 
+  describe('GET /roadmap (banned players)', () => {
+    it("hides a banned player's open requests and votes, but keeps the roadmap and the admin's list", async () => {
+      const ann = await register(api(), 'Ann');
+      const ben = await register(api(), 'Ben');
+      const cid = await register(api(), 'Cid');
+      const boss = await admin(api());
+      const idea = await post(api(), ann, 'Bubble skins');
+      const planned = await post(api(), ann, 'Spectator chat');
+      await setStatus(boss.token, planned.id, 'planned');
+      await call(api(), 'PUT', `/roadmap/${planned.id}/vote`, { token: ben.token });
+      await call(api(), 'PUT', `/roadmap/${planned.id}/vote`, { token: cid.token });
+      await call(api(), 'PUT', `/admin/users/${ben.user.id}/ban`, { token: boss.token });
+      await call(api(), 'PUT', `/admin/users/${ann.user.id}/ban`, { token: boss.token });
+      const kim = await guest(api());
+      const seen = await list(api(), kim.accessToken);
+      expect(seen.map(({ title, votes }) => [title, votes])).toEqual([['Spectator chat', 1]]);
+      const managed = await list(api(), boss.token);
+      expect(managed.map(({ id }) => id).toSorted()).toEqual([idea.id, planned.id].toSorted());
+    });
+  });
+
   describe('POST /roadmap', () => {
     it("posts a request with its author's vote", async () => {
       const ann = await register(api(), 'Ann');

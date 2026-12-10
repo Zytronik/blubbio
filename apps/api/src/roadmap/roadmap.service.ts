@@ -5,11 +5,14 @@ import {
   type FeatureRequest,
   type FeatureStatus,
   type NewFeatureRequest,
+  ROADMAP_COLUMNS,
   type SessionUser,
+  isAdmin,
   isRegistered,
 } from '@blubbio/shared';
 import { Repository, type SelectQueryBuilder } from 'typeorm';
 import { FeatureRequestEntity } from './feature-request.entity';
+import { UserEntity } from '../users/user.entity';
 import { FeatureVoteEntity } from './feature-vote.entity';
 
 interface FeatureRow {
@@ -49,7 +52,12 @@ export class RoadmapService {
 
   async all(viewer: SessionUser | null): Promise<FeatureRequest[]> {
     const rows = await this.rows(viewer)
-      .where('author.bannedAt IS NULL')
+      .where(
+        viewer && isAdmin(viewer)
+          ? 'TRUE'
+          : 'author.bannedAt IS NULL OR request.status IN (:...roadmap)',
+        { roadmap: ROADMAP_COLUMNS },
+      )
       .orderBy('votes', 'DESC')
       .addOrderBy('request.created_at', 'DESC')
       .getRawMany<FeatureRow>();
@@ -103,6 +111,7 @@ export class RoadmapService {
       .createQueryBuilder('request')
       .innerJoin('request.author', 'author')
       .leftJoin(FeatureVoteEntity, 'vote', 'vote.request_id = request.id')
+      .leftJoin(UserEntity, 'voter', 'voter.id = vote.user_id')
       .select('request.id', 'id')
       .addSelect('request.title', 'title')
       .addSelect('request.description', 'description')
@@ -110,7 +119,7 @@ export class RoadmapService {
       .addSelect('request.created_at', 'createdAt')
       .addSelect('request.status', 'status')
       .addSelect('request.shipped_in', 'shippedIn')
-      .addSelect('COUNT(vote.user_id)', 'votes')
+      .addSelect('COUNT(vote.user_id) FILTER (WHERE voter.banned_at IS NULL)', 'votes')
       .addSelect('COALESCE(BOOL_OR(vote.user_id = :voterId), false)', 'voted')
       .setParameter('voterId', voterId)
       .groupBy('request.id')
