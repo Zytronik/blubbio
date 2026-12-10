@@ -23,6 +23,7 @@ export const RegisteredProfile: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Profile' }));
     await expect(await canvas.findByLabelText('Friends coming online')).toBeChecked();
+    await expect(canvas.queryByRole('application', { name: 'Practice board' })).toBeNull();
   },
 };
 export const Handling: Story = {
@@ -31,6 +32,7 @@ export const Handling: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Handling' }));
     await expect(await canvas.findByText('Aim speed')).toBeInTheDocument();
+    await expect(canvas.getByRole('application', { name: 'Practice board' })).toBeInTheDocument();
   },
 };
 export const Audio: Story = {

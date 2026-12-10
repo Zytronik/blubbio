@@ -110,6 +110,10 @@ export class BoardRenderer {
     this.app.render();
   }
 
+  recolor(bubbles: string[]): void {
+    this.draw.palette = { ...this.draw.palette, bubbles };
+  }
+
   destroy(): void {
     this.hostSize.disconnect();
     liveRenderers -= 1;

@@ -13,15 +13,19 @@ function isAllowedShortcut(event: KeyboardEvent): boolean {
 export function readKeyboard(
   controls: Controls,
   onAction: (event: ActionEvent) => void,
+  target: EventTarget = window,
 ): () => void {
   const actionOf = new Map<string, ControlAction>();
   for (const [action, codes] of Object.entries(controls) as [ControlAction, string[]][]) {
     for (const code of codes) actionOf.set(code, action);
   }
   const held = new Set<string>();
+  const scoped = target !== window;
 
-  const onKey = (event: KeyboardEvent): void => {
+  const onKey = (event: Event): void => {
+    if (!(event instanceof KeyboardEvent)) return;
     if (isAllowedShortcut(event) || event.defaultPrevented) return;
+    if (scoped && event.code === 'Tab') return;
     event.preventDefault();
     const action = actionOf.get(event.code);
     if (action === undefined) return;
@@ -44,14 +48,15 @@ export function readKeyboard(
     if (document.hidden) releaseAll();
   };
 
-  window.addEventListener('keydown', onKey);
-  window.addEventListener('keyup', onKey);
-  window.addEventListener('blur', releaseAll);
+  const leaving = scoped ? 'focusout' : 'blur';
+  target.addEventListener('keydown', onKey);
+  target.addEventListener('keyup', onKey);
+  target.addEventListener(leaving, releaseAll);
   document.addEventListener('visibilitychange', onVisibility);
   return () => {
-    window.removeEventListener('keydown', onKey);
-    window.removeEventListener('keyup', onKey);
-    window.removeEventListener('blur', releaseAll);
+    target.removeEventListener('keydown', onKey);
+    target.removeEventListener('keyup', onKey);
+    target.removeEventListener(leaving, releaseAll);
     document.removeEventListener('visibilitychange', onVisibility);
   };
 }
