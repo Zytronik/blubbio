@@ -5,6 +5,7 @@ import {
   PLAYER_SEARCH_LIMIT,
   type ChannelStats,
   type FriendsOverview,
+  type McpActivityDay,
   type NewsItem,
   type PlayerCard,
   isRecord,
@@ -18,6 +19,8 @@ import { GameEntity } from '../games/game.entity';
 import { NewsEntity } from '../games/news.entity';
 import { PresenceService } from '../rooms/presence.service';
 import { UserEntity } from '../users/user.entity';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class ChannelService {
@@ -46,6 +49,40 @@ export class ChannelService {
       gamesPlayed: isRecord(played) ? Number(played['games']) : 0,
       playtimeMs: isRecord(played) ? Number(played['playtime']) : 0,
     };
+  }
+
+  async activity(days: number, now: Date): Promise<McpActivityDay[]> {
+    const since = new Date(now.getTime() - (days - 1) * DAY_MS);
+    since.setUTCHours(0, 0, 0, 0);
+    const [played, joined] = await Promise.all([
+      this.games
+        .createQueryBuilder('game')
+        .select(`to_char(game.playedAt AT TIME ZONE 'UTC', 'YYYY-MM-DD')`, 'day')
+        .addSelect('COUNT(DISTINCT COALESCE(game.replayId, game.id))', 'games')
+        .addSelect('COUNT(DISTINCT game.userId)', 'players')
+        .addSelect('SUM(game.durationMs)', 'playtime')
+        .where('game.playedAt >= :since', { since })
+        .groupBy('day')
+        .getRawMany<{ day: string; games: string; players: string; playtime: string }>(),
+      this.users
+        .createQueryBuilder('user')
+        .select(`to_char(user.createdAt AT TIME ZONE 'UTC', 'YYYY-MM-DD')`, 'day')
+        .addSelect('COUNT(*)', 'registrations')
+        .where('user.createdAt >= :since', { since })
+        .groupBy('day')
+        .getRawMany<{ day: string; registrations: string }>(),
+    ]);
+    return Array.from({ length: days }, (_, i) => {
+      const day = new Date(since.getTime() + i * DAY_MS).toISOString().slice(0, 10);
+      const games = played.find((row) => row.day === day);
+      return {
+        day,
+        games: Number(games?.games ?? 0),
+        players: Number(games?.players ?? 0),
+        playtimeMs: Number(games?.playtime ?? 0),
+        registrations: Number(joined.find((row) => row.day === day)?.registrations ?? 0),
+      };
+    });
   }
 
   async latestNews(): Promise<NewsItem[]> {

@@ -47,7 +47,7 @@ export class RoadmapService {
     private readonly votes: Repository<FeatureVoteEntity>,
   ) {}
 
-  async all(viewer: SessionUser): Promise<FeatureRequest[]> {
+  async all(viewer: SessionUser | null): Promise<FeatureRequest[]> {
     const rows = await this.rows(viewer)
       .orderBy('votes', 'DESC')
       .addOrderBy('request.created_at', 'DESC')
@@ -96,8 +96,8 @@ export class RoadmapService {
     return toFeatureRequest(row);
   }
 
-  private rows(viewer: SessionUser): SelectQueryBuilder<FeatureRequestEntity> {
-    const voterId = isRegistered(viewer) ? viewer.id : null;
+  private rows(viewer: SessionUser | null): SelectQueryBuilder<FeatureRequestEntity> {
+    const voterId = viewer && isRegistered(viewer) ? viewer.id : null;
     return this.requests
       .createQueryBuilder('request')
       .innerJoin('request.author', 'author')

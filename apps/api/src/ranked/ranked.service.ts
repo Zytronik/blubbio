@@ -17,6 +17,7 @@ import {
   type LeaderboardScope,
   type RankLadder,
   type RankedLadderOverview,
+  type McpRankedMatch,
   type RankedGame,
   type RankedLeaderboardEntry,
   type RankedMatchFound,
@@ -195,6 +196,44 @@ export class RankedService implements OnModuleInit {
         playedAt: game.playedAt.toISOString(),
       };
     });
+  }
+
+  async recentMatches(limit: number, userId?: string): Promise<McpRankedMatch[]> {
+    const ranked = { ratingChange: Not(IsNull()) };
+    const own = userId
+      ? await this.gameRows.find({
+          where: { ...ranked, userId },
+          order: { playedAt: 'DESC' },
+          take: limit,
+        })
+      : null;
+    if (own?.length === 0) return [];
+    const rows = await this.gameRows.find({
+      where: own
+        ? own.map(({ id, replayId }) => (replayId === null ? { id } : { replayId }))
+        : ranked,
+      relations: { user: true, replay: true },
+      order: { playedAt: 'DESC', seat: 'ASC' },
+      take: own ? undefined : limit * 2,
+    });
+    const matches = new Map<string, McpRankedMatch>();
+    for (const row of rows) {
+      const key = row.replayId ?? row.id;
+      const match = matches.get(key) ?? {
+        gameId: row.id,
+        playedAt: row.playedAt.toISOString(),
+        season: row.settingsId,
+        players: [],
+      };
+      match.players.push({
+        username: row.user.username,
+        won: row.status === 'won',
+        wins: row.replay?.wins[row.seat ?? 0] ?? 0,
+        ratingChange: row.ratingChange ?? 0,
+      });
+      matches.set(key, match);
+    }
+    return [...matches.values()].slice(0, limit);
   }
 
   private async row(userId: string): Promise<RankedRatingEntity> {

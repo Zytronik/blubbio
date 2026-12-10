@@ -19,6 +19,10 @@ import {
   type GameRecord,
   type GameResult,
   type GameSubmission,
+  type McpSeasonStats,
+  SEASON_METRICS,
+  type SeasonMetric,
+  type Spread,
   type PlayedRound,
   type RoomPlayer,
   MAX_SOLO_DURATION_MS,
@@ -36,6 +40,29 @@ import { GameSettingsService } from '../game-settings/game-settings.service';
 import { GameEntity } from './game.entity';
 import { ReplayEntity, type ReplaySeatPlayer } from './replay.entity';
 import { SoloBestsService } from './solo-bests.service';
+
+const METRIC_SQL: Readonly<Record<SeasonMetric, string>> = {
+  durationMs: 'game.duration_ms',
+  score: "(game.stats ->> 'score')::float",
+  shotsPerSecond: "(game.stats ->> 'shotsPerSecond')::float",
+  cleared: "(game.stats ->> 'cleared')::float",
+  maxCombo: "(game.stats ->> 'maxCombo')::float",
+  attack: "(game.stats ->> 'attack')::float",
+};
+
+type SeasonRow = { games: string; players: string; won: string } & Record<
+  SeasonMetric,
+  number[] | null
+>;
+
+function twoDecimals(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function spreadOf(values: number[] | null): Spread {
+  const [p10 = 0, median = 0, p90 = 0] = values ?? [];
+  return { p10: twoDecimals(p10), median: twoDecimals(median), p90: twoDecimals(p90) };
+}
 
 export interface MatchRound {
   replay: MatchReplay;
@@ -104,6 +131,40 @@ export class GamesService {
         { games: Number(games), players: Number(players) },
       ]),
     );
+  }
+
+  async seasonStats(mode: GameMode, season: number): Promise<McpSeasonStats> {
+    const spreads = SEASON_METRICS.map(
+      (metric) =>
+        `percentile_cont(ARRAY[0.1, 0.5, 0.9]) WITHIN GROUP (ORDER BY ${METRIC_SQL[metric]}) AS "${metric}"`,
+    );
+    const row = await this.games
+      .createQueryBuilder('game')
+      .select('COUNT(DISTINCT COALESCE(game.replayId, game.id))', 'games')
+      .addSelect('COUNT(DISTINCT game.userId)', 'players')
+      .addSelect("COUNT(*) FILTER (WHERE game.status = 'won')", 'won')
+      .addSelect(spreads.join(', '))
+      .where('game.settingsId = :season AND game.mode = :mode', { season, mode })
+      .getRawOne<SeasonRow>();
+    const games = Number(row?.games ?? 0);
+    return {
+      mode,
+      season,
+      games,
+      players: Number(row?.players ?? 0),
+      won: Number(row?.won ?? 0),
+      metrics:
+        row && games > 0
+          ? {
+              durationMs: spreadOf(row.durationMs),
+              score: spreadOf(row.score),
+              shotsPerSecond: spreadOf(row.shotsPerSecond),
+              cleared: spreadOf(row.cleared),
+              maxCombo: spreadOf(row.maxCombo),
+              attack: spreadOf(row.attack),
+            }
+          : null,
+    };
   }
 
   async recordMatch(
