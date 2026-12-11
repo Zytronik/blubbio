@@ -48,6 +48,10 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   check becomes a parser next to its type with `parserFrom` (`Parsed<T>`).
 - No dead code or unused exports. Logic used twice becomes one helper (rules in `packages/shared`,
   API helpers in `common/`, web helpers in `core/`). Prefer the simplest code that reads well.
+- A bug fix comes with a test that fails without the fix, so the bug can't come back: a Vitest
+  test in `packages/*` or the API, or a story with a `play` check in the web app. Undo the fix
+  once and watch the test fail. CI's PR rules refuse a `fix` PR that changes no test, unless it
+  has the `no regression test` label and says why no test can catch it.
 - With every change, keep Swagger and Storybook current: each route documents its error responses
   (`@Api…Response`), every web component has one story per state, and the
   `src/stories/*.mdx` docs list the current tokens.
