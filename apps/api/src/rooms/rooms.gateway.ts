@@ -61,7 +61,7 @@ import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { RankedService } from '../ranked/ranked.service';
 import { MatchService } from './match.service';
-import { MatchmakingService } from './matchmaking.service';
+import { MatchmakingService, type Pair } from './matchmaking.service';
 import { PresenceService } from './presence.service';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
@@ -536,25 +536,36 @@ export class RoomsGateway
   }
 
   private async matchmake(): Promise<void> {
-    const pairs = this.matchmaking.match(
-      Date.now(),
-      (id) => this.presence.isOnline(id) && this.rooms.roomFor(id) === null,
-    );
-    for (const players of pairs) {
-      const season = this.gameSettings.currentFor('versus');
-      const room = this.rooms.createRanked(players, season);
-      for (const { id } of players) {
-        this.server.in(playerChannel(id)).socketsJoin(roomChannel(room.id));
-      }
-      const found = await this.ranked.matchFound(
-        room.id,
-        players.map((player) => player.id),
-      );
-      for (const { id } of players) this.server.to(playerChannel(id)).emit('ranked:found', found);
-      this.broadcast(room);
-      this.startRoundIn(room.id, VS_SCREEN_MS);
-    }
+    const pairs = this.matchmaking.match(Date.now(), (id) => this.canStartRanked(id));
+    for (const pair of pairs) await this.startRanked(pair);
     if (pairs.length > 0) this.broadcastQueue();
+  }
+
+  private async startRanked(players: Pair): Promise<void> {
+    const found = await this.ranked
+      .matchFound(players.map(({ id }) => id))
+      .catch((error: unknown) => {
+        this.logger.error('A ranked match could not start; both players stay queued', error);
+        return null;
+      });
+    if (!found || !players.every(({ id }) => this.canStartRanked(id))) {
+      this.matchmaking.release(players);
+      return;
+    }
+    const season = this.gameSettings.currentFor('versus');
+    const claimed = this.matchmaking.claim(players);
+    if (!claimed) return;
+    const room = this.rooms.createRanked(claimed, season);
+    for (const { id } of players) {
+      this.server.in(playerChannel(id)).socketsJoin(roomChannel(room.id));
+      this.server.to(playerChannel(id)).emit('ranked:found', { ...found, roomId: room.id });
+    }
+    this.broadcast(room);
+    this.startRoundIn(room.id, VS_SCREEN_MS);
+  }
+
+  private canStartRanked(playerId: string): boolean {
+    return this.presence.isOnline(playerId) && this.rooms.roomFor(playerId) === null;
   }
 
   private leaveQueue(playerId: string): void {

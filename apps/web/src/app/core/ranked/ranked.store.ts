@@ -39,6 +39,9 @@ export class RankedStore {
   readonly result = signal<RankedResult | null>(null);
 
   constructor() {
+    this.socket.on('connect', () => {
+      if (this.watching()) void this.watch();
+    });
     this.socket.on('ranked:status', (status) => this.status.set(status));
     this.socket.on('ranked:found', (found) => {
       this.queuedAt.set(null);

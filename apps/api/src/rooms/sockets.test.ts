@@ -10,7 +10,8 @@ import {
   lobbyGameMode,
   roundSettings,
 } from '@blubbio/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { RankedService } from '../ranked/ranked.service';
 import { type Account, admin, guest, register } from '../testing/accounts';
 import { call } from '../testing/http';
 import { type GameSocket, useSockets } from '../testing/sockets';
@@ -671,6 +672,48 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const cid = await player('Cid');
       const listed = await cid.socket.emitWithAck('rooms:watch');
       expect(listed).toEqual([]);
+    });
+
+    it('keeps a pair queued when their match cannot start, and pairs them next time', async () => {
+      const lookup = vi
+        .spyOn(api().service(RankedService), 'matchFound')
+        .mockRejectedValueOnce(new Error('Database down'));
+      onTestFinished(() => lookup.mockRestore());
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      const found = new Promise((resolve) => ann.socket.once('ranked:found', resolve));
+      await ann.socket.emitWithAck('ranked:join', { handling });
+      await ben.socket.emitWithAck('ranked:join', { handling });
+      expect(await found).toMatchObject({ roomId: expect.any(String) });
+      expect(lookup).toHaveBeenCalledTimes(2);
+    });
+
+    it('starts no match for a player who left the queue while it was being set up', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      const service = api().service(RankedService);
+      const original = service.matchFound.bind(service);
+      const lookup = vi.spyOn(service, 'matchFound').mockImplementationOnce(async (ids) => {
+        await ben.socket.emitWithAck('clock:sync');
+        ben.socket.emit('ranked:leave');
+        await ben.socket.emitWithAck('clock:sync');
+        return original(ids);
+      });
+      onTestFinished(() => lookup.mockRestore());
+      let found = false;
+      ann.socket.on('ranked:found', () => {
+        found = true;
+      });
+      await ann.socket.emitWithAck('ranked:join', { handling });
+      await ben.socket.emitWithAck('ranked:join', { handling });
+      await vi.waitFor(() => expect(lookup).toHaveBeenCalled(), { timeout: 10_000 });
+      await lookup.mock.results[0]?.value;
+      await ann.socket.emitWithAck('clock:sync');
+      expect(found).toBe(false);
+      expect((await ann.socket.emitWithAck('ranked:watch')).waited).not.toBeNull();
+      expect((await ben.socket.emitWithAck('ranked:watch')).waited).toBeNull();
+      ann.socket.emit('ranked:leave');
+      await ann.socket.emitWithAck('clock:sync');
     });
 
     it('refuses guests, bad handling, and players in a room of their own', async () => {

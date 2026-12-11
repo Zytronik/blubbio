@@ -130,10 +130,10 @@ export const MatchEndedByHost: Story = {
 export const WatchingCountdown: Story = {
   args: {
     watching: true,
-    snapshot: { start: { ...MATCH_SNAPSHOT.start, startsAt: 3000 }, inputs: [] },
+    snapshot: { start: { ...MATCH_SNAPSHOT.start, startsAt: 60_000 }, inputs: [] },
   },
   play: async ({ canvasElement }) => {
-    const counts = await within(canvasElement).findAllByText(/^[1-4]$/, {}, { timeout: 5000 });
+    const counts = await within(canvasElement).findAllByText(/^\d+$/, {}, { timeout: 15_000 });
     await expect(counts).toHaveLength(2);
   },
 };

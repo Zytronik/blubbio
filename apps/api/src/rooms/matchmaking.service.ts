@@ -6,7 +6,10 @@ interface Queued {
   player: RoomPlayer;
   rating: number;
   since: number;
+  startingIn: Pair | null;
 }
+
+export type Pair = [RoomPlayer, RoomPlayer];
 
 @Injectable()
 export class MatchmakingService {
@@ -26,24 +29,48 @@ export class MatchmakingService {
   }
 
   join(player: RoomPlayer, rating: number, now: number): void {
-    const since = this.queue.get(player.id)?.since ?? now;
-    this.queue.set(player.id, { player, rating, since });
+    const queued = this.queue.get(player.id);
+    this.queue.set(player.id, {
+      player,
+      rating,
+      since: queued?.since ?? now,
+      startingIn: queued?.startingIn ?? null,
+    });
   }
 
   leave(playerId: string): boolean {
     return this.queue.delete(playerId);
   }
 
-  match(now: number, canPlay: (playerId: string) => boolean): [RoomPlayer, RoomPlayer][] {
+  match(now: number, canPlay: (playerId: string) => boolean): Pair[] {
     const entries = [...this.queue.values()]
-      .filter(({ player }) => canPlay(player.id))
+      .filter(({ player, startingIn }) => startingIn === null && canPlay(player.id))
       .map(({ player, rating, since }) => ({ id: player.id, rating, since }));
     return pairQueue(entries, now).flatMap(([first, second]) => {
-      const a = this.queue.get(first)?.player;
-      const b = this.queue.get(second)?.player;
-      this.queue.delete(first);
-      this.queue.delete(second);
-      return a && b ? [[a, b] as [RoomPlayer, RoomPlayer]] : [];
+      const a = this.queue.get(first);
+      const b = this.queue.get(second);
+      if (!a || !b) return [];
+      const pair: Pair = [a.player, b.player];
+      a.startingIn = pair;
+      b.startingIn = pair;
+      return [pair];
     });
+  }
+
+  claim(pair: Pair): Pair | null {
+    const [a, b] = pair.map(({ id }) => this.queue.get(id));
+    if (a?.startingIn !== pair || b?.startingIn !== pair) {
+      this.release(pair);
+      return null;
+    }
+    for (const { id } of pair) this.queue.delete(id);
+    return [a.player, b.player];
+  }
+
+  release(pair: Pair): void {
+    for (const { id } of pair) {
+      const queued = this.queue.get(id);
+      if (queued?.startingIn === pair) queued.startingIn = null;
+    }
   }
 }

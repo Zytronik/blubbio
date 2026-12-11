@@ -1,3 +1,4 @@
+import type { Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -33,6 +34,7 @@ export interface TestApi {
   uploads: FakeBlobStorage;
   reset(): Promise<void>;
   close(): Promise<void>;
+  service<T>(type: Type<T>): T;
 }
 
 export async function startTestApi(): Promise<TestApi> {
@@ -68,6 +70,7 @@ export async function startTestApi(): Promise<TestApi> {
     uploads,
     reset,
     close: (): Promise<void> => app.close(),
+    service: <T>(type: Type<T>): T => app.get(type),
   };
 }
 

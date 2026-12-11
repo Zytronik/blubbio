@@ -86,7 +86,7 @@ export class RankedService implements OnModuleInit {
     return this.standingOf(await this.row(userId));
   }
 
-  async matchFound(roomId: string, playerIds: string[]): Promise<RankedMatchFound> {
+  async matchFound(playerIds: string[]): Promise<Omit<RankedMatchFound, 'roomId'>> {
     const rows = await Promise.all(playerIds.map((id) => this.row(id)));
     const players = await Promise.all(
       rows.map(async (row) => ({
@@ -96,7 +96,6 @@ export class RankedService implements OnModuleInit {
     );
     const [first, second] = rows.map((row) => ratingNow(row, Date.now()));
     return {
-      roomId,
       players,
       firstWinChance: first && second ? winChance(first, second) : 0.5,
     };

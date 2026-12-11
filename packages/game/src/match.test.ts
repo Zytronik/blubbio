@@ -329,5 +329,11 @@ describe('rollback', () => {
       hashMatch(createMatch({ settings: VERSUS_SETTINGS, handlings: HANDLINGS, seed: 3 })),
     );
     expect(hashMatch(turned.state)).not.toBe(hashMatch(advanceMatch(match, 10).state));
+    const [first, second] = match.boards;
+    if (!first || !second) throw new Error('Two boards');
+    for (const change of [{ pushFrom: 5 }, { levelFrom: 5 }, { level: 1 }, { bagBurning: 2 }]) {
+      const changed = { ...match, boards: [{ ...first, ...change }, second] };
+      expect(hashMatch(changed)).not.toBe(hashMatch(match));
+    }
   });
 });

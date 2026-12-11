@@ -1,4 +1,5 @@
 import type { GameState } from '@blubbio/game';
+import { endBanner } from './end-banner';
 
 const COUNTDOWN_STEP_MS = 300;
 const COUNTDOWN_STEPS = ['3', '2', '1'];
@@ -9,8 +10,8 @@ export function soloBanner(
   countdownLeft: number,
   t: number,
 ): string | null {
-  if (status === 'won') return 'Finished!';
-  if (status === 'lost') return 'Topped out';
+  const end = endBanner(status, true);
+  if (end !== null) return end;
   if (countdownLeft > 0) {
     const step = Math.floor((SOLO_COUNTDOWN_MS - countdownLeft) / COUNTDOWN_STEP_MS);
     return COUNTDOWN_STEPS[step] ?? null;
