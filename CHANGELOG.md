@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.36.0](https://github.com/Zytronik/blubbio/compare/v1.35.0...v1.36.0) (2026-12-11)
+
+
+### Features
+
+* leaderboards stay in one Alpha Stage season while the settings are tuned ([#289](https://github.com/Zytronik/blubbio/issues/289)) ([8f0f677](https://github.com/Zytronik/blubbio/commit/8f0f67746fa389856f8e86f1584d2d5959b9ffb0))
+
 ## [1.35.0](https://github.com/Zytronik/blubbio/compare/v1.34.0...v1.35.0) (2026-12-11)
 
 
