@@ -27,7 +27,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           case "$TITLE" in
-            fix:* | fix\(*) ;;
+            fix:* | fix\(* | fix!*) ;;
             *) exit 0 ;;
           esac
           if echo "$LABELS" | grep -q '"no regression test"'; then exit 0; fi
