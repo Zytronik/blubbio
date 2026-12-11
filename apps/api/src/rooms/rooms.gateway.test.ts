@@ -43,6 +43,7 @@ const SETTINGS: RoomSettings = { name: 'Test room', maxPlayers: 4, isPrivate: fa
 const VERSUS: ModeSettings = {
   id: 1,
   mode: 'versus',
+  seasonId: 1,
   settings: VERSUS_SETTINGS,
   since: '2026-01-01T00:00:00.000Z',
   savedBy: null,

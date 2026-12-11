@@ -1,11 +1,11 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
-import { ModeSettingsEntity } from '../game-settings/mode-settings.entity';
+import { SeasonEntity } from '../game-settings/season.entity';
 import { UserEntity } from '../users/user.entity';
 import { GameEntity } from './game.entity';
 
 @Entity('solo_bests')
-@Index('IDX_solo_bests_result', ['settingsId', 'result', 'achievedAt'])
-@Index('IDX_solo_bests_country_result', ['settingsId', 'country', 'result', 'achievedAt'])
+@Index('IDX_solo_bests_result', ['seasonId', 'result', 'achievedAt'])
+@Index('IDX_solo_bests_country_result', ['seasonId', 'country', 'result', 'achievedAt'])
 export class SoloBestEntity {
   @PrimaryColumn({ name: 'user_id', type: 'uuid', primaryKeyConstraintName: 'PK_solo_bests' })
   userId: string;
@@ -15,15 +15,15 @@ export class SoloBestEntity {
   user: UserEntity;
 
   @PrimaryColumn({
-    name: 'settings_id',
+    name: 'season_id',
     type: 'integer',
     primaryKeyConstraintName: 'PK_solo_bests',
   })
-  settingsId: number;
+  seasonId: number;
 
-  @ManyToOne(() => ModeSettingsEntity, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'settings_id', foreignKeyConstraintName: 'FK_solo_bests_settings' })
-  settings: ModeSettingsEntity;
+  @ManyToOne(() => SeasonEntity, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'season_id', foreignKeyConstraintName: 'FK_solo_bests_season' })
+  season: SeasonEntity;
 
   @Column({ name: 'game_id', type: 'uuid' })
   gameId: string;

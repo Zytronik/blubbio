@@ -67,7 +67,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   modes use it: `docs/game-settings.md`. A game's `levels` change its rows, delays, pushed rows
   and points as it goes; a player's options (a head start) only ever become settings
   (`applyOptions`).
-- Each mode has one line of settings (its `mode_settings` rows are its seasons); versus' are the
+- Each mode has one line of settings (`mode_settings` rows, each in a `seasons` row); versus' are the
   ranked ones, which rooms play as `standard` (`LOBBY_MODES`). Each setting has a scope
   (`SettingField.scope`): `global` (one value for every mode, the Global tab), `mode`, `lobby`
   (only a room's host changes it) or `fixed`. Admins edit them at `/admin/settings`
@@ -258,9 +258,10 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   One page per mode shares the solo parts (`SoloRun`, `<app-game-view>`, `<app-solo-results>`,
   `<app-solo-leaderboard>`).
 - Leaderboards: Me (users: their own games; guests: `localStorage` only), National and Global,
-  per season: a mode's `mode_settings` row (`solo_bests` and `games.settings_id`;
-  `GET /api/solo/:mode/seasons|leaderboard|mine`, `?season=` for an older one). A change to
-  what a mode plays starts a new one. Leaderboards and profiles pick one with
+  per season: a `seasons` row, holding every settings version saved while it runs (`solo_bests`,
+  `mode_settings.season_id`; `GET /api/solo/:mode/seasons|leaderboard|mine`, `?season=` for an
+  older one). Saving settings keeps the season: while in alpha, every mode stays in its Alpha
+  Stage; a new season is a new `seasons` row. Leaderboards and profiles pick one with
   `<app-season-picker>`.
   Only registered players' games reach the database. A player's country (ISO code in the session)
   is looked up from the IP (`CountryLookup`, `do-connecting-ip`) at registration, on login when

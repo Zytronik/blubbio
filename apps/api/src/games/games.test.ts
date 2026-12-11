@@ -163,13 +163,13 @@ describe.skipIf(!hasTestDatabase)('games', () => {
   });
 
   describe('GET /solo/:mode/seasons', () => {
-    it("lists a mode's seasons, the current one open-ended", async () => {
+    it("lists the mode's Alpha Stage, which a settings change keeps", async () => {
       const boss = await admin(api());
       const first = await call<Season[]>(api(), 'GET', '/solo/survival/seasons', {
         token: boss.token,
       });
       expect(first.status).toBe(200);
-      expect(first.body[0]?.until).toBeNull();
+      expect(first.body).toMatchObject([{ name: 'Alpha Stage', until: null }]);
 
       const current = await settingsOf(api(), boss.token, 'survival');
       await call(api(), 'PUT', '/admin/game-settings/survival', {
@@ -182,9 +182,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       const second = await call<Season[]>(api(), 'GET', '/solo/survival/seasons', {
         token: boss.token,
       });
-      expect(second.body).toHaveLength(first.body.length + 1);
-      expect(second.body[0]?.until).toBeNull();
-      expect(second.body[1]?.until).toBe(second.body[0]?.since);
+      expect(second.body).toEqual(first.body);
     });
 
     it.each([['/solo/versus/seasons'], ['/solo/chess/seasons']])('refuses %s', async (path) => {
@@ -228,7 +226,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       expect(reply).toMatchObject({ status: 200, body: { entries: [], you: null } });
     });
 
-    it('is empty for another season', async () => {
+    it('keeps the bests when the settings change', async () => {
       const boss = await admin(api());
       await submit(api(), boss, await survivalRun(api(), boss));
       const current = await settingsOf(api(), boss.token, 'survival');
@@ -242,16 +240,7 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       const now = await call<SoloLeaderboard>(api(), 'GET', '/solo/survival/leaderboard', {
         token: boss.token,
       });
-      expect(now.body.entries).toEqual([]);
-      const before = await call<SoloLeaderboard>(
-        api(),
-        'GET',
-        `/solo/survival/leaderboard?season=${current.id}`,
-        {
-          token: boss.token,
-        },
-      );
-      expect(before.body.entries).toHaveLength(1);
+      expect(now.body.entries).toHaveLength(1);
     });
 
     it.each([['scope=world'], ['season=0'], ['season=x']])('refuses %s', async (query) => {

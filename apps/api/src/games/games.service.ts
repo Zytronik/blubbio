@@ -117,7 +117,7 @@ export class GamesService {
       playedAt: game.playedAt.toISOString(),
       best: hasEdits(submission.inputs)
         ? null
-        : await this.soloBests.record(mode, game, played.id, player.country),
+        : await this.soloBests.record(mode, game, played, player.country),
     };
   }
 

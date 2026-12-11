@@ -31,6 +31,7 @@ export type SettingKey = keyof GameRules | Exclude<keyof GameSettings, 'rules'>;
 export interface ModeSettings {
   id: number;
   mode: GameMode;
+  seasonId: number;
   settings: GameSettings;
   since: string;
   savedBy: string | null;

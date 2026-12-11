@@ -3,7 +3,7 @@
 What each setting does and which modes use it. Admins edit them per mode at `/admin/settings`;
 the fields, their limits and the checks are in `packages/shared/src/game-settings.ts`, the values
 in `packages/game/src/settings.ts`. A mode plays its latest version (`mode_settings`); a save
-that changes it starts a new version, which for a solo mode is a new season of its leaderboard.
+that changes it starts a new version, in the same leaderboard season (`seasons`).
 
 What each term means for players: [the glossary](../wiki/glossary.md).
 

@@ -54,7 +54,6 @@ export const Survival: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Survival' }));
     await expect(await canvas.findByText('Head starts (ms)')).toBeVisible();
-    await expect(canvas.getByText(/starts a new Survival season/)).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Save survival' })).toBeDisabled();
   },
 };
@@ -66,9 +65,6 @@ export const Changed: Story = {
     const bag = await canvas.findByRole('spinbutton', { name: 'Bag size' });
     await userEvent.clear(bag);
     await userEvent.type(bag, '12');
-    await expect(
-      canvas.getByText(/starts a new season in Sprint, Highscore, and Survival/),
-    ).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Save global' })).toBeEnabled();
   },
 };

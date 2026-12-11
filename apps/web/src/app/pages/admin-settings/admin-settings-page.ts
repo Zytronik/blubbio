@@ -10,11 +10,9 @@ import {
 import type { GameSettings } from '@blubbio/game';
 import {
   GAME_MODES,
-  SOLO_MODES,
   type GameMode,
   type ModeSettings,
   gameSettingsError,
-  isOneOf,
   sameSettings,
   usesSetting,
   withGlobalEverywhere,
@@ -46,16 +44,11 @@ const TABS: Tab<PanelId>[] = [
   ...GAME_MODES.map((mode) => ({ id: mode, label: MODE_LABELS[mode] })),
 ];
 
-const SOLO_SEASONS = new Intl.ListFormat('en').format(
-  SOLO_MODES.map((mode) => GAME_MODE_NAMES[mode]),
-);
-
 interface Panel {
   kind: 'global' | 'mode';
   id: PanelId;
   name: string;
   groups: SettingGroupFields[];
-  seasonWarning: string | null;
   savedText: string;
   source: GameMode;
   error: (draft: GameSettings, saved: readonly ModeSettings[]) => string | null;
@@ -67,7 +60,6 @@ const GLOBAL_PANEL: Panel = {
   id: GLOBAL,
   name: GLOBAL,
   groups: settingGroups((field) => field.scope === 'global'),
-  seasonWarning: `Saving a change starts a new season in ${SOLO_SEASONS}: their leaderboards start empty.`,
   savedText: 'Global settings saved. New games play with them.',
   source: GLOBAL_SOURCE,
   error: (draft, saved) => {
@@ -83,9 +75,6 @@ function modePanel(mode: GameMode): Panel {
     id: mode,
     name: MODE_LABELS[mode].toLowerCase(),
     groups: settingGroups((field) => field.scope === 'mode' && usesSetting(field, mode)),
-    seasonWarning: isOneOf(SOLO_MODES, mode)
-      ? `Saving a change starts a new ${GAME_MODE_NAMES[mode]} season: its leaderboard starts empty.`
-      : null,
     savedText: `${MODE_LABELS[mode]} settings saved. New games play with them.`,
     source: mode,
     error: (draft) => gameSettingsError(draft, mode),
@@ -130,9 +119,6 @@ function draftsOf(saved: readonly ModeSettings[]): Drafts {
           </div>
         }
         <div [class]="styles.footer">
-          @if (panel().seasonWarning; as warning) {
-            <p [class]="styles.warning">{{ warning }}</p>
-          }
           @if (error(); as error) {
             <p [class]="styles.error" role="alert">{{ error }}</p>
           }
@@ -198,7 +184,6 @@ export class AdminSettingsPage {
     actions: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
     error: css({ textStyle: 'body.default', color: 'status.error' }),
-    warning: css({ textStyle: 'body.default', color: 'status.warning' }),
   };
 
   protected setDraft(settings: GameSettings): void {

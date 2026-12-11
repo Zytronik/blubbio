@@ -114,6 +114,7 @@ export class GameView {
         replay,
         summary: summarizeReplay(replay),
         settingsId: this.settings().id,
+        seasonId: this.settings().seasonId,
         options: this.options(),
       };
       this.endDelay.run(END_PAUSE_MS, () => this.finished.emit(result));

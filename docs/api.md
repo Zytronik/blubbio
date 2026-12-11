@@ -41,7 +41,7 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
 - **Bans and role changes** reach an open session with its next refresh, at most 15 minutes
   later. A ban ends the refresh tokens at once.
 - **games:** `replay_id` is null for games from before replays were kept. `settings_id` is the
-  season of a solo game or a ranked match, and null for other versus matches, whose settings the
+  settings version of a solo game or a ranked match, and null for other versus matches, whose settings the
   host may have changed. `seat` is the player's seat in the replay.
   `rating_change` is set for ranked matches only. A match is one game per registered player, all
   sharing one replay, saved in one transaction so a replay never exists without its games.
@@ -50,9 +50,12 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
   players without loading the inputs. Seeds are unsigned 32-bit, which JSON numbers hold.
   A player's `userId` is null for guests and deleted players.
 - **mode_settings:** what one mode plays, as an admin saved it. The latest row per mode is
-  played, and a new row is written only when the settings change, so a season is the games of
-  one row. `saved_by` is null for the first rows, which a migration wrote, and once the admin's
+  played, and a new row is written only when the settings change. `season_id` is the season it
+  belongs to: a new row keeps the current one. `saved_by` is null for the first rows, which a migration wrote, and once the admin's
   account is gone.
+- **seasons:** a mode's leaderboard seasons, the latest the current one. Every mode starts in
+  its Alpha Stage, which settings changes keep, so leaderboards don't empty while the game is
+  tuned. A new season is a new row, with nothing in the app to make one yet.
 - **solo_bests:** a player's best per season. `result` is as `soloResult` counts it: ms for a
   sprint, points for a highscore, the time reached in survival. The player's `country` is copied
   in, so the national leaderboard reads one index like the global one. The best is written in one
@@ -94,6 +97,10 @@ token with `openssl rand -base64 48`, set it per environment, and change it to c
 off. Connecting from Claude Code:
 `claude mcp add --transport http blubbio-dev <api>/api/mcp --header "Authorization: Bearer <token>"`.
 To browse and try the tools without Claude: `npx @modelcontextprotocol/inspector`.
+
+The tools' `season` is a settings version (`mode_settings` row), as it was before leaderboard
+seasons became rows of their own; `solo_leaderboard` and `player` show the leaderboard season it
+belongs to.
 
 - `list_settings`: the season every mode plays now, as the server has it loaded.
 - `get_settings`: a mode's full settings, by season id or what it plays now.

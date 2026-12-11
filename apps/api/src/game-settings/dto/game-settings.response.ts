@@ -232,6 +232,8 @@ export class ModeSettingsResponse implements ModeSettings {
   @ApiProperty({ enum: GAME_MODES })
   mode: GameMode;
 
+  seasonId: number;
+
   settings: GameSettingsResponse;
   since: string;
 

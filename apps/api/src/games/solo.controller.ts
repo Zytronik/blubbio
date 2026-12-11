@@ -51,6 +51,6 @@ export class SoloController {
   }
 
   private season(mode: SoloMode, { season }: SeasonQuery): number {
-    return season ?? this.gameSettings.currentFor(mode).id;
+    return season ?? this.gameSettings.currentFor(mode).seasonId;
   }
 }

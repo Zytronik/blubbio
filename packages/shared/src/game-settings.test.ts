@@ -108,6 +108,7 @@ describe('game settings', () => {
       {
         id: 1,
         mode: 'sprint',
+        seasonId: 1,
         settings: SPRINT_SETTINGS,
         since: '',
         savedBy: null,
@@ -115,6 +116,7 @@ describe('game settings', () => {
       {
         id: 2,
         mode: 'versus',
+        seasonId: 2,
         settings: VERSUS_SETTINGS,
         since: '',
         savedBy: null,

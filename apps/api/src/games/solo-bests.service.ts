@@ -6,6 +6,7 @@ import {
   SOLO_LEADERBOARD_SIZE,
   SOLO_RANKING,
   type LeaderboardScope,
+  type ModeSettings,
   type SessionUser,
   type SoloBest,
   type SoloLeaderboard,
@@ -21,7 +22,7 @@ import { GameEntity } from './game.entity';
 import { NewsEntity } from './news.entity';
 import { SoloBestEntity } from './solo-best.entity';
 
-type Best = Pick<SoloBestEntity, 'settingsId' | 'result' | 'achievedAt' | 'country'>;
+type Best = Pick<SoloBestEntity, 'seasonId' | 'result' | 'achievedAt' | 'country'>;
 
 function toEntry(
   rank: number,
@@ -84,29 +85,29 @@ export class SoloBestsService {
   async record(
     mode: SoloMode,
     game: GameEntity,
-    settingsId: number,
+    { id: settingsId, seasonId }: Pick<ModeSettings, 'id' | 'seasonId'>,
     country: string | null,
   ): Promise<SoloBest> {
     const result = resultOf(mode, game);
-    const previous = await this.soloBests.findOneBy({ userId: game.userId, settingsId });
+    const previous = await this.soloBests.findOneBy({ userId: game.userId, seasonId });
     const worse = SOLO_RANKING[mode] === 'lowest' ? '>' : '<';
     await this.soloBests.query(
       `INSERT INTO "solo_bests"
-         ("user_id", "settings_id", "game_id", "result", "shots_per_second", "achieved_at",
+         ("user_id", "season_id", "game_id", "result", "shots_per_second", "achieved_at",
           "country")
        VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT ("user_id", "settings_id") DO UPDATE SET
+       ON CONFLICT ("user_id", "season_id") DO UPDATE SET
          "game_id" = EXCLUDED."game_id",
          "result" = EXCLUDED."result",
          "shots_per_second" = EXCLUDED."shots_per_second",
          "achieved_at" = EXCLUDED."achieved_at",
          "country" = EXCLUDED."country"
        WHERE "solo_bests"."result" ${worse} EXCLUDED."result"`,
-      [game.userId, settingsId, game.id, result, game.stats.shotsPerSecond, game.playedAt, country],
+      [game.userId, seasonId, game.id, result, game.stats.shotsPerSecond, game.playedAt, country],
     );
     const improved = !previous || isBetterResult(mode, result, previous.result);
     const best: Best =
-      previous && !improved ? previous : { settingsId, result, achievedAt: game.playedAt, country };
+      previous && !improved ? previous : { seasonId, result, achievedAt: game.playedAt, country };
     const rank = await this.rank(mode, best, 'global');
     if (improved && rank <= NEWS_RANK) {
       await this.news.insert({ userId: game.userId, mode, settingsId, rank, result });
@@ -118,11 +119,11 @@ export class SoloBestsService {
     player: SessionUser,
     mode: SoloMode,
     scope: LeaderboardScope,
-    settingsId: number,
+    seasonId: number,
   ): Promise<SoloLeaderboard> {
     if (scope === 'national' && player.country === null) return { entries: [], you: null };
     const where: FindOptionsWhere<SoloBestEntity> =
-      scope === 'national' ? { settingsId, country: player.country ?? '' } : { settingsId };
+      scope === 'national' ? { seasonId, country: player.country ?? '' } : { seasonId };
     const bests = await this.bests(mode, where);
     const entries = bests.map((best, index) => bestEntry(best, index + 1));
     if (!isRegistered(player) || bests.some((best) => best.userId === player.id)) {
@@ -144,20 +145,21 @@ export class SoloBestsService {
     return own ? bestEntry(own, await this.rank(mode, own, scope)) : null;
   }
 
-  async top(mode: SoloMode, settingsId: number): Promise<SoloLeaderboardEntry[]> {
-    const bests = await this.bests(mode, { settingsId });
+  async top(mode: SoloMode, seasonId: number): Promise<SoloLeaderboardEntry[]> {
+    const bests = await this.bests(mode, { seasonId });
     return bests.map((best, index) => bestEntry(best, index + 1));
   }
 
-  async own(player: SessionUser, mode: SoloMode, settingsId: number): Promise<SoloLeaderboard> {
+  async own(player: SessionUser, mode: SoloMode, seasonId: number): Promise<SoloLeaderboard> {
     const games = await this.games
       .createQueryBuilder('game')
       .innerJoin('game.user', 'user')
+      .innerJoin('game.settings', 'settings')
       .select(['game', 'user.id', 'user.username', 'user.avatarUrl'])
       .where('game.userId = :userId', { userId: player.id })
       .andWhere('game.mode = :mode', { mode })
       .andWhere('game.status = :finish', { finish: SOLO_FINISH[mode] })
-      .andWhere('game.settingsId = :settingsId', { settingsId })
+      .andWhere('settings.seasonId = :seasonId', { seasonId })
       .orderBy(gameResult(mode), direction(mode))
       .addOrderBy('game.playedAt', 'ASC')
       .limit(SOLO_LEADERBOARD_SIZE)
@@ -184,7 +186,7 @@ export class SoloBestsService {
       relations: { user: true, game: true },
       select: {
         userId: true,
-        settingsId: true,
+        seasonId: true,
         result: true,
         shotsPerSecond: true,
         achievedAt: true,
@@ -200,7 +202,7 @@ export class SoloBestsService {
     const better = SOLO_RANKING[mode] === 'lowest' ? '<' : '>';
     const query = this.soloBests
       .createQueryBuilder('best')
-      .where('best.settingsId = :settingsId', { settingsId: best.settingsId })
+      .where('best.seasonId = :seasonId', { seasonId: best.seasonId })
       .andWhere(
         `(best.result ${better} :result OR (best.result = :result AND best.achievedAt < :at))`,
         { result: best.result, at: best.achievedAt },

@@ -56,7 +56,7 @@ export interface McpTool {
 
 export type McpSettingsVersion = Omit<ModeSettings, 'settings'>;
 
-export interface McpSeason extends Season {
+export interface McpSeason extends Omit<Season, 'name'> {
   games: number;
   players: number;
 }
