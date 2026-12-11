@@ -17,16 +17,22 @@ import {
 } from '@blubbio/shared';
 import { In, Repository } from 'typeorm';
 import { ModeSettingsEntity } from './mode-settings.entity';
+import { SeasonEntity } from './season.entity';
 
 function toModeSettings(row: ModeSettingsEntity): ModeSettings {
-  const { id, mode, settings, since, savedBy } = row;
+  const { id, mode, seasonId, settings, since, savedBy } = row;
   return {
     id,
     mode,
+    seasonId,
     settings,
     since: since.toISOString(),
     savedBy: savedBy?.username ?? null,
   };
+}
+
+function endOf(newestFirst: readonly { since: Date }[], index: number): string | null {
+  return newestFirst[index - 1]?.since.toISOString() ?? null;
 }
 
 function refuseIfStale(saving: readonly ModeSettings[], basedOn: readonly number[]): void {
@@ -44,6 +50,8 @@ export class GameSettingsService implements OnModuleInit {
   constructor(
     @InjectRepository(ModeSettingsEntity)
     private readonly modeSettings: Repository<ModeSettingsEntity>,
+    @InjectRepository(SeasonEntity)
+    private readonly seasonRows: Repository<SeasonEntity>,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -87,6 +95,16 @@ export class GameSettingsService implements OnModuleInit {
   }
 
   async seasons(mode: GameMode): Promise<Season[]> {
+    const rows = await this.seasonRows.find({ where: { mode }, order: { id: 'DESC' } });
+    return rows.map(({ id, name, since }, index) => ({
+      id,
+      name,
+      since: since.toISOString(),
+      until: endOf(rows, index),
+    }));
+  }
+
+  async settingsVersions(mode: GameMode): Promise<Omit<Season, 'name'>[]> {
     const rows = await this.modeSettings.find({
       where: { mode },
       select: { id: true, since: true },
@@ -95,7 +113,7 @@ export class GameSettingsService implements OnModuleInit {
     return rows.map(({ id, since }, index) => ({
       id,
       since: since.toISOString(),
-      until: rows[index - 1]?.since.toISOString() ?? null,
+      until: endOf(rows, index),
     }));
   }
 
@@ -130,8 +148,8 @@ export class GameSettingsService implements OnModuleInit {
     if (changed.length === 0) return [];
     const ids = await this.modeSettings.manager.transaction(async (manager) => {
       const rows = await manager.save(
-        changed.map(({ mode, settings }) =>
-          manager.create(ModeSettingsEntity, { mode, settings, savedById: adminId }),
+        changed.map(({ mode, seasonId, settings }) =>
+          manager.create(ModeSettingsEntity, { mode, seasonId, settings, savedById: adminId }),
         ),
       );
       return rows.map(({ id }) => id);

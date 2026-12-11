@@ -84,7 +84,7 @@ export class ReplaysService {
       where: {
         userId: user.id,
         ...(mode && { mode }),
-        ...(mode && season !== undefined && { settingsId: season }),
+        ...(mode && season !== undefined && { settings: { seasonId: season } }),
         ...(before !== undefined && { playedAt: LessThan(new Date(before)) }),
       },
       order: { playedAt: 'DESC' },

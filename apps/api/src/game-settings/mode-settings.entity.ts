@@ -10,6 +10,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
+import { SeasonEntity } from './season.entity';
 
 @Entity('mode_settings')
 @Index('IDX_mode_settings_mode', ['mode', 'id'])
@@ -19,6 +20,13 @@ export class ModeSettingsEntity {
 
   @Column({ type: 'varchar', length: 16 })
   mode: GameMode;
+
+  @Column({ name: 'season_id', type: 'integer' })
+  seasonId: number;
+
+  @ManyToOne(() => SeasonEntity, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'season_id', foreignKeyConstraintName: 'FK_mode_settings_season' })
+  season: SeasonEntity;
 
   @Column({ type: 'jsonb' })
   settings: GameSettings;

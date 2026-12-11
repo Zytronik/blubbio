@@ -191,7 +191,7 @@ export class McpTools {
         "A mode's seasons, newest first, each with how many games were played in it and by how many players.",
       args: { mode: MODE },
       run: async ({ mode }): Promise<McpSeason[]> => {
-        const seasons = await this.gameSettings.seasons(mode);
+        const seasons = await this.gameSettings.settingsVersions(mode);
         const played = await this.games.seasonPlay(seasons.map(({ id }) => id));
         return seasons.map((season) => ({
           ...season,
@@ -202,11 +202,11 @@ export class McpTools {
     tool({
       name: 'solo_leaderboard',
       description:
-        "The global leaderboard of a solo mode's season, best first: each player's best result, a sprint's time in ms, a highscore's points or the ms a survival run reached. The season the mode plays now when no season is given.",
+        "The global leaderboard of the season a solo mode's settings version belongs to, best first: each player's best result, a sprint's time in ms, a highscore's points or the ms a survival run reached. The season the mode plays now when no settings version is given; a season holds every settings version saved while it ran.",
       args: { mode: SOLO_MODE, season: optional(SEASON) },
       run: async ({ mode, season }): Promise<McpSoloLeaderboard> => {
-        const { id } = await this.settingsFor(mode, season);
-        return { season: id, entries: await this.soloBests.top(mode, id) };
+        const { seasonId } = await this.settingsFor(mode, season);
+        return { season: seasonId, entries: await this.soloBests.top(mode, seasonId) };
       },
     }),
     tool({
@@ -257,9 +257,9 @@ export class McpTools {
           this.ranked.recentMatches(DEFAULT_LIMIT, user.id),
           Promise.all(
             SOLO_MODES.map(async (mode): Promise<McpPlayerBest> => {
-              const { id } = await this.settingsFor(mode, undefined);
-              const best = await this.soloBests.bestOf(user.id, mode, { settingsId: id });
-              return { mode, season: id, best };
+              const { seasonId } = this.gameSettings.currentFor(mode);
+              const best = await this.soloBests.bestOf(user.id, mode, { seasonId });
+              return { mode, season: seasonId, best };
             }),
           ),
         ]);

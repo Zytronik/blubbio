@@ -65,6 +65,7 @@ export interface SoloLeaderboardQuery extends SoloSeasonQuery {
 
 export interface Season {
   id: number;
+  name: string;
   since: IsoTime;
   until: IsoTime | null;
 }

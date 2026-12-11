@@ -143,7 +143,7 @@ describe.skipIf(!hasTestDatabase)('mcp', () => {
       expect(seasons[0]).toMatchObject({ id: current.id, games: 1, players: 1 });
       const board = await tool<McpSoloLeaderboard>(api(), 'solo_leaderboard', { mode: 'survival' });
       expect(board).toMatchObject({
-        season: current.id,
+        season: current.seasonId,
         entries: [{ rank: 1, username: 'Ann', replayGameId: recorded.body.id }],
       });
       const stats = await tool<SeasonStats>(api(), 'season_stats', { mode: 'survival' });
