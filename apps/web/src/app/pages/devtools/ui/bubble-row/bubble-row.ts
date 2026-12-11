@@ -7,6 +7,7 @@ export interface RowBubble {
   label: string;
   cell: Cell;
   selected?: boolean;
+  disabled?: boolean;
 }
 
 @Component({
@@ -26,7 +27,7 @@ export interface RowBubble {
           appMenuSound
           [attr.aria-label]="bubble.label"
           [attr.aria-pressed]="bubble.selected ?? null"
-          [disabled]="disabled() || pending()"
+          [disabled]="disabled() || pending() || bubble.disabled"
           [class]="styles.bubble"
           (click)="picked.emit($index)"
         >

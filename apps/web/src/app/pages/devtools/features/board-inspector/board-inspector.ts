@@ -64,7 +64,7 @@ interface NextSlot extends RowBubble {
 
       <app-bubble-row
         label="Current, held and next bubbles"
-        [bubbles]="nextSlots()"
+        [bubbles]="nextBubbles()"
         [colors]="colors()"
         [disabled]="locked()"
         [pending]="pending()"
@@ -110,7 +110,7 @@ interface NextSlot extends RowBubble {
 
       <div [class]="styles.meters">
         @for (meter of meters(); track meter.id) {
-          <form [class]="styles.meter" (ngSubmit)="setMeter(meter.id)">
+          <form [class]="styles.meter" (submit)="setMeter(meter.id, $event)">
             <app-form-field [label]="meter.label" [hint]="meter.hint">
               <input
                 appFieldControl
@@ -173,7 +173,7 @@ export class BoardInspector {
   );
 
   protected readonly nextSlots = computed((): NextSlot[] => {
-    const { current, hold, queue } = this.state();
+    const { current, hold, queue, settings } = this.state();
     return [
       {
         label: `Current: ${labelOf(current.color)}`,
@@ -183,9 +183,9 @@ export class BoardInspector {
       {
         label: `Held: ${labelOf(hold?.color ?? null)}`,
         cell: hold?.color ?? null,
-        edit: (color) => (color === RAINBOW ? null : { kind: 'hold', color }),
+        edit: (color) => ({ kind: 'hold', color }),
       },
-      ...queue.map((bubble, index): NextSlot => ({
+      ...queue.slice(0, settings.previewSize).map((bubble, index): NextSlot => ({
         label: `Next ${index + 1}: ${labelOf(bubble.color)}`,
         cell: bubble.color,
         edit: (color) =>
@@ -193,6 +193,14 @@ export class BoardInspector {
       })),
     ];
   });
+
+  protected readonly nextBubbles = computed((): RowBubble[] =>
+    this.nextSlots().map(({ label, cell, edit }) => ({
+      label,
+      cell,
+      disabled: edit(this.brush()) === null,
+    })),
+  );
 
   protected readonly facts = computed(() => {
     const state = this.state();
@@ -283,7 +291,8 @@ export class BoardInspector {
     if (edit) this.send(edit);
   }
 
-  protected setMeter(meter: Meter): void {
+  protected setMeter(meter: Meter, event: SubmitEvent): void {
+    event.preventDefault();
     const value = this.values[meter].value;
     if (value === null || !Number.isInteger(value)) return;
     this.send({ kind: meter, value: meter === 'level' ? value - 1 : value });

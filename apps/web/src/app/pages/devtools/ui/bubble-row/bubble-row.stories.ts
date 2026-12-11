@@ -30,3 +30,12 @@ export const Default: Story = {};
 export const Offset: Story = { args: { offset: true } };
 export const Disabled: Story = { args: { disabled: true } };
 export const Pending: Story = { args: { pending: true } };
+export const SomeUnavailable: Story = {
+  args: {
+    bubbles: [
+      { label: 'color 1', cell: 0 },
+      { label: 'color 2', cell: 1, disabled: true },
+      { label: 'empty', cell: null, disabled: true },
+    ],
+  },
+};
