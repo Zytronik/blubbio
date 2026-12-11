@@ -90,7 +90,7 @@ export class SoloRun {
 
   async finish(result: GameResult): Promise<void> {
     this.phase.set({ name: 'results', result });
-    const { mode, summary, settingsId, options } = result;
+    const { mode, summary, settingsId, seasonId, options } = result;
     if (summary.status !== SOLO_FINISH[mode]) {
       this.note.set(NOT_SAVED);
       return;
@@ -103,7 +103,7 @@ export class SoloRun {
       const achievedAt = new Date().toISOString();
       const { shotsPerSecond } = summary.stats;
       const previousBest = saveGuestBest(mode, {
-        settingsId,
+        seasonId,
         result: value,
         shotsPerSecond,
         ...options,

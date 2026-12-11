@@ -252,6 +252,7 @@ export const MATCH_RECORD: MatchRecord = recordMatch({
 export const SPRINT_RESULT: GameResult = {
   mode: 'sprint',
   settingsId: 2,
+  seasonId: 2,
   options: NO_OPTIONS,
   replay: {
     rulesVersion: GAME_RULES_VERSION,
@@ -569,14 +570,20 @@ export const PROFILE_GAMES: ProfileGamesPage = {
 export const SPRINT_MODE_SETTINGS: ModeSettings = {
   id: 2,
   mode: 'sprint',
+  seasonId: 2,
   settings: SPRINT_SETTINGS,
   since: minutesAgo(60 * 24 * 3),
   savedBy: 'Zytronik',
 };
 
 export const SPRINT_SEASONS: Season[] = [
-  { id: 2, since: SPRINT_MODE_SETTINGS.since, until: null },
-  { id: 1, since: minutesAgo(60 * 24 * 40), until: SPRINT_MODE_SETTINGS.since },
+  { id: 2, name: 'Season 1', since: SPRINT_MODE_SETTINGS.since, until: null },
+  {
+    id: 1,
+    name: 'Alpha Stage',
+    since: minutesAgo(60 * 24 * 40),
+    until: SPRINT_MODE_SETTINGS.since,
+  },
 ];
 
 const HIGHSCORE_SETTINGS: GameSettings = {
@@ -589,18 +596,25 @@ const HIGHSCORE_SETTINGS: GameSettings = {
 export const HIGHSCORE_MODE_SETTINGS: ModeSettings = {
   id: 7,
   mode: 'highscore',
+  seasonId: 3,
   settings: HIGHSCORE_SETTINGS,
   since: minutesAgo(60 * 24),
   savedBy: null,
 };
 
 export const HIGHSCORE_SEASONS: Season[] = [
-  { id: HIGHSCORE_MODE_SETTINGS.id, since: HIGHSCORE_MODE_SETTINGS.since, until: null },
+  {
+    id: HIGHSCORE_MODE_SETTINGS.seasonId,
+    name: 'Alpha Stage',
+    since: HIGHSCORE_MODE_SETTINGS.since,
+    until: null,
+  },
 ];
 
 export const HIGHSCORE_RESULT: GameResult = {
   mode: 'highscore',
   settingsId: HIGHSCORE_MODE_SETTINGS.id,
+  seasonId: HIGHSCORE_MODE_SETTINGS.seasonId,
   options: NO_OPTIONS,
   replay: { ...SPRINT_RESULT.replay, settings: HIGHSCORE_SETTINGS, duration: 120_000 },
   summary: {
@@ -634,6 +648,7 @@ const SURVIVAL_SETTINGS: GameSettings = {
 export const SURVIVAL_MODE_SETTINGS: ModeSettings = {
   id: 8,
   mode: 'survival',
+  seasonId: 4,
   settings: SURVIVAL_SETTINGS,
   since: minutesAgo(60 * 24),
   savedBy: null,
@@ -646,7 +661,12 @@ export const SURVIVAL_HEAD_START_SETTINGS: ModeSettings = {
 };
 
 export const SURVIVAL_SEASONS: Season[] = [
-  { id: SURVIVAL_HEAD_START_SETTINGS.id, since: SURVIVAL_MODE_SETTINGS.since, until: null },
+  {
+    id: SURVIVAL_MODE_SETTINGS.seasonId,
+    name: 'Alpha Stage',
+    since: SURVIVAL_MODE_SETTINGS.since,
+    until: null,
+  },
 ];
 
 export const SURVIVAL_LEADERBOARD: SoloLeaderboard = {
@@ -661,6 +681,7 @@ export const SURVIVAL_LEADERBOARD: SoloLeaderboard = {
 export const SURVIVAL_RESULT: GameResult = {
   mode: 'survival',
   settingsId: SURVIVAL_MODE_SETTINGS.id,
+  seasonId: SURVIVAL_MODE_SETTINGS.seasonId,
   options: NO_OPTIONS,
   replay: { ...SPRINT_RESULT.replay, settings: SURVIVAL_SETTINGS, duration: 154_320 },
   summary: {
@@ -689,6 +710,7 @@ export const ADMIN_GAME_SETTINGS: ModeSettings[] = [
   {
     id: 1,
     mode: 'versus',
+    seasonId: 5,
     settings: VERSUS_SETTINGS,
     since: minutesAgo(60 * 24 * 40),
     savedBy: null,

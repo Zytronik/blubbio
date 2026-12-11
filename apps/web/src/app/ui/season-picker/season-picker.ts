@@ -4,13 +4,6 @@ import { css } from 'styled-system/css';
 import { input as inputRecipe, spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 
-const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
-
-function seasonLabel({ since, until }: Season): string {
-  if (until === null) return `This season (since ${DATE.format(new Date(since))})`;
-  return DATE.formatRange(new Date(since), new Date(until));
-}
-
 @Component({
   selector: 'app-season-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,13 +22,15 @@ function seasonLabel({ since, until }: Season): string {
       >
         @for (season of seasons(); track season.id) {
           <option [value]="season.id" [selected]="season.id === selected()">
-            {{ label(season) }}
+            {{ season.name }}
           </option>
         }
       </select>
       @if (pending()) {
         <span [class]="spinnerStyles" aria-hidden="true"></span>
       }
+    } @else if (seasons()[0]; as only) {
+      <span [class]="muted">{{ only.name }}</span>
     }
   `,
 })
@@ -45,8 +40,8 @@ export class SeasonPicker {
   readonly disabled = input(false);
   readonly pending = input(false);
 
-  protected readonly label = seasonLabel;
   protected readonly styles = inputRecipe({ width: 'auto' });
   protected readonly spinnerStyles = spinner();
+  protected readonly muted = css({ textStyle: 'body.default', layerStyle: 'muted' });
   protected readonly root = css({ display: 'flex', alignItems: 'center', gap: 'field' });
 }

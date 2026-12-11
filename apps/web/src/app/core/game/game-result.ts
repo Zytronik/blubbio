@@ -6,5 +6,6 @@ export interface GameResult {
   replay: Replay<RecordedInput>;
   summary: GameSummary;
   settingsId: number;
+  seasonId: number;
   options: SoloOptions;
 }
