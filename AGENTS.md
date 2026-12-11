@@ -87,6 +87,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - A value admins tune is never typed into a page: `{mode.key}` (`fillWiki`, `WikiSettingsStore`)
   shows the live setting, so the page can't go stale. For that, `GET /api/game-settings/:mode`
   needs no session.
+- The wiki is for players: admin pages and tools (the devtools, editing games) stay out of it and
+  live only here and in `docs/`; the shared wiki test refuses a page that mentions them.
 - `<app-wiki-hint>` is the **?** for a setting's glossary entry (`setting`): the short form on
   hover or focus, the page on click.
 

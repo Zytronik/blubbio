@@ -23,6 +23,12 @@ function anchors(markdown: string): string[] {
 }
 
 describe('wiki', () => {
+  it('says nothing about admins or their tools, which only the repo docs describe', () => {
+    for (const [page, markdown] of pages) {
+      expect(markdown, page).not.toMatch(/\badmins?\b|devtools|\/admin/i);
+    }
+  });
+
   it('reads a page’s title, short form and a glossary entry', () => {
     const page = '# Hold\n\nPut a [bubble](queue.md) **aside**,\nfor later.\n\n## More\n';
     expect(wikiTitle(page)).toBe('Hold');

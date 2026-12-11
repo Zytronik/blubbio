@@ -1,7 +1,7 @@
 # Glossary
 
-Every word the game uses, in one place: what players say, and every game setting admins tune,
-with its name in the code.
+Every word the game uses, in one place: what players say, and every game setting, with its name
+in the code.
 
 ## Playing
 
