@@ -29,7 +29,9 @@ export interface RowBubble {
           [attr.aria-pressed]="bubble.selected ?? null"
           [disabled]="disabled() || pending() || bubble.disabled"
           [class]="styles.bubble"
-          (click)="picked.emit($index)"
+          (pointerdown)="press($event, $index)"
+          (pointerenter)="drag($event, $index)"
+          (click)="keyboardClick($event, $index)"
         >
           <svg viewBox="-10 -10 20 20" aria-hidden="true" [class]="styles.svg">
             @if (bubble.cell === null) {
@@ -57,14 +59,29 @@ export class BubbleRow {
 
   protected readonly rainbow = RAINBOW;
 
+  protected press(event: PointerEvent, index: number): void {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    this.picked.emit(index);
+  }
+
+  protected drag(event: PointerEvent, index: number): void {
+    if (event.buttons === 1) this.picked.emit(index);
+  }
+
+  protected keyboardClick(event: MouseEvent, index: number): void {
+    if (event.detail === 0) this.picked.emit(index);
+  }
+
   protected readonly styles = {
-    row: css({ display: 'flex', gap: '2' }),
-    offsetRow: css({ display: 'flex', gap: '2', ps: '12' }),
+    row: css({ display: 'flex', flexWrap: 'wrap', gap: '2' }),
+    offsetRow: css({ display: 'flex', gap: '2', ps: '16' }),
     bubble: css({
       display: 'grid',
       placeItems: 'center',
-      w: 'icon',
-      h: 'icon',
+      w: 'controlSm',
+      h: 'controlSm',
+      touchAction: 'none',
       p: '0',
       rounded: 'full',
       cursor: 'pointer',

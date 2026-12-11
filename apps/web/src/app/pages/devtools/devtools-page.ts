@@ -6,11 +6,11 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import type { GameEdit } from '@blubbio/game';
+import type { EditKind, GameEdit } from '@blubbio/game';
 import { css } from 'styled-system/css';
 import { type DevtoolsBoard, DevtoolsLink } from '../../core/devtools/devtools-link';
 import { bubbleColors } from '../../core/game/palette';
-import { flag } from '../../core/pending/pending';
+import { keyed } from '../../core/pending/pending';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { ticker } from '../../core/time/timers';
 import { ToastStore } from '../../core/toasts/toast.store';
@@ -25,7 +25,7 @@ const REFRESH_MS = 250;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Screen, Tabs, BoardInspector],
   template: `
-    <app-screen title="Devtools">
+    <app-screen title="Devtools" mode="reading">
       @if (game(); as shown) {
         @if (games().length > 1) {
           <app-tabs label="Watched games" [tabs]="tabs()" [(selected)]="selected" />
@@ -56,12 +56,16 @@ export class DevtoolsPage {
   private readonly settings = inject(SettingsStore);
   private readonly now = ticker(REFRESH_MS);
 
-  protected readonly editing = signal(false);
+  protected readonly editing = signal<EditKind | null>(null);
   protected readonly games = computed(() => this.link.games(this.now()));
   protected readonly tabs = computed(() =>
     this.games().map((game) => ({ id: game.id, label: game.title })),
   );
-  protected readonly selected = linkedSignal(() => this.games()[0]?.id ?? '');
+  protected readonly selected = linkedSignal<string[], string>({
+    source: () => this.games().map((game) => game.id),
+    computation: (ids, previous) =>
+      previous && ids.includes(previous.value) ? previous.value : (ids[0] ?? ''),
+  });
   protected readonly game = computed(
     () => this.games().find((game) => game.id === this.selected()) ?? this.games()[0] ?? null,
   );
@@ -69,7 +73,7 @@ export class DevtoolsPage {
     bubbleColors(document.documentElement, this.settings.settings().bubbles),
   );
   protected readonly styles = {
-    boards: css({ display: 'flex', flexWrap: 'wrap', gap: 'section' }),
+    boards: css({ display: 'grid', gridTemplateColumns: '1fr', gap: 'stack' }),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
   };
 
@@ -79,7 +83,7 @@ export class DevtoolsPage {
 
   protected edit(board: DevtoolsBoard, edit: GameEdit): void {
     void this.toasts.attempt(
-      flag(this.editing),
+      keyed(this.editing, edit.kind),
       async () => {
         const result = await this.link.edit(board.target, edit);
         if (!result.ok) throw new Error(result.error);

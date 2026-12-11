@@ -1,7 +1,7 @@
 import { JsonPipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { type Cell, type GameEdit, RAINBOW } from '@blubbio/game';
+import { type Cell, type EditKind, type GameEdit, RAINBOW } from '@blubbio/game';
 import { css } from 'styled-system/css';
 import { MenuSound } from '../../../../core/audio/menu-sound';
 import type { DevtoolsBoard } from '../../../../core/devtools/devtools-link';
@@ -29,115 +29,131 @@ interface NextSlot extends RowBubble {
     ReactiveFormsModule,
   ],
   template: `
-    <section [class]="styles.panel" [attr.aria-label]="board().player">
-      <h2 [class]="styles.heading">{{ board().player }}</h2>
-      <dl [class]="styles.facts">
-        @for (fact of facts(); track fact.label) {
-          <div [class]="styles.fact">
-            <dt [class]="styles.muted">{{ fact.label }}</dt>
-            <dd>{{ fact.value }}</dd>
-          </div>
-        }
-      </dl>
+    <section [class]="styles.card" [attr.aria-label]="board().player">
+      <header [class]="styles.header">
+        <h2 [class]="styles.name">{{ board().player }}</h2>
+        <dl [class]="styles.facts">
+          @for (fact of facts(); track fact.label) {
+            <div [class]="styles.fact">
+              <dt [class]="styles.label">{{ fact.label }}</dt>
+              <dd>{{ fact.value }}</dd>
+            </div>
+          }
+        </dl>
+      </header>
 
-      <app-bubble-row
-        label="Brush"
-        [bubbles]="brushes()"
-        [colors]="colors()"
-        [disabled]="locked()"
-        (picked)="brush.set(brushCells()[$event] ?? null)"
-      />
-
-      <div [class]="styles.board" role="group" aria-label="Board">
-        @for (cells of state().board.rows; track $index; let row = $index) {
-          <app-bubble-row
-            [label]="'Row ' + (row + 1)"
-            [bubbles]="rowBubbles(cells)"
-            [colors]="colors()"
-            [offset]="smallRow(row)"
-            [disabled]="locked()"
-            [pending]="pending()"
-            (picked)="paint(row, $event)"
-          />
-        }
-      </div>
-
-      <app-bubble-row
-        label="Current, held and next bubbles"
-        [bubbles]="nextBubbles()"
-        [colors]="colors()"
-        [disabled]="locked()"
-        [pending]="pending()"
-        (picked)="paintNext($event)"
-      />
-
-      <div [class]="styles.actions">
-        <span [class]="styles.muted">{{ garbageText() }}</span>
-        <button
-          type="button"
-          appButton
-          size="sm"
-          tone="secondary"
-          [disabled]="locked()"
-          [pending]="pending()"
-          (click)="send({ kind: 'garbage', rows: 1 })"
-        >
-          +1 row
-        </button>
-        <button
-          type="button"
-          appButton
-          size="sm"
-          tone="secondary"
-          [disabled]="locked()"
-          [pending]="pending()"
-          (click)="send({ kind: 'garbage', rows: 5 })"
-        >
-          +5 rows
-        </button>
-        <button
-          type="button"
-          appButton
-          size="sm"
-          tone="secondary"
-          [disabled]="locked() || state().incoming.length === 0"
-          [pending]="pending()"
-          (click)="send({ kind: 'clearGarbage' })"
-        >
-          Clear
-        </button>
-      </div>
-
-      <div [class]="styles.meters">
-        @for (meter of meters(); track meter.id) {
-          <form [class]="styles.meter" (submit)="setMeter(meter.id, $event)">
-            <app-form-field [label]="meter.label" [hint]="meter.hint">
-              <input
-                appFieldControl
-                type="number"
-                [formControl]="values[meter.id]"
-                [min]="meter.min"
-                [max]="meter.max"
-                [placeholder]="meter.value"
-              />
-            </app-form-field>
-            <button
-              type="submit"
-              appButton
-              size="sm"
-              tone="secondary"
+      <div [class]="styles.columns">
+        <div [class]="styles.board" role="group" aria-label="Board">
+          @for (cells of state().board.rows; track $index; let row = $index) {
+            <app-bubble-row
+              [label]="'Row ' + (row + 1)"
+              [bubbles]="rowBubbles(cells)"
+              [colors]="colors()"
+              [offset]="smallRow(row)"
               [disabled]="locked()"
-              [pending]="pending()"
-            >
-              Set
-            </button>
-          </form>
-        }
+              (picked)="paint(row, $event)"
+            />
+          }
+        </div>
+
+        <div [class]="styles.tools">
+          <section [class]="styles.tool">
+            <h3 [class]="styles.label">Brush · click or drag on the board</h3>
+            <app-bubble-row
+              label="Brush"
+              [bubbles]="brushes()"
+              [colors]="colors()"
+              [disabled]="locked()"
+              (picked)="brush.set(brushCells()[$event] ?? null)"
+            />
+          </section>
+
+          <section [class]="styles.tool">
+            <h3 [class]="styles.label">Current, held and next</h3>
+            <app-bubble-row
+              label="Current, held and next bubbles"
+              [bubbles]="nextBubbles()"
+              [colors]="colors()"
+              [disabled]="locked()"
+              (picked)="paintNext($event)"
+            />
+          </section>
+
+          <section [class]="styles.tool">
+            <h3 [class]="styles.label">Garbage</h3>
+            <p [class]="styles.muted">{{ garbageText() }}</p>
+            <div [class]="styles.actions">
+              <button
+                type="button"
+                appButton
+                size="sm"
+                tone="secondary"
+                [disabled]="locked()"
+                [pending]="pending() === 'garbage'"
+                (click)="send({ kind: 'garbage', rows: 1 })"
+              >
+                +1 row
+              </button>
+              <button
+                type="button"
+                appButton
+                size="sm"
+                tone="secondary"
+                [disabled]="locked()"
+                [pending]="pending() === 'garbage'"
+                (click)="send({ kind: 'garbage', rows: 5 })"
+              >
+                +5 rows
+              </button>
+              <button
+                type="button"
+                appButton
+                size="sm"
+                tone="secondary"
+                [disabled]="locked() || state().incoming.length === 0"
+                [pending]="pending() === 'clearGarbage'"
+                (click)="send({ kind: 'clearGarbage' })"
+              >
+                Clear
+              </button>
+            </div>
+          </section>
+
+          <section [class]="styles.tool">
+            <h3 [class]="styles.label">Meters</h3>
+            <div [class]="styles.meters">
+              @for (meter of meters(); track meter.id) {
+                <form [class]="styles.meter" (submit)="setMeter(meter.id, $event)">
+                  <app-form-field [label]="meter.label" [hint]="meter.hint">
+                    <input
+                      appFieldControl
+                      type="number"
+                      [formControl]="values[meter.id]"
+                      [min]="meter.min"
+                      [max]="meter.max"
+                      [placeholder]="meter.value"
+                    />
+                  </app-form-field>
+                  <button
+                    type="submit"
+                    appButton
+                    size="sm"
+                    tone="secondary"
+                    [disabled]="locked()"
+                    [pending]="pending() === meter.id"
+                  >
+                    Set
+                  </button>
+                </form>
+              }
+            </div>
+          </section>
+        </div>
       </div>
 
-      <details>
-        <summary appMenuSound>State</summary>
-        <pre [class]="styles.raw">{{ raw() | json }}</pre>
+      <details [class]="styles.raw">
+        <summary appMenuSound [class]="styles.label">Raw state</summary>
+        <pre [class]="styles.code">{{ raw() | json }}</pre>
       </details>
     </section>
   `,
@@ -146,7 +162,7 @@ export class BoardInspector {
   readonly board = input.required<DevtoolsBoard>();
   readonly colors = input.required<readonly string[]>();
   readonly disabled = input(false);
-  readonly pending = input(false);
+  readonly pending = input<EditKind | null>(null);
   readonly edit = output<GameEdit>();
 
   protected readonly brush = signal<Cell>(0);
@@ -204,45 +220,32 @@ export class BoardInspector {
 
   protected readonly facts = computed(() => {
     const state = this.state();
-    const { settings, stats } = state;
     return [
       { label: 'Status', value: state.status },
       { label: 'Time', value: formatGameTime(state.endedAt ?? state.t) },
-      { label: 'Level', value: `${state.level + 1} of ${settings.levels.length}` },
-      { label: 'Combo', value: String(state.combo) },
-      {
-        label: 'Rainbow',
-        value: settings.rainbow ? `${state.rainbow} / ${settings.rainbow.full}` : 'off',
-      },
-      { label: 'Score', value: String(stats.score) },
-      { label: 'Shots', value: String(stats.shots) },
-      { label: 'Cleared', value: String(stats.cleared + stats.dropped) },
+      { label: 'Score', value: String(state.stats.score) },
+      { label: 'Shots', value: String(state.stats.shots) },
+      { label: 'Cleared', value: String(state.stats.cleared + state.stats.dropped) },
     ];
   });
 
   protected readonly meters = computed(() => {
     const { settings, rainbow, combo, level } = this.state();
+    const full = settings.rainbow?.full ?? 0;
     return [
       {
         id: 'rainbow' as const,
         label: 'Rainbow',
-        hint: 'In tenths',
+        hint: settings.rainbow ? `Now ${rainbow} of ${full} tenths` : 'Off in this mode',
         value: rainbow,
         min: 0,
-        max: settings.rainbow?.full ?? 0,
+        max: full,
       },
-      {
-        id: 'combo' as const,
-        label: 'Combo',
-        hint: 'Clears in a row',
-        value: combo,
-        min: 0,
-        max: 99,
-      },
+      { id: 'combo' as const, label: 'Combo', hint: `Now ${combo}`, value: combo, min: 0, max: 99 },
       {
         id: 'level' as const,
         label: 'Level',
-        hint: `1 to ${settings.levels.length}`,
+        hint: `Now ${level + 1} of ${settings.levels.length}`,
         value: level + 1,
         min: 1,
         max: settings.levels.length,
@@ -261,16 +264,44 @@ export class BoardInspector {
   protected readonly raw = computed(() => ({ ...this.state(), settings: undefined }));
 
   protected readonly styles = {
-    panel: css({ display: 'flex', flexDir: 'column', gap: 'stack', minW: '0' }),
-    heading: css({ textStyle: 'heading.sub' }),
-    facts: css({ display: 'grid', gridTemplateColumns: 'repeat(4, auto)', gap: 'field' }),
-    fact: css({ display: 'flex', flexDir: 'column' }),
+    card: css({
+      display: 'flex',
+      flexDir: 'column',
+      gap: 'stack',
+      p: 'gutter',
+      bg: 'bg.surface',
+      borderWidth: 'thin',
+      borderStyle: 'solid',
+      borderColor: 'border.subtle',
+      rounded: 'md',
+      minW: '0',
+    }),
+    header: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'stack' }),
+    name: css({ textStyle: 'heading.sub' }),
+    facts: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
+    fact: css({ display: 'flex', gap: 'field', alignItems: 'baseline' }),
+    label: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
-    board: css({ display: 'flex', flexDir: 'column', gap: '2' }),
-    actions: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'field' }),
-    meters: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
-    meter: css({ display: 'flex', alignItems: 'flex-end', gap: 'field' }),
-    raw: css({ textStyle: 'body.small', overflow: 'auto', maxH: 'panel' }),
+    columns: css({ display: 'flex', flexWrap: 'wrap', gap: 'section', alignItems: 'flex-start' }),
+    board: css({
+      display: 'flex',
+      flexDir: 'column',
+      gap: '2',
+      p: 'field',
+      bg: 'bg.canvas',
+      rounded: 'md',
+    }),
+    tools: css({ display: 'flex', flexDir: 'column', gap: 'stack', flex: '1', minW: 'slider' }),
+    tool: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
+    actions: css({ display: 'flex', flexWrap: 'wrap', gap: 'field' }),
+    meters: css({
+      display: 'grid',
+      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+      gap: 'field',
+    }),
+    meter: css({ display: 'flex', flexDir: 'column', alignItems: 'stretch', gap: 'field' }),
+    raw: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
+    code: css({ textStyle: 'body.small', overflow: 'auto', maxH: 'panel' }),
   };
 
   protected smallRow(row: number): boolean {
@@ -283,7 +314,8 @@ export class BoardInspector {
 
   protected paint(row: number, col: number): void {
     const color = this.brush();
-    if (color !== RAINBOW) this.send({ kind: 'cell', row, col, color });
+    const unchanged = this.state().board.rows[row]?.[col] === color;
+    if (color !== RAINBOW && !unchanged) this.send({ kind: 'cell', row, col, color });
   }
 
   protected paintNext(index: number): void {
