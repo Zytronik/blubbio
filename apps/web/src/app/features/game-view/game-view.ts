@@ -64,7 +64,7 @@ export class GameView {
     );
     const stopReporting = repeat(REPORT_MS, () => this.report());
     const auth = inject(AuthStore);
-    const stopSharing = inject(DevtoolsLink).share(() => {
+    inject(DevtoolsLink).share(() => {
       const user = auth.user();
       return this.session && user ? soloGame(user.id, user.username, this.session.state) : null;
     });
@@ -75,7 +75,6 @@ export class GameView {
       this.activeGame.stop();
       stopKeyboard();
       stopReporting();
-      stopSharing();
       if (this.session) {
         this.report();
         this.socket.emit('solo:end');

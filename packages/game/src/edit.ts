@@ -96,26 +96,6 @@ export function parseEditInput(value: unknown): Parsed<EditInput> {
   return edit.ok ? { ok: true, value: { t, type: 'edit', edit: edit.value } } : edit;
 }
 
-function editValues(edit: GameEdit): (number | null)[] {
-  switch (edit.kind) {
-    case 'cell':
-      return [edit.row, edit.col, edit.color];
-    case 'current':
-    case 'hold':
-      return [edit.color];
-    case 'queue':
-      return [edit.index, edit.color];
-    case 'garbage':
-      return [edit.rows];
-    case 'clearGarbage':
-      return [];
-    case 'rainbow':
-    case 'combo':
-    case 'level':
-      return [edit.value];
-  }
-}
-
 const EDIT_FIELDS: Readonly<Record<EditKind, readonly string[]>> = {
   cell: ['row', 'col', 'color'],
   current: ['color'],
@@ -129,9 +109,10 @@ const EDIT_FIELDS: Readonly<Record<EditKind, readonly string[]>> = {
 };
 
 export function encodeEdit(edit: GameEdit): string {
-  const values = editValues(edit).map((value) =>
-    value === null ? '0.' : `${(value + 2).toString(36)}.`,
-  );
+  const values = EDIT_FIELDS[edit.kind].map((field) => {
+    const value: unknown = Reflect.get(edit, field);
+    return typeof value === 'number' ? `${(value + 2).toString(36)}.` : '0.';
+  });
   return `${EDIT_KINDS.indexOf(edit.kind).toString(36)}${values.join('')};`;
 }
 

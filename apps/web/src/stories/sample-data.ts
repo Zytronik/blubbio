@@ -952,7 +952,6 @@ function devtoolsBoard(player: string, seat: number, seed: number): DevtoolsBoar
 }
 
 export const DEVTOOLS_MATCH: SharedGame = {
-  source: 'tab-1',
   seenAt: 0,
   id: 'match room-1',
   title: 'Match: Ann vs Ben',
@@ -960,7 +959,6 @@ export const DEVTOOLS_MATCH: SharedGame = {
 };
 
 export const DEVTOOLS_SOLO: SharedGame = {
-  source: 'tab-2',
   seenAt: 0,
   id: 'solo p-cid',
   title: "Cid's solo game",

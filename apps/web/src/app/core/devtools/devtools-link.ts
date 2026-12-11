@@ -1,11 +1,11 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import type { GameEdit, GameState, MatchState } from '@blubbio/game';
-import type { EditTarget, WatchEdit } from '@blubbio/shared';
+import type { EditTarget, WatchEditResult } from '@blubbio/shared';
 import { AuthStore } from '../auth/auth.store';
 import { isTextField } from '../navigation/back-key';
 import { SocketService } from '../rooms/socket.service';
 import { SettingsStore } from '../settings/settings.store';
-import { repeat } from '../time/timers';
+import { every, repeat } from '../time/timers';
 
 export interface DevtoolsBoard {
   player: string;
@@ -20,32 +20,26 @@ export interface DevtoolsGame {
 }
 
 export interface SharedGame extends DevtoolsGame {
-  source: string;
   seenAt: number;
 }
 
-export type EditOutcome = { ok: true } | { ok: false; error: string };
-
 type DevtoolsMessage =
-  | { type: 'game'; source: string; game: DevtoolsGame }
-  | { type: 'gone'; source: string; id: string }
-  | { type: 'edit'; source: string; request: WatchEdit; requestId: string }
-  | { type: 'edited'; requestId: string; outcome: EditOutcome };
+  { type: 'game'; game: DevtoolsGame } | { type: 'gone'; id: string } | { type: 'open' };
 
+export const DEVTOOLS_WINDOW = 'blubbio-devtools';
 const CHANNEL = 'blubbio-devtools';
 const DEVTOOLS_PATH = '/admin/devtools';
 const SHARE_MS = 250;
+const OPEN_EVERY_MS = 1000;
 const GONE_AFTER_MS = 2000;
-const EDIT_TIMEOUT_MS = 5000;
 
 @Injectable({ providedIn: 'root' })
 export class DevtoolsLink {
   private readonly auth = inject(AuthStore);
   private readonly sockets = inject(SocketService);
   private readonly channel = new BroadcastChannel(CHANNEL);
-  private readonly source = crypto.randomUUID();
-  private readonly waiting = new Map<string, (outcome: EditOutcome) => void>();
   private readonly found = signal<ReadonlyMap<string, SharedGame>>(new Map());
+  private windowSeenAt = -Infinity;
 
   constructor() {
     const settings = inject(SettingsStore);
@@ -53,85 +47,67 @@ export class DevtoolsLink {
       const bound = settings.settings().controls.devtools.includes(event.code);
       if (!bound || event.repeat || isTextField(event.target) || !this.auth.isAdmin()) return;
       event.preventDefault();
-      window.open(DEVTOOLS_PATH, 'blubbio-devtools', 'popup,width=1000,height=900');
+      window.open(DEVTOOLS_PATH, DEVTOOLS_WINDOW, 'popup,width=1000,height=900');
     });
-    this.channel.addEventListener('message', ({ data }: MessageEvent<DevtoolsMessage>) => {
-      void this.receive(data);
+    this.channel.addEventListener('message', ({ data }: MessageEvent<DevtoolsMessage>) =>
+      this.receive(data),
+    );
+  }
+
+  share(describe: () => DevtoolsGame | null): void {
+    let shown: string | null = null;
+    const forget = (): void => {
+      if (shown !== null) this.post({ type: 'gone', id: shown });
+      shown = null;
+    };
+    const stop = repeat(SHARE_MS, () => {
+      const open = performance.now() - this.windowSeenAt < GONE_AFTER_MS;
+      const game = open && this.auth.isAdmin() ? describe() : null;
+      if (game?.id !== shown) forget();
+      shown = game?.id ?? null;
+      if (game) this.post({ type: 'game', game });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      stop();
+      forget();
     });
   }
 
-  share(describe: () => DevtoolsGame | null): () => void {
-    let shown: string | null = null;
-    const post = (): void => {
-      if (!this.auth.isAdmin()) return;
-      const game = describe();
-      if (shown !== null && shown !== game?.id)
-        this.post({ type: 'gone', source: this.source, id: shown });
-      shown = game?.id ?? null;
-      if (game) this.post({ type: 'game', source: this.source, game });
-    };
-    const stop = repeat(SHARE_MS, post);
-    return () => {
-      stop();
-      if (shown !== null) this.post({ type: 'gone', source: this.source, id: shown });
-    };
+  announce(): void {
+    this.post({ type: 'open' });
+    every(OPEN_EVERY_MS, () => this.post({ type: 'open' }));
   }
 
   games(now: number): SharedGame[] {
     return [...this.found().values()].filter((game) => now - game.seenAt < GONE_AFTER_MS);
   }
 
-  edit(game: SharedGame, target: EditTarget, edit: GameEdit): Promise<EditOutcome> {
-    const requestId = crypto.randomUUID();
-    const answer = new Promise<EditOutcome>((resolve) => {
-      const timeout = setTimeout(
-        () => resolve({ ok: false, error: 'The watching tab did not answer. Is it still open?' }),
-        EDIT_TIMEOUT_MS,
-      );
-      this.waiting.set(requestId, (outcome) => {
-        clearTimeout(timeout);
-        resolve(outcome);
-      });
-    });
-    this.post({ type: 'edit', source: game.source, request: { target, edit }, requestId });
-    return answer.finally(() => this.waiting.delete(requestId));
+  edit(target: EditTarget, edit: GameEdit): Promise<WatchEditResult> {
+    return this.sockets.ask('watch:edit', { target, edit });
   }
 
-  private async receive(message: DevtoolsMessage): Promise<void> {
+  private receive(message: DevtoolsMessage): void {
     switch (message.type) {
-      case 'game': {
-        const key = keyOf(message.source, message.game.id);
-        const shared = { ...message.game, source: message.source, seenAt: performance.now() };
-        this.found.update((found) => new Map(found).set(key, shared));
+      case 'open':
+        this.windowSeenAt = performance.now();
         return;
-      }
+      case 'game':
+        this.found.update((found) =>
+          new Map(found).set(message.game.id, { ...message.game, seenAt: performance.now() }),
+        );
+        return;
       case 'gone':
         this.found.update((found) => {
           const left = new Map(found);
-          left.delete(keyOf(message.source, message.id));
+          left.delete(message.id);
           return left;
         });
-        return;
-      case 'edited':
-        this.waiting.get(message.requestId)?.(message.outcome);
-        return;
-      case 'edit': {
-        if (message.source !== this.source) return;
-        const outcome = await this.sockets
-          .ask('watch:edit', message.request)
-          .catch((): EditOutcome => ({ ok: false, error: 'The server did not answer.' }));
-        this.post({ type: 'edited', requestId: message.requestId, outcome });
-      }
     }
   }
 
   private post(message: DevtoolsMessage): void {
     this.channel.postMessage(message);
   }
-}
-
-function keyOf(source: string, id: string): string {
-  return `${source} ${id}`;
 }
 
 export function soloGame(playerId: string, player: string, state: GameState): DevtoolsGame {

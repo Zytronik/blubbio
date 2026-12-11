@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { DevtoolsLink, matchGame } from '../../core/devtools/devtools-link';
 import { Router } from '@angular/router';
 import type { SeatedInput } from '@blubbio/game';
@@ -77,12 +70,11 @@ export class AdminWatchMatchPage {
       this.current()?.stop();
       this.end.set(end);
     };
-    const stopSharing = inject(DevtoolsLink).share(() => {
+    inject(DevtoolsLink).share(() => {
       const current = this.watch();
       if (current.status !== 'watching') return null;
       return matchGame(this.roomId(), current.usernames, current.watch.state);
     });
-    inject(DestroyRef).onDestroy(stopSharing);
     keepWatching(socket, () => void this.join(), {
       'watched:match': onStart,
       'watched:input': onInput,

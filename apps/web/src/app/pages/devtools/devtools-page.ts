@@ -8,11 +8,7 @@ import {
 } from '@angular/core';
 import type { GameEdit } from '@blubbio/game';
 import { css } from 'styled-system/css';
-import {
-  type DevtoolsBoard,
-  DevtoolsLink,
-  type SharedGame,
-} from '../../core/devtools/devtools-link';
+import { type DevtoolsBoard, DevtoolsLink } from '../../core/devtools/devtools-link';
 import { bubbleColors } from '../../core/game/palette';
 import { flag } from '../../core/pending/pending';
 import { SettingsStore } from '../../core/settings/settings.store';
@@ -29,7 +25,7 @@ const REFRESH_MS = 250;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Screen, Tabs, BoardInspector],
   template: `
-    <app-screen title="Devtools" back="/admin">
+    <app-screen title="Devtools">
       @if (game(); as shown) {
         @if (games().length > 1) {
           <app-tabs label="Watched games" [tabs]="tabs()" [(selected)]="selected" />
@@ -42,7 +38,7 @@ const REFRESH_MS = 250;
               [board]="board"
               [colors]="colors()"
               [pending]="editing()"
-              (edit)="edit(shown, board, $event)"
+              (edit)="edit(board, $event)"
             />
           }
         </div>
@@ -63,11 +59,11 @@ export class DevtoolsPage {
   protected readonly editing = signal(false);
   protected readonly games = computed(() => this.link.games(this.now()));
   protected readonly tabs = computed(() =>
-    this.games().map((game) => ({ id: keyOf(game), label: game.title })),
+    this.games().map((game) => ({ id: game.id, label: game.title })),
   );
-  protected readonly selected = linkedSignal(() => keyOf(this.games()[0]));
+  protected readonly selected = linkedSignal(() => this.games()[0]?.id ?? '');
   protected readonly game = computed(
-    () => this.games().find((game) => keyOf(game) === this.selected()) ?? this.games()[0] ?? null,
+    () => this.games().find((game) => game.id === this.selected()) ?? this.games()[0] ?? null,
   );
   protected readonly colors = computed(() =>
     bubbleColors(document.documentElement, this.settings.settings().bubbles),
@@ -77,18 +73,18 @@ export class DevtoolsPage {
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
   };
 
-  protected edit(game: SharedGame, board: DevtoolsBoard, edit: GameEdit): void {
+  constructor() {
+    this.link.announce();
+  }
+
+  protected edit(board: DevtoolsBoard, edit: GameEdit): void {
     void this.toasts.attempt(
       flag(this.editing),
       async () => {
-        const outcome = await this.link.edit(game, board.target, edit);
-        if (!outcome.ok) throw new Error(outcome.error);
+        const result = await this.link.edit(board.target, edit);
+        if (!result.ok) throw new Error(result.error);
       },
       "The edit didn't go through.",
     );
   }
-}
-
-function keyOf(game: SharedGame | undefined): string {
-  return game ? `${game.source} ${game.id}` : '';
 }

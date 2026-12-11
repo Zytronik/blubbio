@@ -1,14 +1,7 @@
 import { isOneOf } from './guards';
 import type { IsoTime } from './units';
 
-export const FEATURE_STATUSES = [
-  'open',
-  'review',
-  'planned',
-  'now',
-  'shipped',
-  'declined',
-] as const;
+export const FEATURE_STATUSES = ['open', 'review', 'planned', 'now', 'shipped', 'declined'] as const;
 export type FeatureStatus = (typeof FEATURE_STATUSES)[number];
 
 export const ROADMAP_COLUMNS = ['now', 'planned', 'shipped'] as const;

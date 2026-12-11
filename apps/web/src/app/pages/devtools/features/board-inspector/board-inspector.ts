@@ -12,6 +12,10 @@ import { BubbleRow, type RowBubble } from '../../ui/bubble-row/bubble-row';
 
 type Meter = 'rainbow' | 'combo' | 'level';
 
+interface NextSlot extends RowBubble {
+  edit(color: Cell): GameEdit | null;
+}
+
 @Component({
   selector: 'app-board-inspector',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,7 +64,7 @@ type Meter = 'rainbow' | 'combo' | 'level';
 
       <app-bubble-row
         label="Current, held and next bubbles"
-        [bubbles]="nextBubbles()"
+        [bubbles]="nextSlots()"
         [colors]="colors()"
         [disabled]="locked()"
         [pending]="pending()"
@@ -168,14 +172,24 @@ export class BoardInspector {
     })),
   );
 
-  protected readonly nextBubbles = computed((): RowBubble[] => {
+  protected readonly nextSlots = computed((): NextSlot[] => {
     const { current, hold, queue } = this.state();
     return [
-      { label: `Current: ${labelOf(current.color)}`, cell: current.color },
-      { label: `Held: ${labelOf(hold?.color ?? null)}`, cell: hold?.color ?? null },
-      ...queue.map((bubble, i) => ({
-        label: `Next ${i + 1}: ${labelOf(bubble.color)}`,
+      {
+        label: `Current: ${labelOf(current.color)}`,
+        cell: current.color,
+        edit: (color) => (color === null ? null : { kind: 'current', color }),
+      },
+      {
+        label: `Held: ${labelOf(hold?.color ?? null)}`,
+        cell: hold?.color ?? null,
+        edit: (color) => (color === RAINBOW ? null : { kind: 'hold', color }),
+      },
+      ...queue.map((bubble, index): NextSlot => ({
+        label: `Next ${index + 1}: ${labelOf(bubble.color)}`,
         cell: bubble.color,
+        edit: (color) =>
+          color === null || color === RAINBOW ? null : { kind: 'queue', index, color },
       })),
     ];
   });
@@ -265,14 +279,8 @@ export class BoardInspector {
   }
 
   protected paintNext(index: number): void {
-    const color = this.brush();
-    if (index === 1) {
-      if (color !== RAINBOW) this.send({ kind: 'hold', color });
-      return;
-    }
-    if (color === null) return;
-    if (index === 0) this.send({ kind: 'current', color });
-    else if (color !== RAINBOW) this.send({ kind: 'queue', index: index - 2, color });
+    const edit = this.nextSlots()[index]?.edit(this.brush());
+    if (edit) this.send(edit);
   }
 
   protected setMeter(meter: Meter): void {

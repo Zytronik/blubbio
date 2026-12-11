@@ -58,7 +58,7 @@ export class GameSession {
   }
 
   edit(edit: GameEdit, now: number): GameEvent[] {
-    if (!this.isRunning(now)) return [];
+    if (this.state.status !== 'playing') return [];
     return this.apply({ t: Math.max(this.state.t, this.gameTime(now)), type: 'edit', edit });
   }
 

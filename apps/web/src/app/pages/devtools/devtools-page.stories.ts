@@ -7,7 +7,8 @@ import { storyApp } from '../../../stories/story-app';
 import { DevtoolsPage } from './devtools-page';
 
 function watching(games: SharedGame[]): ReturnType<typeof applicationConfig> {
-  const link: Pick<DevtoolsLink, 'games' | 'edit'> = {
+  const link: Pick<DevtoolsLink, 'announce' | 'games' | 'edit'> = {
+    announce: () => undefined,
     games: () => games,
     edit: () => Promise.resolve({ ok: true }),
   };
