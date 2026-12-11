@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { NO_OPTIONS, type SoloOptions } from '@blubbio/game';
+import { NO_OPTIONS, type SoloOptions, hasEdits } from '@blubbio/game';
 import {
   SOLO_FINISH,
   type ModeSettings,
@@ -20,6 +20,7 @@ import { saveGuestBest } from './guest-bests';
 import { flag } from '../pending/pending';
 
 const NOT_SAVED = "This run isn't saved. Download the replay to keep it.";
+const EDITED = 'An admin changed this run, so it counts for no leaderboard.';
 const REGISTER = 'Register to get on the leaderboards.';
 
 type SoloPhase =
@@ -94,9 +95,11 @@ export class SoloRun {
       this.note.set(NOT_SAVED);
       return;
     }
-    this.note.set(null);
+    const edited = hasEdits(result.replay.inputs);
+    this.note.set(edited ? EDITED : null);
     const value = soloResult(mode, summary, options);
     if (this.auth.isGuest()) {
+      if (edited) return;
       const achievedAt = new Date().toISOString();
       const { shotsPerSecond } = summary.stats;
       const previousBest = saveGuestBest(mode, {

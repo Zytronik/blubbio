@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   GAME_RULES_VERSION,
   MAX_SEED,
+  type GameEdit,
   type GameSettings,
   type PlayerInput,
   type SeatedInput,
@@ -17,6 +18,7 @@ import {
   type MatchTick,
   type Referee,
   type RoomPlayer,
+  acceptEdit,
   acceptInput,
   createReferee,
   recordMatch,
@@ -37,6 +39,7 @@ interface Series {
   rainbows: BySeat<Tenths>;
   referee: Referee | null;
   season: number | null;
+  edited: boolean;
 }
 
 interface Playing {
@@ -75,7 +78,14 @@ export class MatchService {
     const referee = createReferee(start);
     if (series) series.referee = referee;
     else {
-      this.series.set(roomId, { players: [...players], rounds: [], rainbows: [], referee, season });
+      this.series.set(roomId, {
+        players: [...players],
+        rounds: [],
+        rainbows: [],
+        referee,
+        season,
+        edited: false,
+      });
     }
     return start;
   }
@@ -88,6 +98,20 @@ export class MatchService {
     if (!accepted) return null;
     match.series.referee = accepted.referee;
     return accepted.input;
+  }
+
+  edit(roomId: string, seat: number, edit: GameEdit): SeatedInput | null {
+    const match = this.playing(roomId);
+    if (!match) return null;
+    const accepted = acceptEdit(match.referee, seat, edit, this.gameTime(match.referee));
+    if (!accepted) return null;
+    match.series.referee = accepted.referee;
+    match.series.edited = true;
+    return accepted.input;
+  }
+
+  edited(roomId: string): boolean {
+    return this.series.get(roomId)?.edited ?? false;
   }
 
   tick(roomId: string): { tick: MatchTick; end: MatchEnd | null } | null {

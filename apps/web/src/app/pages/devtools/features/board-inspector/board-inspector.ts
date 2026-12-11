@@ -1,0 +1,293 @@
+import { JsonPipe } from '@angular/common';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { type Cell, type GameEdit, RAINBOW } from '@blubbio/game';
+import { css } from 'styled-system/css';
+import { MenuSound } from '../../../../core/audio/menu-sound';
+import type { DevtoolsBoard } from '../../../../core/devtools/devtools-link';
+import { formatGameTime } from '../../../../core/game/format-time';
+import { FieldControl, FormField } from '../../../../ui/form-field/form-field';
+import { FormButton } from '../../../../ui/form-button/form-button';
+import { BubbleRow, type RowBubble } from '../../ui/bubble-row/bubble-row';
+
+type Meter = 'rainbow' | 'combo' | 'level';
+
+@Component({
+  selector: 'app-board-inspector',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    BubbleRow,
+    FormButton,
+    FormField,
+    FieldControl,
+    MenuSound,
+    JsonPipe,
+    ReactiveFormsModule,
+  ],
+  template: `
+    <section [class]="styles.panel" [attr.aria-label]="board().player">
+      <h2 [class]="styles.heading">{{ board().player }}</h2>
+      <dl [class]="styles.facts">
+        @for (fact of facts(); track fact.label) {
+          <div [class]="styles.fact">
+            <dt [class]="styles.muted">{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        }
+      </dl>
+
+      <app-bubble-row
+        label="Brush"
+        [bubbles]="brushes()"
+        [colors]="colors()"
+        [disabled]="locked()"
+        (picked)="brush.set(brushCells()[$event] ?? null)"
+      />
+
+      <div [class]="styles.board" role="group" aria-label="Board">
+        @for (cells of state().board.rows; track $index; let row = $index) {
+          <app-bubble-row
+            [label]="'Row ' + (row + 1)"
+            [bubbles]="rowBubbles(cells)"
+            [colors]="colors()"
+            [offset]="smallRow(row)"
+            [disabled]="locked()"
+            [pending]="pending()"
+            (picked)="paint(row, $event)"
+          />
+        }
+      </div>
+
+      <app-bubble-row
+        label="Current, held and next bubbles"
+        [bubbles]="nextBubbles()"
+        [colors]="colors()"
+        [disabled]="locked()"
+        [pending]="pending()"
+        (picked)="paintNext($event)"
+      />
+
+      <div [class]="styles.actions">
+        <span [class]="styles.muted">{{ garbageText() }}</span>
+        <button
+          type="button"
+          appButton
+          size="sm"
+          tone="secondary"
+          [disabled]="locked()"
+          [pending]="pending()"
+          (click)="send({ kind: 'garbage', rows: 1 })"
+        >
+          +1 row
+        </button>
+        <button
+          type="button"
+          appButton
+          size="sm"
+          tone="secondary"
+          [disabled]="locked()"
+          [pending]="pending()"
+          (click)="send({ kind: 'garbage', rows: 5 })"
+        >
+          +5 rows
+        </button>
+        <button
+          type="button"
+          appButton
+          size="sm"
+          tone="secondary"
+          [disabled]="locked() || state().incoming.length === 0"
+          [pending]="pending()"
+          (click)="send({ kind: 'clearGarbage' })"
+        >
+          Clear
+        </button>
+      </div>
+
+      <div [class]="styles.meters">
+        @for (meter of meters(); track meter.id) {
+          <form [class]="styles.meter" (ngSubmit)="setMeter(meter.id)">
+            <app-form-field [label]="meter.label" [hint]="meter.hint">
+              <input
+                appFieldControl
+                type="number"
+                [formControl]="values[meter.id]"
+                [min]="meter.min"
+                [max]="meter.max"
+                [placeholder]="meter.value"
+              />
+            </app-form-field>
+            <button
+              type="submit"
+              appButton
+              size="sm"
+              tone="secondary"
+              [disabled]="locked()"
+              [pending]="pending()"
+            >
+              Set
+            </button>
+          </form>
+        }
+      </div>
+
+      <details>
+        <summary appMenuSound>State</summary>
+        <pre [class]="styles.raw">{{ raw() | json }}</pre>
+      </details>
+    </section>
+  `,
+})
+export class BoardInspector {
+  readonly board = input.required<DevtoolsBoard>();
+  readonly colors = input.required<readonly string[]>();
+  readonly disabled = input(false);
+  readonly pending = input(false);
+  readonly edit = output<GameEdit>();
+
+  protected readonly brush = signal<Cell>(0);
+  protected readonly values: Record<Meter, FormControl<number | null>> = {
+    rainbow: new FormControl<number | null>(null),
+    combo: new FormControl<number | null>(null),
+    level: new FormControl<number | null>(null),
+  };
+  protected readonly state = computed(() => this.board().state);
+  protected readonly locked = computed(() => this.disabled() || this.state().status !== 'playing');
+
+  protected readonly brushCells = computed((): Cell[] => [
+    ...Array.from({ length: this.state().settings.rules.colors }, (_, color) => color),
+    RAINBOW,
+    null,
+  ]);
+
+  protected readonly brushes = computed((): RowBubble[] =>
+    this.brushCells().map((cell) => ({
+      label: labelOf(cell),
+      cell,
+      selected: cell === this.brush(),
+    })),
+  );
+
+  protected readonly nextBubbles = computed((): RowBubble[] => {
+    const { current, hold, queue } = this.state();
+    return [
+      { label: `Current: ${labelOf(current.color)}`, cell: current.color },
+      { label: `Held: ${labelOf(hold?.color ?? null)}`, cell: hold?.color ?? null },
+      ...queue.map((bubble, i) => ({
+        label: `Next ${i + 1}: ${labelOf(bubble.color)}`,
+        cell: bubble.color,
+      })),
+    ];
+  });
+
+  protected readonly facts = computed(() => {
+    const state = this.state();
+    const { settings, stats } = state;
+    return [
+      { label: 'Status', value: state.status },
+      { label: 'Time', value: formatGameTime(state.endedAt ?? state.t) },
+      { label: 'Level', value: `${state.level + 1} of ${settings.levels.length}` },
+      { label: 'Combo', value: String(state.combo) },
+      {
+        label: 'Rainbow',
+        value: settings.rainbow ? `${state.rainbow} / ${settings.rainbow.full}` : 'off',
+      },
+      { label: 'Score', value: String(stats.score) },
+      { label: 'Shots', value: String(stats.shots) },
+      { label: 'Cleared', value: String(stats.cleared + stats.dropped) },
+    ];
+  });
+
+  protected readonly meters = computed(() => {
+    const { settings, rainbow, combo, level } = this.state();
+    return [
+      {
+        id: 'rainbow' as const,
+        label: 'Rainbow',
+        hint: 'In tenths',
+        value: rainbow,
+        min: 0,
+        max: settings.rainbow?.full ?? 0,
+      },
+      {
+        id: 'combo' as const,
+        label: 'Combo',
+        hint: 'Clears in a row',
+        value: combo,
+        min: 0,
+        max: 99,
+      },
+      {
+        id: 'level' as const,
+        label: 'Level',
+        hint: `1 to ${settings.levels.length}`,
+        value: level + 1,
+        min: 1,
+        max: settings.levels.length,
+      },
+    ];
+  });
+
+  protected readonly garbageText = computed(() => {
+    const { incoming } = this.state();
+    const next = incoming[0];
+    return next
+      ? `${incoming.length} garbage rows coming, the next at ${formatGameTime(next.landsAt)}`
+      : 'No garbage coming';
+  });
+
+  protected readonly raw = computed(() => ({ ...this.state(), settings: undefined }));
+
+  protected readonly styles = {
+    panel: css({ display: 'flex', flexDir: 'column', gap: 'stack', minW: '0' }),
+    heading: css({ textStyle: 'heading.sub' }),
+    facts: css({ display: 'grid', gridTemplateColumns: 'repeat(4, auto)', gap: 'field' }),
+    fact: css({ display: 'flex', flexDir: 'column' }),
+    muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
+    board: css({ display: 'flex', flexDir: 'column', gap: '2' }),
+    actions: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'field' }),
+    meters: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),
+    meter: css({ display: 'flex', alignItems: 'flex-end', gap: 'field' }),
+    raw: css({ textStyle: 'body.small', overflow: 'auto', maxH: 'panel' }),
+  };
+
+  protected smallRow(row: number): boolean {
+    return this.state().board.topRowSmall !== (row % 2 === 1);
+  }
+
+  protected rowBubbles(cells: readonly Cell[]): RowBubble[] {
+    return cells.map((cell, col) => ({ label: `Column ${col + 1}: ${labelOf(cell)}`, cell }));
+  }
+
+  protected paint(row: number, col: number): void {
+    const color = this.brush();
+    if (color !== RAINBOW) this.send({ kind: 'cell', row, col, color });
+  }
+
+  protected paintNext(index: number): void {
+    const color = this.brush();
+    if (index === 1) {
+      if (color !== RAINBOW) this.send({ kind: 'hold', color });
+      return;
+    }
+    if (color === null) return;
+    if (index === 0) this.send({ kind: 'current', color });
+    else if (color !== RAINBOW) this.send({ kind: 'queue', index: index - 2, color });
+  }
+
+  protected setMeter(meter: Meter): void {
+    const value = this.values[meter].value;
+    if (value === null || !Number.isInteger(value)) return;
+    this.send({ kind: meter, value: meter === 'level' ? value - 1 : value });
+    this.values[meter].reset();
+  }
+
+  protected send(edit: GameEdit): void {
+    if (!this.locked()) this.edit.emit(edit);
+  }
+}
+
+function labelOf(cell: Cell): string {
+  if (cell === null) return 'empty';
+  return cell === RAINBOW ? 'rainbow' : `color ${cell + 1}`;
+}

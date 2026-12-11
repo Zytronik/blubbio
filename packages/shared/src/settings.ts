@@ -11,7 +11,8 @@ export type ControlAction =
   | 'hold'
   | 'rainbow'
   | 'restart'
-  | 'back';
+  | 'back'
+  | 'devtools';
 
 export const CONTROL_ACTIONS: readonly ControlAction[] = [
   'aimLeft',
@@ -24,7 +25,10 @@ export const CONTROL_ACTIONS: readonly ControlAction[] = [
   'rainbow',
   'restart',
   'back',
+  'devtools',
 ];
+
+export const ADMIN_ACTIONS: readonly ControlAction[] = ['devtools'];
 
 export const KEYS_PER_ACTION = 3;
 
@@ -73,6 +77,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
     rainbow: ['KeyZ'],
     restart: ['KeyR'],
     back: ['Escape'],
+    devtools: ['F2'],
   },
   audio: { music: 50, sfx: 50 },
   notifications: { friendsOnline: true },

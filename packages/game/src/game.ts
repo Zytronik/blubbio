@@ -21,6 +21,7 @@ import {
   rowBelowFromBoard,
   rowBelowFromGarbage,
 } from './garbage';
+import type { EditInput, GameEdit } from './edit';
 import { type Rng, seedStreams, takeRandom } from './rng';
 import type {
   AttackRow,
@@ -88,9 +89,10 @@ export type PlayerInput =
   | { t: number; type: 'press' | 'release'; control: AimControl }
   | { t: number; type: 'center' | 'mirror' | 'shoot' | 'hold' | 'rainbow' };
 
+export type RecordedInput = PlayerInput | EditInput;
+
 export type GameInput =
-  | PlayerInput
-  | { t: number; type: 'garbage'; rows: number; messiness?: Messiness };
+  PlayerInput | EditInput | { t: number; type: 'garbage'; rows: number; messiness?: Messiness };
 
 export interface RemovedBubble extends CellRef {
   color: Color;
@@ -197,8 +199,62 @@ export function step(state: GameState, input: GameInput): StepResult {
     case 'garbage':
       receiveGarbage(next, input.rows, input.messiness, events);
       break;
+    case 'edit':
+      applyEdit(next, input.edit, events);
+      break;
   }
   return { state: next, events };
+}
+
+function isColor({ settings }: GameState, color: Color): boolean {
+  return color === RAINBOW || (color >= 0 && color < settings.rules.colors);
+}
+
+function applyEdit(state: GameState, edit: GameEdit, events: GameEvent[]): void {
+  switch (edit.kind) {
+    case 'cell': {
+      const cells = state.board.rows[edit.row];
+      const onBoard = cells !== undefined && edit.col < cells.length;
+      const bubble = edit.color === null || (edit.color !== RAINBOW && isColor(state, edit.color));
+      if (!onBoard || !bubble) return;
+      setCell(state.board, edit, edit.color);
+      removeBubbles(state.board, floatingCells(state.board));
+      return;
+    }
+    case 'current':
+      if (isColor(state, edit.color)) state.current = { color: edit.color, burning: false };
+      return;
+    case 'hold':
+      if (edit.color === null || isColor(state, edit.color)) {
+        state.hold = edit.color === null ? null : { color: edit.color, burning: false };
+      }
+      return;
+    case 'queue':
+      if (edit.index < state.queue.length && isColor(state, edit.color) && edit.color !== RAINBOW) {
+        state.queue[edit.index] = { color: edit.color, burning: false };
+      }
+      return;
+    case 'garbage':
+      queueGarbage(state, edit.rows, events);
+      return;
+    case 'clearGarbage':
+      state.incoming = [];
+      return;
+    case 'rainbow':
+      if (state.settings.rainbow !== null) {
+        state.rainbow = Math.min(edit.value, state.settings.rainbow.full);
+      }
+      return;
+    case 'combo':
+      state.combo = edit.value;
+      return;
+    case 'level':
+      if (edit.value < state.settings.levels.length) {
+        state.level = edit.value;
+        state.levelFrom = state.t;
+      }
+      return;
+  }
 }
 
 export function advance(state: GameState, t: number): StepResult {

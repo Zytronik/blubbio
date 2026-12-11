@@ -12,6 +12,7 @@ import {
   boardReplays,
   combineStats,
   encodeInputs,
+  hasEdits,
   summarizeReplay,
 } from '@blubbio/game';
 import {
@@ -114,7 +115,9 @@ export class GamesService {
       stats: game.stats,
       headStart,
       playedAt: game.playedAt.toISOString(),
-      best: await this.soloBests.record(mode, game, played.id, player.country),
+      best: hasEdits(submission.inputs)
+        ? null
+        : await this.soloBests.record(mode, game, played.id, player.country),
     };
   }
 

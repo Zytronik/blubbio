@@ -1,6 +1,14 @@
 export { type Aim, angleAt } from './aim';
 export type { Ms, Percent, Tenths } from './units';
-export { type CellRef, type Color, type Point, RAINBOW, ROW_HEIGHT, cellCenter } from './board';
+export {
+  type Cell,
+  type CellRef,
+  type Color,
+  type Point,
+  RAINBOW,
+  ROW_HEIGHT,
+  cellCenter,
+} from './board';
 export {
   GAME_OUTCOMES,
   type AimControl,
@@ -10,6 +18,7 @@ export {
   type GameOutcome,
   type GameState,
   type PlayerInput,
+  type RecordedInput,
   advance,
   bubblesLeft,
   canHold,
@@ -85,6 +94,16 @@ export {
   type ScoreTable,
   VERSUS_SETTINGS,
 } from './settings';
+export {
+  EDIT_KINDS,
+  MAX_EDIT_GARBAGE,
+  type EditInput,
+  type EditKind,
+  type GameEdit,
+  hasEdits,
+  parseEditInput,
+  parseGameEdit,
+} from './edit';
 export {
   type ClearCounts,
   type GameSummary,

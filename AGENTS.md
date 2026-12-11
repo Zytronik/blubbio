@@ -127,6 +127,16 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   inputs, ticks and end as `watched:*` events; `MatchWatch` shows it in `<app-versus-view>` a grace
   plus a tick behind, so nothing rewinds. A new solo mode streams its games the same way and gets
   its admin page.
+- Devtools: an admin's own shortcut (the `devtools` control, F2 by default; `ADMIN_ACTIONS` are
+  shown only to admins in Settings) opens `/admin/devtools` in a window of its own. Every tab
+  watching a game shares it over a `BroadcastChannel` (`DevtoolsLink.share`); the window shows
+  each board live and sends edits back through the tab that watches it.
+- An edit (`GameEdit`, `packages/game/src/edit.ts`: a cell, the current, held or queued bubble,
+  garbage, rainbow, combo, level) is an input like any other, so replays and every client play it
+  alike: `watch:edit` (admins) sends it to the player's browser in a solo game (`solo:edit`,
+  applied at its own game time) or to the referee in a match (`acceptEdit`). Edits that don't fit
+  the game do nothing. An edited solo game counts for no leaderboard or news; an edited ranked
+  match moves no rating (`MatchService.edited`).
 
 ## Channel
 

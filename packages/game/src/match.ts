@@ -2,7 +2,7 @@ import {
   type GameEvent,
   type GameInput,
   type GameState,
-  type PlayerInput,
+  type RecordedInput,
   advance,
   createGame,
   step,
@@ -13,7 +13,7 @@ import type { Tenths } from './units';
 
 export interface SeatedInput {
   seat: number;
-  input: PlayerInput;
+  input: RecordedInput;
 }
 
 export interface MatchState {

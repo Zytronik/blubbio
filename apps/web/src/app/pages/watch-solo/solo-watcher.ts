@@ -1,7 +1,7 @@
 import {
   type GameEvent,
   type GameState,
-  type PlayerInput,
+  type RecordedInput,
   advance,
   createGame,
   step,
@@ -14,12 +14,16 @@ const DELAY_MS = 600;
 
 export class SoloWatcher implements GameDriver {
   private state!: GameState;
-  private queue: PlayerInput[] = [];
+  private queue: RecordedInput[] = [];
   private known = 0;
   private knownAt = 0;
   private shown = 0;
   private catchingUp = true;
   private countdownEndsAt = 0;
+
+  get current(): GameState {
+    return this.state;
+  }
 
   constructor(game: LiveSolo, now: number) {
     this.restart(game, now);

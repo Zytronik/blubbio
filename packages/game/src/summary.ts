@@ -1,9 +1,11 @@
+import { parseEditInput } from './edit';
 import type { Parsed } from './parsed';
 import {
   type GameEvent,
   type GameState,
   type GameStats,
   type PlayerInput,
+  type RecordedInput,
   advance,
   createGame,
   step,
@@ -163,14 +165,20 @@ export function parsePlayerInput(value: unknown): Parsed<PlayerInput> {
   return isOneOf(BUTTONS, type) ? { ok: true, value: { t, type } } : fail;
 }
 
-export function parseInputs(value: unknown, max: number): Parsed<PlayerInput[]> {
+function parseRecordedInput(value: unknown): Parsed<RecordedInput> {
+  const isEdit =
+    typeof value === 'object' && value !== null && Reflect.get(value, 'type') === 'edit';
+  return isEdit ? parseEditInput(value) : parsePlayerInput(value);
+}
+
+export function parseInputs(value: unknown, max: number): Parsed<RecordedInput[]> {
   if (!Array.isArray(value) || value.length > max) {
     return { ok: false, error: `Inputs are a list of up to ${max}.` };
   }
   const entries: unknown[] = value;
-  const inputs: PlayerInput[] = [];
+  const inputs: RecordedInput[] = [];
   for (const entry of entries) {
-    const input = parsePlayerInput(entry);
+    const input = parseRecordedInput(entry);
     if (!input.ok) return input;
     if (input.value.t < (inputs.at(-1)?.t ?? 0)) {
       return { ok: false, error: 'Inputs come in order of time.' };

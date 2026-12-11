@@ -23,6 +23,7 @@ import { SocketService } from '../../core/rooms/socket.service';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { type GameDriver, type GameFrame, GameStage } from '../game-stage/game-stage';
 import { GameSession } from '../../core/game/game-session';
+import { SoloEdits } from '../../core/game/solo-edits';
 import { Delay, repeat } from '../../core/time/timers';
 
 const END_PAUSE_MS = 1500;
@@ -60,6 +61,9 @@ export class GameView {
       this.onAction(event),
     );
     const stopReporting = repeat(REPORT_MS, () => this.report());
+    inject(SoloEdits).receive((edit) => {
+      if (this.session) this.pending.push(...this.session.edit(edit, performance.now()));
+    });
     inject(DestroyRef).onDestroy(() => {
       this.activeGame.stop();
       stopKeyboard();

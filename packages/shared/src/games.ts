@@ -3,7 +3,7 @@ import {
   type GameSummary,
   type HandlingSettings,
   type PlayStats,
-  type PlayerInput,
+  type RecordedInput,
   type SoloOptions,
 } from '@blubbio/game';
 import type { IsoTime } from './units';
@@ -75,7 +75,7 @@ export interface GameSubmission extends SoloOptions {
   rulesVersion: number;
   seed: number;
   handling: HandlingSettings;
-  inputs: PlayerInput[];
+  inputs: RecordedInput[];
   duration: number;
 }
 

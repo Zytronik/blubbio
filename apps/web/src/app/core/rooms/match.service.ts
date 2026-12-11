@@ -1,6 +1,7 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import type { MatchEnd, MatchSnapshot, MatchStart } from '@blubbio/shared';
 import { AuthStore } from '../auth/auth.store';
+import { DevtoolsLink, matchGame } from '../devtools/devtools-link';
 import { ClockService } from './clock.service';
 import type { MatchPlayback } from './match-playback';
 import { MatchSession } from './match-session';
@@ -46,6 +47,12 @@ export class MatchService {
     });
     this.socket.on('connect', () => {
       if (this.session() && this.end() === null) void this.sync();
+    });
+    inject(DevtoolsLink).share(() => {
+      const session = this.session();
+      const room = this.rooms.room();
+      if (!(session instanceof MatchWatch) || room === null) return null;
+      return matchGame(room.id, this.usernames(), session.state);
     });
     effect(() => {
       const room = this.rooms.room();

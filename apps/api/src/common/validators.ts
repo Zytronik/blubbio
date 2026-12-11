@@ -66,7 +66,7 @@ export const IsBubbleColors = sharedRule('isBubbleColors', (value) =>
   value === undefined ? null : bubblesError(value),
 );
 
-export const IsPlayerInputs = sharedRule('isPlayerInputs', (value) => {
+export const IsRecordedInputs = sharedRule('isRecordedInputs', (value) => {
   const inputs = parseInputs(value, MAX_GAME_INPUTS);
   return inputs.ok ? null : inputs.error;
 });

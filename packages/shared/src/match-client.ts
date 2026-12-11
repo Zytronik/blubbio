@@ -15,12 +15,16 @@ import {
 } from '@blubbio/game';
 import type { InputResult, MatchSnapshot, MatchStart, MatchTick } from './match';
 
+export interface SentInput extends SeatedInput {
+  input: PlayerInput;
+}
+
 export interface MatchClient {
   start: MatchStart;
   seat: number;
   timeline: MatchTimeline;
   head: MatchState;
-  unacked: SeatedInput[];
+  unacked: SentInput[];
   graces: number[];
   moved: number;
   deepestRewind: number;
@@ -63,7 +67,10 @@ export function advanceClient(client: MatchClient, t: number): ClientUpdate {
 }
 
 export function playInput(client: MatchClient, input: PlayerInput): ClientUpdate {
-  const seated = { seat: client.seat, input: { ...input, t: Math.max(client.head.t, input.t) } };
+  const seated: SentInput = {
+    seat: client.seat,
+    input: { ...input, t: Math.max(client.head.t, input.t) },
+  };
   const { timeline, events } = insertInput(client.timeline, seated);
   return {
     client: withTimeline({ ...client, unacked: [...client.unacked, seated] }, timeline),

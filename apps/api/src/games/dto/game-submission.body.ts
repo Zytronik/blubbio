@@ -1,4 +1,4 @@
-import { MAX_SEED, type PlayerInput } from '@blubbio/game';
+import { MAX_SEED, type RecordedInput } from '@blubbio/game';
 import {
   MAX_SOLO_DURATION_MS,
   SOLO_MODES,
@@ -7,7 +7,7 @@ import {
 } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsInt, Max, Min } from 'class-validator';
-import { IsPlayerInputs, IsHandlingSettings } from '../../common/validators';
+import { IsHandlingSettings, IsRecordedInputs } from '../../common/validators';
 import { HandlingSettingsResponse } from '../../settings/dto/settings.response';
 
 export class GameSubmissionBody implements GameSubmission {
@@ -44,9 +44,11 @@ export class GameSubmissionBody implements GameSubmission {
       { t: 120, type: 'release', control: 'left' },
       { t: 180, type: 'shoot' },
     ],
+    description:
+      "The player's inputs in order, and any edits an admin made to the running game (which keep it off the leaderboards)",
   })
-  @IsPlayerInputs()
-  inputs: PlayerInput[];
+  @IsRecordedInputs()
+  inputs: RecordedInput[];
 
   @ApiProperty({
     description: 'When the game ended in the browser (ms); the server plays it to that time',

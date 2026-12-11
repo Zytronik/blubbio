@@ -7,6 +7,7 @@
   "ignorePatterns": ["src/replay-engines/v*/**"],
   "jsPlugins": ["@pandacss/eslint-plugin/oxlint", "../../tools/lint/blubbio.mjs"],
   "rules": {
+    "unicorn/require-post-message-target-origin": "off",
     "import/no-unassigned-import": [
       "warn",
       {
