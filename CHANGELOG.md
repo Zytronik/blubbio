@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.35.0](https://github.com/Zytronik/blubbio/compare/v1.34.0...v1.35.0) (2026-12-11)
+
+
+### Features
+
+* admin devtools show the games you watch or play, live, and let you change them ([#287](https://github.com/Zytronik/blubbio/issues/287)) ([89edad9](https://github.com/Zytronik/blubbio/commit/89edad9d8fc8a4e1ead10519687921acd6ea3b88))
+* **api:** six more MCP tools for seasons, players, activity, requests, ranked matches and news ([#284](https://github.com/Zytronik/blubbio/issues/284)) ([a7bd807](https://github.com/Zytronik/blubbio/commit/a7bd807085a15096829312f9006985ffb3dcf575))
+
+
+### Bug Fixes
+
+* ranked matchmaking survives a failed match, and three smaller bugs ([#286](https://github.com/Zytronik/blubbio/issues/286)) ([f774394](https://github.com/Zytronik/blubbio/commit/f77439445b80932eb65747742d9c970829679676))
+
 ## [1.34.0](https://github.com/Zytronik/blubbio/compare/v1.33.0...v1.34.0) (2026-12-10)
 
 
