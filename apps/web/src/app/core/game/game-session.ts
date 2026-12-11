@@ -1,6 +1,7 @@
 import {
+  type GameEdit,
   type GameEvent,
-  type PlayerInput,
+  type RecordedInput,
   type GameSettings,
   type GameState,
   type HandlingSettings,
@@ -16,7 +17,7 @@ import type { ActionEvent } from './keyboard';
 export class GameSession {
   state!: GameState;
   private seed = 0;
-  private inputs: PlayerInput[] = [];
+  private inputs: RecordedInput[] = [];
   private startsAt = 0;
   private readonly keys = new KeyInputs();
 
@@ -56,6 +57,11 @@ export class GameSession {
     return this.keys.read(event, t).flatMap((input) => this.apply(input));
   }
 
+  edit(edit: GameEdit, now: number): GameEvent[] {
+    if (this.state.status !== 'playing') return [];
+    return this.apply({ t: Math.max(this.state.t, this.gameTime(now)), type: 'edit', edit });
+  }
+
   update(now: number): GameEvent[] {
     if (!this.isRunning(now)) return [];
     const events = this.keys.start().flatMap((input) => this.apply(input));
@@ -64,11 +70,11 @@ export class GameSession {
     return [...events, ...result.events];
   }
 
-  inputsFrom(index: number): PlayerInput[] {
+  inputsFrom(index: number): RecordedInput[] {
     return this.inputs.slice(index);
   }
 
-  replay(): Replay<PlayerInput> {
+  replay(): Replay<RecordedInput> {
     return {
       rulesVersion: GAME_RULES_VERSION,
       settings: this.settings,
@@ -83,7 +89,7 @@ export class GameSession {
     return now >= this.startsAt && this.state.status === 'playing';
   }
 
-  private apply(input: PlayerInput): GameEvent[] {
+  private apply(input: RecordedInput): GameEvent[] {
     this.inputs.push(input);
     const result = step(this.state, input);
     this.state = result.state;

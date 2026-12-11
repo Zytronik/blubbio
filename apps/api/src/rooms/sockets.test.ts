@@ -621,6 +621,90 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
     });
   });
 
+  describe('socket watch:edit', () => {
+    const edit = { kind: 'garbage', rows: 2 } as const;
+
+    it("sends an admin's edit to the player's running solo game", async () => {
+      const ann = await player('Ann');
+      const sprint = (
+        await call<{ id: number }>(api(), 'GET', '/game-settings/sprint', {
+          token: ann.account.token,
+        })
+      ).body;
+      ann.socket.emit('solo:start', {
+        mode: 'sprint',
+        settingsId: sprint.id,
+        seed: 1,
+        handling,
+        headStart: 0,
+      });
+      await ann.socket.emitWithAck('clock:sync');
+      const received = new Promise((resolve) => ann.socket.once('solo:edit', resolve));
+      const boss = await connect((await admin(api())).token);
+      const target = { kind: 'solo', playerId: ann.account.user.id } as const;
+      expect(await boss.emitWithAck('watch:edit', { target, edit })).toEqual({ ok: true });
+      expect(await received).toEqual(edit);
+    });
+
+    it('puts an edit into a match for both players and its watchers', async () => {
+      const { ann, ben, room: made } = await started();
+      const boss = await connect((await admin(api())).token);
+      await boss.emitWithAck('watch:match', made.id);
+      const heard = [ann.socket, ben.socket].map(
+        (socket) => new Promise((resolve) => socket.once('match:input', resolve)),
+      );
+      const watched = new Promise((resolve) => boss.once('watched:input', resolve));
+      const target = { kind: 'match', roomId: made.id, seat: 1 } as const;
+      expect(await boss.emitWithAck('watch:edit', { target, edit })).toEqual({ ok: true });
+      const seated = { seat: 1, input: { t: expect.any(Number), type: 'edit', edit } };
+      expect(await Promise.all([...heard, watched])).toEqual([seated, seated, seated]);
+    });
+
+    it('leaves an edited ranked match unrated', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      const found = new Promise<RankedMatchFound>((resolve) =>
+        ann.socket.once('ranked:found', resolve),
+      );
+      const firstRound = new Promise((resolve) => ann.socket.once('match:start', resolve));
+      let rated = false;
+      ann.socket.on('ranked:result', () => {
+        rated = true;
+      });
+      await ann.socket.emitWithAck('ranked:join', { handling });
+      await ben.socket.emitWithAck('ranked:join', { handling });
+      const { roomId } = await found;
+      await firstRound;
+      const boss = await connect((await admin(api())).token);
+      const target = { kind: 'match', roomId, seat: 0 } as const;
+      expect(await boss.emitWithAck('watch:edit', { target, edit })).toEqual({ ok: true });
+      ben.socket.emit('room:leave');
+      await vi.waitFor(
+        async () => {
+          const page = await call<{ games: unknown[] }>(api(), 'GET', '/profiles/Ann/games', {
+            token: ann.account.token,
+          });
+          expect(page.body.games).toHaveLength(1);
+        },
+        { timeout: 5000 },
+      );
+      expect(rated).toBe(false);
+    });
+
+    it('refuses players, games that are not on, and edits it cannot read', async () => {
+      const { ann, room: made } = await room();
+      const solo = { kind: 'solo', playerId: ann.account.user.id } as const;
+      refused(await ann.socket.emitWithAck('watch:edit', { target: solo, edit }));
+      const boss = await connect((await admin(api())).token);
+      refused(await boss.emitWithAck('watch:edit', { target: solo, edit }));
+      const match = { kind: 'match', roomId: made.id, seat: 0 } as const;
+      refused(await boss.emitWithAck('watch:edit', { target: match, edit }));
+      refused(
+        await boss.emitWithAck('watch:edit', { target: solo, edit: { kind: 'nope' } } as never),
+      );
+    });
+  });
+
   describe('socket watch:stop', () => {
     it('stops the updates of what was watched', async () => {
       const { ann, room: made } = await started();

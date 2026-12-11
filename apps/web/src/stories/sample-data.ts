@@ -9,6 +9,8 @@ import {
   SPRINT_SETTINGS,
   VERSUS_SETTINGS,
   boardReplays,
+  createGame,
+  step,
 } from '@blubbio/game';
 import { type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
 import type {
@@ -40,6 +42,7 @@ import type {
   SoloLeaderboard,
   SoloLeaderboardEntry,
 } from '@blubbio/shared';
+import type { DevtoolsBoard, SharedGame } from '../app/core/devtools/devtools-link';
 import type { GameResult } from '../app/core/game/game-result';
 import type { LoadedReplay } from '../app/core/replays/replays-api.service';
 import { sampleImage } from './sample-image';
@@ -941,3 +944,29 @@ export const FEATURE_REQUESTS: FeatureRequest[] = [
   featureRequest(6, 'Daily challenge seed', { votes: 4, author: 'Zytronik', voted: true }),
   featureRequest(7, 'Mobile controls', { status: 'declined', votes: 9 }),
 ];
+
+function devtoolsBoard(player: string, seat: number, seed: number): DevtoolsBoard {
+  const start = createGame(VERSUS_SETTINGS, DEFAULT_HANDLING, seed);
+  const state = step(start, { t: 1200, type: 'garbage', rows: 2 }).state;
+  return { player, target: { kind: 'match', roomId: 'room-1', seat }, state };
+}
+
+export const DEVTOOLS_MATCH: SharedGame = {
+  seenAt: 0,
+  id: 'match room-1',
+  title: 'Match: Ann vs Ben',
+  boards: [devtoolsBoard('Ann', 0, 3), devtoolsBoard('Ben', 1, 4)],
+};
+
+export const DEVTOOLS_SOLO: SharedGame = {
+  seenAt: 0,
+  id: 'solo p-cid',
+  title: "Cid's solo game",
+  boards: [
+    {
+      player: 'Cid',
+      target: { kind: 'solo', playerId: 'p-cid' },
+      state: createGame(SPRINT_SETTINGS, DEFAULT_HANDLING, 5),
+    },
+  ],
+};

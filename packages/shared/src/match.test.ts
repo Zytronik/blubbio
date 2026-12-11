@@ -26,6 +26,7 @@ import {
 } from './match-client';
 import {
   type Referee,
+  acceptEdit,
   acceptInput,
   createReferee,
   refereeResult,
@@ -205,6 +206,17 @@ describe('the referee', () => {
     expect(old?.input.input.t).toBe(6000 - INPUT_GRACE_MS.min);
     const earlier = old && acceptInput(old.referee, 0, { t: 5800, type: 'hold' }, 6010);
     expect(earlier?.input.input.t).toBe(6000 - INPUT_GRACE_MS.min);
+  });
+
+  it("puts an admin's edit at the server's time, after the seat's last input", () => {
+    const first = acceptInput(createReferee(start), 0, { t: 4980, type: 'shoot' }, 5000);
+    const edit = { kind: 'combo', value: 3 } as const;
+    expect(first && acceptEdit(first.referee, 0, edit, 4000.7)?.input).toEqual({
+      seat: 0,
+      input: { t: 4980, type: 'edit', edit },
+    });
+    expect(acceptEdit(createReferee(start), 1, edit, 6000.4)?.input.input.t).toBe(6000);
+    expect(acceptEdit(createReferee(start), 5, edit, 6000)).toBeNull();
   });
 
   it('takes inputs from the future only as far as clocks can disagree', () => {

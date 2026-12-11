@@ -1,4 +1,5 @@
 import { type GameEvent, type GameInput, type GameState, advance, createGame, step } from './game';
+import { decodeEdit, encodeEdit } from './edit';
 import { type Replay, checkRulesVersion } from './replay';
 import { MESSINESS, type Messiness } from './settings';
 import {
@@ -22,6 +23,7 @@ const CODES = {
   hold: 'J',
   garbage: 'K',
   rainbow: 'L',
+  edit: 'S',
 } as const;
 
 type CodeKey = keyof typeof CODES;
@@ -30,7 +32,7 @@ const INPUTS_BY_CODE = new Map<string, CodeKey>(
   (Object.entries(CODES) as [CodeKey, string][]).map(([key, code]) => [code, key]),
 );
 const MESSINESS_CODES = 'MNOPQR';
-const TOKEN = /([0-9a-z]+)([A-L])(?:([0-9a-z]+)([M-R])?\.)?/y;
+const TOKEN = /([0-9a-z]+)(?:([A-L])(?:([0-9a-z]+)([M-R])?\.)?|S([0-9a-z])((?:[0-9a-z]+\.)*);)/y;
 
 function codeKey(input: GameInput): CodeKey {
   return input.type === 'press' || input.type === 'release'
@@ -44,6 +46,7 @@ export function encodeInputs(inputs: GameInput[]): string {
     .map((input) => {
       const delta = (input.t - last).toString(36);
       last = input.t;
+      if (input.type === 'edit') return `${delta}${CODES.edit}${encodeEdit(input.edit)}`;
       const rows =
         input.type === 'garbage'
           ? `${input.rows.toString(36)}${messinessCode(input.messiness)}.`
@@ -92,9 +95,16 @@ export function decodeInputs(text: string, max: number): GameInput[] | null {
   TOKEN.lastIndex = 0;
   while (TOKEN.lastIndex < text.length) {
     const match = TOKEN.exec(text);
-    const key = match ? INPUTS_BY_CODE.get(match[2] ?? '') : undefined;
-    if (!match || key === undefined || inputs.length >= max) return null;
+    if (!match || inputs.length >= max) return null;
     t += parseInt(match[1] ?? '', 36);
+    if (match[5] !== undefined) {
+      const edit = decodeEdit(match[5], match[6] ?? '');
+      if (edit === null || !Number.isSafeInteger(t)) return null;
+      inputs.push({ t, type: 'edit', edit });
+      continue;
+    }
+    const key = INPUTS_BY_CODE.get(match[2] ?? '');
+    if (key === undefined) return null;
     const rows = match[3] === undefined ? null : parseInt(match[3], 36);
     const code = match[4];
     const messiness = code === undefined ? undefined : MESSINESS[MESSINESS_CODES.indexOf(code)];

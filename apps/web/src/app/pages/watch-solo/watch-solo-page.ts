@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { DevtoolsLink, soloGame } from '../../core/devtools/devtools-link';
 import { RouterLink } from '@angular/router';
 import type { LiveSolo, SoloMode, SoloProgress } from '@blubbio/shared';
 import { css } from 'styled-system/css';
@@ -76,6 +77,11 @@ export class WatchSoloPage {
     const onProgress = (progress: SoloProgress): void =>
       this.watcher()?.progress(progress, performance.now());
     const onEnd = (): void => this.ended.set(true);
+    inject(DevtoolsLink).share(() => {
+      const current = this.watch();
+      if (current.status !== 'watching') return null;
+      return soloGame(this.playerId(), current.player, current.watcher.current);
+    });
     keepWatching(socket, () => void this.join(), {
       'watched:solo': onRestart,
       'watched:progress': onProgress,

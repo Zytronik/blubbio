@@ -15,8 +15,18 @@ type Story = StoryObj<SettingsPage>;
 
 export const Registered: Story = {
   decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText('Shoot');
+    await expect(within(canvasElement).queryByText('Devtools')).toBeNull();
+  },
 };
 export const Guest: Story = { decorators: [storyApp({ session: 'guest' })] };
+export const Admin: Story = {
+  decorators: [storyApp({ session: 'admin', api: { 'GET users/me': ACCOUNT } })],
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText('Devtools')).toBeInTheDocument();
+  },
+};
 export const RegisteredProfile: Story = {
   decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
   play: async ({ canvasElement }) => {

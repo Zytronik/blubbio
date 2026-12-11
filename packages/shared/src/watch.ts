@@ -1,10 +1,12 @@
 import {
   MAX_SEED,
+  type GameEdit,
   type GameSettings,
   type HandlingSettings,
-  type PlayerInput,
+  type RecordedInput,
   type SeatedInput,
   type SoloOptions,
+  parseGameEdit,
   parseInputs,
 } from '@blubbio/game';
 import type { RunningGame } from './admin';
@@ -12,6 +14,7 @@ import { isAdmin, type SessionUser } from './auth';
 import { MAX_GAME_INPUTS, MAX_SOLO_DURATION_MS, SOLO_MODES, type SoloMode } from './games';
 import { type Parsed, isOneOf, isRecord, isWholeIn } from './guards';
 import type { MatchEnd, MatchSnapshot, MatchStart, MatchTick } from './match';
+import { ROOM_LIMITS } from './rooms';
 import { parseHandling } from './settings';
 
 export interface SoloStart extends SoloOptions {
@@ -23,7 +26,7 @@ export interface SoloStart extends SoloOptions {
 
 export interface SoloProgress {
   t: number;
-  inputs: PlayerInput[];
+  inputs: RecordedInput[];
 }
 
 export interface LiveSolo extends RunningGame, SoloStart, SoloProgress {
@@ -31,6 +34,16 @@ export interface LiveSolo extends RunningGame, SoloStart, SoloProgress {
 }
 
 export type WatchSoloResult = { ok: true; game: LiveSolo } | { ok: false; error: string };
+
+export type EditTarget =
+  { kind: 'solo'; playerId: string } | { kind: 'match'; roomId: string; seat: number };
+
+export interface WatchEdit {
+  target: EditTarget;
+  edit: GameEdit;
+}
+
+export type WatchEditResult = { ok: true } | { ok: false; error: string };
 
 export type WatchMatchResult =
   { ok: true; snapshot: MatchSnapshot; usernames: string[] } | { ok: false; error: string };
@@ -42,9 +55,11 @@ export interface WatchClientEvents {
   'watch:solo': (playerId: string, ack: (result: WatchSoloResult) => void) => void;
   'watch:match': (roomId: string, ack: (result: WatchMatchResult) => void) => void;
   'watch:stop': () => void;
+  'watch:edit': (request: WatchEdit, ack: (result: WatchEditResult) => void) => void;
 }
 
 export interface WatchServerEvents {
+  'solo:edit': (edit: GameEdit) => void;
   'watched:solo': (game: LiveSolo) => void;
   'watched:progress': (progress: SoloProgress) => void;
   'watched:soloEnd': () => void;
@@ -86,4 +101,23 @@ export function parseSoloProgress(value: unknown): Parsed<SoloProgress> {
   return inputs.value.every((input) => input.t <= t)
     ? { ok: true, value: { t, inputs: inputs.value } }
     : { ok: false, error: 'Solo progress has no inputs after its time.' };
+}
+
+function parseEditTarget(value: unknown): EditTarget | null {
+  if (!isRecord(value)) return null;
+  const { kind, playerId, roomId, seat } = value;
+  if (kind === 'solo' && typeof playerId === 'string') return { kind, playerId };
+  const validSeat = isWholeIn(seat, { min: 0, max: ROOM_LIMITS.seats - 1 });
+  return kind === 'match' && typeof roomId === 'string' && validSeat
+    ? { kind, roomId, seat }
+    : null;
+}
+
+export function parseWatchEdit(value: unknown): Parsed<WatchEdit> {
+  const target = isRecord(value) ? parseEditTarget(value['target']) : null;
+  if (!isRecord(value) || target === null) {
+    return { ok: false, error: 'An edit names a running game and, in a match, the seat.' };
+  }
+  const edit = parseGameEdit(value['edit']);
+  return edit.ok ? { ok: true, value: { target, edit: edit.value } } : edit;
 }

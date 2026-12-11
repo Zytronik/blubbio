@@ -91,6 +91,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - A value admins tune is never typed into a page: `{mode.key}` (`fillWiki`, `WikiSettingsStore`)
   shows the live setting, so the page can't go stale. For that, `GET /api/game-settings/:mode`
   needs no session.
+- The wiki is for players: admin pages and tools (the devtools, editing games) stay out of it and
+  live only here and in `docs/`; the shared wiki test refuses a page that mentions them.
 - `<app-wiki-hint>` is the **?** for a setting's glossary entry (`setting`): the short form on
   hover or focus, the page on click.
 
@@ -131,6 +133,16 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   inputs, ticks and end as `watched:*` events; `MatchWatch` shows it in `<app-versus-view>` a grace
   plus a tick behind, so nothing rewinds. A new solo mode streams its games the same way and gets
   its admin page.
+- Devtools: an admin's own shortcut (the `devtools` control, F2 by default; `ADMIN_ACTIONS` are
+  shown only to admins in Settings) opens `/admin/devtools` in a window of its own. Every tab
+  where an admin watches or plays a game shares it over a `BroadcastChannel`
+  (`DevtoolsLink.share`); the window shows each board live and sends edits back through that tab.
+- An edit (`GameEdit`, `packages/game/src/edit.ts`: a cell, the current, held or queued bubble,
+  garbage, rainbow, combo, level) is an input like any other, so replays and every client play it
+  alike: `watch:edit` (admins) sends it to the player's browser in a solo game (`solo:edit`,
+  applied at its own game time) or to the referee in a match (`acceptEdit`). Edits that don't fit
+  the game do nothing. An edited solo game counts for no leaderboard or news; an edited ranked
+  match moves no rating (`MatchService.edited`).
 
 ## Channel
 

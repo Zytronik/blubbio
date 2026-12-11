@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
+  ADMIN_ACTIONS,
   CONTROL_ACTIONS,
   DEFAULT_SETTINGS,
   SETTING_LIMITS,
@@ -38,6 +39,10 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
   },
   restart: { label: 'Restart', hint: 'Starts a solo game over.' },
   back: { label: 'Back', hint: 'Leaves the game or goes back a menu.' },
+  devtools: {
+    label: 'Devtools',
+    hint: 'Opens the live data of the games you watch, to change them. Only admins see this.',
+  },
 };
 
 @Component({
@@ -66,7 +71,7 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
               <p [class]="styles.note">
                 Click a slot, then press a key. Right-click a slot to clear it.
               </p>
-              @for (action of actions; track action) {
+              @for (action of actions(); track action) {
                 <app-key-binding-field
                   [label]="controls[action].label"
                   [hint]="controls[action].hint"
@@ -200,7 +205,11 @@ export class SettingsPage {
     { id: 'profile', label: 'Profile' },
   ];
   protected readonly tab = signal('controls');
-  protected readonly actions = CONTROL_ACTIONS;
+  protected readonly actions = computed(() =>
+    this.auth.isAdmin()
+      ? CONTROL_ACTIONS
+      : CONTROL_ACTIONS.filter((action) => !ADMIN_ACTIONS.includes(action)),
+  );
   protected readonly controls = CONTROLS;
   protected readonly defaults = DEFAULT_SETTINGS;
   protected readonly limits = SETTING_LIMITS;

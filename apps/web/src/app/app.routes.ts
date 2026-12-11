@@ -10,6 +10,7 @@ import { AdminSoloPage } from './pages/admin-solo/admin-solo-page';
 import { AdminUsersPage } from './pages/admin-users/admin-users-page';
 import { RoadmapPage } from './pages/roadmap/roadmap-page';
 import { ChannelPage } from './pages/channel/channel-page';
+import { DevtoolsPage } from './pages/devtools/devtools-page';
 import { AdminWatchMatchPage } from './pages/admin-watch-match/admin-watch-match-page';
 import { WatchSoloPage } from './pages/watch-solo/watch-solo-page';
 import { HighscorePage } from './pages/highscore/highscore-page';
@@ -154,6 +155,7 @@ export const routes: Routes = [
       },
       { path: 'users', component: AdminUsersPage, title: 'Users · blubb.io' },
       { path: 'settings', component: AdminSettingsPage, title: 'Game settings · blubb.io' },
+      { path: 'devtools', component: DevtoolsPage, title: 'Devtools · blubb.io' },
     ],
   },
   { path: '**', redirectTo: '' },

@@ -88,6 +88,20 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       expect(stats.body).toMatchObject({ gamesPlayed: 1, playtimeMs: record.duration });
     });
 
+    it('saves a game an admin edited, but keeps it off the leaderboard and the news', async () => {
+      const ann = await register(api(), 'Ann');
+      const run = await survivalRun(api(), ann);
+      const edit = { t: 0, type: 'edit', edit: { kind: 'combo', value: 2 } } as const;
+      const record = await submit(api(), ann, { ...run, inputs: [edit, ...run.inputs] });
+      expect(record.best).toBeNull();
+      const news = await call<NewsItem[]>(api(), 'GET', '/channel/news', { token: ann.token });
+      expect(news.body).toEqual([]);
+      const board = await call<{ entries: unknown[] }>(api(), 'GET', '/solo/survival/leaderboard', {
+        token: ann.token,
+      });
+      expect(board.body.entries).toEqual([]);
+    });
+
     it('saves no game that was not finished', async () => {
       const ann = await register(api(), 'Ann');
       const sprint = await settingsOf(api(), ann.token, 'sprint');

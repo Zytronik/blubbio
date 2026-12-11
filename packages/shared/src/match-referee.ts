@@ -1,4 +1,5 @@
 import {
+  type GameEdit,
   type MatchReplay,
   type MatchResult,
   type MatchState,
@@ -68,6 +69,26 @@ export function acceptInput(
       pending: insertInOrder(referee.pending, seated),
       lastT: referee.lastT.with(seat, t),
       lateness: referee.lateness.with(seat, [...lateness, now - input.t].slice(-GRACE_SAMPLES)),
+    },
+    input: seated,
+  };
+}
+
+export function acceptEdit(
+  referee: Referee,
+  seat: number,
+  edit: GameEdit,
+  now: number,
+): { referee: Referee; input: SeatedInput } | null {
+  const lastT = referee.lastT[seat];
+  if (lastT === undefined || refereeResult(referee) !== null) return null;
+  const t = Math.max(lastT, referee.horizon, Math.floor(now));
+  const seated: SeatedInput = { seat, input: { t, type: 'edit', edit } };
+  return {
+    referee: {
+      ...referee,
+      pending: insertInOrder(referee.pending, seated),
+      lastT: referee.lastT.with(seat, t),
     },
     input: seated,
   };

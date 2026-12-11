@@ -47,8 +47,10 @@ gzipped; 200 players for 3 minutes about 350 kB.
   (`landingBubble`) are only drawn, and games before them showed the whole landing bubble. Before
   `perfectClearRows`, a perfect clear refilled none.
 - The input text: per input the ms since the previous one in base 36, then a letter for its type
-  (A–J for the player's inputs, K for garbage, followed by its rows in base 36, a capital letter
-  for its messiness (none before rules version 4) and a dot).
+  (A–J and L for the player's inputs, K for garbage, followed by its rows in base 36, a capital
+  letter for its messiness (none before rules version 4) and a dot, S for an admin's edit,
+  followed by its kind in base 36 (`EDIT_KINDS`), each value plus 2 in base 36 with a dot (0 for
+  none) and a semicolon).
 - `decodeReplayFile` checks everything and refuses files over 5 MB or unpacking to over 100 MB.
   A file is only ever watched, never submitted, so an edited file harms no one but its viewer.
 - gzip comes in as a function: `zlib` on the server, `CompressionStream` in the browser.

@@ -13,6 +13,7 @@ import {
   MATCH_TICK_MS,
   VS_SCREEN_MS,
   canWatch,
+  isAdmin,
   isRegistered,
   chosenOptionsError,
   LOBBY_MODES,
@@ -26,6 +27,7 @@ import {
   parseHandling,
   parseRoomSettings,
   parseSoloProgress,
+  parseWatchEdit,
   parseSoloStart,
   playerIdentity,
   type InputResult,
@@ -50,6 +52,7 @@ import {
   type WatchClientEvents,
   type WatchMatchResult,
   type WatchServerEvents,
+  type WatchEditResult,
   type WatchSoloResult,
   ROUND_PAUSE_MS,
 } from '@blubbio/shared';
@@ -420,6 +423,26 @@ export class RoomsGateway
     return { ok: true, snapshot, usernames: this.matches.usernames(roomId) };
   }
 
+  @SubscribeMessage('watch:edit')
+  editGame(@ConnectedSocket() socket: RoomSocket, @MessageBody() body: unknown): WatchEditResult {
+    if (!isAdmin(socket.data.user)) return { ok: false, error: 'Only admins can edit games.' };
+    const request = parseWatchEdit(body);
+    if (!request.ok) return request;
+    const { target, edit } = request.value;
+    if (target.kind === 'solo') {
+      if (!this.runningGames.get(target.playerId)) {
+        return { ok: false, error: "They aren't playing right now." };
+      }
+      this.server.to(playerChannel(target.playerId)).emit('solo:edit', edit);
+      return { ok: true };
+    }
+    const seated = this.matches.edit(target.roomId, target.seat, edit);
+    if (!seated) return { ok: false, error: 'No game is on in this room right now.' };
+    this.server.to(roomChannel(target.roomId)).emit('match:input', seated);
+    this.server.to(matchWatchers(target.roomId)).emit('watched:input', seated);
+    return { ok: true };
+  }
+
   @SubscribeMessage('watch:stop')
   async stopWatch(@ConnectedSocket() socket: RoomSocket): Promise<void> {
     await this.stopWatching(socket);
@@ -512,7 +535,7 @@ export class RoomsGateway
     this.roomTimers.stop(roomId);
     const room = this.rooms.finish(roomId);
     const playerIds = room?.series?.playerIds ?? [];
-    if (room?.ranked && winner !== null) {
+    if (room?.ranked && winner !== null && !this.matches.edited(roomId)) {
       this.settleRanked(roomId, playerIds, winner).catch((error: unknown) => {
         this.logger.error('Settling a ranked match failed', error);
         this.matches.closeSeries(roomId, winner);
