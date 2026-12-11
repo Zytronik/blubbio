@@ -129,8 +129,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   its admin page.
 - Devtools: an admin's own shortcut (the `devtools` control, F2 by default; `ADMIN_ACTIONS` are
   shown only to admins in Settings) opens `/admin/devtools` in a window of its own. Every tab
-  watching a game shares it over a `BroadcastChannel` (`DevtoolsLink.share`); the window shows
-  each board live and sends edits back through the tab that watches it.
+  where an admin watches or plays a game shares it over a `BroadcastChannel`
+  (`DevtoolsLink.share`); the window shows each board live and sends edits back through that tab.
 - An edit (`GameEdit`, `packages/game/src/edit.ts`: a cell, the current, held or queued bubble,
   garbage, rainbow, combo, level) is an input like any other, so replays and every client play it
   alike: `watch:edit` (admins) sends it to the player's browser in a solo game (`solo:edit`,

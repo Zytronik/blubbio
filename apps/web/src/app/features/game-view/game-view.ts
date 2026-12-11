@@ -24,6 +24,8 @@ import { SettingsStore } from '../../core/settings/settings.store';
 import { type GameDriver, type GameFrame, GameStage } from '../game-stage/game-stage';
 import { GameSession } from '../../core/game/game-session';
 import { SoloEdits } from '../../core/game/solo-edits';
+import { AuthStore } from '../../core/auth/auth.store';
+import { DevtoolsLink, soloGame } from '../../core/devtools/devtools-link';
 import { Delay, repeat } from '../../core/time/timers';
 
 const END_PAUSE_MS = 1500;
@@ -61,6 +63,11 @@ export class GameView {
       this.onAction(event),
     );
     const stopReporting = repeat(REPORT_MS, () => this.report());
+    const auth = inject(AuthStore);
+    const stopSharing = inject(DevtoolsLink).share(() => {
+      const user = auth.user();
+      return this.session && user ? soloGame(user.id, user.username, this.session.state) : null;
+    });
     inject(SoloEdits).receive((edit) => {
       if (this.session) this.pending.push(...this.session.edit(edit, performance.now()));
     });
@@ -68,6 +75,7 @@ export class GameView {
       this.activeGame.stop();
       stopKeyboard();
       stopReporting();
+      stopSharing();
       if (this.session) {
         this.report();
         this.socket.emit('solo:end');

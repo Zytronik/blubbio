@@ -51,8 +51,7 @@ export class MatchService {
     inject(DevtoolsLink).share(() => {
       const session = this.session();
       const room = this.rooms.room();
-      if (!(session instanceof MatchWatch) || room === null) return null;
-      return matchGame(room.id, this.usernames(), session.state);
+      return session && room ? matchGame(room.id, this.usernames(), session.state) : null;
     });
     effect(() => {
       const room = this.rooms.room();
