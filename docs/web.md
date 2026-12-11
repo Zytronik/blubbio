@@ -66,6 +66,6 @@ current.file)`, so another replay gets a new view: a view plays the one it start
 ## Guests' saved bests
 
 A guest's finished runs stay in the browser and never reach the leaderboards. Older entries are
-read as they were saved: sprints from before seasons have no `settingsId` and belong to the first
-season; sprints from before highscore kept their time as `time` and had no mods; runs from before
+read as they were saved: entries from before seasons were rows of their own have no `seasonId` and belong
+to the first season; sprints from before highscore kept their time as `time` and had no mods; runs from before
 survival had no head start.
