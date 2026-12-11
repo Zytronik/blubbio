@@ -33,7 +33,7 @@ export const EDIT_KINDS: readonly EditKind[] = [
   'level',
 ];
 export const MAX_EDIT_GARBAGE = 20;
-const MAX_EDIT_VALUE = 10_000;
+export const MAX_EDIT_VALUE = 10_000;
 const NOT_AN_EDIT = 'An edit names what it changes and its new values.';
 
 function whole(value: unknown, min: number, max = MAX_EDIT_VALUE): value is number {

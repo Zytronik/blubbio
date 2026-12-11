@@ -17,6 +17,7 @@ export {
   type GameInput,
   type GameOutcome,
   type GameState,
+  type IncomingGarbage,
   type PlayerInput,
   type RecordedInput,
   advance,
@@ -24,6 +25,7 @@ export {
   canHold,
   createGame,
   currentLevel,
+  editFits,
   previewShot,
   step,
   timeLeft,
@@ -97,6 +99,7 @@ export {
 export {
   EDIT_KINDS,
   MAX_EDIT_GARBAGE,
+  MAX_EDIT_VALUE,
   type EditInput,
   type EditKind,
   type GameEdit,

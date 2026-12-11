@@ -210,29 +210,49 @@ function isColor({ settings }: GameState, color: Color): boolean {
   return color === RAINBOW || (color >= 0 && color < settings.rules.colors);
 }
 
-function applyEdit(state: GameState, edit: GameEdit, events: GameEvent[]): void {
+export function editFits(state: GameState, edit: GameEdit): boolean {
   switch (edit.kind) {
     case 'cell': {
       const cells = state.board.rows[edit.row];
       const onBoard = cells !== undefined && edit.col < cells.length;
-      const bubble = edit.color === null || (edit.color !== RAINBOW && isColor(state, edit.color));
-      if (!onBoard || !bubble) return;
+      return (
+        onBoard && (edit.color === null || (edit.color !== RAINBOW && isColor(state, edit.color)))
+      );
+    }
+    case 'current':
+      return isColor(state, edit.color);
+    case 'hold':
+      return edit.color === null || isColor(state, edit.color);
+    case 'queue':
+      return (
+        edit.index < state.queue.length && edit.color !== RAINBOW && isColor(state, edit.color)
+      );
+    case 'rainbow':
+      return state.settings.rainbow !== null;
+    case 'level':
+      return edit.value < state.settings.levels.length;
+    case 'garbage':
+    case 'clearGarbage':
+    case 'combo':
+      return true;
+  }
+}
+
+function applyEdit(state: GameState, edit: GameEdit, events: GameEvent[]): void {
+  if (!editFits(state, edit)) return;
+  switch (edit.kind) {
+    case 'cell':
       setCell(state.board, edit, edit.color);
       removeBubbles(state.board, floatingCells(state.board));
       return;
-    }
     case 'current':
-      if (isColor(state, edit.color)) state.current = { color: edit.color, burning: false };
+      state.current = { color: edit.color, burning: false };
       return;
     case 'hold':
-      if (edit.color === null || isColor(state, edit.color)) {
-        state.hold = edit.color === null ? null : { color: edit.color, burning: false };
-      }
+      state.hold = edit.color === null ? null : { color: edit.color, burning: false };
       return;
     case 'queue':
-      if (edit.index < state.queue.length && isColor(state, edit.color) && edit.color !== RAINBOW) {
-        state.queue[edit.index] = { color: edit.color, burning: false };
-      }
+      state.queue[edit.index] = { color: edit.color, burning: false };
       return;
     case 'garbage':
       queueGarbage(state, edit.rows, events);
@@ -241,18 +261,14 @@ function applyEdit(state: GameState, edit: GameEdit, events: GameEvent[]): void 
       state.incoming = [];
       return;
     case 'rainbow':
-      if (state.settings.rainbow !== null) {
-        state.rainbow = Math.min(edit.value, state.settings.rainbow.full);
-      }
+      state.rainbow = Math.min(edit.value, state.settings.rainbow?.full ?? 0);
       return;
     case 'combo':
       state.combo = edit.value;
       return;
     case 'level':
-      if (edit.value < state.settings.levels.length) {
-        state.level = edit.value;
-        state.levelFrom = state.t;
-      }
+      state.level = edit.value;
+      state.levelFrom = state.t;
       return;
   }
 }

@@ -71,3 +71,15 @@ export const Drawing: Story = {
     await expect(args.edit).toHaveBeenLastCalledWith({ kind: 'cell', row: 0, col: 1, color: null });
   },
 };
+
+export const RainbowBrush: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const brush = within(canvas.getByRole('group', { name: 'Brush' }));
+    await userEvent.click(brush.getByRole('button', { name: 'rainbow' }));
+    const cells = within(canvas.getByRole('group', { name: 'Board' })).getAllByRole('button');
+    await expect(cells.every((cell) => cell.hasAttribute('disabled'))).toBe(true);
+    await expect(canvas.getByRole('button', { name: /^Current:/ })).toBeEnabled();
+    await expect(canvas.getByRole('button', { name: /^Next 1:/ })).toBeDisabled();
+  },
+};

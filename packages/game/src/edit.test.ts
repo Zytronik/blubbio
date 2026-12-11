@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RAINBOW } from './board';
 import { type GameEdit, parseEditInput, parseGameEdit } from './edit';
-import { type GameInput, type GameState, createGame, step } from './game';
+import { type GameInput, type GameState, createGame, editFits, step } from './game';
 import { decodeInputs, encodeInputs } from './playback';
 import { DEFAULT_HANDLING, SPRINT_SETTINGS, VERSUS_SETTINGS } from './settings';
 
@@ -51,6 +51,13 @@ describe('edits', () => {
       expect(parseGameEdit(wrong).ok).toBe(false);
     }
     expect(parseEditInput({ t: -1, type: 'edit', edit: EDITS[0] }).ok).toBe(false);
+  });
+
+  it('fit a game where it has the place and value', () => {
+    const start = createGame(VERSUS_SETTINGS, DEFAULT_HANDLING, 7);
+    for (const edit of EDITS.filter(({ kind }) => kind !== 'level')) {
+      expect(editFits(start, edit)).toBe(true);
+    }
   });
 
   it('change the board, the bubbles, the garbage and the meters', () => {
@@ -103,6 +110,7 @@ describe('edits', () => {
       { kind: 'level', value: 999 },
     ] satisfies GameEdit[]) {
       expect(edited(edit, start)).toEqual(step(start, { t: 100, type: 'center' }).state);
+      expect(editFits(start, edit)).toBe(false);
     }
   });
 });
