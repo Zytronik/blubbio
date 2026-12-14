@@ -4,6 +4,8 @@ import type {
   AuthSession,
   GuestRequest,
   LoginRequest,
+  PasskeySignInOptions,
+  PasskeySignInRequest,
   PasswordResetCheck,
   PasswordResetRequest,
   RegisterRequest,
@@ -23,6 +25,14 @@ export class AuthApiService {
 
   login(credentials: LoginRequest): Promise<AuthSession> {
     return this.post<AuthSession>('auth/login', credentials);
+  }
+
+  passkeySignInOptions(): Promise<PasskeySignInOptions> {
+    return this.post<PasskeySignInOptions>('auth/passkeys/options', null);
+  }
+
+  passkeyLogin(request: PasskeySignInRequest): Promise<AuthSession> {
+    return this.post<AuthSession>('auth/passkeys/login', request);
   }
 
   guest(request: GuestRequest): Promise<AuthSession> {

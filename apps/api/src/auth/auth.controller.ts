@@ -15,10 +15,13 @@ import { AuthService, type IssuedSession } from './auth.service';
 import { AuthSessionResponse } from './dto/auth-session.response';
 import { GuestBody } from './dto/guest.body';
 import { LoginBody } from './dto/login.body';
+import { PasskeySignInBody } from './dto/passkey.body';
+import { PasskeySignInOptionsResponse } from './dto/passkey.response';
 import { PasswordResetCheckBody } from './dto/password-reset-check.body';
 import { PasswordResetCheckResponse } from './dto/password-reset-check.response';
 import { PasswordResetBody } from './dto/password-reset.body';
 import { RegisterBody } from './dto/register.body';
+import { PasskeysService } from './passkeys.service';
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie';
 
 @ApiTags('auth')
@@ -28,6 +31,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly config: ConfigService,
     private readonly countries: CountryLookup,
+    private readonly passkeys: PasskeysService,
   ) {}
 
   @Post('register')
@@ -53,6 +57,28 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionResponse> {
     const session = await this.auth.login(body, () => this.countries.ofRequest(request));
+    return this.issue(session, response);
+  }
+
+  @Post('passkeys/options')
+  @HttpCode(200)
+  passkeyOptions(): Promise<PasskeySignInOptionsResponse> {
+    return this.passkeys.signInOptions();
+  }
+
+  @Post('passkeys/login')
+  @HttpCode(200)
+  @ApiBadRequestResponse({ description: 'No answer, or the token has expired' })
+  @ApiUnauthorizedResponse({
+    description: 'The passkey belongs to no account, or failed the check',
+  })
+  @ApiForbiddenResponse({ description: 'The account is banned' })
+  async passkeyLogin(
+    @Body() body: PasskeySignInBody,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AuthSessionResponse> {
+    const session = await this.passkeys.signIn(body, () => this.countries.ofRequest(request));
     return this.issue(session, response);
   }
 

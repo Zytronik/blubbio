@@ -22,6 +22,7 @@ export * from './settings';
 export * from './bubble-colors';
 export * from './settings-differences';
 export * from './social';
+export * from './passkeys';
 export * from './roadmap';
 export * from './version';
 export * from './watch';

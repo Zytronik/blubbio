@@ -6,6 +6,7 @@ import {
   type AuthSession,
   type GuestRequest,
   type LoginRequest,
+  type PasskeySignInRequest,
   type RegisterRequest,
   type SessionUser,
 } from '@blubbio/shared';
@@ -14,6 +15,7 @@ import { errorMessage } from '../api/error-message';
 import { ToastStore } from '../toasts/toast.store';
 import { AuthApiService } from './auth-api.service';
 import { clearGuestSession, loadGuestSession, saveGuestSession } from './guest-session';
+import { promptDismissed, usePasskey } from './passkey-prompt';
 
 type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
 
@@ -125,6 +127,17 @@ export const AuthStore = signalStore(
         register: (request: RegisterRequest): Promise<boolean> =>
           start(() => api.register(request)),
         login: (credentials: LoginRequest): Promise<boolean> => start(() => api.login(credentials)),
+        async signInWithPasskey(autofill: boolean): Promise<boolean> {
+          let answer: PasskeySignInRequest;
+          try {
+            const { token, options } = await api.passkeySignInOptions();
+            answer = { token, response: await usePasskey(options, autofill) };
+          } catch (error: unknown) {
+            if (!promptDismissed(error)) toasts.error(errorMessage(error));
+            return false;
+          }
+          return start(() => api.passkeyLogin(answer));
+        },
         playAsGuest: (request: GuestRequest): Promise<boolean> => start(() => api.guest(request)),
 
         async logout(): Promise<void> {

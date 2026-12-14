@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -22,6 +31,11 @@ import { ToastStore } from '../../core/toasts/toast.store';
 import { AUTH_STYLES, AuthPanel } from '../../ui/auth-panel/auth-panel';
 import { newPasswordControls } from '../../core/forms/new-password';
 import { flag } from '../../core/pending/pending';
+import {
+  passkeyAutofillWorks,
+  passkeysWork,
+  stopPasskeyPrompt,
+} from '../../core/auth/passkey-prompt';
 
 type Step = 'username' | 'login' | 'register' | 'forgot';
 
@@ -38,9 +52,11 @@ export class WelcomePage {
   private readonly api = inject(AuthApiService);
   private readonly toasts = inject(ToastStore);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   protected readonly step = signal<Step>('username');
   protected readonly checking = signal(false);
+  protected readonly passkeys = passkeysWork();
   protected readonly supportEmail = SUPPORT_EMAIL;
   protected readonly limits = {
     username: USERNAME_MAX_LENGTH,
@@ -74,6 +90,16 @@ export class WelcomePage {
   });
 
   protected readonly styles = AUTH_STYLES;
+
+  constructor() {
+    this.offerPasskeysOnRender();
+    inject(DestroyRef).onDestroy(stopPasskeyPrompt);
+  }
+
+  protected async signInWithPasskey(): Promise<void> {
+    if (await this.auth.signInWithPasskey(false)) await this.welcomeBack();
+    else this.offerPasskeysOnRender();
+  }
 
   protected username(): string {
     return normalizeUsername(this.usernameForm.controls.username.value);
@@ -110,10 +136,7 @@ export class WelcomePage {
       username: this.username(),
       password: this.loginForm.controls.password.value,
     });
-    if (loggedIn) {
-      this.toasts.success(`Welcome back, ${this.auth.user()?.username ?? this.username()}!`);
-      await this.enter();
-    }
+    if (loggedIn) await this.welcomeBack();
   }
 
   protected async register(): Promise<void> {
@@ -134,8 +157,25 @@ export class WelcomePage {
     if (step === 'username') {
       this.loginForm.reset();
       this.registerForm.reset();
+      this.offerPasskeysOnRender();
+    } else {
+      stopPasskeyPrompt();
     }
     this.step.set(step);
+  }
+
+  private offerPasskeysOnRender(): void {
+    afterNextRender(() => void this.offerPasskeys(), { injector: this.injector });
+  }
+
+  private async offerPasskeys(): Promise<void> {
+    if (this.step() !== 'username' || !(await passkeyAutofillWorks())) return;
+    if (await this.auth.signInWithPasskey(true)) await this.welcomeBack();
+  }
+
+  private async welcomeBack(): Promise<void> {
+    this.toasts.success(`Welcome back, ${this.auth.user()?.username ?? this.username()}!`);
+    await this.enter();
   }
 
   private async enter(): Promise<void> {

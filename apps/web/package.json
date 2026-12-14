@@ -24,6 +24,7 @@
     "@blubbio/shared": "*",
     "@blubbio/visuals": "*",
     "@ngrx/signals": "^22.0.1",
+    "@simplewebauthn/browser": "^14.2.0",
     "howler": "^2.2.4",
     "marked": "^18.4.0",
     "rxjs": "~7.8.2",

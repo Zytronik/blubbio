@@ -105,6 +105,11 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   `blubbio_refresh`. Guests: 12-h JWT, nothing stored, kept in `sessionStorage`.
 - Usernames unique regardless of case, not starting with `Guest-`. Email optional, unverified.
 - No mail server: `npm run user:reset-link -w api -- <name or email>` makes a reset link.
+- Passkeys (`@simplewebauthn`, `passkeys` table) sign users in like a password does: the same ban
+  check and session (`AuthService.signIn`). Their site is `WEB_URL`'s host, so they work in
+  production and on localhost, not on preview URLs. The challenge travels in a 2-minute token
+  signed with its own key, so the API keeps no state between options and answer. A password stays
+  required; resets and bans leave passkeys alone (a banned account is refused at sign-in).
 - Guards: `@SignedIn()` (any session), `@UsersOnly()` (users and admins) and `@AdminOnly()`, each
   with its Swagger responses; `@CurrentUser()`. Web: `sessionGuard`, `adminGuard`.
 
