@@ -35,6 +35,8 @@ const CHALLENGE_TTL_SECONDS = 120;
 const RELYING_PARTY_NAME = 'blubb.io';
 const UNKNOWN_PASSKEY = "This passkey doesn't belong to an account here.";
 const EXPIRED = 'This passkey request has expired. Try again.';
+const NO_SUCH_PASSKEY = 'There is no such passkey.';
+
 function toPasskey({ id, name, createdAt, lastUsedAt }: PasskeyEntity): Passkey {
   return {
     id,
@@ -116,7 +118,7 @@ export class PasskeysService {
 
   async remove(userId: string, id: string): Promise<void> {
     const removed = await this.passkeys.delete({ id, userId });
-    if (!removed.affected) throw new NotFoundException('There is no such passkey.');
+    if (!removed.affected) throw new NotFoundException(NO_SUCH_PASSKEY);
   }
 
   async signInOptions(): Promise<PasskeySignInOptions> {
@@ -151,17 +153,16 @@ export class PasskeysService {
       requireUserVerification: false,
     }).catch(() => ({ verified: false, authenticationInfo: undefined }));
     if (!verified || !authenticationInfo) throw new UnauthorizedException(UNKNOWN_PASSKEY);
-    const session = await this.auth.signIn(passkey.user, lookUpCountry);
     await this.passkeys.update(passkey.id, {
       counter: authenticationInfo.newCounter,
       lastUsedAt: new Date(),
     });
-    return session;
+    return this.auth.signIn(passkey.user, lookUpCountry);
   }
 
   private async owned(userId: string, id: string): Promise<PasskeyEntity> {
     const passkey = await this.passkeys.findOneBy({ id, userId });
-    if (!passkey) throw new NotFoundException('There is no such passkey.');
+    if (!passkey) throw new NotFoundException(NO_SUCH_PASSKEY);
     return passkey;
   }
 

@@ -1,20 +1,18 @@
-import {
-  PASSKEY_NAME_LIMITS,
-  type PasskeyAddRequest,
-  type PasskeyRenameRequest,
-  type PasskeySignInRequest,
+import type {
+  PasskeyAddRequest,
+  PasskeyRenameRequest,
+  PasskeySignInRequest,
 } from '@blubbio/shared';
-import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmptyObject, IsString, Length } from 'class-validator';
+import { IsNotEmptyObject, IsString } from 'class-validator';
+import { IsPasskeyName } from '../../common/validators';
 
 export class PasskeyAddBody implements PasskeyAddRequest {
   @ApiProperty({ description: 'The token from the options' })
   @IsString()
   token: string;
 
-  @IsString()
-  @Length(PASSKEY_NAME_LIMITS.min, PASSKEY_NAME_LIMITS.max)
+  @IsPasskeyName()
   name: string;
 
   @ApiProperty({
@@ -23,7 +21,7 @@ export class PasskeyAddBody implements PasskeyAddRequest {
     description: "The browser's answer to the options",
   })
   @IsNotEmptyObject()
-  response: RegistrationResponseJSON;
+  response: PasskeyAddRequest['response'];
 }
 
 export class PasskeySignInBody implements PasskeySignInRequest {
@@ -37,11 +35,10 @@ export class PasskeySignInBody implements PasskeySignInRequest {
     description: "The browser's answer to the options",
   })
   @IsNotEmptyObject()
-  response: AuthenticationResponseJSON;
+  response: PasskeySignInRequest['response'];
 }
 
 export class PasskeyRenameBody implements PasskeyRenameRequest {
-  @IsString()
-  @Length(PASSKEY_NAME_LIMITS.min, PASSKEY_NAME_LIMITS.max)
+  @IsPasskeyName()
   name: string;
 }

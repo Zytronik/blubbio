@@ -3,6 +3,7 @@ import {
   MAX_GAME_INPUTS,
   audioError,
   notificationsError,
+  passkeyNameError,
   controlsError,
   handlingError,
   isValidEmail,
@@ -37,6 +38,8 @@ function optional(error: (value: unknown) => string | null): (value: unknown) =>
 export const IsUsername = sharedRule('isUsername', (value) =>
   typeof value === 'string' ? usernameError(value) : ACCOUNT_FIELD_ERRORS.username,
 );
+
+export const IsPasskeyName = sharedRule('isPasskeyName', passkeyNameError);
 
 export const IsPassword = sharedRule('isPassword', (value) =>
   typeof value === 'string' && isValidPassword(value) ? null : ACCOUNT_FIELD_ERRORS.password,

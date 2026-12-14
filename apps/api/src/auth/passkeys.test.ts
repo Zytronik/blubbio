@@ -120,7 +120,7 @@ describe.skipIf(!hasTestDatabase)('passkeys', () => {
       });
     });
 
-    it("refuses a failed check, someone else's token, no name and the same passkey twice", async () => {
+    it("refuses a failed check, someone else's token, a blank name and the same passkey twice", async () => {
       const ann = await register(api(), 'Ann');
       const ben = await register(api(), 'Ben');
       const send = async (account: Account, token: string, name = 'Key'): Promise<number> =>
@@ -133,6 +133,7 @@ describe.skipIf(!hasTestDatabase)('passkeys', () => {
       const { token } = await addOptions(ann);
       expect(await send(ben, token)).toBe(400);
       expect(await send(ann, token, '')).toBe(400);
+      expect(await send(ann, token, '   ')).toBe(400);
       vi.mocked(verifyRegistrationResponse).mockResolvedValueOnce({ verified: false });
       expect(await send(ann, token)).toBe(400);
       expect(await send(ann, token)).toBe(201);
@@ -165,6 +166,7 @@ describe.skipIf(!hasTestDatabase)('passkeys', () => {
       expect(await rename(ann, 'Work laptop')).toMatchObject({ status: 200 });
       expect((await rename(ben, 'Mine')).status).toBe(404);
       expect((await rename(ann, '')).status).toBe(400);
+      expect((await rename(ann, '   ')).status).toBe(400);
     });
   });
 

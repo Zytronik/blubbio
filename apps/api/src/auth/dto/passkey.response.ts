@@ -1,8 +1,4 @@
 import type { Passkey, PasskeyAddOptions, PasskeySignInOptions } from '@blubbio/shared';
-import type {
-  PublicKeyCredentialCreationOptionsJSON,
-  PublicKeyCredentialRequestOptionsJSON,
-} from '@simplewebauthn/server';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class PasskeyResponse implements Passkey {
@@ -25,7 +21,7 @@ export class PasskeyAddOptionsResponse implements PasskeyAddOptions {
     additionalProperties: true,
     description: 'Options for navigator.credentials.create',
   })
-  options: PublicKeyCredentialCreationOptionsJSON;
+  options: PasskeyAddOptions['options'];
 }
 
 export class PasskeySignInOptionsResponse implements PasskeySignInOptions {
@@ -37,5 +33,5 @@ export class PasskeySignInOptionsResponse implements PasskeySignInOptions {
     additionalProperties: true,
     description: 'Options for navigator.credentials.get',
   })
-  options: PublicKeyCredentialRequestOptionsJSON;
+  options: PasskeySignInOptions['options'];
 }
