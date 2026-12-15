@@ -96,9 +96,10 @@ export class WelcomePage {
     inject(DestroyRef).onDestroy(stopPasskeyPrompt);
   }
 
-  protected async signInWithPasskey(): Promise<void> {
-    if (await this.auth.signInWithPasskey(false)) await this.welcomeBack();
-    else this.offerPasskeysOnRender();
+  protected async signInWithPasskey(autofill: boolean): Promise<void> {
+    const result = await this.auth.signInWithPasskey(autofill);
+    if (result === 'signed-in') await this.welcomeBack();
+    else if (!autofill || result === 'refused') this.offerPasskeysOnRender();
   }
 
   protected username(): string {
@@ -170,7 +171,7 @@ export class WelcomePage {
 
   private async offerPasskeys(): Promise<void> {
     if (this.step() !== 'username' || !(await passkeyAutofillWorks())) return;
-    if (await this.auth.signInWithPasskey(true)) await this.welcomeBack();
+    await this.signInWithPasskey(true);
   }
 
   private async welcomeBack(): Promise<void> {

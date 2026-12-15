@@ -14,6 +14,7 @@ import { spinner } from 'styled-system/recipes';
 import { errorMessage } from '../../../../core/api/error-message';
 import { createPasskey, passkeysWork, promptDismissed } from '../../../../core/auth/passkey-prompt';
 import { timeAgo } from '../../../../core/dates/time-ago';
+import { checkForm, ruleWithMessage } from '../../../../core/forms/validators';
 import { keyed } from '../../../../core/pending/pending';
 import { ToastStore } from '../../../../core/toasts/toast.store';
 import { FormButton } from '../../../../ui/form-button/form-button';
@@ -125,8 +126,14 @@ export class PasskeyList {
   protected readonly passkeys = resource({ loader: () => this.api.list() });
   protected readonly busy = signal<Busy | null>(null);
   protected readonly renaming = signal<string | null>(null);
-  protected readonly name = new FormControl('This device', { nonNullable: true });
-  protected readonly newName = new FormControl('', { nonNullable: true });
+  protected readonly name = new FormControl('This device', {
+    nonNullable: true,
+    validators: ruleWithMessage(passkeyNameError),
+  });
+  protected readonly newName = new FormControl('', {
+    nonNullable: true,
+    validators: ruleWithMessage(passkeyNameError),
+  });
   protected readonly supported = passkeysWork();
   protected readonly limits = PASSKEY_NAME_LIMITS;
   protected readonly loading = spinner();
@@ -167,12 +174,8 @@ export class PasskeyList {
 
   protected async add(event: SubmitEvent): Promise<void> {
     event.preventDefault();
+    if (!checkForm(this.name)) return;
     const name = this.name.value;
-    const nameError = passkeyNameError(name);
-    if (nameError !== null) {
-      this.toasts.error(nameError);
-      return;
-    }
     await this.toasts.attempt(keyed(this.busy, 'add'), async () => {
       const { token, options } = await this.api.addOptions();
       const response = await createPasskey(options).catch((error: unknown) => {
@@ -188,12 +191,8 @@ export class PasskeyList {
 
   protected async rename(passkey: Passkey, event: SubmitEvent): Promise<void> {
     event.preventDefault();
+    if (!checkForm(this.newName)) return;
     const name = this.newName.value;
-    const nameError = passkeyNameError(name);
-    if (nameError !== null) {
-      this.toasts.error(nameError);
-      return;
-    }
     await this.toasts.attempt(keyed(this.busy, `rename ${passkey.id}`), async () => {
       const renamed = await this.api.rename(passkey.id, name);
       this.passkeys.update((passkeys) =>

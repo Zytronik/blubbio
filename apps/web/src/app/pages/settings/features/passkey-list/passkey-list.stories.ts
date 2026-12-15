@@ -73,3 +73,14 @@ export const Adding: Story = {
     await expect(add).toHaveAttribute('aria-busy', 'true');
   },
 };
+export const BlankName: Story = {
+  decorators: [storyApp({ api: { 'GET users/me/passkeys': PASSKEYS } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const name = await canvas.findByLabelText('Name for a new passkey');
+    await userEvent.clear(name);
+    await userEvent.type(name, '   ');
+    await userEvent.click(canvas.getByRole('button', { name: 'Add a passkey' }));
+    await expect(name).toHaveAccessibleDescription(/has 1 to 40 characters/);
+  },
+};
