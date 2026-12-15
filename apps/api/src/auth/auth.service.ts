@@ -82,6 +82,13 @@ export class AuthService {
     const user = await this.players.named(username);
     const valid = await compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || !valid) throw new UnauthorizedException('Wrong username or password.');
+    return this.signIn(user, lookUpCountry);
+  }
+
+  async signIn(
+    user: UserEntity,
+    lookUpCountry: () => Promise<string | null>,
+  ): Promise<IssuedSession> {
     if (user.bannedAt !== null) throw new ForbiddenException(BANNED);
     if (user.country === null) {
       user.country = await lookUpCountry();

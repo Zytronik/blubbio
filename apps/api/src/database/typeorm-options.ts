@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import type { DataSourceOptions } from 'typeorm';
+import { PasskeyEntity } from '../auth/passkey.entity';
 import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity';
 import { RefreshTokenEntity } from '../auth/refresh-token.entity';
 import { ModeSettingsEntity } from '../game-settings/mode-settings.entity';
@@ -18,6 +19,7 @@ const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
   UserEntity,
   RefreshTokenEntity,
   PasswordResetTokenEntity,
+  PasskeyEntity,
   GameEntity,
   SoloBestEntity,
   ReplayEntity,

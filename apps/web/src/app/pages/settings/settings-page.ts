@@ -17,6 +17,7 @@ import { KeyBindingField } from './features/key-binding-field/key-binding-field'
 import { SliderField } from '../../features/slider-field/slider-field';
 import { Screen } from '../../ui/screen/screen';
 import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
+import { PasskeyList } from './features/passkey-list/passkey-list';
 import { ProfileSettings } from './features/profile-settings/profile-settings';
 import { BubbleColorPicker } from './ui/bubble-color-picker/bubble-color-picker';
 import { PracticeBoard } from './features/practice-board/practice-board';
@@ -55,6 +56,7 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
     SliderField,
     CheckboxField,
     ProfileSettings,
+    PasskeyList,
     FormButton,
     BubbleColorPicker,
     PracticeBoard,
@@ -167,6 +169,7 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
                 </p>
               } @else {
                 <app-profile-settings />
+                <app-passkey-list />
                 <app-checkbox-field
                   label="Friends coming online"
                   hint="A notification when one of your friends comes online, unless you're playing."

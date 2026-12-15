@@ -13,6 +13,8 @@ const PUBLIC = [
   'POST /auth/guest',
   'POST /auth/login',
   'POST /auth/logout',
+  'POST /auth/passkeys/login',
+  'POST /auth/passkeys/options',
   'POST /auth/password-reset',
   'POST /auth/password-reset/check',
   'POST /auth/refresh',

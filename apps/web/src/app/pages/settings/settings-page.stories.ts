@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fireEvent, userEvent, within } from 'storybook/test';
-import { ACCOUNT } from '../../../stories/sample-data';
+import { ACCOUNT, PASSKEYS } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { SettingsPage } from './settings-page';
 
@@ -28,11 +28,17 @@ export const Admin: Story = {
   },
 };
 export const RegisteredProfile: Story = {
-  decorators: [storyApp({ session: 'user', api: { 'GET users/me': ACCOUNT } })],
+  decorators: [
+    storyApp({
+      session: 'user',
+      api: { 'GET users/me': ACCOUNT, 'GET users/me/passkeys': PASSKEYS },
+    }),
+  ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Profile' }));
     await expect(await canvas.findByLabelText('Friends coming online')).toBeChecked();
+    await expect(await canvas.findByText('MacBook')).toBeInTheDocument();
     await expect(canvas.queryByRole('application', { name: 'Practice board' })).toBeNull();
   },
 };

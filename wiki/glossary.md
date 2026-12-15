@@ -149,6 +149,12 @@ level means: `messiness`. See [messiness](messiness.md).
 The messiness of the rows a game starts with: `prefillMessiness`. Each row draws its own, by the
 share each level gets.
 
+### Passkey
+
+A way to sign in without typing your password: Face ID, Touch ID, Windows Hello, your phone or a
+security key. Add one on the Profile tab in Settings, then pick it on the sign-in screen. Your
+password keeps working.
+
 ### Perfect clear
 
 A clear that leaves your board empty. It sends extra rows.

@@ -8,7 +8,7 @@
       <input
         appFieldControl
         formControlName="username"
-        autocomplete="username"
+        autocomplete="username webauthn"
         [maxlength]="limits.username"
         autofocus
       />
@@ -25,6 +25,18 @@
       >
         Play as guest
       </button>
+      @if (passkeys) {
+      <button
+        type="button"
+        appButton
+        tone="ghost"
+        [block]="true"
+        [pending]="auth.pending()"
+        (click)="signInWithPasskey(false)"
+      >
+        Sign in with a passkey
+      </button>
+      }
     </div>
   </form>
 </app-auth-panel>

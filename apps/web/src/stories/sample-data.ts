@@ -12,7 +12,7 @@ import {
   createGame,
   step,
 } from '@blubbio/game';
-import { type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
+import { type Passkey, type PlayedRound, recordMatch, replayFile } from '@blubbio/shared';
 import type {
   Account,
   ChannelStats,
@@ -992,3 +992,18 @@ export const DEVTOOLS_SOLO: SharedGame = {
     },
   ],
 };
+
+export const PASSKEYS: Passkey[] = [
+  {
+    id: '6f9c1c1e-6a3b-4a8e-9a43-1b2c3d4e5f60',
+    name: 'MacBook',
+    createdAt: '2026-11-02T18:20:00.000Z',
+    lastUsedAt: '2026-12-10T09:15:00.000Z',
+  },
+  {
+    id: '0b7d2f4a-1c5e-4f8a-b9d6-7e8f9a0b1c2d',
+    name: 'Phone',
+    createdAt: '2026-12-01T12:00:00.000Z',
+    lastUsedAt: null,
+  },
+];
