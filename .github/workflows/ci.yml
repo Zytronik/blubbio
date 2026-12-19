@@ -84,8 +84,8 @@ jobs:
           cache: npm
 
       - run: npm ci
-      # The web app's tests render every story in Chromium.
-      - run: npx playwright install --with-deps chromium
+      # The web app's tests render every story in Chromium; the engine's run in all three.
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npx turbo run build typecheck test build-storybook --continue
 
   api-image:

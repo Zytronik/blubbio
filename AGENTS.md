@@ -78,7 +78,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   keeps its first round's. `SPRINT_SETTINGS` / `VERSUS_SETTINGS` were only the starting values.
 - Raise `GAME_RULES_VERSION` when the same inputs could play out differently; the engine's
   snapshot test fails then. Run `npm run game:freeze` first, so replays of the old rules stay
-  watchable (`docs/replays.md`). Engine tests use Vitest.
+  watchable (`docs/replays.md`). Engine tests use Vitest and run in Node, Chromium, Firefox and
+  WebKit (`npx playwright install` once), so every engine plays the same.
 
 ## Wiki
 
