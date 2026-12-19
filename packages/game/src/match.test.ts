@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { type GameEvent, type GameState, type PlayerInput, step } from './game';
 import {
@@ -21,7 +22,7 @@ import { GAME_RULES_VERSION } from './replay';
 import { randomInt } from './rng';
 import { DEFAULT_HANDLING, type GameSettings, VERSUS_SETTINGS } from './settings';
 import { type GameSummary, summarizeReplay } from './summary';
-import { type Bubbles, withBubbles } from './testing';
+import { type Bubbles, recordedInputLists, withBubbles } from './testing';
 
 const EMPTY: GameSettings = { ...VERSUS_SETTINGS, prefillRows: 0 };
 const CRAMPED: GameSettings = { ...EMPTY, rules: { ...EMPTY.rules, rows: 2 } };
@@ -73,6 +74,38 @@ function randomMatchInputs(seed: number): SeatedInput[] {
   return [randomInputs(seed, 300), randomInputs(seed + 1, 300)]
     .flatMap((inputs, seat) => inputs.map((input) => ({ seat, input })))
     .reduce<SeatedInput[]>((ordered, input) => insertInOrder(ordered, input), []);
+}
+
+const LAG = 600;
+
+function rollBack(
+  start: MatchState,
+  ordered: SeatedInput[],
+  lag: () => number,
+): { expected: MatchState; rolledBack: MatchState } {
+  const end = (ordered.at(-1)?.input.t ?? 0) + 1000;
+  const lastArrival = [0, 0];
+  const arrivals = ordered
+    .toSorted((a, b) => a.seat - b.seat)
+    .map((input) => {
+      const at = Math.max(lastArrival[input.seat] ?? 0, input.input.t + lag());
+      lastArrival[input.seat] = at;
+      return { at, input };
+    })
+    .toSorted((a, b) => a.at - b.at || a.input.seat - b.input.seat);
+  let timeline = createTimeline(start);
+  let settled = 0;
+  for (const { at, input } of arrivals) {
+    timeline = insertInput(timeline, input).timeline;
+    if (at - LAG > settled) {
+      settled = at - LAG;
+      timeline = settleTimeline(timeline, settled);
+    }
+  }
+  return {
+    expected: advanceMatch(play(start, ordered), end).state,
+    rolledBack: advanceMatch(latestState(timeline), end).state,
+  };
 }
 
 function play(match: MatchState, inputs: SeatedInput[]): MatchState {
@@ -255,34 +288,29 @@ describe('rollback', () => {
     for (const seed of [1, 2, 3]) {
       const ordered = randomMatchInputs(seed);
       const start = createMatch({ settings: BUSY, handlings: HANDLINGS, seed });
-      const end = (ordered.at(-1)?.input.t ?? 0) + 1000;
-      const expected = advanceMatch(play(start, ordered), end).state;
-      expect(expected.boards.some((board) => board.stats.garbageReceived > 0)).toBe(true);
-
       const rng = { state: seed };
-      const lastArrival = [0, 0];
-      const arrivals = ordered
-        .toSorted((a, b) => a.seat - b.seat)
-        .map((input) => {
-          const at = Math.max(lastArrival[input.seat] ?? 0, input.input.t + randomInt(rng, 600));
-          lastArrival[input.seat] = at;
-          return { at, input };
-        })
-        .toSorted((a, b) => a.at - b.at || a.input.seat - b.input.seat);
-
-      let timeline = createTimeline(start);
-      let settled = 0;
-      for (const { at, input } of arrivals) {
-        timeline = insertInput(timeline, input).timeline;
-        if (at - 600 > settled) {
-          settled = at - 600;
-          timeline = settleTimeline(timeline, settled);
-        }
-      }
-      const rolledBack = advanceMatch(latestState(timeline), end).state;
+      const { expected, rolledBack } = rollBack(start, ordered, () => randomInt(rng, LAG));
+      expect(expected.boards.some((board) => board.stats.garbageReceived > 0)).toBe(true);
       expect(rolledBack).toEqual(expected);
       expect(hashMatch(rolledBack)).toBe(hashMatch(expected));
     }
+  });
+
+  it('ends the same for any inputs, edits included, and any lag', () => {
+    const seats = fc.tuple(recordedInputLists, recordedInputLists);
+    const lags = fc.array(fc.nat({ max: LAG }), { maxLength: 300 });
+    fc.assert(
+      fc.property(fc.nat(), seats, lags, (seed, [first, second], lag) => {
+        const ordered = [first, second]
+          .flatMap((inputs, seat) => inputs.map((input) => ({ seat, input })))
+          .reduce<SeatedInput[]>((list, input) => insertInOrder(list, input), []);
+        const start = createMatch({ settings: BUSY, handlings: HANDLINGS, seed });
+        let next = 0;
+        const { expected, rolledBack } = rollBack(start, ordered, () => lag[next++] ?? 0);
+        expect(rolledBack).toEqual(expected);
+      }),
+      { numRuns: 40 },
+    );
   });
 
   it('gives the inserted input its events and nothing for the inputs replayed after it', () => {

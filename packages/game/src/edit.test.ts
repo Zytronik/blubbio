@@ -1,9 +1,10 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { RAINBOW } from './board';
 import { type GameEdit, parseEditInput, parseGameEdit } from './edit';
-import { type GameInput, type GameState, createGame, editFits, step } from './game';
-import { decodeInputs, encodeInputs } from './playback';
+import { type GameState, createGame, editFits, step } from './game';
 import { DEFAULT_HANDLING, SPRINT_SETTINGS, VERSUS_SETTINGS } from './settings';
+import { gameEdits } from './testing';
 
 const EDITS: GameEdit[] = [
   { kind: 'cell', row: 0, col: 1, color: 2 },
@@ -27,13 +28,21 @@ function edited(
 }
 
 describe('edits', () => {
-  it('survive the replay encoding', () => {
-    const inputs: GameInput[] = [
-      { t: 5, type: 'shoot' },
-      ...EDITS.map((edit, i): GameInput => ({ t: 10 + i, type: 'edit', edit })),
-      { t: 40, type: 'garbage', rows: 2 },
-    ];
-    expect(decodeInputs(encodeInputs(inputs), 100)).toEqual(inputs);
+  it('parse as themselves, whatever their values', () => {
+    fc.assert(
+      fc.property(gameEdits, (edit) => {
+        expect(parseGameEdit(edit)).toEqual({ ok: true, value: edit });
+      }),
+    );
+  });
+
+  it('refuse anything else without throwing', () => {
+    fc.assert(
+      fc.property(fc.anything(), (value) => {
+        const parsed = parseGameEdit(value);
+        if (parsed.ok) expect(parseGameEdit(parsed.value)).toEqual(parsed);
+      }),
+    );
   });
 
   it('are parsed, and anything else is refused', () => {

@@ -1,4 +1,5 @@
 import { DEFAULT_HANDLING, SPRINT_SETTINGS, VERSUS_SETTINGS } from '@blubbio/game';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   type Room,
@@ -189,5 +190,27 @@ describe('room games', () => {
     expect(roomGameError({ mode: 'sprint', settings: SPRINT_SETTINGS })).toBeNull();
     expect(roomGameError({ mode: 'sprint', settings: VERSUS_SETTINGS })).toMatch('never ends');
     expect(roomGameError({ mode: 'chess', settings: SPRINT_SETTINGS })).toMatch('mode');
+  });
+});
+
+describe('a series of any rounds', () => {
+  it('ends the moment a seat reaches firstTo, with that seat as its winner', () => {
+    const rounds = fc.array(fc.constantFrom(0, 1, null), { maxLength: 40 });
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 10 }), rounds, (firstTo, winners) => {
+        let series: RoomSeries = { playerIds: ['ann', 'ben'], wins: [0, 0], round: 1 };
+        for (const winner of winners) {
+          const next = afterRound(series, firstTo, { winner, reason: 'knockout' });
+          if (next.over) {
+            expect(next.winner).not.toBeNull();
+            expect(next.series.wins[next.winner ?? -1]).toBe(firstTo);
+            return;
+          }
+          expect(Math.max(...next.series.wins)).toBeLessThan(firstTo);
+          expect(next.series.round).toBe(series.round + 1);
+          series = next.series;
+        }
+      }),
+    );
   });
 });

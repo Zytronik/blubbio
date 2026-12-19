@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   FIXED_LADDER,
@@ -5,6 +6,7 @@ import {
   UNRANKED_DEVIATION,
   RANKS,
   ladderOf,
+  allowedGap,
   pairQueue,
   rankIndex,
   rankProgress,
@@ -86,5 +88,36 @@ describe('rankShares', () => {
     expect(shares.reduce((total, { players }) => total + players, 0)).toBe(3);
     expect(shares[0]).toEqual({ rank: RANKS[0]?.id, players: 2 });
     expect(shares.at(-1)).toEqual({ rank: RANKS.at(-1)?.id, players: 1 });
+  });
+});
+
+describe('matchmaking for any queue', () => {
+  it('pairs each player once, within the gap their wait allows, and leaves no fitting pair apart', () => {
+    const now = 600_000;
+    const queues = fc.uniqueArray(
+      fc.record({
+        id: fc.string({ minLength: 1, maxLength: 4 }),
+        rating: fc.integer({ min: 0, max: 3000 }),
+        since: fc.integer({ min: now - 30_000, max: now }),
+      }),
+      { selector: ({ id }) => id, maxLength: 30 },
+    );
+    fc.assert(
+      fc.property(queues, (queue) => {
+        const byId = new Map(queue.map((entry) => [entry.id, entry]));
+        const fits = (a: string, b: string): boolean => {
+          const [first, second] = [byId.get(a), byId.get(b)];
+          if (!first || !second) return false;
+          const allowed = Math.max(allowedGap(now - first.since), allowedGap(now - second.since));
+          return Math.abs(first.rating - second.rating) <= allowed;
+        };
+        const pairs = pairQueue(queue, now);
+        const paired = pairs.flat();
+        expect(new Set(paired).size).toBe(paired.length);
+        for (const [a, b] of pairs) expect(fits(a, b)).toBe(true);
+        const left = queue.map(({ id }) => id).filter((id) => !paired.includes(id));
+        for (const a of left) for (const b of left) if (a !== b) expect(fits(a, b)).toBe(false);
+      }),
+    );
   });
 });
