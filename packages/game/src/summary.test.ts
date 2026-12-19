@@ -1,8 +1,10 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { GameInput } from './game';
 import { GAME_RULES_VERSION, type Replay } from './replay';
 import { DEFAULT_HANDLING, SPRINT_SETTINGS } from './settings';
 import { combineStats, parseInputs, summarizeReplay } from './summary';
+import { recordedInputLists } from './testing';
 
 function replay(inputs: GameInput[], duration: number): Replay {
   return {
@@ -58,6 +60,15 @@ describe('combineStats', () => {
 });
 
 describe('parseInputs', () => {
+  it('takes any list of inputs in order of time, and refuses anything else without throwing', () => {
+    fc.assert(
+      fc.property(recordedInputLists, (inputs) => {
+        expect(parseInputs(inputs, 1000)).toEqual({ ok: true, value: inputs });
+      }),
+    );
+    fc.assert(fc.property(fc.anything(), (value) => void parseInputs(value, 1000)));
+  });
+
   it('keeps only what an input is made of', () => {
     const sent = [
       { t: 5, type: 'press', control: 'left', note: 'x'.repeat(1000) },

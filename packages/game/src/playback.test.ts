@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   type GameEvent,
@@ -30,6 +31,7 @@ import { summarizeReplay } from './summary';
 import { GAME_RULES_VERSION, type Replay } from './replay';
 import { randomInt } from './rng';
 import { DEFAULT_HANDLING, type GameSettings, SPRINT_SETTINGS, VERSUS_SETTINGS } from './settings';
+import { gameInputLists } from './testing';
 
 const BUSY: GameSettings = {
   ...VERSUS_SETTINGS,
@@ -104,6 +106,35 @@ describe('input encoding', () => {
     const text = encodeInputs(inputs);
     expect(decodeInputs(text, 1000)).toEqual(inputs);
     expect(text.length / inputs.length).toBeLessThan(4);
+  });
+
+  it('gives back any inputs, edits and garbage included', () => {
+    fc.assert(
+      fc.property(gameInputLists, (inputs) => {
+        expect(decodeInputs(encodeInputs(inputs), 1000)).toEqual(inputs);
+      }),
+    );
+  });
+
+  it('reads any text as inputs or refuses it, and writes what it read the same way', () => {
+    const tokens = fc
+      .array(
+        fc.oneof(
+          fc.stringMatching(/^[0-9a-z]{1,3}[A-L]$/),
+          fc.stringMatching(/^[0-9a-z]{1,2}K[0-9a-z]{1,2}[M-R]?\.$/),
+          fc.stringMatching(/^[0-9a-z]S[0-9a-z](?:[0-9a-z]{1,2}\.){0,4};$/),
+          fc.string({ unit: fc.constantFrom(...'0aIKMRS.;'), maxLength: 2 }),
+        ),
+        { maxLength: 12 },
+      )
+      .map((pieces) => pieces.join(''));
+    fc.assert(
+      fc.property(tokens, (text) => {
+        const inputs = decodeInputs(text, 1000);
+        if (inputs !== null) expect(decodeInputs(encodeInputs(inputs), 1000)).toEqual(inputs);
+      }),
+      { numRuns: 2000 },
+    );
   });
 
   it('refuses text that is not a list of inputs', () => {
