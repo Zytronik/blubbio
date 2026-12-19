@@ -788,13 +788,13 @@ describe('replays', () => {
   });
 
   it('never change a state they step from, whatever the inputs', () => {
-    const settings = fc.constantFrom(SPRINT_SETTINGS, VERSUS_SETTINGS, {
+    const anySettings = fc.constantFrom(SPRINT_SETTINGS, VERSUS_SETTINGS, {
       ...VERSUS_SETTINGS,
       rules: { ...VERSUS_SETTINGS.rules, colors: 3 },
       hold: 'infinite' as const,
     });
     fc.assert(
-      fc.property(settings, fc.nat(), gameInputLists, (settings, seed, inputs) => {
+      fc.property(anySettings, fc.nat(), gameInputLists, (settings, seed, inputs) => {
         const start = (): GameState => createGame(settings, DEFAULT_HANDLING, seed);
         const frozen = inputs.reduce(
           (state, input) => deepFreeze(step(state, input).state),
