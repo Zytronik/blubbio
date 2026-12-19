@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.0](https://github.com/Zytronik/blubbio/compare/v1.36.0...v1.37.0) (2026-12-15)
+
+
+### Features
+
+* sign in with a passkey ([#293](https://github.com/Zytronik/blubbio/issues/293)) ([f913a07](https://github.com/Zytronik/blubbio/commit/f913a07a7999e9199d30d90aa896c2825206feb4))
+
 ## [1.36.0](https://github.com/Zytronik/blubbio/compare/v1.35.0...v1.36.0) (2026-12-11)
 
 
