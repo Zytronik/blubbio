@@ -296,10 +296,10 @@ describe('rollback', () => {
     }
   });
 
-  it('ends the same for any inputs, edits included, and any lag', () => {
+  it('ends the same for any inputs, edits included, and any lag', async () => {
     const seats = fc.tuple(recordedInputLists, recordedInputLists);
-    const lags = fc.array(fc.nat({ max: LAG }), { maxLength: 300 });
-    fc.assert(
+    const lags = fc.array(fc.nat({ max: LAG }), { maxLength: 300, size: 'max' });
+    await fc.assert(
       fc.property(fc.nat(), seats, lags, (seed, [first, second], lag) => {
         const ordered = [first, second]
           .flatMap((inputs, seat) => inputs.map((input) => ({ seat, input })))
@@ -308,6 +308,7 @@ describe('rollback', () => {
         let next = 0;
         const { expected, rolledBack } = rollBack(start, ordered, () => lag[next++] ?? 0);
         expect(rolledBack).toEqual(expected);
+        expect(hashMatch(rolledBack)).toBe(hashMatch(expected));
       }),
       { numRuns: 40 },
     );

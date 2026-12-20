@@ -92,7 +92,7 @@ describe('rankShares', () => {
 });
 
 describe('matchmaking for any queue', () => {
-  it('pairs each player once, within the gap their wait allows, and leaves no fitting pair apart', () => {
+  it('pairs each player once, within the gap their wait allows, and leaves no fitting pair apart', async () => {
     const now = 600_000;
     const queues = fc.uniqueArray(
       fc.record({
@@ -100,9 +100,9 @@ describe('matchmaking for any queue', () => {
         rating: fc.integer({ min: 0, max: 3000 }),
         since: fc.integer({ min: now - 30_000, max: now }),
       }),
-      { selector: ({ id }) => id, maxLength: 30 },
+      { selector: ({ id }) => id, maxLength: 30, size: 'max' },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(queues, (queue) => {
         const byId = new Map(queue.map((entry) => [entry.id, entry]));
         const fits = (a: string, b: string): boolean => {

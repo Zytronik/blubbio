@@ -22,14 +22,6 @@ export function withBubbles(
   return { ...state, board, current: { color: current, burning } };
 }
 
-export function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null) {
-    Object.values(value).forEach(deepFreeze);
-    Object.freeze(value);
-  }
-  return value;
-}
-
 const time = fc.nat({ max: 120_000 });
 const color = fc.integer({ min: RAINBOW, max: 7 });
 const editValue = fc.oneof(fc.constantFrom(0, MAX_EDIT_VALUE), fc.nat({ max: MAX_EDIT_VALUE }));
@@ -104,7 +96,9 @@ const gameInputs: fc.Arbitrary<GameInput> = fc.oneof(
 );
 
 function inOrder<T extends { t: number }>(input: fc.Arbitrary<T>): fc.Arbitrary<T[]> {
-  return fc.array(input, { maxLength: 150 }).map((inputs) => inputs.toSorted((a, b) => a.t - b.t));
+  return fc
+    .array(input, { maxLength: 150, size: 'max' })
+    .map((inputs) => inputs.toSorted((a, b) => a.t - b.t));
 }
 
 export const gameInputLists = inOrder(gameInputs);

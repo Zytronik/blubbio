@@ -194,9 +194,9 @@ describe('room games', () => {
 });
 
 describe('a series of any rounds', () => {
-  it('ends the moment a seat reaches firstTo, with that seat as its winner', () => {
-    const rounds = fc.array(fc.constantFrom(0, 1, null), { maxLength: 40 });
-    fc.assert(
+  it('ends the moment a seat reaches firstTo, with that seat as its winner', async () => {
+    const rounds = fc.array(fc.constantFrom(0, 1, null), { maxLength: 40, size: 'max' });
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 10 }), rounds, (firstTo, winners) => {
         let series: RoomSeries = { playerIds: ['ann', 'ben'], wins: [0, 0], round: 1 };
         for (const winner of winners) {

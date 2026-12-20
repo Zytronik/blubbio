@@ -60,13 +60,20 @@ describe('combineStats', () => {
 });
 
 describe('parseInputs', () => {
-  it('takes any list of inputs in order of time, and refuses anything else without throwing', () => {
-    fc.assert(
+  it('takes any list of inputs in order of time', async () => {
+    await fc.assert(
       fc.property(recordedInputLists, (inputs) => {
         expect(parseInputs(inputs, 1000)).toEqual({ ok: true, value: inputs });
       }),
     );
-    fc.assert(fc.property(fc.anything(), (value) => void parseInputs(value, 1000)));
+  });
+
+  it('never throws on anything that comes in over the wire', async () => {
+    await fc.assert(
+      fc.property(fc.anything(), (value) => {
+        expect(() => parseInputs(value, 1000)).not.toThrow();
+      }),
+    );
   });
 
   it('keeps only what an input is made of', () => {

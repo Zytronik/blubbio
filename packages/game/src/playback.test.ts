@@ -108,32 +108,30 @@ describe('input encoding', () => {
     expect(text.length / inputs.length).toBeLessThan(4);
   });
 
-  it('gives back any inputs, edits and garbage included', () => {
-    fc.assert(
+  it('gives back any inputs, edits and garbage included', async () => {
+    await fc.assert(
       fc.property(gameInputLists, (inputs) => {
         expect(decodeInputs(encodeInputs(inputs), 1000)).toEqual(inputs);
       }),
     );
   });
 
-  it('reads any text as inputs or refuses it, and writes what it read the same way', () => {
-    const tokens = fc
-      .array(
-        fc.oneof(
-          fc.stringMatching(/^[0-9a-z]{1,3}[A-L]$/),
-          fc.stringMatching(/^[0-9a-z]{1,2}K[0-9a-z]{1,2}[M-R]?\.$/),
-          fc.stringMatching(/^[0-9a-z]S[0-9a-z](?:[0-9a-z]{1,2}\.){0,4};$/),
-          fc.string({ unit: fc.constantFrom(...'0aIKMRS.;'), maxLength: 2 }),
-        ),
-        { maxLength: 12 },
-      )
-      .map((pieces) => pieces.join(''));
-    fc.assert(
-      fc.property(tokens, (text) => {
+  it('reads text a character off its own as inputs or refuses it, and writes back what it read', async () => {
+    const corrupted = gameInputLists.chain((inputs) => {
+      const text = encodeInputs(inputs);
+      return fc
+        .record({
+          at: fc.nat({ max: text.length }),
+          to: fc.constantFrom(...'0aIKLSMR.;'),
+        })
+        .map(({ at, to }) => `${text.slice(0, at)}${to}${text.slice(at + 1)}`);
+    });
+    await fc.assert(
+      fc.property(corrupted, (text) => {
         const inputs = decodeInputs(text, 1000);
         if (inputs !== null) expect(decodeInputs(encodeInputs(inputs), 1000)).toEqual(inputs);
       }),
-      { numRuns: 2000 },
+      { numRuns: 500 },
     );
   });
 

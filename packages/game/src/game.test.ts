@@ -34,7 +34,7 @@ import {
   VERSUS_SETTINGS,
 } from './settings';
 import { summarizeReplay } from './summary';
-import { type Bubbles, deepFreeze, gameInputLists, withBubbles } from './testing';
+import { type Bubbles, gameInputLists, withBubbles } from './testing';
 
 const SETTINGS: GameSettings = {
   rules: {
@@ -125,6 +125,14 @@ function largestGroup(board: Board): number {
       return color === null ? 0 : connectedCells(board, [start], (cell) => cell === color).length;
     }),
   );
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null) {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
 }
 
 function randomReplay(seed: number, inputCount: number): Replay {
@@ -787,13 +795,9 @@ describe('replays', () => {
     expect(states).toHaveLength(replay.inputs.length + 1);
   });
 
-  it('never change a state they step from, whatever the inputs', () => {
-    const anySettings = fc.constantFrom(SPRINT_SETTINGS, VERSUS_SETTINGS, {
-      ...VERSUS_SETTINGS,
-      rules: { ...VERSUS_SETTINGS.rules, colors: 3 },
-      hold: 'infinite' as const,
-    });
-    fc.assert(
+  it('never change a state they step from, whatever the inputs', async () => {
+    const anySettings = fc.constantFrom(SPRINT_SETTINGS, VERSUS_SETTINGS, SETTINGS);
+    await fc.assert(
       fc.property(anySettings, fc.nat(), gameInputLists, (settings, seed, inputs) => {
         const start = (): GameState => createGame(settings, DEFAULT_HANDLING, seed);
         const frozen = inputs.reduce(
