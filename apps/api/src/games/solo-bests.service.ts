@@ -12,7 +12,6 @@ import {
   type SoloLeaderboard,
   type SoloLeaderboardEntry,
   type SoloMode,
-  isBetterResult,
   isRegistered,
   soloResult,
 } from '@blubbio/shared';
@@ -91,7 +90,7 @@ export class SoloBestsService {
     const result = resultOf(mode, game);
     const previous = await this.soloBests.findOneBy({ userId: game.userId, seasonId });
     const worse = SOLO_RANKING[mode] === 'lowest' ? '>' : '<';
-    await this.soloBests.query(
+    const kept = await this.soloBests.query<unknown[]>(
       `INSERT INTO "solo_bests"
          ("user_id", "season_id", "game_id", "result", "shots_per_second", "achieved_at",
           "country")
@@ -102,10 +101,11 @@ export class SoloBestsService {
          "shots_per_second" = EXCLUDED."shots_per_second",
          "achieved_at" = EXCLUDED."achieved_at",
          "country" = EXCLUDED."country"
-       WHERE "solo_bests"."result" ${worse} EXCLUDED."result"`,
+       WHERE "solo_bests"."result" ${worse} EXCLUDED."result"
+       RETURNING "result"`,
       [game.userId, seasonId, game.id, result, game.stats.shotsPerSecond, game.playedAt, country],
     );
-    const improved = !previous || isBetterResult(mode, result, previous.result);
+    const improved = kept.length > 0;
     const best: Best =
       previous && !improved ? previous : { seasonId, result, achievedAt: game.playedAt, country };
     const rank = await this.rank(mode, best, 'global');
