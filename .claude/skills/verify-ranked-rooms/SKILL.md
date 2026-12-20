@@ -27,7 +27,7 @@ npm run test -w api -- src/rooms/ranked-rooms.model.test.ts
 ```
 
 It runs with the API tests and needs no database: depth 14, about 2 s. Before you merge a change to
-the covered code, run the whole state space once (about 3 to 4 min; 1,151,584 states as written):
+the covered code, run the whole state space once (about 3 to 4 min; over a million states):
 
 ```bash
 RANKED_MODEL_DEPTH=Infinity npm run test -w api -- src/rooms/ranked-rooms.model.test.ts
@@ -80,12 +80,12 @@ because `startRanked` checks `canStartRanked` again before it claims.
 
 ## Keep it in step
 
-Sync commit: `c8fc46ac`. The verification describes the covered code at this commit.
+Sync commit: `78bd127f`. The verification describes the covered code at this commit.
 
 When the covered code changes, compare each restated step in `World.apply` with its handler, update
 the step, rerun the whole state space, and only then move the sync commit to the commit you checked.
 To see what changed since, run:
 
 ```bash
-git diff c8fc46ac -- apps/api/src/rooms/matchmaking.service.ts apps/api/src/rooms/rooms.service.ts apps/api/src/rooms/rooms.gateway.ts
+git diff 78bd127f -- apps/api/src/rooms/matchmaking.service.ts apps/api/src/rooms/rooms.service.ts apps/api/src/rooms/rooms.gateway.ts
 ```
