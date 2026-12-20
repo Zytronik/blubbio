@@ -349,13 +349,12 @@ export class RoomsGateway
     if (!isRegistered(user)) return { ok: false, error: 'Make an account to play ranked.' };
     const handling = parseHandling(isRecord(request) ? request['handling'] : undefined);
     if (!handling.ok) return handling;
+    const { rating } = await this.ranked.rating(user.id);
+    if (!this.presence.isOnline(user.id)) return { ok: false, error: 'Reconnect to play ranked.' };
     const room = this.rooms.roomFor(user.id);
     if (room && !room.ranked) return { ok: false, error: 'Leave your room to play ranked.' };
     if (room?.status === 'playing') return { ok: false, error: "You're in a ranked match." };
     if (room) this.leaveRoom(user.id);
-    const { rating } = await this.ranked.rating(user.id);
-    if (!this.canStartRanked(user.id))
-      return { ok: false, error: 'Leave your room to play ranked.' };
     this.matchmaking.join(toPlayer(user, handling.value), rating, Date.now());
     this.broadcastQueue();
     return { ok: true };
