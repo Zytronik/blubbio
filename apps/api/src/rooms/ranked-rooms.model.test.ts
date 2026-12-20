@@ -1,5 +1,5 @@
 import { DEFAULT_HANDLING, VERSUS_SETTINGS } from '@blubbio/game';
-import type { ModeSettings, Room, RoomPlayer } from '@blubbio/shared';
+import { isRecord, type ModeSettings, type Room, type RoomPlayer } from '@blubbio/shared';
 import { describe, expect, it } from 'vitest';
 import { MatchmakingService, type Pair } from './matchmaking.service';
 import { RoomsService } from './rooms.service';
@@ -62,32 +62,43 @@ class World {
     return !this.offline.has(id) && this.rooms.roomFor(id) === null;
   }
 
+  wouldPair(): boolean {
+    const pairs = this.matchmaking.match(NOW, (id) => this.canStartRanked(id));
+    for (const pair of pairs) this.matchmaking.release(pair);
+    return pairs.length > 0;
+  }
+
   isMarked(id: PlayerId): boolean {
     const queue: unknown = Reflect.get(this.matchmaking, 'queue');
-    const entry: unknown = queue instanceof Map ? queue.get(id) : undefined;
-    return typeof entry === 'object' && entry !== null && Reflect.get(entry, 'startingIn') !== null;
+    if (!(queue instanceof Map)) {
+      throw new Error('MatchmakingService no longer keeps its queue in a Map named queue');
+    }
+    const entry: unknown = queue.get(id);
+    return isRecord(entry) && entry['startingIn'] !== null;
   }
 
   enabled(): Step[] {
     const steps: Step[] = [{ kind: 'pairingTick' }];
     for (const player of PLAYERS) {
+      if (this.loadingRating.has(player)) steps.push({ kind: 'ratingLoaded', player });
       if (this.offline.has(player)) {
         steps.push({ kind: 'reconnect', player });
         if (this.graceTimers.has(player)) steps.push({ kind: 'graceEnds', player });
-        if (this.loadingRating.has(player)) steps.push({ kind: 'ratingLoaded', player });
         continue;
       }
+      const room = this.rooms.roomFor(player);
       steps.push(
         { kind: 'joinRanked', player },
-        { kind: 'leaveRanked', player },
         { kind: 'createRoom', player },
-        { kind: 'leaveRoom', player },
         { kind: 'disconnect', player },
-        { kind: 'rankedMatchEnds', player },
       );
-      if (this.loadingRating.has(player)) steps.push({ kind: 'ratingLoaded', player });
+      if (this.matchmaking.has(player)) steps.push({ kind: 'leaveRanked', player });
+      if (room) steps.push({ kind: 'leaveRoom', player });
+      if (room?.ranked && room.status === 'playing')
+        steps.push({ kind: 'rankedMatchEnds', player });
       for (const host of PLAYERS) {
-        if (host !== player && this.rooms.roomFor(host)) {
+        const hosted = this.rooms.roomFor(host);
+        if (host !== player && hosted !== null && hosted !== room) {
           steps.push({ kind: 'joinRoomOf', player, host });
         }
       }
@@ -104,18 +115,18 @@ class World {
 
   apply(step: Step): void {
     switch (step.kind) {
-      case 'joinRanked': {
+      case 'joinRanked':
+        this.loadingRating.add(step.player);
+        return;
+      case 'ratingLoaded': {
+        this.loadingRating.delete(step.player);
+        if (this.offline.has(step.player)) return;
         const room = this.rooms.roomFor(step.player);
         if ((room && !room.ranked) || room?.status === 'playing') return;
         if (room) this.leaveRoom(step.player);
-        this.loadingRating.add(step.player);
-        return;
-      }
-      case 'ratingLoaded':
-        this.loadingRating.delete(step.player);
-        if (!this.canStartRanked(step.player)) return;
         this.matchmaking.join(roomPlayer(step.player), 1500, NOW);
         return;
+      }
       case 'leaveRanked':
         this.matchmaking.leave(step.player);
         return;
@@ -199,6 +210,8 @@ class World {
   }
 
   private leaveRoom(player: PlayerId): void {
+    const room = this.rooms.roomFor(player);
+    if (room?.status === 'playing') this.rooms.finish(room.id);
     this.rooms.leave(player);
   }
 }
@@ -215,19 +228,14 @@ function replay(steps: readonly Step[]): World {
   return world;
 }
 
-const INVARIANTS: Record<string, (world: World, steps: readonly Step[]) => boolean> = {
+const INVARIANTS: Record<string, (world: World) => boolean> = {
   'a player is in one room at most, and that room lists them once': (world) =>
     PLAYERS.every((id) => {
       const room = world.rooms.roomFor(id);
-      if (!room) return true;
-      const listed = room.players.filter((player) => player.id === id).length;
-      const elsewhere = PLAYERS.some((other) => {
-        const otherRoom = world.rooms.roomFor(other);
-        return (
-          otherRoom !== null && otherRoom !== room && otherRoom.players.some((p) => p.id === id)
-        );
-      });
-      return listed === 1 && !elsewhere;
+      const listings = world.rooms
+        .adminRooms()
+        .flatMap((entry) => entry.players.filter((player) => player.id === id).map(() => entry.id));
+      return listings.length === (room ? 1 : 0) && listings.every((roomId) => roomId === room?.id);
     }),
   'a queued player is in no room': (world) =>
     PLAYERS.every((id) => !world.matchmaking.has(id) || world.rooms.roomFor(id) === null),
@@ -235,12 +243,10 @@ const INVARIANTS: Record<string, (world: World, steps: readonly Step[]) => boole
     PLAYERS.every(
       (id) => !world.matchmaking.has(id) || !world.offline.has(id) || world.graceTimers.has(id),
     ),
-  'with no match starting, any two queued players who can play are paired': (world, steps) => {
+  'with no match starting, any two queued players who can play are paired': (world) => {
     if (world.starting.length > 0) return true;
     const ready = PLAYERS.filter((id) => world.matchmaking.has(id) && world.canStartRanked(id));
-    if (ready.length < 2) return true;
-    const copy = replay(steps);
-    return copy.matchmaking.match(NOW, (id) => copy.canStartRanked(id)).length > 0;
+    return ready.length < 2 || world.wouldPair();
   },
 };
 
@@ -259,6 +265,17 @@ function describeSteps(steps: readonly Step[]): string {
     .join('\n');
 }
 
+interface Reached {
+  readonly came: Reached | null;
+  readonly step: Step;
+}
+
+function pathTo(reached: Reached | null): Step[] {
+  const steps: Step[] = [];
+  for (let at = reached; at !== null; at = at.came) steps.push(at.step);
+  return steps.toReversed();
+}
+
 interface Exploration {
   states: number;
   counterexamples: Map<string, readonly Step[]>;
@@ -267,21 +284,23 @@ interface Exploration {
 function explore(): Exploration {
   const seen = new Set<string>([new World().fingerprint()]);
   const counterexamples = new Map<string, readonly Step[]>();
-  let frontier: (readonly Step[])[] = [[]];
+  let frontier: (Reached | null)[] = [null];
   for (let level = 0; level < DEPTH && frontier.length > 0; level++) {
-    const next: (readonly Step[])[] = [];
-    for (const steps of frontier) {
+    const next: Reached[] = [];
+    for (const reached of frontier) {
+      const steps = pathTo(reached);
       for (const step of replay(steps).enabled()) {
-        const extended = [...steps, step];
-        const world = replay(extended);
+        const world = replay(steps);
+        world.apply(step);
         const fingerprint = world.fingerprint();
         if (seen.has(fingerprint)) continue;
         seen.add(fingerprint);
-        const broken = Object.entries(INVARIANTS).filter(([, holds]) => !holds(world, extended));
+        const taken: Reached = { came: reached, step };
+        const broken = Object.entries(INVARIANTS).filter(([, holds]) => !holds(world));
         for (const [name] of broken) {
-          if (!counterexamples.has(name)) counterexamples.set(name, extended);
+          if (!counterexamples.has(name)) counterexamples.set(name, pathTo(taken));
         }
-        if (broken.length === 0) next.push(extended);
+        if (broken.length === 0) next.push(taken);
       }
     }
     frontier = next;

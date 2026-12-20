@@ -26,12 +26,18 @@ gateway's handlers are restated, as steps split where the real handler `await`s.
 npm run test -w api -- src/rooms/ranked-rooms.model.test.ts
 ```
 
-It runs with the API tests and needs no database: depth 14, about 2 s. Before you merge a change to
-the covered code, run the whole state space once (about 3 to 4 min; over a million states):
+It runs with the API tests and needs no database: depth 14, 18,820 states, about 1 s. Before you
+merge a change to the covered code, run it deeper, which takes about 2 min and reaches 1,325,524
+states:
 
 ```bash
-RANKED_MODEL_DEPTH=Infinity npm run test -w api -- src/rooms/ranked-rooms.model.test.ts
+RANKED_MODEL_DEPTH=34 npm run test -w api -- src/rooms/ranked-rooms.model.test.ts
 ```
+
+`RANKED_MODEL_DEPTH=Infinity` does not finish. The space is finite, but it still roughly doubles
+every four levels at depth 34, and the run fills the heap and dies before it closes. Measured
+state counts: 18,820 at depth 14, 120,589 at 22, 648,037 at 30, 1,325,524 at 34. Use the deepest
+run that fits your patience and say which depth you ran.
 
 ## Read a failure
 
@@ -50,9 +56,9 @@ do what the fixed handler does.
 
 ## Bugs it found
 
-Both came from the `await this.ranked.rating(...)` in `joinRanked`, between its room check and
-`matchmaking.join`, and both are fixed: after the rating loads, `joinRanked` checks
-`canStartRanked` again.
+Both came from the `await this.ranked.rating(...)` in `joinRanked` sitting between its room check
+and `matchmaking.join`, so the handler decided on state it had read before the await. Both are
+fixed by loading the rating first and reading the room and the connection once, after it.
 
 1. **Queued while in a room.** Ann joined ranked and created a room before her rating loaded, and
    was queued inside it.
@@ -62,30 +68,42 @@ Both came from the `await this.ranked.rating(...)` in `joinRanked`, between its 
 
 ## What it covers
 
-| Code                                                                                               | Covered as |
-| -------------------------------------------------------------------------------------------------- | ---------- |
-| `matchmaking.service.ts`: `join`, `leave`, `has`, `match`, `claim`, `release`                      | real code  |
-| `rooms.service.ts`: `roomFor`, `create`, `createRanked`, `join`, `leave`, `setConnected`, `finish` | real code  |
-| `rooms.gateway.ts`: `joinRanked`, `leaveRanked`, `create` and `join` through `switchRoom`, `leave` | restated   |
-| `rooms.gateway.ts`: `handleDisconnect`, the grace timer, `handleConnection`                        | restated   |
-| `rooms.gateway.ts`: `matchmake`, `startRanked`, `canStartRanked`                                   | restated   |
+| Code                                                                                                             | Covered as |
+| ---------------------------------------------------------------------------------------------------------------- | ---------- |
+| `matchmaking.service.ts`: `join`, `leave`, `has`, `match`, `claim`, `release`                                    | real code  |
+| `rooms.service.ts`: `roomFor`, `adminRooms`, `create`, `createRanked`, `join`, `leave`, `setConnected`, `finish` | real code  |
+| `rooms.gateway.ts`: `joinRanked`, `leaveRanked`, `create` and `join` through `switchRoom`, `leave`               | restated   |
+| `rooms.gateway.ts`: `handleDisconnect`, the grace timer, `handleConnection`                                      | restated   |
+| `rooms.gateway.ts`: `matchmake`, `startRanked`, `canStartRanked`                                                 | restated   |
 
-Not covered: the match and series bookkeeping in `leaveRoom` (`MatchService`, `seriesLeft`),
-kicks, host hand-over, private rooms, more than three players or two seats, ratings (every
-player rates 1500, so any two may pair), and timing beyond the order of steps.
+Not covered:
 
-The checker also showed that `match` skipping marked players and `claim` checking that both
-players are still marked with this exact pair are backups: with both removed, no rule breaks,
-because `startRanked` checks `canStartRanked` again before it claims.
+- the match bookkeeping in `leaveRoom` (`MatchService`, `seriesLeft`); the model only ends a
+  playing room the leaver was in, as `seriesOver` does,
+- kicks, host hand-over, private rooms, `room:start` and `room:end`, so a standard room never
+  plays,
+- more than one socket per player: `offline` is one bit, so `handleDisconnect`'s early return
+  while another tab is still connected is never taken,
+- two `ranked:join` in flight for one player at once: `loadingRating` is a set, so the two
+  ratings resolve as one step,
+- guests, more than three players or two seats, ratings (every player rates 1500, so any two may
+  pair), and timing beyond the order of steps.
+
+Three players also mean `pairQueue` yields at most one pair per tick, so `starting` never holds
+two. The checker therefore says nothing about `match` skipping marked players or about `claim`
+checking that both players are still marked with this exact pair: those guard two pairs formed in
+one tick and two `matchmake()` runs overlapping, neither of which three players can produce. Both
+guards must stay.
 
 ## Keep it in step
 
-Sync commit: `78bd127f`. The verification describes the covered code at this commit.
+Sync commit: `SYNC_COMMIT` (#298). The verification describes the covered code at this commit. A
+squash merge rewrites it, so whoever merges re-pins it to the commit on `main`.
 
 When the covered code changes, compare each restated step in `World.apply` with its handler, update
-the step, rerun the whole state space, and only then move the sync commit to the commit you checked.
-To see what changed since, run:
+the step, rerun at depth 34, and only then move the sync commit to the commit you checked. To see
+what changed since, run:
 
 ```bash
-git diff 78bd127f -- apps/api/src/rooms/matchmaking.service.ts apps/api/src/rooms/rooms.service.ts apps/api/src/rooms/rooms.gateway.ts
+git diff SYNC_COMMIT -- apps/api/src/rooms/matchmaking.service.ts apps/api/src/rooms/rooms.service.ts apps/api/src/rooms/rooms.gateway.ts
 ```
