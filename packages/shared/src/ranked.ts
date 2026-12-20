@@ -209,7 +209,7 @@ export interface RankedGame {
 const START_GAP = 100;
 const GAP_PER_SECOND = 15;
 
-export function allowedGap(waitedMs: number): number {
+function allowedGap(waitedMs: number): number {
   return START_GAP + (GAP_PER_SECOND * waitedMs) / 1000;
 }
 
@@ -217,6 +217,11 @@ export interface QueueEntry {
   id: string;
   rating: number;
   since: Ms;
+}
+
+export function canPair(a: QueueEntry, b: QueueEntry, now: number): boolean {
+  const allowed = Math.max(allowedGap(now - a.since), allowedGap(now - b.since));
+  return Math.abs(a.rating - b.rating) <= allowed;
 }
 
 export function pairQueue(queue: readonly QueueEntry[], now: number): [string, string][] {
@@ -228,9 +233,8 @@ export function pairQueue(queue: readonly QueueEntry[], now: number): [string, s
     let best: QueueEntry | null = null;
     for (const other of waiting) {
       if (other.id === player.id || paired.has(other.id)) continue;
+      if (!canPair(player, other, now)) continue;
       const gap = Math.abs(other.rating - player.rating);
-      const allowed = Math.max(allowedGap(now - player.since), allowedGap(now - other.since));
-      if (gap > allowed) continue;
       if (!best || gap < Math.abs(best.rating - player.rating)) best = other;
     }
     if (best) {
