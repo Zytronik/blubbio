@@ -354,6 +354,8 @@ export class RoomsGateway
     if (room?.status === 'playing') return { ok: false, error: "You're in a ranked match." };
     if (room) this.leaveRoom(user.id);
     const { rating } = await this.ranked.rating(user.id);
+    if (!this.canStartRanked(user.id))
+      return { ok: false, error: 'Leave your room to play ranked.' };
     this.matchmaking.join(toPlayer(user, handling.value), rating, Date.now());
     this.broadcastQueue();
     return { ok: true };

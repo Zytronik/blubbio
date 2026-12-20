@@ -12,6 +12,7 @@ import {
 } from '@blubbio/shared';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { RankedService } from '../ranked/ranked.service';
+import { PresenceService } from './presence.service';
 import { type Account, admin, guest, register } from '../testing/accounts';
 import { call } from '../testing/http';
 import { type GameSocket, useSockets } from '../testing/sockets';
@@ -798,6 +799,37 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       expect((await ben.socket.emitWithAck('ranked:watch')).waited).toBeNull();
       ann.socket.emit('ranked:leave');
       await ann.socket.emitWithAck('clock:sync');
+    });
+
+    it('queues nobody who made a room while their rating loaded', async () => {
+      const ann = await player('Ann');
+      const service = api().service(RankedService);
+      const original = service.rating.bind(service);
+      const lookup = vi.spyOn(service, 'rating').mockImplementationOnce(async (id) => {
+        roomOf(await ann.socket.emitWithAck('room:create', { settings: SETTINGS, handling }));
+        return original(id);
+      });
+      onTestFinished(() => lookup.mockRestore());
+      refused(await ann.socket.emitWithAck('ranked:join', { handling }));
+      expect((await ann.socket.emitWithAck('ranked:watch')).waited).toBeNull();
+    });
+
+    it('queues nobody who went offline while their rating loaded', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      const presence = api().service(PresenceService);
+      const service = api().service(RankedService);
+      const original = service.rating.bind(service);
+      const lookup = vi.spyOn(service, 'rating').mockImplementationOnce(async (id) => {
+        ann.socket.disconnect();
+        await vi.waitFor(() => expect(presence.isOnline(ann.account.user.id)).toBe(false));
+        return original(id);
+      });
+      onTestFinished(() => lookup.mockRestore());
+      void ann.socket.emitWithAck('ranked:join', { handling });
+      await vi.waitFor(() => expect(lookup).toHaveBeenCalled());
+      await lookup.mock.results[0]?.value;
+      expect((await ben.socket.emitWithAck('ranked:watch')).queued).toBe(0);
     });
 
     it('refuses guests, bad handling, and players in a room of their own', async () => {

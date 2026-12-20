@@ -44,21 +44,21 @@ code before deciding:
 - **The restated gateway no longer matches `rooms.gateway.ts`:** a modeling error. Fix `World.apply`
   so each step does what the handler does between two `await`s, then run again.
 
-The test explores twice. `asWritten` must find exactly the paths in `KNOWN_FINDINGS`. `racesClosed`
-is the same gateway with those races closed, and must break nothing, so a new bug can't hide behind
-a known one. When a fix removes a known finding, the `asWritten` test fails: delete its entry from
-`KNOWN_FINDINGS`, and delete the `racesClosed` branch in `ratingLoaded` once no finding is left.
+A real bug gets a fix and a socket test in `sockets.test.ts` that fails without the fix, since the
+checker only restates the gateway and can't fail when the gateway changes. Then make `World.apply`
+do what the fixed handler does.
 
-## Known findings (as of the sync commit)
+## Bugs it found
 
-Both come from the `await this.ranked.rating(...)` in `joinRanked`, between its room check and
-`matchmaking.join`:
+Both came from the `await this.ranked.rating(...)` in `joinRanked`, between its room check and
+`matchmaking.join`, and both are fixed: after the rating loads, `joinRanked` checks
+`canStartRanked` again.
 
-1. **Queued while in a room.** Ann joins ranked, creates a room before her rating loads, and is
-   queued inside it: `switchRoom` had nothing to take off the queue yet.
-2. **Queued while offline, forever.** Ann joins ranked and disconnects before her rating loads.
-   `handleDisconnect` sees no room and no queue entry, so it starts no grace timer; the rating
-   then queues her with nothing to remove her.
+1. **Queued while in a room.** Ann joined ranked and created a room before her rating loaded, and
+   was queued inside it.
+2. **Queued while offline, forever.** Ann joined ranked and disconnected before her rating loaded.
+   `handleDisconnect` saw no room and no queue entry, so it started no grace timer, and the rating
+   then queued her with nothing to remove her.
 
 ## What it covers
 

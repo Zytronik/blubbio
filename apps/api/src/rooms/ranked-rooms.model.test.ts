@@ -19,8 +19,6 @@ const SEASON: ModeSettings = {
   savedBy: null,
 };
 
-type Gateway = 'asWritten' | 'racesClosed';
-
 type Step =
   | { kind: 'joinRanked'; player: PlayerId }
   | { kind: 'ratingLoaded'; player: PlayerId }
@@ -59,8 +57,6 @@ class World {
   readonly graceTimers = new Set<PlayerId>();
   readonly loadingRating = new Set<PlayerId>();
   readonly starting: Pair[] = [];
-
-  constructor(readonly gateway: Gateway) {}
 
   canStartRanked(id: string): boolean {
     return !this.offline.has(id) && this.rooms.roomFor(id) === null;
@@ -117,7 +113,7 @@ class World {
       }
       case 'ratingLoaded':
         this.loadingRating.delete(step.player);
-        if (this.gateway === 'racesClosed' && !this.canStartRanked(step.player)) return;
+        if (!this.canStartRanked(step.player)) return;
         this.matchmaking.join(roomPlayer(step.player), 1500, NOW);
         return;
       case 'leaveRanked':
@@ -213,8 +209,8 @@ function roomShape(room: Room | null): string | null {
   return `${room.ranked ? 'ranked' : 'room'} ${room.status} ${members.join(',')}`;
 }
 
-function replay(steps: readonly Step[], gateway: Gateway): World {
-  const world = new World(gateway);
+function replay(steps: readonly Step[]): World {
+  const world = new World();
   for (const step of steps) world.apply(step);
   return world;
 }
@@ -243,7 +239,7 @@ const INVARIANTS: Record<string, (world: World, steps: readonly Step[]) => boole
     if (world.starting.length > 0) return true;
     const ready = PLAYERS.filter((id) => world.matchmaking.has(id) && world.canStartRanked(id));
     if (ready.length < 2) return true;
-    const copy = replay(steps, world.gateway);
+    const copy = replay(steps);
     return copy.matchmaking.match(NOW, (id) => copy.canStartRanked(id)).length > 0;
   },
 };
@@ -268,16 +264,16 @@ interface Exploration {
   counterexamples: Map<string, readonly Step[]>;
 }
 
-function explore(gateway: Gateway): Exploration {
-  const seen = new Set<string>([new World(gateway).fingerprint()]);
+function explore(): Exploration {
+  const seen = new Set<string>([new World().fingerprint()]);
   const counterexamples = new Map<string, readonly Step[]>();
   let frontier: (readonly Step[])[] = [[]];
   for (let level = 0; level < DEPTH && frontier.length > 0; level++) {
     const next: (readonly Step[])[] = [];
     for (const steps of frontier) {
-      for (const step of replay(steps, gateway).enabled()) {
+      for (const step of replay(steps).enabled()) {
         const extended = [...steps, step];
-        const world = replay(extended, gateway);
+        const world = replay(extended);
         const fingerprint = world.fingerprint();
         if (seen.has(fingerprint)) continue;
         seen.add(fingerprint);
@@ -293,28 +289,15 @@ function explore(gateway: Gateway): Exploration {
   return { states: seen.size, counterexamples };
 }
 
-const KNOWN_FINDINGS: Record<string, string> = {
-  'a queued player is in no room': '1. joinRanked ann\n2. createRoom ann\n3. ratingLoaded ann',
-  'a queued player who went offline leaves the queue when their grace ends':
-    '1. joinRanked ann\n2. disconnect ann\n3. ratingLoaded ann',
-};
-
 describe('ranked matchmaking and rooms, in every order of steps', () => {
-  const asWritten = explore('asWritten');
-  const racesClosed = explore('racesClosed');
+  const { states, counterexamples } = explore();
 
   it('explores the reachable states', () => {
-    expect(asWritten.states).toBeGreaterThan(1000);
-    expect(racesClosed.states).toBeGreaterThan(1000);
+    expect(states).toBeGreaterThan(1000);
   });
 
   it.each(Object.keys(INVARIANTS))('%s', (name) => {
-    const steps = asWritten.counterexamples.get(name);
-    expect(steps ? describeSteps(steps) : null).toBe(KNOWN_FINDINGS[name] ?? null);
-  });
-
-  it.each(Object.keys(INVARIANTS))('%s, once the known races are closed', (name) => {
-    const steps = racesClosed.counterexamples.get(name);
+    const steps = counterexamples.get(name);
     expect(steps ? describeSteps(steps) : null).toBeNull();
   });
 });
