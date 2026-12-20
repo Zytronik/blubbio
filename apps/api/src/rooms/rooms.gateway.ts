@@ -413,7 +413,7 @@ export class RoomsGateway
     if (!canWatch(user, isFriend)) {
       return { ok: false, error: 'You can watch the games of your friends.' };
     }
-    this.stopWatching(socket);
+    await this.stopWatching(socket);
     const game = this.runningGames.get(playerId);
     if (!game) return { ok: false, error: "They aren't playing right now." };
     await socket.join(soloWatchers(playerId));
@@ -427,7 +427,7 @@ export class RoomsGateway
   ): Promise<WatchMatchResult> {
     if (!canWatch(socket.data.user)) return { ok: false, error: 'Only admins can watch games.' };
     if (typeof roomId !== 'string') return { ok: false, error: 'No room given.' };
-    this.stopWatching(socket);
+    await this.stopWatching(socket);
     const snapshot = this.matches.snapshot(roomId);
     if (!snapshot) return { ok: false, error: 'No game is on in this room right now.' };
     await socket.join(matchWatchers(roomId));
@@ -455,8 +455,8 @@ export class RoomsGateway
   }
 
   @SubscribeMessage('watch:stop')
-  stopWatch(@ConnectedSocket() socket: RoomSocket): void {
-    this.stopWatching(socket);
+  async stopWatch(@ConnectedSocket() socket: RoomSocket): Promise<void> {
+    await this.stopWatching(socket);
   }
 
   @SubscribeMessage('clock:sync')
@@ -506,9 +506,9 @@ export class RoomsGateway
     }
   }
 
-  private stopWatching(socket: RoomSocket): void {
+  private async stopWatching(socket: RoomSocket): Promise<void> {
     const channels = [...socket.rooms].filter((channel) => channel.startsWith(WATCH_PREFIX));
-    for (const channel of channels) socket.leave(channel);
+    await Promise.all(channels.map((channel) => socket.leave(channel)));
   }
 
   private startingGame(mode: LobbyMode): RoomGame {
