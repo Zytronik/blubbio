@@ -97,7 +97,7 @@ guards must stay.
 
 ## Keep it in step
 
-Sync commit: `SYNC_COMMIT` (#298). The verification describes the covered code at this commit. A
+Sync commit: `f404a59f` (#298). The verification describes the covered code at this commit. A
 squash merge rewrites it, so whoever merges re-pins it to the commit on `main`.
 
 When the covered code changes, compare each restated step in `World.apply` with its handler, update
@@ -105,5 +105,5 @@ the step, rerun at depth 34, and only then move the sync commit to the commit yo
 what changed since, run:
 
 ```bash
-git diff SYNC_COMMIT -- apps/api/src/rooms/matchmaking.service.ts apps/api/src/rooms/rooms.service.ts apps/api/src/rooms/rooms.gateway.ts
+git diff f404a59f -- apps/api/src/rooms/matchmaking.service.ts apps/api/src/rooms/rooms.service.ts apps/api/src/rooms/rooms.gateway.ts
 ```
