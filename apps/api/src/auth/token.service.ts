@@ -9,8 +9,9 @@ import {
   isRegistered,
   type SessionUser,
 } from '@blubbio/shared';
-import { type EntityManager, LessThan, Repository } from 'typeorm';
+import { type EntityManager, LessThan, MoreThan, Repository } from 'typeorm';
 import { createStoredToken, isLiveToken, parseSecretToken } from '../common/secret-token';
+import { UserEntity } from '../users/user.entity';
 import { RefreshTokenEntity } from './refresh-token.entity';
 
 const USER_ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
@@ -61,9 +62,21 @@ export class TokenService {
   async rotateRefreshToken(token: string): Promise<{ userId: string; token: string } | null> {
     const stored = await this.findValid(token);
     if (!stored) return null;
-    await this.refreshTokens.delete(stored.id);
-    await this.refreshTokens.delete({ userId: stored.userId, expiresAt: LessThan(new Date()) });
-    return { userId: stored.userId, token: await this.createRefreshToken(stored.userId) };
+    const { userId } = stored;
+    return this.refreshTokens.manager.transaction(async (manager) => {
+      await manager.findOne(UserEntity, {
+        where: { id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const now = new Date();
+      const { affected } = await manager.delete(RefreshTokenEntity, stored.id);
+      const live = await manager.exists(RefreshTokenEntity, {
+        where: { userId, expiresAt: MoreThan(now) },
+      });
+      if (!affected && !live) return null;
+      await manager.delete(RefreshTokenEntity, { userId, expiresAt: LessThan(now) });
+      return { userId, token: await this.createRefreshToken(userId, manager) };
+    });
   }
 
   async revokeRefreshToken(token: string): Promise<void> {

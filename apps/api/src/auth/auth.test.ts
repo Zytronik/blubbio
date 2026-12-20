@@ -9,7 +9,9 @@ import { PASSWORD, admin, login, register } from '../testing/accounts';
 import { call } from '../testing/http';
 import { type TestApi, useTestApi } from '../testing/test-api';
 import { hasTestDatabase } from '../testing/test-database';
+import { DataSource } from 'typeorm';
 import { Players } from '../users/players';
+import { RefreshTokenEntity } from './refresh-token.entity';
 
 async function resetToken(api: TestApi, user: SessionUser): Promise<string> {
   const boss = await admin(api);
@@ -217,6 +219,22 @@ describe.skipIf(!hasTestDatabase)('auth', () => {
         200,
       );
     });
+
+    it('renews a refresh that races another tab refreshing the same session', async () => {
+      const ann = await register(api(), 'Ann');
+      const refreshTokens = api().service(DataSource).getRepository(RefreshTokenEntity);
+      const find = refreshTokens.findOneBy.bind(refreshTokens);
+      const spy = vi.spyOn(refreshTokens, 'findOneBy').mockImplementation(async (where) => {
+        const stored = await find(where);
+        spy.mockRestore();
+        const otherTab = await call(api(), 'POST', '/auth/refresh', { cookie: ann.cookie });
+        expect(otherTab.status).toBe(200);
+        return stored;
+      });
+
+      const attempt = await call(api(), 'POST', '/auth/refresh', { cookie: ann.cookie });
+      expect(attempt.status).toBe(200);
+    });
   });
 
   describe('POST /auth/logout', () => {
@@ -325,6 +343,29 @@ describe.skipIf(!hasTestDatabase)('auth', () => {
       const attempt = await call<AuthSession>(api(), 'POST', '/auth/login', {
         body: { username: 'Ann', password: PASSWORD },
       });
+      expect(attempt.status).toBe(401);
+      const renewed = await call(api(), 'POST', '/auth/refresh', {
+        cookie: attempt.refreshCookie ?? ann.cookie,
+      });
+      expect(renewed.status).toBe(401);
+    });
+
+    it('leaves no session from a refresh that was still running when it committed', async () => {
+      const ann = await register(api(), 'Ann');
+      const token = await resetToken(api(), ann.user);
+      const refreshTokens = api().service(DataSource).getRepository(RefreshTokenEntity);
+      const find = refreshTokens.findOneBy.bind(refreshTokens);
+      const spy = vi.spyOn(refreshTokens, 'findOneBy').mockImplementation(async (where) => {
+        const stored = await find(where);
+        spy.mockRestore();
+        const reset = await call(api(), 'POST', '/auth/password-reset', {
+          body: { token, password: 'a new password' },
+        });
+        expect(reset.status).toBe(204);
+        return stored;
+      });
+
+      const attempt = await call(api(), 'POST', '/auth/refresh', { cookie: ann.cookie });
       expect(attempt.status).toBe(401);
       const renewed = await call(api(), 'POST', '/auth/refresh', {
         cookie: attempt.refreshCookie ?? ann.cookie,
