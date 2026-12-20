@@ -2,10 +2,12 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { ReplayFile } from '@blubbio/shared';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { errorMessage } from '../api/error-message';
 import { ToastStore } from '../toasts/toast.store';
 import { readReplayFile } from './replay-bytes';
 
 const REPLAY_FILE_URL = '/replays/file';
+const REPLAY_OPEN_FAILED = "This replay couldn't be opened.";
 
 export const ReplayFileStore = signalStore(
   { providedIn: 'root' },
@@ -15,15 +17,21 @@ export const ReplayFileStore = signalStore(
     const toasts = inject(ToastStore);
     return {
       async open(file: Blob): Promise<void> {
-        const result = await readReplayFile(file);
-        if ('error' in result) {
-          toasts.error(result.error);
-          return;
+        try {
+          const result = await readReplayFile(file);
+          if ('error' in result) {
+            toasts.error(result.error);
+            return;
+          }
+          const previous = store.opened();
+          patchState(store, { opened: result.file });
+          if (router.url === REPLAY_FILE_URL) return;
+          if (!(await router.navigateByUrl(REPLAY_FILE_URL))) {
+            patchState(store, { opened: previous });
+          }
+        } catch (error: unknown) {
+          toasts.error(`${REPLAY_OPEN_FAILED} ${errorMessage(error)}`);
         }
-        const previous = store.opened();
-        patchState(store, { opened: result.file });
-        if (router.url === REPLAY_FILE_URL) return;
-        if (!(await router.navigateByUrl(REPLAY_FILE_URL))) patchState(store, { opened: previous });
       },
     };
   }),

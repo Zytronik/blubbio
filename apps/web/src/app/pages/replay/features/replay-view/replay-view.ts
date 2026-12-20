@@ -26,7 +26,7 @@ import { MODE_TEXT_COLORS } from '../../../../core/game/mode-colors';
 import { endBanner } from '../../../../core/game/end-banner';
 import { GAME_MODE_NAMES } from '../../../../core/game/mode-names';
 import { type StatRow, statRows } from '../../../../core/game/stat-rows';
-import { downloadReplay } from '../../../../core/replays/replay-bytes';
+import { replayDownload } from '../../../../core/replays/replay-download';
 import { type ReplayEngine, loadReplayEngine } from '../../../../core/replays/replay-engines';
 import { type ReplayFrame, ReplayPlayer, SPEEDS } from '../../../../core/replays/replay-player';
 import type { LoadedReplay } from '../../../../core/replays/replays-api.service';
@@ -45,6 +45,7 @@ const MARKS_MS = 3000;
 const MAX_SOUND_SPEED = 2;
 const ROUND_PAUSE_MS = 2000;
 const DAMAGED = "This replay can't be played: its file is damaged.";
+const NO_ENGINE = "This replay can't be played right now: its rules couldn't be loaded.";
 const AUTOPLAY_KEY = 'blubbio.replayAutoplay';
 
 type Action = (player: ReplayPlayer, now: number) => void;
@@ -217,6 +218,7 @@ export class ReplayView {
   readonly exit = input<UrlTree | string>('/');
 
   private readonly router = inject(Router);
+  private readonly downloadFile = replayDownload();
   private readonly audio = inject(AudioService);
   private readonly loader = inject(GameLoader);
   private readonly backKeyHandler = inject(BackKey);
@@ -422,25 +424,29 @@ export class ReplayView {
   };
 
   constructor() {
-    afterNextRender(async () => {
-      const { file } = this.replay();
-      const engine = await loadReplayEngine(file.rulesVersion);
-      if (this.boards.destroyed) return;
-      if (!engine) {
-        this.problem.set(
-          `This replay was played under rules version ${file.rulesVersion}, which this version of blubb.io can't play.`,
-        );
-        return;
-      }
-      this.engine = engine;
-      try {
-        this.show(Math.min(this.startRound(), file.rounds.length - 1), this.startAt(), false);
-      } catch {
-        this.problem.set(DAMAGED);
-        return;
-      }
-      afterNextRender(() => void this.drawOnLaidOutStages(engine), { injector: this.injector });
+    afterNextRender(() => {
+      this.start().catch(() => this.problem.set(NO_ENGINE));
     });
+  }
+
+  private async start(): Promise<void> {
+    const { file } = this.replay();
+    const engine = await loadReplayEngine(file.rulesVersion);
+    if (this.boards.destroyed) return;
+    if (!engine) {
+      this.problem.set(
+        `This replay was played under rules version ${file.rulesVersion}, which this version of blubb.io can't play.`,
+      );
+      return;
+    }
+    this.engine = engine;
+    try {
+      this.show(Math.min(this.startRound(), file.rounds.length - 1), this.startAt(), false);
+    } catch {
+      this.problem.set(DAMAGED);
+      return;
+    }
+    afterNextRender(() => void this.drawOnLaidOutStages(engine), { injector: this.injector });
   }
 
   private async drawOnLaidOutStages(engine: ReplayEngine): Promise<void> {
@@ -542,7 +548,7 @@ export class ReplayView {
   }
 
   protected download(): void {
-    void downloadReplay(this.replay().file);
+    this.downloadFile(this.replay().file);
   }
 
   protected onKey(event: KeyboardEvent): void {

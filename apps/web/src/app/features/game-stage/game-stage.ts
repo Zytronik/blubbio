@@ -148,7 +148,7 @@ export class GameStage {
     const { audio } = this;
     audio.playMusic('game');
     inject(DestroyRef).onDestroy(() => audio.playMusic('menu'));
-    afterNextRender(() =>
+    afterNextRender(() => {
       this.boards
         .mount(
           async () => [await this.loader.board(this.stage().nativeElement)],
@@ -157,8 +157,8 @@ export class GameStage {
             return this.run(renderers);
           },
         )
-        .catch(() => this.loading.set('failed')),
-    );
+        .catch(() => this.loading.set('failed'));
+    });
   }
 
   private run(renderers: readonly BoardRenderer[]): () => void {

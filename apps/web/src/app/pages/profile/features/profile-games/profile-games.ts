@@ -29,6 +29,7 @@ import { formatResult } from '../../../../core/game/format-result';
 import { GameSettingsApiService } from '../../../../core/game/game-settings-api.service';
 import { GAME_MODE_NAMES } from '../../../../core/game/mode-names';
 import { downloadReplay } from '../../../../core/replays/replay-bytes';
+import { REPLAY_DOWNLOAD_FAILED } from '../../../../core/replays/replay-download';
 import { ReplayFileStore } from '../../../../core/replays/replay-file.store';
 import { ReplaysApiService } from '../../../../core/replays/replays-api.service';
 import { ToastStore } from '../../../../core/toasts/toast.store';
@@ -231,7 +232,7 @@ export class ProfileGames {
     await this.toasts.attempt(
       keyed(this.downloading, gameId),
       async () => downloadReplay((await this.api.replay(gameId)).file),
-      "The replay couldn't be downloaded.",
+      REPLAY_DOWNLOAD_FAILED,
     );
   }
 
