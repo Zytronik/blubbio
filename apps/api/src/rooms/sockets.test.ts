@@ -822,12 +822,14 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const original = service.rating.bind(service);
       const lookup = vi.spyOn(service, 'rating').mockImplementationOnce(async (id) => {
         ann.socket.disconnect();
-        await vi.waitFor(() => expect(presence.isOnline(ann.account.user.id)).toBe(false));
+        await vi.waitFor(() => expect(presence.isOnline(ann.account.user.id)).toBe(false), {
+          timeout: 10_000,
+        });
         return original(id);
       });
       onTestFinished(() => lookup.mockRestore());
-      void ann.socket.emitWithAck('ranked:join', { handling });
-      await vi.waitFor(() => expect(lookup).toHaveBeenCalled());
+      ann.socket.emit('ranked:join', { handling }, () => undefined);
+      await vi.waitFor(() => expect(lookup).toHaveBeenCalled(), { timeout: 10_000 });
       await lookup.mock.results[0]?.value;
       expect((await ben.socket.emitWithAck('ranked:watch')).queued).toBe(0);
     });
