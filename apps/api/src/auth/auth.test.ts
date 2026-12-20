@@ -4,11 +4,12 @@ import type {
   PasswordResetLink,
   SessionUser,
 } from '@blubbio/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PASSWORD, admin, login, register } from '../testing/accounts';
 import { call } from '../testing/http';
 import { type TestApi, useTestApi } from '../testing/test-api';
 import { hasTestDatabase } from '../testing/test-database';
+import { Players } from '../users/players';
 
 async function resetToken(api: TestApi, user: SessionUser): Promise<string> {
   const boss = await admin(api);
@@ -304,6 +305,31 @@ describe.skipIf(!hasTestDatabase)('auth', () => {
         ),
       );
       expect(replies.map((reply) => reply.status).toSorted()).toEqual([204, 400]);
+    });
+
+    it('leaves no session from a login that was still running when it committed', async () => {
+      const ann = await register(api(), 'Ann');
+      const token = await resetToken(api(), ann.user);
+      const players = api().service(Players);
+      const named = players.named.bind(players);
+      const spy = vi.spyOn(players, 'named').mockImplementation(async (username) => {
+        const user = await named(username);
+        spy.mockRestore();
+        const reset = await call(api(), 'POST', '/auth/password-reset', {
+          body: { token, password: 'a new password' },
+        });
+        expect(reset.status).toBe(204);
+        return user;
+      });
+
+      const attempt = await call<AuthSession>(api(), 'POST', '/auth/login', {
+        body: { username: 'Ann', password: PASSWORD },
+      });
+      expect(attempt.status).toBe(401);
+      const renewed = await call(api(), 'POST', '/auth/refresh', {
+        cookie: attempt.refreshCookie ?? ann.cookie,
+      });
+      expect(renewed.status).toBe(401);
     });
 
     it('refuses a password that is too short, and keeps the link', async () => {

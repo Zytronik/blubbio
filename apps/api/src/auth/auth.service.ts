@@ -34,6 +34,7 @@ const BANNED = 'This account is banned.';
 const BCRYPT_ROUNDS = 10;
 const DUMMY_PASSWORD_HASH = hashSync('not-a-real-password', BCRYPT_ROUNDS);
 const INVALID_RESET_LINK = 'This reset link is invalid or has expired. Ask support for a new one.';
+const SIGN_IN_AGAIN = 'Your account changed while you were signing in. Try again.';
 
 function randomGuestName(): string {
   return randomBytes(6).toString('base64url').replace(/[-_]/g, 'x').slice(0, 6);
@@ -159,10 +160,17 @@ export class AuthService {
   }
 
   private async userSession(user: UserEntity): Promise<IssuedSession> {
-    return {
-      session: this.session(user),
-      refreshToken: await this.tokens.createRefreshToken(user.id),
-    };
+    const refreshToken = await this.users.manager.transaction(async (manager) => {
+      const current = await manager.findOne(UserEntity, {
+        where: { id: user.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!current || current.passwordHash !== user.passwordHash || current.bannedAt !== null) {
+        throw new UnauthorizedException(SIGN_IN_AGAIN);
+      }
+      return this.tokens.createRefreshToken(user.id, manager);
+    });
+    return { session: this.session(user), refreshToken };
   }
 
   private session(user: UserEntity): AuthSession {

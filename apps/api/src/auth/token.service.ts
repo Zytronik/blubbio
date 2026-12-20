@@ -49,9 +49,12 @@ export class TokenService {
     }
   }
 
-  async createRefreshToken(userId: string): Promise<string> {
+  async createRefreshToken(
+    userId: string,
+    manager: EntityManager = this.refreshTokens.manager,
+  ): Promise<string> {
     const { token, row } = createStoredToken(userId, REFRESH_TOKEN_TTL_MS);
-    await this.refreshTokens.insert(row);
+    await manager.insert(RefreshTokenEntity, row);
     return token;
   }
 
