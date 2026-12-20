@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { STRAIGHT_UP, angleAt, shotDirection } from './aim';
 import { type Board, type Cell, RAINBOW, allCells, cellAt, connectedCells } from './board';
@@ -29,9 +30,11 @@ import {
   MESSINESS,
   type Messiness,
   type MessinessWeights,
+  SPRINT_SETTINGS,
+  VERSUS_SETTINGS,
 } from './settings';
 import { summarizeReplay } from './summary';
-import { type Bubbles, withBubbles } from './testing';
+import { type Bubbles, gameInputLists, withBubbles } from './testing';
 
 const SETTINGS: GameSettings = {
   rules: {
@@ -792,13 +795,19 @@ describe('replays', () => {
     expect(states).toHaveLength(replay.inputs.length + 1);
   });
 
-  it('never change a state they step from', () => {
-    const replay = randomReplay(99, 400);
-    const frozen = replay.inputs.reduce(
-      (state, input) => deepFreeze(step(state, input).state),
-      deepFreeze(createGame(replay.settings, replay.handling, replay.seed)),
+  it('never change a state they step from, whatever the inputs', async () => {
+    const anySettings = fc.constantFrom(SPRINT_SETTINGS, VERSUS_SETTINGS, SETTINGS);
+    await fc.assert(
+      fc.property(anySettings, fc.nat(), gameInputLists, (settings, seed, inputs) => {
+        const start = (): GameState => createGame(settings, DEFAULT_HANDLING, seed);
+        const frozen = inputs.reduce(
+          (state, input) => deepFreeze(step(state, input).state),
+          deepFreeze(start()),
+        );
+        expect(frozen).toEqual(inputs.reduce((state, input) => step(state, input).state, start()));
+      }),
+      { numRuns: 60 },
     );
-    expect(frozen).toEqual(replayStates(replay).at(-1));
   });
 
   it('keep the engine stable: raise GAME_RULES_VERSION when this changes', () => {

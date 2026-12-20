@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   type GameEvent,
@@ -30,6 +31,7 @@ import { summarizeReplay } from './summary';
 import { GAME_RULES_VERSION, type Replay } from './replay';
 import { randomInt } from './rng';
 import { DEFAULT_HANDLING, type GameSettings, SPRINT_SETTINGS, VERSUS_SETTINGS } from './settings';
+import { gameInputLists } from './testing';
 
 const BUSY: GameSettings = {
   ...VERSUS_SETTINGS,
@@ -104,6 +106,33 @@ describe('input encoding', () => {
     const text = encodeInputs(inputs);
     expect(decodeInputs(text, 1000)).toEqual(inputs);
     expect(text.length / inputs.length).toBeLessThan(4);
+  });
+
+  it('gives back any inputs, edits and garbage included', async () => {
+    await fc.assert(
+      fc.property(gameInputLists, (inputs) => {
+        expect(decodeInputs(encodeInputs(inputs), 1000)).toEqual(inputs);
+      }),
+    );
+  });
+
+  it('reads text a character off its own as inputs or refuses it, and writes back what it read', async () => {
+    const corrupted = gameInputLists.chain((inputs) => {
+      const text = encodeInputs(inputs);
+      return fc
+        .record({
+          at: fc.nat({ max: text.length }),
+          to: fc.constantFrom(...'0aIKLSMR.;'),
+        })
+        .map(({ at, to }) => `${text.slice(0, at)}${to}${text.slice(at + 1)}`);
+    });
+    await fc.assert(
+      fc.property(corrupted, (text) => {
+        const inputs = decodeInputs(text, 1000);
+        if (inputs !== null) expect(decodeInputs(encodeInputs(inputs), 1000)).toEqual(inputs);
+      }),
+      { numRuns: 500 },
+    );
   });
 
   it('refuses text that is not a list of inputs', () => {

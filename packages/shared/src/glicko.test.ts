@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { NEW_RATING, idle, idleDeviationSql, rate, winChance } from './glicko';
 
@@ -55,6 +56,38 @@ describe('glicko-2', () => {
     const strong = { rating: 1800, deviation: 60, volatility: 0.06 };
     const weak = { rating: 1400, deviation: 60, volatility: 0.06 };
     expect(winChance(strong, weak)).toBeGreaterThan(0.85);
-    expect(winChance(strong, weak) + winChance(weak, strong)).toBeCloseTo(1, 6);
+  });
+});
+
+describe('glicko-2 for any players', () => {
+  const ratings = fc.record({
+    rating: fc.double({ min: 0, max: 4000, noNaN: true }),
+    deviation: fc.double({ min: 1, max: NEW_RATING.deviation, noNaN: true }),
+    volatility: fc.double({ min: 0.01, max: 0.2, noNaN: true }),
+  });
+
+  it('splits the win chance between both players', async () => {
+    await fc.assert(
+      fc.property(ratings, ratings, (player, opponent) => {
+        expect(winChance(player, opponent) + winChance(opponent, player)).toBeCloseTo(1, 9);
+      }),
+    );
+  });
+
+  it('raises the winner, lowers the loser and keeps every number in range', async () => {
+    await fc.assert(
+      fc.property(ratings, ratings, (player, opponent) => {
+        const won = rate(player, [{ opponent, score: 1 }]);
+        const lost = rate(player, [{ opponent, score: 0 }]);
+        expect(won.rating).toBeGreaterThanOrEqual(player.rating);
+        expect(lost.rating).toBeLessThanOrEqual(player.rating);
+        for (const after of [won, lost]) {
+          expect(Number.isFinite(after.rating)).toBe(true);
+          expect(after.deviation).toBeGreaterThan(0);
+          expect(after.deviation).toBeLessThanOrEqual(NEW_RATING.deviation);
+          expect(after.volatility).toBeGreaterThan(0);
+        }
+      }),
+    );
   });
 });
