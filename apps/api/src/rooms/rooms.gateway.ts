@@ -508,7 +508,7 @@ export class RoomsGateway
 
   private async stopWatching(socket: RoomSocket): Promise<void> {
     const channels = [...socket.rooms].filter((channel) => channel.startsWith(WATCH_PREFIX));
-    await Promise.all(channels.map((channel) => socket.leave(channel)));
+    for (const channel of channels) await socket.leave(channel);
   }
 
   private startingGame(mode: LobbyMode): RoomGame {
