@@ -169,14 +169,14 @@ export class RoomsGateway
     const { id } = user;
     const cameOnline = this.presence.connected(user);
     this.presence.seen(user);
-    await socket.join(playerChannel(id));
-    if (cameOnline && isRegistered(user)) await this.announceOnline(user);
     this.leaveTimers.stop(id);
     const room = this.rooms.setConnected(id, null);
+    await socket.join(playerChannel(id));
     if (room) {
       await socket.join(roomChannel(room.id));
       this.broadcast(room);
     }
+    if (cameOnline && isRegistered(user)) await this.announceOnline(user);
   }
 
   handleDisconnect(socket: RoomSocket): void {
