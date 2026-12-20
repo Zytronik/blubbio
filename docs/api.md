@@ -142,3 +142,6 @@ The MCP test checks that this list matches the tools.
 - Rooms and games live in memory, and a dropped socket keeps its seat a while. So each test's
   sockets leave everything before they close, and the clock's answer shows the server got that far.
 - Uploads go to a fake Blob storage in memory.
+- Once the migrations have run, the schema builder is asked for the SQL `migration:generate` would
+  write, by the same call the generator makes. None means the entities and the migrations agree, so
+  drift is the entities' and never the tool's.

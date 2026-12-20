@@ -293,8 +293,8 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - One module per feature. Request DTOs `*.body.ts` / `*.query.ts` implement the shared type;
   responses `*.response.ts`.
 - Schema only via migrations (`npm run migration:generate -w api --
-src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES`. Never point
-  local dev at prod.
+src/database/migrations/<Name>`), snake_case names, entities listed in `ENTITIES`. A test fails
+  when the entities and the migrations disagree. Never point local dev at prod.
 
 ## Web
 
