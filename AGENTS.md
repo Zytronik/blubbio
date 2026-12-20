@@ -21,7 +21,8 @@ Game design, its history and open ideas: `docs/game-design.md`. Read it before g
 ## Commands
 
 Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lint:fix`, `format`.
-Storybook: `npm run storybook`. npm only; never edit `package-lock.json` by hand. API
+Storybook: `npm run storybook`. The tests that run in a browser need `npx playwright install`
+once. npm only; never edit `package-lock.json` by hand. API
 config: `apps/api/.env` (see `.env.example`); never commit secrets.
 
 ## Code
@@ -61,7 +62,9 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
 - The rules live in `packages/game`: plain data and pure functions, the same in the
   browser and on the server. Time only comes in as an argument, in whole ms of game time.
 - Deterministic on every JS engine: no `Math.random`, clocks, `Math.sin` / `Math.cos` or other
-  functions engines may round differently. `step` never changes the state it gets.
+  functions engines may round differently. `step` never changes the state it gets. The rules'
+  tests run in Node, Chromium, Firefox and WebKit, so a rule that behaves differently in one of
+  them fails there.
 - Tunables (attack table, messiness, delays) live in `GameSettings` as data, never in code:
   every replay carries its settings, so changing them never breaks one. What each does and which
   modes use it: `docs/game-settings.md`. A game's `levels` change its rows, delays, pushed rows
@@ -78,8 +81,7 @@ config: `apps/api/.env` (see `.env.example`); never commit secrets.
   keeps its first round's. `SPRINT_SETTINGS` / `VERSUS_SETTINGS` were only the starting values.
 - Raise `GAME_RULES_VERSION` when the same inputs could play out differently; the engine's
   snapshot test fails then. Run `npm run game:freeze` first, so replays of the old rules stay
-  watchable (`docs/replays.md`). Engine tests use Vitest and run in Node, Chromium, Firefox and
-  WebKit (`npx playwright install` once), so every engine plays the same.
+  watchable (`docs/replays.md`). Engine tests use Vitest.
 
 ## Wiki
 
