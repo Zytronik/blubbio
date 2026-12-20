@@ -849,6 +849,20 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       expect((await ann.socket.emitWithAck('ranked:watch')).waited).toBeNull();
     });
 
+    it('queues nobody who left the queue while their rating loaded', async () => {
+      const ann = await player('Ann');
+      const service = api().service(RankedService);
+      const original = service.rating.bind(service);
+      const lookup = vi.spyOn(service, 'rating').mockImplementationOnce(async (id) => {
+        ann.socket.emit('ranked:leave');
+        await ann.socket.emitWithAck('clock:sync');
+        return original(id);
+      });
+      onTestFinished(() => lookup.mockRestore());
+      refused(await ann.socket.emitWithAck('ranked:join', { handling }));
+      expect((await ann.socket.emitWithAck('ranked:watch')).waited).toBeNull();
+    });
+
     it('queues nobody who went offline while their rating loaded', async () => {
       const ann = await player('Ann');
       const ben = await player('Ben');

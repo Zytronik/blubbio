@@ -14,6 +14,7 @@ export type Pair = [RoomPlayer, RoomPlayer];
 @Injectable()
 export class MatchmakingService {
   private readonly queue = new Map<string, Queued>();
+  private readonly joining = new Set<string>();
 
   get size(): number {
     return this.queue.size;
@@ -28,17 +29,28 @@ export class MatchmakingService {
     return queued ? now - queued.since : null;
   }
 
-  join(player: RoomPlayer, rating: number, now: number): void {
+  startJoining(playerId: string): void {
+    this.joining.add(playerId);
+  }
+
+  isJoining(playerId: string): boolean {
+    return this.joining.has(playerId);
+  }
+
+  join(player: RoomPlayer, rating: number, now: number): boolean {
     const queued = this.queue.get(player.id);
+    if (!this.joining.delete(player.id) && !queued) return false;
     this.queue.set(player.id, {
       player,
       rating,
       since: queued?.since ?? now,
       startingIn: queued?.startingIn ?? null,
     });
+    return true;
   }
 
   leave(playerId: string): boolean {
+    this.joining.delete(playerId);
     return this.queue.delete(playerId);
   }
 
