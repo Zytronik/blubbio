@@ -1,22 +1,19 @@
-import { DataSource } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { hasTestDatabase, testDatabaseUrl } from '../testing/test-database';
-import { typeOrmOptions } from './typeorm-options';
+import { hasTestDatabase, withTestDataSource } from '../testing/test-database';
+
+const DRIFT = `The entities and the migrations disagree. A test database left over from another
+branch drifts the same way, so drop and create the database TEST_DATABASE_URL names and run again.
+If it is up to date, an entity changed without its migration:
+npm run migration:generate -w api -- src/database/migrations/<Name>`;
 
 describe.skipIf(!hasTestDatabase)('migrations', () => {
   it('build the schema the entities describe: a changed entity needs its migration', async () => {
-    const url = testDatabaseUrl();
-    if (url === null) throw new Error('No TEST_DATABASE_URL.');
-    const dataSource = new DataSource(typeOrmOptions(url));
-    await dataSource.initialize();
-    try {
+    await withTestDataSource(async (dataSource) => {
       const { upQueries } = await dataSource.driver.createSchemaBuilder().log();
       expect(
         upQueries.map(({ query }) => query),
-        'An entity changed without its migration: npm run migration:generate -w api -- src/database/migrations/<Name>',
+        DRIFT,
       ).toEqual([]);
-    } finally {
-      await dataSource.destroy();
-    }
+    });
   });
 });
