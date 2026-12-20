@@ -22,8 +22,11 @@
       "dependsOn": ["^build"],
       "outputs": ["storybook-static/**"]
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": ["^build"]
+    },
     "lint:fix": {
+      "dependsOn": ["^build"],
       "cache": false
     },
     "clean": {
