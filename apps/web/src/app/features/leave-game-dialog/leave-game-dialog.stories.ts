@@ -22,7 +22,7 @@ function asking(game: GameMode): Story {
         init: (): void => {
           const activeGame = inject(ActiveGameService);
           activeGame.start(game);
-          void activeGame.confirmLeave();
+          activeGame.confirmLeave().catch(() => undefined);
         },
       }),
     ],

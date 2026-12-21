@@ -92,7 +92,9 @@ class World {
         { kind: 'createRoom', player },
         { kind: 'disconnect', player },
       );
-      if (this.matchmaking.has(player)) steps.push({ kind: 'leaveRanked', player });
+      if (this.matchmaking.has(player) || this.matchmaking.isJoining(player)) {
+        steps.push({ kind: 'leaveRanked', player });
+      }
       if (room) steps.push({ kind: 'leaveRoom', player });
       if (room?.ranked && room.status === 'playing')
         steps.push({ kind: 'rankedMatchEnds', player });
@@ -117,16 +119,12 @@ class World {
     switch (step.kind) {
       case 'joinRanked':
         this.loadingRating.add(step.player);
+        this.matchmaking.startJoining(step.player);
         return;
-      case 'ratingLoaded': {
+      case 'ratingLoaded':
         this.loadingRating.delete(step.player);
-        if (this.offline.has(step.player)) return;
-        const room = this.rooms.roomFor(step.player);
-        if ((room && !room.ranked) || room?.status === 'playing') return;
-        if (room) this.leaveRoom(step.player);
-        this.matchmaking.join(roomPlayer(step.player), 1500, NOW);
+        if (!this.queueRanked(step.player)) this.matchmaking.leave(step.player);
         return;
-      }
       case 'leaveRanked':
         this.matchmaking.leave(step.player);
         return;
@@ -197,10 +195,19 @@ class World {
         this.offline.has(id),
         this.graceTimers.has(id),
         this.loadingRating.has(id),
+        this.matchmaking.isJoining(id),
         roomShape(this.rooms.roomFor(id)),
       ]),
       starting: this.starting.map(pairKey),
     });
+  }
+
+  private queueRanked(player: PlayerId): boolean {
+    if (this.offline.has(player)) return false;
+    const room = this.rooms.roomFor(player);
+    if ((room && !room.ranked) || room?.status === 'playing') return false;
+    if (room) this.leaveRoom(player);
+    return this.matchmaking.join(roomPlayer(player), 1500, NOW);
   }
 
   private switchRoom(player: PlayerId, into: () => void): void {

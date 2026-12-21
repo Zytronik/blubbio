@@ -17,9 +17,10 @@ export const Waiting: Story = {
   decorators: [
     storyApp({
       socket: { 'ranked:watch': { queued: 3, playing: 2, waited: 42_000 } },
-      init: () => {
+      init: async () => {
         const ranked = inject(RankedStore);
-        void ranked.watch().then(() => ranked.unwatch());
+        await ranked.watch();
+        ranked.unwatch();
       },
     }),
   ],

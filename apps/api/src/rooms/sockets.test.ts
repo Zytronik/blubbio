@@ -11,6 +11,7 @@ import {
   roundSettings,
 } from '@blubbio/shared';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { FriendshipsService } from '../friends/friendships.service';
 import { RankedService } from '../ranked/ranked.service';
 import { PresenceService } from './presence.service';
 import { type Account, admin, guest, register } from '../testing/accounts';
@@ -86,6 +87,40 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
     await starting;
     return { ...made, room: playing };
   }
+
+  describe('socket connection', () => {
+    it('leaves a player who dropped while their friends loaded disconnected', async () => {
+      const ben = await player('Ben');
+      const account = await register(api(), 'Ann');
+      const presence = api().service(PresenceService);
+      const friendships = api().service(FriendshipsService);
+      const original = friendships.rows.bind(friendships);
+      let resume!: () => void;
+      const loading = vi.spyOn(friendships, 'rows').mockImplementationOnce(async (id) => {
+        await new Promise<void>((resolve) => {
+          resume = resolve;
+        });
+        return original(id);
+      });
+      onTestFinished(() => loading.mockRestore());
+      const socket = await connect(account.token);
+      await vi.waitFor(() => expect(loading).toHaveBeenCalled(), { timeout: 10_000 });
+      const made = roomOf(
+        await socket.emitWithAck('room:create', { settings: SETTINGS, handling }),
+      );
+      socket.disconnect();
+      await vi.waitFor(() => expect(presence.isOnline(account.user.id)).toBe(false), {
+        timeout: 10_000,
+      });
+      resume();
+      await loading.mock.results[0]?.value;
+      const seen = roomOf(await ben.socket.emitWithAck('room:join', { roomId: made.id, handling }));
+      expect(seen.players.find(({ id }) => id === account.user.id)?.connected).toBe(false);
+      socket.connect();
+      socket.emit('room:leave');
+      await socket.emitWithAck('clock:sync');
+    });
+  });
 
   describe('socket rooms:watch', () => {
     it('lists the public rooms, not private ones, and keeps the list up to date', async () => {
@@ -807,6 +842,20 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const original = service.rating.bind(service);
       const lookup = vi.spyOn(service, 'rating').mockImplementationOnce(async (id) => {
         roomOf(await ann.socket.emitWithAck('room:create', { settings: SETTINGS, handling }));
+        return original(id);
+      });
+      onTestFinished(() => lookup.mockRestore());
+      refused(await ann.socket.emitWithAck('ranked:join', { handling }));
+      expect((await ann.socket.emitWithAck('ranked:watch')).waited).toBeNull();
+    });
+
+    it('queues nobody who left the queue while their rating loaded', async () => {
+      const ann = await player('Ann');
+      const service = api().service(RankedService);
+      const original = service.rating.bind(service);
+      const lookup = vi.spyOn(service, 'rating').mockImplementationOnce(async (id) => {
+        ann.socket.emit('ranked:leave');
+        await ann.socket.emitWithAck('clock:sync');
         return original(id);
       });
       onTestFinished(() => lookup.mockRestore());

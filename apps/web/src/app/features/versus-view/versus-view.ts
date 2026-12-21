@@ -52,7 +52,7 @@ import { type ActionEvent, readKeyboard } from '../../core/game/keyboard';
 import { type MatchScore, scoreLine } from '../../core/rooms/series-score';
 import { GameLoader } from '../../core/game/game-loader';
 import { statRows } from '../../core/game/stat-rows';
-import { downloadReplay } from '../../core/replays/replay-bytes';
+import { replayDownload } from '../../core/replays/replay-download';
 import { ClockService } from '../../core/rooms/clock.service';
 import type { MatchPlayback } from '../../core/rooms/match-playback';
 import type { FinishedRound } from '../../core/rooms/match.service';
@@ -278,6 +278,7 @@ export class VersusView {
   readonly closed = output();
 
   private readonly clock = inject(ClockService);
+  private readonly downloadFile = replayDownload();
   private readonly audio = inject(AudioService);
   private readonly loader = inject(GameLoader);
   private readonly activeGame = inject(ActiveGameService);
@@ -491,7 +492,7 @@ export class VersusView {
       audio.playMusic('menu');
     });
 
-    afterNextRender(() =>
+    afterNextRender(() => {
       this.boards
         .mount(
           () => Promise.all(this.stages().map((stage) => this.loader.board(stage.nativeElement))),
@@ -500,8 +501,8 @@ export class VersusView {
             return this.run(renderers);
           },
         )
-        .catch(() => this.loading.set('failed')),
-    );
+        .catch(() => this.loading.set('failed'));
+    });
   }
 
   protected async leave(): Promise<void> {
@@ -517,7 +518,7 @@ export class VersusView {
     });
     const rounds = played.map(({ boards, end }) => ({ boards, winner: end.winner }));
     const file = replayFile('versus', new Date().toISOString(), players, rounds);
-    void downloadReplay(file);
+    this.downloadFile(file);
   }
 
   private scoreOf(score: MatchScore): string {

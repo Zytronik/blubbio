@@ -13,14 +13,22 @@ export function testDatabaseUrl(): string | null {
 
 export const hasTestDatabase = testDatabaseUrl() !== null;
 
-export async function migrateTestDatabase(url: string): Promise<void> {
+export async function withTestDataSource<T>(
+  run: (dataSource: DataSource) => Promise<T>,
+): Promise<T> {
+  const url = testDatabaseUrl();
+  if (url === null) throw new Error('No TEST_DATABASE_URL.');
   const dataSource = new DataSource(typeOrmOptions(url));
   await dataSource.initialize();
   try {
-    await dataSource.runMigrations();
+    return await run(dataSource);
   } finally {
     await dataSource.destroy();
   }
+}
+
+export async function migrateTestDatabase(): Promise<void> {
+  await withTestDataSource((dataSource) => dataSource.runMigrations());
 }
 
 async function emptyTables(dataSource: DataSource): Promise<void> {

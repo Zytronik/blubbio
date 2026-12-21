@@ -13,11 +13,12 @@ import {
   type SoloLeaderboard,
   type SoloMode,
 } from '@blubbio/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { type Account, admin, guest, register } from '../testing/accounts';
 import { call } from '../testing/http';
 import { type TestApi, useTestApi } from '../testing/test-api';
 import { hasTestDatabase } from '../testing/test-database';
+import { SoloBestEntity } from './solo-best.entity';
 
 async function settingsOf(api: TestApi, token: string, mode: SoloMode): Promise<ModeSettings> {
   return (await call<ModeSettings>(api, 'GET', `/game-settings/${mode}`, { token })).body;
@@ -86,6 +87,31 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       ]);
       const stats = await call<ChannelStats>(api(), 'GET', '/channel/stats', { token: ann.token });
       expect(stats.body).toMatchObject({ gamesPlayed: 1, playtimeMs: record.duration });
+    });
+
+    it('makes news only of the run that became the best, saved at the same time', async () => {
+      const ann = await register(api(), 'Ann');
+      const run = await survivalRun(api(), ann);
+      const bests = api().dataSource.getRepository(SoloBestEntity);
+      const read = bests.findOneBy.bind(bests);
+      const beaten = vi
+        .spyOn(bests, 'findOneBy')
+        .mockImplementationOnce(async (where: Parameters<typeof read>[0]) => {
+          const own = await read(where);
+          await submit(api(), ann, run);
+          return own;
+        });
+      onTestFinished(() => beaten.mockRestore());
+      const lost = await submit(api(), ann, run);
+      const news = await call<NewsItem[]>(api(), 'GET', '/channel/news', { token: ann.token });
+      expect(news.body).toEqual([
+        expect.objectContaining({
+          username: 'Ann',
+          mode: 'survival',
+          rank: 1,
+          result: lost.duration,
+        }),
+      ]);
     });
 
     it('saves a game an admin edited, but keeps it off the leaderboard and the news', async () => {

@@ -8,7 +8,7 @@ import { formatClock } from '../../core/game/format-time';
 import type { GameResult } from '../../core/game/game-result';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
 import { statRows } from '../../core/game/stat-rows';
-import { downloadReplay } from '../../core/replays/replay-bytes';
+import { replayDownload } from '../../core/replays/replay-download';
 import { FormButton } from '../../ui/form-button/form-button';
 
 @Component({
@@ -55,6 +55,7 @@ export class SoloResults {
   readonly closed = output();
 
   private readonly auth = inject(AuthStore);
+  private readonly downloadFile = replayDownload();
   private readonly settings = inject(SettingsStore);
 
   protected onKey(event: KeyboardEvent): void {
@@ -106,6 +107,6 @@ export class SoloResults {
     };
     const board = { ...replay, duration: summary.duration };
     const round = { boards: [board], winner: summary.status === 'won' ? 0 : null };
-    void downloadReplay(replayFile(mode, this.playedAt, [player], [round]));
+    this.downloadFile(replayFile(mode, this.playedAt, [player], [round]));
   }
 }

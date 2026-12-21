@@ -5,8 +5,9 @@ import {
   MIN_LADDER_PLAYERS,
   UNRANKED_DEVIATION,
   RANKS,
+  type QueueEntry,
+  canPair,
   ladderOf,
-  allowedGap,
   pairQueue,
   rankIndex,
   rankProgress,
@@ -105,17 +106,13 @@ describe('matchmaking for any queue', () => {
     await fc.assert(
       fc.property(queues, (queue) => {
         const byId = new Map(queue.map((entry) => [entry.id, entry]));
-        const fits = (a: string, b: string): boolean => {
-          const [first, second] = [byId.get(a), byId.get(b)];
-          if (!first || !second) return false;
-          const allowed = Math.max(allowedGap(now - first.since), allowedGap(now - second.since));
-          return Math.abs(first.rating - second.rating) <= allowed;
-        };
+        const fits = (a: QueueEntry | undefined, b: QueueEntry | undefined): boolean =>
+          a !== undefined && b !== undefined && canPair(a, b, now);
         const pairs = pairQueue(queue, now);
         const paired = pairs.flat();
         expect(new Set(paired).size).toBe(paired.length);
-        for (const [a, b] of pairs) expect(fits(a, b)).toBe(true);
-        const left = queue.map(({ id }) => id).filter((id) => !paired.includes(id));
+        for (const [a, b] of pairs) expect(fits(byId.get(a), byId.get(b))).toBe(true);
+        const left = queue.filter(({ id }) => !paired.includes(id));
         for (const a of left) for (const b of left) if (a !== b) expect(fits(a, b)).toBe(false);
       }),
     );

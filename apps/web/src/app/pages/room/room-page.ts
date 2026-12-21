@@ -40,6 +40,7 @@ import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { awayOpponent } from '../../core/rooms/away-opponent';
 import { scoreLine, seriesScore } from '../../core/rooms/series-score';
+import { errorMessage } from '../../core/api/error-message';
 import { copyText } from '../../core/toasts/copy-text';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
@@ -346,7 +347,7 @@ export class RoomPage implements OnInit {
         return;
       }
     }
-    this.rooms.ready(ready);
+    await this.rooms.ready(ready);
   }
 
   private allowed(rule: (room: Room, user: SessionUser) => boolean): Signal<boolean> {
@@ -357,7 +358,11 @@ export class RoomPage implements OnInit {
     });
   }
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
+    this.enter().catch((error: unknown) => this.toasts.error(errorMessage(error)));
+  }
+
+  private async enter(): Promise<void> {
     if (await this.rooms.join(this.roomId())) this.joined.set(true);
     else await this.router.navigateByUrl('/multi/rooms');
   }

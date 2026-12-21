@@ -169,14 +169,14 @@ export class RoomsGateway
     const { id } = user;
     const cameOnline = this.presence.connected(user);
     this.presence.seen(user);
-    await socket.join(playerChannel(id));
-    if (cameOnline && isRegistered(user)) await this.announceOnline(user);
     this.leaveTimers.stop(id);
     const room = this.rooms.setConnected(id, null);
+    await socket.join(playerChannel(id));
     if (room) {
       await socket.join(roomChannel(room.id));
       this.broadcast(room);
     }
+    if (cameOnline && isRegistered(user)) await this.announceOnline(user);
   }
 
   handleDisconnect(socket: RoomSocket): void {
@@ -349,14 +349,24 @@ export class RoomsGateway
     if (!isRegistered(user)) return { ok: false, error: 'Make an account to play ranked.' };
     const handling = parseHandling(isRecord(request) ? request['handling'] : undefined);
     if (!handling.ok) return handling;
-    const { rating } = await this.ranked.rating(user.id);
-    if (!this.presence.isOnline(user.id)) return { ok: false, error: 'Reconnect to play ranked.' };
-    const room = this.rooms.roomFor(user.id);
+    this.matchmaking.startJoining(user.id);
+    const result = await this.queueRanked(toPlayer(user, handling.value));
+    if (result.ok) this.broadcastQueue();
+    else this.leaveQueue(user.id);
+    return result;
+  }
+
+  private async queueRanked(player: RoomPlayer): Promise<RankedJoinResult> {
+    const { id } = player;
+    const { rating } = await this.ranked.rating(id);
+    if (!this.presence.isOnline(id)) return { ok: false, error: 'Reconnect to play ranked.' };
+    const room = this.rooms.roomFor(id);
     if (room && !room.ranked) return { ok: false, error: 'Leave your room to play ranked.' };
     if (room?.status === 'playing') return { ok: false, error: "You're in a ranked match." };
-    if (room) this.leaveRoom(user.id);
-    this.matchmaking.join(toPlayer(user, handling.value), rating, Date.now());
-    this.broadcastQueue();
+    if (room) this.leaveRoom(id);
+    if (!this.matchmaking.join(player, rating, Date.now())) {
+      return { ok: false, error: 'You left the queue.' };
+    }
     return { ok: true };
   }
 
@@ -498,7 +508,7 @@ export class RoomsGateway
 
   private async stopWatching(socket: RoomSocket): Promise<void> {
     const channels = [...socket.rooms].filter((channel) => channel.startsWith(WATCH_PREFIX));
-    await Promise.all(channels.map((channel) => socket.leave(channel)));
+    for (const channel of channels) await socket.leave(channel);
   }
 
   private startingGame(mode: LobbyMode): RoomGame {

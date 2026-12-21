@@ -106,18 +106,20 @@ export class ResetPasswordPage implements OnInit {
   protected readonly form = new FormGroup(newPasswordControls());
   protected readonly styles = AUTH_STYLES;
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     const token = this.token();
     if (!token) {
       this.link.set({ status: 'invalid', message: 'This link has no reset token.' });
       return;
     }
-    try {
-      const { username } = await this.api.checkPasswordReset(token);
-      this.link.set({ status: 'valid', username });
-    } catch (error: unknown) {
-      this.link.set({ status: 'invalid', message: errorMessage(error) });
-    }
+    this.check(token).catch((error: unknown) =>
+      this.link.set({ status: 'invalid', message: errorMessage(error) }),
+    );
+  }
+
+  private async check(token: string): Promise<void> {
+    const { username } = await this.api.checkPasswordReset(token);
+    this.link.set({ status: 'valid', username });
   }
 
   protected validUsername(): string {

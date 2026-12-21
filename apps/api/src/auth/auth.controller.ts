@@ -37,6 +37,7 @@ export class AuthController {
   @Post('register')
   @ApiBadRequestResponse({ description: 'Invalid username, password or email' })
   @ApiConflictResponse({ description: 'Username or email taken' })
+  @ApiUnauthorizedResponse({ description: 'The account changed while signing in' })
   async register(
     @Body() body: RegisterBody,
     @Req() request: Request,

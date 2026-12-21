@@ -1,6 +1,7 @@
 import { VERSUS_SETTINGS } from '@blubbio/game';
 import { APP_VERSION, GAME_MODES, type ModeSettings } from '@blubbio/shared';
-import { describe, expect, it } from 'vitest';
+import type { EntityManager } from 'typeorm';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { admin, guest, register } from '../testing/accounts';
 import { call } from '../testing/http';
 import { type TestApi, useTestApi } from '../testing/test-api';
@@ -28,6 +29,13 @@ async function versionIds(api: TestApi, token: string): Promise<number[]> {
 
 async function current(api: TestApi, token: string): Promise<ModeSettings> {
   return (await call<ModeSettings>(api, 'GET', '/game-settings/versus', { token })).body;
+}
+
+async function newestVersion(api: TestApi): Promise<number> {
+  const rows = await api.dataSource.query<{ newest: number }[]>(
+    `SELECT MAX("id") AS "newest" FROM "mode_settings" WHERE "mode" = 'versus'`,
+  );
+  return rows[0].newest;
 }
 
 describe.skipIf(!hasTestDatabase)('game settings', () => {
@@ -158,6 +166,30 @@ describe.skipIf(!hasTestDatabase)('game settings', () => {
       });
       expect(stale.status).toBe(409);
       expect(await current(api(), boss.token)).toEqual(first.body);
+    });
+
+    it('refuses the second of two saves of the same version, saved at the same time', async () => {
+      const boss = await admin(api());
+      const before = await current(api(), boss.token);
+      const put = (prefillRows: number): Promise<{ status: number; body: ModeSettings }> =>
+        call<ModeSettings>(api(), 'PUT', '/admin/game-settings/versus', {
+          token: boss.token,
+          body: { settings: { ...before.settings, prefillRows }, basedOn: [before.id] },
+        });
+      const { manager } = api().dataSource;
+      const run = manager.transaction.bind(manager);
+      const hold = async (
+        saving: (manager: EntityManager) => Promise<unknown>,
+      ): Promise<unknown> => {
+        await vi.waitFor(() => expect(held).toHaveBeenCalledTimes(2), { timeout: 10_000 });
+        return run(saving);
+      };
+      const held = vi.spyOn(manager, 'transaction').mockImplementationOnce(hold as never);
+      onTestFinished(() => held.mockRestore());
+      const [mine, theirs] = [5, 6, 7].filter((rows) => rows !== before.settings.prefillRows);
+      const [first, second] = await Promise.all([put(mine), put(theirs)]);
+      expect([first.status, second.status].toSorted()).toEqual([200, 409]);
+      expect((await current(api(), boss.token)).id).toBe(await newestVersion(api()));
     });
 
     it('refuses an unknown mode', async () => {

@@ -53,7 +53,7 @@ interface StoryApp {
   api?: FakeApi;
   socket?: FakeSocket;
   events?: FakeEvents;
-  init?: () => void;
+  init?: () => void | Promise<void>;
 }
 
 function fakeApi(answers: FakeApi): HttpInterceptorFn {
@@ -113,8 +113,8 @@ export function storyApp({
       provideHttpClient(withInterceptors([fakeApi(answers)])),
       { provide: SocketService, useValue: fakeSocket(socket, events) },
       provideAppInitializer(async (): Promise<void> => {
-        init?.();
         const auth = inject(AuthStore);
+        await init?.();
         if (session !== null) await auth.login({ username: '', password: '' });
       }),
     ],

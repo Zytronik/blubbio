@@ -26,18 +26,18 @@ gateway's handlers are restated, as steps split where the real handler `await`s.
 npm run test -w api -- src/rooms/ranked-rooms.model.test.ts
 ```
 
-It runs with the API tests and needs no database: depth 14, 18,820 states, about 1 s. Before you
-merge a change to the covered code, run it deeper, which takes about 2 min and reaches 1,325,524
-states:
+It runs with the API tests and needs no database: depth 14, a few seconds. Before you merge a
+change to the covered code, run it deeper:
 
 ```bash
-RANKED_MODEL_DEPTH=34 npm run test -w api -- src/rooms/ranked-rooms.model.test.ts
+RANKED_MODEL_DEPTH=22 npm run test -w api -- src/rooms/ranked-rooms.model.test.ts
 ```
 
-`RANKED_MODEL_DEPTH=Infinity` does not finish. The space is finite, but it still roughly doubles
-every four levels at depth 34, and the run fills the heap and dies before it closes. Measured
-state counts: 18,820 at depth 14, 120,589 at 22, 648,037 at 30, 1,325,524 at 34. Use the deepest
-run that fits your patience and say which depth you ran.
+Depth 22 took about a minute and reached 268,211 states when this was written. The count grows
+with the state a step can leave behind, so measure it yourself rather than trusting that number.
+Every four levels of depth multiply it, and `RANKED_MODEL_DEPTH=Infinity` does not finish: the
+space is finite, but the run fills the heap and dies before it closes. Use the deepest run that
+fits your patience and say which depth you ran.
 
 ## Read a failure
 
@@ -70,11 +70,15 @@ fixed by loading the rating first and reading the room and the connection once, 
 
 | Code                                                                                                             | Covered as |
 | ---------------------------------------------------------------------------------------------------------------- | ---------- |
-| `matchmaking.service.ts`: `join`, `leave`, `has`, `match`, `claim`, `release`                                    | real code  |
+| `matchmaking.service.ts`: `startJoining`, `join`, `leave`, `has`, `match`, `claim`, `release`                    | real code  |
 | `rooms.service.ts`: `roomFor`, `adminRooms`, `create`, `createRanked`, `join`, `leave`, `setConnected`, `finish` | real code  |
 | `rooms.gateway.ts`: `joinRanked`, `leaveRanked`, `create` and `join` through `switchRoom`, `leave`               | restated   |
 | `rooms.gateway.ts`: `handleDisconnect`, the grace timer, `handleConnection`                                      | restated   |
 | `rooms.gateway.ts`: `matchmake`, `startRanked`, `canStartRanked`                                                 | restated   |
+
+`reconnect` is one step because `handleConnection` makes every change it makes before its first
+`await`: it stops the grace timer and marks the player connected, then joins its channels. Split
+the step in two if it ever reads or writes that state after an `await` again.
 
 Not covered:
 
@@ -85,7 +89,7 @@ Not covered:
 - more than one socket per player: `offline` is one bit, so `handleDisconnect`'s early return
   while another tab is still connected is never taken,
 - two `ranked:join` in flight for one player at once: `loadingRating` is a set, so the two
-  ratings resolve as one step,
+  ratings resolve as one step, and `join` never takes its already-queued path,
 - guests, more than three players or two seats, ratings (every player rates 1500, so any two may
   pair), and timing beyond the order of steps.
 
@@ -97,13 +101,17 @@ guards must stay.
 
 ## Keep it in step
 
-Sync commit: `f404a59f` (#298). The verification describes the covered code at this commit. A
-squash merge rewrites it, so whoever merges re-pins it to the commit on `main`.
-
-When the covered code changes, compare each restated step in `World.apply` with its handler, update
-the step, rerun at depth 34, and only then move the sync commit to the commit you checked. To see
-what changed since, run:
+The checker describes the covered code as of the last commit that touched the model itself, which
+is what a squash merge leaves behind:
 
 ```bash
-git diff f404a59f -- apps/api/src/rooms/matchmaking.service.ts apps/api/src/rooms/rooms.service.ts apps/api/src/rooms/rooms.gateway.ts
+git log -1 --format=%h -- apps/api/src/rooms/ranked-rooms.model.test.ts
+```
+
+When the covered code changes, compare each restated step in `World.apply` with its handler, update
+the step, and rerun deep. To see what changed since the model was last touched, diff the covered
+files against that commit:
+
+```bash
+git diff "$(git log -1 --format=%h -- apps/api/src/rooms/ranked-rooms.model.test.ts)" -- apps/api/src/rooms/matchmaking.service.ts apps/api/src/rooms/rooms.service.ts apps/api/src/rooms/rooms.gateway.ts
 ```
