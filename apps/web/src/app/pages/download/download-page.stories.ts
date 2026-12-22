@@ -28,6 +28,8 @@ export const Mac: Story = {
       'href',
       'https://github.com/Zytronik/blubbio/releases/latest/download/blubbio-mac.dmg',
     );
+    const yours = canvas.getByText('Your system').closest('section');
+    await expect(yours).toContainElement(first ?? null);
   },
 };
 
@@ -45,7 +47,8 @@ const VISITORS: [userAgent: string, maxTouchPoints: number, system: DesktopSyste
 
 export const OtherDevice: Story = {
   decorators: [on(null)],
-  play: async () => {
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText('Your system')).toBeNull();
     for (const [userAgent, maxTouchPoints, system] of VISITORS)
       await expect(desktopSystem({ userAgent, maxTouchPoints }), userAgent).toBe(system);
   },

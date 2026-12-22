@@ -46,7 +46,10 @@ const DOWNLOADS: Download[] = [
         connection.
       </p>
       @for (download of downloads; track download.system) {
-        <section [class]="styles.download">
+        <section [class]="download.system === system ? styles.yours : styles.download">
+          @if (download.system === system) {
+            <p [class]="styles.label">Your system</p>
+          }
           <h2 [class]="styles.name">{{ download.name }}</h2>
           <p [class]="styles.muted">{{ download.firstStart }}</p>
           <a
@@ -71,6 +74,18 @@ export class DownloadPage {
   protected readonly styles = {
     text: css({ textStyle: 'body.default' }),
     download: css({ display: 'flex', flexDir: 'column', alignItems: 'flex-start', gap: 'stack' }),
+    yours: css({
+      display: 'flex',
+      flexDir: 'column',
+      alignItems: 'flex-start',
+      gap: 'stack',
+      p: 'section',
+      bg: 'bg.surface',
+      borderWidth: 'thick',
+      borderStyle: 'solid',
+      borderColor: 'accent.default',
+    }),
+    label: css({ textStyle: 'body.label', color: 'accent.default' }),
     name: css({ textStyle: 'heading.sub' }),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
   };
