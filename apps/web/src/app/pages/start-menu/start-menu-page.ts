@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { MenuScreen, type MenuLink } from '../../features/menu-screen/menu-screen';
 import { AuthStore } from '../../core/auth/auth.store';
 import { FriendsStore } from '../../core/channel/friends.store';
+import { DESKTOP_SYSTEM } from '../../core/desktop/desktop-app';
 
 @Component({
   selector: 'app-start-menu-page',
@@ -12,6 +13,7 @@ import { FriendsStore } from '../../core/channel/friends.store';
 export class StartMenuPage {
   private readonly auth = inject(AuthStore);
   private readonly friends = inject(FriendsStore);
+  private readonly desktopSystem = inject(DESKTOP_SYSTEM);
 
   protected readonly links = computed<MenuLink[]>(() => {
     const requests = this.friends.incomingCount();
@@ -39,6 +41,15 @@ export class StartMenuPage {
         path: '/roadmap',
         text: "What's coming next, and vote for the features you want.",
       },
+      ...(this.desktopSystem === null
+        ? []
+        : [
+            {
+              label: 'Desktop app',
+              path: '/download',
+              text: 'Play in its own window on Windows, macOS or Linux.',
+            },
+          ]),
       ...(this.auth.isAdmin()
         ? [
             {

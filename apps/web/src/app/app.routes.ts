@@ -13,6 +13,7 @@ import { ChannelPage } from './pages/channel/channel-page';
 import { DevtoolsPage } from './pages/devtools/devtools-page';
 import { AdminWatchMatchPage } from './pages/admin-watch-match/admin-watch-match-page';
 import { WatchSoloPage } from './pages/watch-solo/watch-solo-page';
+import { DownloadPage } from './pages/download/download-page';
 import { HighscorePage } from './pages/highscore/highscore-page';
 import { MultiMenuPage } from './pages/multi-menu/multi-menu-page';
 import { PatchNotesPage } from './pages/patch-notes/patch-notes-page';
@@ -46,6 +47,7 @@ export const routes: Routes = [
   },
   { path: 'reset-password', component: ResetPasswordPage, title: 'New password · blubb.io' },
   { path: 'patch-notes', component: PatchNotesPage, title: 'Patch notes · blubb.io' },
+  { path: 'download', component: DownloadPage, title: 'Desktop app · blubb.io' },
   { path: 'wiki', component: WikiIndexPage, title: 'Wiki · blubb.io' },
   { path: 'wiki/:page', loadComponent: wikiPage, title: 'Wiki · blubb.io' },
   {

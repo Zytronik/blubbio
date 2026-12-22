@@ -76,8 +76,8 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
 ## Accounts
 
 - Roles `guest`, `user`, `admin` (`users.role`). Every screen but `/welcome`, `/reset-password`,
-  `/patch-notes` and `/wiki` needs a session. "Has an account" is `isRegistered()`, never
-  `role === 'user'`.
+  `/patch-notes`, `/download` and `/wiki` needs a session. "Has an account" is
+  `isRegistered()`, never `role === 'user'`.
 - Users: 15-min access JWT in memory, rotating refresh token in the httpOnly cookie
   `blubbio_refresh`. Guests: 12-h JWT in `sessionStorage`, nothing stored server-side.
 - Usernames unique regardless of case, not starting with `Guest-`. Email optional, unverified.
