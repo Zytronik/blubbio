@@ -10,6 +10,7 @@ blubb.io, a multiplayer bubble-shooter. English UI. Turborepo, npm workspaces, N
   (Neon), Vercel Blob. A long-running Docker container on DigitalOcean.
 - `apps/web`: Angular 22 zoneless, NgRx SignalStore, Panda CSS, on Vercel. The dev server proxies
   `/api` and `/socket.io` to :3000; in production the API is `environment.apiUrl`.
+- `apps/desktop`: an Electron window on https://blubb.io, no copy of the game (`docs/deployment.md`).
 - `packages/game`: the game's rules, the engine both apps run. `packages/visuals`: draws it with
   Pixi; colors come in from the app. `packages/shared`: everything else both apps share. The
   packages are plain TypeScript, no framework imports.
@@ -239,7 +240,7 @@ src/database/migrations/<Name>`), snake_case names, entities in `ENTITIES`. A te
 
 ## Git & releases
 
-- Conventional Commits (`feat(web): …`), scopes `api web game visuals shared ci deps`. No AI
+- Conventional Commits (`feat(web): …`), scopes `api web desktop game visuals shared ci deps`. No AI
   co-author lines and no AI as commit author: commit as the repo owner (CI checks it).
 - Branch `<type>/<name>`, PR into `main`, squash merge. Never push to `main`.
 - release-please versions everything; never edit versions or `CHANGELOG.md`. Patch notes come from
