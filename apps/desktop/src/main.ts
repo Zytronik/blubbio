@@ -1,0 +1,81 @@
+import { app, BrowserWindow, dialog, shell } from 'electron';
+import { linkTarget } from './links';
+
+const GAME_URL = app.isPackaged ? 'https://blubb.io' : 'http://localhost:4200';
+const LOAD_ABORTED = -3;
+
+function openInBrowser(link: string): void {
+  if (linkTarget(link, GAME_URL) === 'browser') void shell.openExternal(link);
+}
+
+function askBeforeLeavingGame(window: BrowserWindow): void {
+  window.webContents.on('will-prevent-unload', (event) => {
+    const choice = dialog.showMessageBoxSync(window, {
+      type: 'question',
+      message: 'Leave the game?',
+      detail: 'Your running game ends if you leave now.',
+      buttons: ['Stay', 'Leave'],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    if (choice === 1) event.preventDefault();
+  });
+}
+
+function keepLinksOutside(window: BrowserWindow): void {
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (linkTarget(url, GAME_URL) === 'game') return { action: 'allow' };
+    openInBrowser(url);
+    return { action: 'deny' };
+  });
+  window.webContents.on('will-navigate', (event) => {
+    if (linkTarget(event.url, GAME_URL) === 'game') return;
+    event.preventDefault();
+    openInBrowser(event.url);
+  });
+}
+
+async function offerRetry(window: BrowserWindow, failedUrl: string): Promise<void> {
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'error',
+    message: "Can't reach blubb.io",
+    detail: 'Check your internet connection and try again.',
+    buttons: ['Try again', 'Quit'],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response === 0) window.webContents.loadURL(failedUrl).catch(() => undefined);
+  else app.quit();
+}
+
+function openGame(): void {
+  const window = new BrowserWindow({
+    width: 1600,
+    height: 900,
+    minWidth: 1024,
+    minHeight: 640,
+    backgroundColor: '#000000',
+  });
+  window.setMenuBarVisibility(false);
+  askBeforeLeavingGame(window);
+  window.on('closed', () => app.quit());
+  window.webContents.on('did-fail-load', (_event, code, _description, url, isMainFrame) => {
+    if (isMainFrame && code !== LOAD_ABORTED) void offerRetry(window, url);
+  });
+  window.loadURL(GAME_URL).catch(() => undefined);
+}
+
+function focusGame(): void {
+  const [window] = BrowserWindow.getAllWindows();
+  if (window === undefined) return;
+  if (window.isMinimized()) window.restore();
+  window.focus();
+}
+
+if (app.requestSingleInstanceLock()) {
+  app.on('second-instance', focusGame);
+  app.on('browser-window-created', (_event, window) => keepLinksOutside(window));
+  void app.whenReady().then(openGame);
+} else {
+  app.quit();
+}

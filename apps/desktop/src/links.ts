@@ -1,0 +1,8 @@
+export type LinkTarget = 'game' | 'browser' | 'blocked';
+
+export function linkTarget(link: string, gameUrl: string): LinkTarget {
+  if (!URL.canParse(link)) return 'blocked';
+  const { origin, protocol } = new URL(link);
+  if (origin === new URL(gameUrl).origin) return 'game';
+  return protocol === 'https:' || protocol === 'mailto:' ? 'browser' : 'blocked';
+}

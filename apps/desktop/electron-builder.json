@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  "appId": "io.blubb.desktop",
+  "files": ["dist/main.js"],
+  "toolsets": { "appimage": "1.0.3" },
+  "directories": { "output": "release" },
+  "mac": {
+    "category": "public.app-category.games",
+    "target": { "target": "dmg", "arch": "universal" },
+    "artifactName": "blubbio-mac.${ext}",
+    "identity": "-"
+  },
+  "win": {
+    "target": { "target": "nsis", "arch": "x64" },
+    "artifactName": "blubbio-windows.${ext}"
+  },
+  "linux": {
+    "category": "Game",
+    "target": { "target": "AppImage", "arch": "x64" },
+    "artifactName": "blubbio-linux.${ext}"
+  }
+}

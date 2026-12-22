@@ -13,6 +13,26 @@ Merge PRs into `main`, then merge release-please's release PR. That tags `vX.Y.Z
 **Deploy**: the API on DigitalOcean (migrations run on start), then the web app on Vercel.
 Redeploy by hand: Actions → Deploy → Run workflow.
 
+## Desktop app
+
+`apps/desktop` is an Electron window on https://blubb.io. It holds no copy of the game: the login
+cookie only works on that address, and the page always matches the API. So a web deploy reaches the
+desktop app at once, and players need a new download only for a change to `apps/desktop` or a newer
+Electron.
+
+Every release runs **Desktop app**: it packages the app for macOS, Windows and Linux, opens each one,
+and puts the files in the GitHub release `desktop`, so their links never change
+(`releases/download/desktop/blubbio-mac.dmg`, `blubbio-windows.exe`, `blubbio-linux.AppImage`). A
+system whose build fails keeps its last file. To build again: Actions → Desktop app → Run workflow,
+with the newest release's tag (`v1.38.0`).
+
+Locally: `npm start -w desktop` opens the dev server's game (`npm run dev`), and
+`npm run package -w desktop` builds the installer for your system into `apps/desktop/release`.
+
+The builds aren't signed, so macOS and Windows warn at the first start, and passkeys don't work in
+the macOS app. Signing needs an Apple Developer account and a Windows certificate; electron-builder
+reads both from secrets.
+
 ## Secrets
 
 GitHub: `RELEASE_PLEASE_TOKEN` (repo); `DIGITALOCEAN_ACCESS_TOKEN`, `DIGITALOCEAN_APP_ID`,

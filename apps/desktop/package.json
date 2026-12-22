@@ -1,0 +1,29 @@
+{
+  "name": "desktop",
+  "version": "0.0.0",
+  "private": true,
+  "productName": "blubb.io",
+  "description": "blubb.io, a multiplayer bubble-shooter",
+  "author": "blubb.io",
+  "type": "module",
+  "main": "./dist/main.js",
+  "scripts": {
+    "start": "tsup && electron .",
+    "build": "tsup",
+    "package": "tsup && electron-builder --publish never",
+    "smoke": "node scripts/smoke.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --type-aware",
+    "lint:fix": "oxlint --type-aware --fix",
+    "clean": "rm -rf dist release .turbo",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright": "^1.65.2",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
