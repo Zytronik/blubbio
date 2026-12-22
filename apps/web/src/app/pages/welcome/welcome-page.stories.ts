@@ -26,6 +26,22 @@ export const EnterUsername: Story = {
   },
 };
 
+export const MacDesktopApp: Story = {
+  decorators: [storyApp({ session: null })],
+  beforeEach: (): (() => void) => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) blubb.io/1.38.0 Electron/45.8.2',
+      configurable: true,
+    });
+    return (): void => void Reflect.deleteProperty(navigator, 'userAgent');
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('button', { name: 'Play as guest' });
+    await expect(canvas.queryByRole('button', { name: 'Sign in with a passkey' })).toBeNull();
+  },
+};
+
 const passkeyPrompts: CredentialRequestOptions[] = [];
 const conditionalMediation = PublicKeyCredential.isConditionalMediationAvailable;
 

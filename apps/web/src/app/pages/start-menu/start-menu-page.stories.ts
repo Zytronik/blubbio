@@ -13,7 +13,18 @@ export default meta;
 
 type Story = StoryObj<StartMenuPage>;
 
-export const Menu: Story = { decorators: [storyApp()] };
+export const Menu: Story = {
+  decorators: [
+    storyApp(),
+    applicationConfig({ providers: [{ provide: DESKTOP_SYSTEM, useValue: 'mac' }] }),
+  ],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('link', { name: 'Desktop app' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/download$/),
+    );
+  },
+};
 export const Admin: Story = { decorators: [storyApp({ session: 'admin' })] };
 export const WithoutDesktopApp: Story = {
   decorators: [

@@ -9,13 +9,15 @@ import {
   startAuthentication,
   startRegistration,
 } from '@simplewebauthn/browser';
+import { isMacDesktopApp } from '../desktop/desktop-app';
 
 export function passkeysWork(): boolean {
-  return browserSupportsWebAuthn();
+  const macOsRefusesUnsignedApps = isMacDesktopApp();
+  return browserSupportsWebAuthn() && !macOsRefusesUnsignedApps;
 }
 
-export function passkeyAutofillWorks(): Promise<boolean> {
-  return browserSupportsWebAuthnAutofill();
+export async function passkeyAutofillWorks(): Promise<boolean> {
+  return passkeysWork() && (await browserSupportsWebAuthnAutofill());
 }
 
 export function createPasskey(

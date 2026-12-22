@@ -11,7 +11,7 @@ interface Download {
   firstStart: string;
 }
 
-const LATEST_RELEASE = 'https://github.com/Zytronik/blubbio/releases/latest/download';
+const DOWNLOADS_URL = 'https://github.com/Zytronik/blubbio/releases/download/desktop';
 
 const DOWNLOADS: Download[] = [
   {
@@ -55,7 +55,7 @@ const DOWNLOADS: Download[] = [
           <a
             appButton
             [tone]="download.system === system ? 'primary' : 'secondary'"
-            [href]="latest + '/' + download.file"
+            [href]="url + '/' + download.file"
             >Download for {{ download.name }}</a
           >
         </section>
@@ -65,7 +65,7 @@ const DOWNLOADS: Download[] = [
 })
 export class DownloadPage {
   protected readonly system = inject(DESKTOP_SYSTEM);
-  protected readonly latest = LATEST_RELEASE;
+  protected readonly url = DOWNLOADS_URL;
   protected readonly downloads = [
     ...DOWNLOADS.filter(({ system }) => system === this.system),
     ...DOWNLOADS.filter(({ system }) => system !== this.system),
@@ -84,6 +84,7 @@ export class DownloadPage {
       borderWidth: 'thick',
       borderStyle: 'solid',
       borderColor: 'accent.default',
+      rounded: 'md',
     }),
     label: css({ textStyle: 'body.label', color: 'accent.default' }),
     name: css({ textStyle: 'heading.sub' }),
