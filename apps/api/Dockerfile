@@ -11,7 +11,8 @@ COPY packages/game/package.json packages/game/
 COPY apps/web/package.json apps/web/
 COPY apps/desktop/package.json apps/desktop/
 # Only the workspaces the API needs; the web app's dependencies stay out of the image.
-RUN npm ci --workspace api --workspace @blubbio/shared --workspace @blubbio/game \n  --include-workspace-root
+RUN npm ci --workspace api --workspace @blubbio/shared --workspace @blubbio/game \
+  --include-workspace-root
 COPY turbo.json ./
 COPY packages/shared packages/shared
 COPY packages/game packages/game

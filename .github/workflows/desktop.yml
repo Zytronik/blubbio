@@ -1,17 +1,14 @@
 name: Desktop app
 
-# Every release gets the desktop app for each system (docs/deployment.md). A PR that touches the
-# app builds and opens it too, without publishing. Run it by hand to build a release's files again.
+# Every release builds the desktop app for each system (docs/deployment.md). A PR that touches the
+# app builds and opens it too, without publishing. Run it by hand to build the newest release again.
 on:
-  workflow_call:
-    inputs:
-      version:
-        type: string
-        required: true
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
-      version:
-        description: The release to add the files to, such as 1.38.0
+      tag:
+        description: The newest release, such as v1.38.0
         type: string
         required: true
   pull_request:
@@ -22,12 +19,21 @@ on:
 permissions:
   contents: read
 
+# A newer release stops an older one's builds, which could otherwise finish last and replace its files.
+concurrency:
+  group: desktop-${{ github.event.pull_request.number || 'release' }}
+  cancel-in-progress: true
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
 jobs:
   build:
     name: ${{ matrix.system }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { system: macOS, runner: macos-latest, file: blubbio-mac.dmg }
@@ -38,6 +44,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
 
       - uses: actions/setup-node@v4
         with:
@@ -47,9 +55,9 @@ jobs:
       - run: npm ci --workspace desktop --include-workspace-root
 
       - name: Package
-        env:
-          VERSION: ${{ inputs.version || '0.0.0' }}
-        run: npm run package -w desktop -- -c.extraMetadata.version="$VERSION"
+        run: |
+          version="${TAG#v}"
+          npm run package -w desktop -- -c.extraMetadata.version="${version:-0.0.0}"
 
       # A package can build and still never open its window.
       - name: Open the packaged app
@@ -65,9 +73,10 @@ jobs:
           retention-days: 3
 
   publish:
-    name: Add to the release
+    name: Publish the downloads
     needs: build
-    if: inputs.version
+    # A system that failed keeps its last file; the others still get their new one.
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -81,5 +90,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: v${{ inputs.version }}
-        run: gh release upload "$TAG" blubbio-* --clobber
+        run: |
+          gh release view desktop > /dev/null || gh release create desktop --prerelease \
+            --title "Desktop app" --notes "The newest desktop app for each system."
+          gh release upload desktop blubbio-* --clobber

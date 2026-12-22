@@ -58,6 +58,7 @@ function openGame(): void {
   });
   window.setMenuBarVisibility(false);
   askBeforeLeavingGame(window);
+  window.on('closed', () => app.quit());
   window.webContents.on('did-fail-load', (_event, code, _description, url, isMainFrame) => {
     if (isMainFrame && code !== LOAD_ABORTED) void offerRetry(window, url);
   });
@@ -73,7 +74,6 @@ function focusGame(): void {
 
 if (app.requestSingleInstanceLock()) {
   app.on('second-instance', focusGame);
-  app.on('window-all-closed', () => app.quit());
   app.on('browser-window-created', (_event, window) => keepLinksOutside(window));
   void app.whenReady().then(openGame);
 } else {
