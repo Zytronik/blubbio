@@ -9,6 +9,7 @@ import { AdminSettingsPage } from './pages/admin-settings/admin-settings-page';
 import { AdminSoloPage } from './pages/admin-solo/admin-solo-page';
 import { AdminUsersPage } from './pages/admin-users/admin-users-page';
 import { RoadmapPage } from './pages/roadmap/roadmap-page';
+import { AppPasskeyPage } from './pages/app-passkey/app-passkey-page';
 import { ChannelPage } from './pages/channel/channel-page';
 import { DevtoolsPage } from './pages/devtools/devtools-page';
 import { AdminWatchMatchPage } from './pages/admin-watch-match/admin-watch-match-page';
@@ -46,6 +47,7 @@ export const routes: Routes = [
     title: 'Welcome · blubb.io',
   },
   { path: 'reset-password', component: ResetPasswordPage, title: 'New password · blubb.io' },
+  { path: 'app-passkey', component: AppPasskeyPage, title: 'Desktop app sign-in · blubb.io' },
   { path: 'patch-notes', component: PatchNotesPage, title: 'Patch notes · blubb.io' },
   { path: 'download', component: DownloadPage, title: 'Desktop app · blubb.io' },
   { path: 'wiki', component: WikiIndexPage, title: 'Wiki · blubb.io' },

@@ -29,9 +29,11 @@ with the newest release's tag (`v1.38.0`).
 Locally: `npm start -w desktop` opens the dev server's game (`npm run dev`), and
 `npm run package -w desktop` builds the installer for your system into `apps/desktop/release`.
 
-The builds aren't signed, so macOS and Windows warn at the first start, and passkeys don't work in
-the macOS app. Signing needs an Apple Developer account and a Windows certificate; electron-builder
-reads both from secrets.
+The builds aren't signed, so macOS and Windows warn at the first start, and macOS refuses the app
+passkeys. So the macOS app signs in through the browser: it opens `/app-passkey` there with its
+challenge, and gets the passkey's answer back as a `blubbio://passkey#…` link. The challenge's token
+never leaves the app, so the answer is no use to anyone else. Signing needs an Apple Developer
+account and a Windows certificate; electron-builder reads both from secrets.
 
 ## Secrets
 

@@ -114,7 +114,9 @@ type Busy = 'add' | `rename ${string}` | `remove ${string}`;
           </button>
         </form>
       } @else {
-        <p [class]="styles.muted">This browser can't use passkeys.</p>
+        <p [class]="styles.muted">
+          You can't add a passkey here. Open blubb.io in another browser to add one.
+        </p>
       }
     </section>
   `,

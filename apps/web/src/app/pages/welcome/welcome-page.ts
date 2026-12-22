@@ -33,9 +33,10 @@ import { newPasswordControls } from '../../core/forms/new-password';
 import { flag } from '../../core/pending/pending';
 import {
   passkeyAutofillWorks,
-  passkeysWork,
+  passkeySignInWorks,
   stopPasskeyPrompt,
 } from '../../core/auth/passkey-prompt';
+import { waitingForBrowser } from '../../core/auth/browser-passkey';
 
 type Step = 'username' | 'login' | 'register' | 'forgot';
 
@@ -56,7 +57,8 @@ export class WelcomePage {
 
   protected readonly step = signal<Step>('username');
   protected readonly checking = signal(false);
-  protected readonly passkeys = passkeysWork();
+  protected readonly passkeys = passkeySignInWorks();
+  protected readonly waitingForBrowser = waitingForBrowser;
   protected readonly supportEmail = SUPPORT_EMAIL;
   protected readonly limits = {
     username: USERNAME_MAX_LENGTH,
