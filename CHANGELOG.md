@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.38.0](https://github.com/Zytronik/blubbio/compare/v1.37.0...v1.38.0) (2026-12-22)
+
+
+### Features
+
+* **desktop:** play blubb.io in its own window on macOS, Windows and Linux ([#302](https://github.com/Zytronik/blubbio/issues/302)) ([b7d9d6e](https://github.com/Zytronik/blubbio/commit/b7d9d6e056fa0930abf1579440e214907a41d943))
+* **web:** download the desktop app from the start menu ([#303](https://github.com/Zytronik/blubbio/issues/303)) ([07c7e68](https://github.com/Zytronik/blubbio/commit/07c7e685084a34e25d01d7ab88a9532346b905e9))
+
+
+### Bug Fixes
+
+* **api:** ranked never queues a player who made a room or went offline meanwhile ([#298](https://github.com/Zytronik/blubbio/issues/298)) ([c01fb86](https://github.com/Zytronik/blubbio/commit/c01fb86556ca9696934224471b7cbd59150b9deb))
+* close the races and silent failures an audit of the codebase found ([#301](https://github.com/Zytronik/blubbio/issues/301)) ([ba3478c](https://github.com/Zytronik/blubbio/commit/ba3478cdf18b67cc321bac1265c547855ce97007))
+
 ## [1.37.0](https://github.com/Zytronik/blubbio/compare/v1.36.0...v1.37.0) (2026-12-15)
 
 
