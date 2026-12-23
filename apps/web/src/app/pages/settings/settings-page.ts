@@ -12,6 +12,7 @@ import type { HandlingSettings } from '@blubbio/game';
 import { Router } from '@angular/router';
 import { css } from 'styled-system/css';
 import { AudioService } from '../../core/audio/audio.service';
+import { DiscordStatus, canShowOnDiscord } from '../../core/desktop/discord-status';
 import { AuthStore } from '../../core/auth/auth.store';
 import { KeyBindingField } from './features/key-binding-field/key-binding-field';
 import { SliderField } from '../../features/slider-field/slider-field';
@@ -177,6 +178,14 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
                   (checkedChange)="store.update({ notifications: { friendsOnline: $event } })"
                 />
               }
+              @if (discord) {
+                <app-checkbox-field
+                  label="Show on Discord"
+                  hint="Your Discord profile says what you're playing, with a link to join your room unless it's private."
+                  [checked]="discord.shown()"
+                  (checkedChange)="discord.show($event)"
+                />
+              }
               <div>
                 <button type="button" appButton tone="secondary" (click)="logout()">
                   {{ auth.isGuest() ? 'Leave' : 'Log out' }}
@@ -213,6 +222,7 @@ export class SettingsPage {
       ? CONTROL_ACTIONS
       : CONTROL_ACTIONS.filter((action) => !ADMIN_ACTIONS.includes(action)),
   );
+  protected readonly discord = canShowOnDiscord() ? inject(DiscordStatus) : null;
   protected readonly controls = CONTROLS;
   protected readonly defaults = DEFAULT_SETTINGS;
   protected readonly limits = SETTING_LIMITS;

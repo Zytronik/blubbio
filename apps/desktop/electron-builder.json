@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
   "appId": "io.blubb.desktop",
-  "files": ["dist/main.js"],
+  "files": ["dist/main.js", "dist/preload.cjs"],
   "toolsets": { "appimage": "1.0.3" },
   "directories": { "output": "release" },
   "mac": {

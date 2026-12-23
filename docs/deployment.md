@@ -1,9 +1,9 @@
 # Deployment
 
-| | Frontend | API | Database | Files | Deployed |
-| --- | --- | --- | --- | --- | --- |
-| Local | `localhost:4200` | `localhost:3000` | Neon dev | Blob dev | never (`npm run dev`) |
-| Prod | `blubb.io` (Vercel) | `api.blubb.io` (DigitalOcean) | Neon prod | Blob prod | on release |
+|       | Frontend            | API                           | Database  | Files     | Deployed              |
+| ----- | ------------------- | ----------------------------- | --------- | --------- | --------------------- |
+| Local | `localhost:4200`    | `localhost:3000`              | Neon dev  | Blob dev  | never (`npm run dev`) |
+| Prod  | `blubb.io` (Vercel) | `api.blubb.io` (DigitalOcean) | Neon prod | Blob prod | on release            |
 
 No previews: Vercel's git deployments are off (`vercel.json`). Test locally.
 
@@ -43,6 +43,20 @@ Installed apps run the newest web app, so these names never change: the `/app-pa
 `blubbio://` links, the `blubbio:link` event that hands one to the page, and `PasskeysInBrowser` in
 the user agent, without which (1.38.0) the page hides the passkey button. macOS only sends the links
 to a packaged app that was opened once, so signing in with a passkey can't finish in `npm start`.
+
+### Discord status
+
+The desktop app shows on Discord what a player plays. Whether it does is saved on the computer, not
+in the account: only the desktop app has the choice, and other open tabs save the whole account
+settings. The page writes the whole activity (`packages/shared/src/discord.ts`, sent by
+`DiscordStatus`) and hands it to `window.blubbioDiscord`, a name that never changes either. The app
+only passes it to the Discord app on the same computer, so new texts need no new download. Browsers
+can't reach Discord, so there `DiscordStatus` never starts.
+
+The application "blubb.io" in the Discord Developer Portal gives the name and the icon. Its
+Application ID is public and lives in `discord-status.ts`; an open app keeps the ID it started with.
+Private rooms show no name and no link. Discord hides a player's own buttons from them, so testing
+"Join room" takes a second Discord account.
 
 ## Secrets
 

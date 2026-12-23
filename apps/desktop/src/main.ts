@@ -1,4 +1,6 @@
-import { app, BrowserWindow, dialog, shell } from 'electron';
+import { join } from 'node:path';
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { type Discord, connectDiscord } from './discord';
 import { linkTarget } from './links';
 
 const GAME_URL = app.isPackaged ? 'https://blubb.io' : 'http://localhost:4200';
@@ -64,6 +66,7 @@ function openGame(): void {
     minHeight: 640,
     fullscreen: true,
     backgroundColor: '#000000',
+    webPreferences: { preload: join(import.meta.dirname, 'preload.cjs') },
   });
   window.setMenuBarVisibility(false);
   askBeforeLeavingGame(window);
@@ -73,6 +76,16 @@ function openGame(): void {
     if (isMainFrame && code !== LOAD_ABORTED) void offerRetry(window, url);
   });
   window.loadURL(GAME_URL).catch(() => undefined);
+}
+
+function showOnDiscord(): void {
+  let discord: Discord | null = null;
+  ipcMain.on('discord', ({ senderFrame }, appId: string, activity: object | null) => {
+    if (senderFrame?.origin !== new URL(GAME_URL).origin) return;
+    if (!discord && activity === null) return;
+    discord ??= connectDiscord(appId);
+    discord.show(activity);
+  });
 }
 
 function focusGame(): void {
@@ -98,6 +111,7 @@ if (app.requestSingleInstanceLock()) {
   });
   app.on('second-instance', focusGame);
   app.on('browser-window-created', (_event, window) => keepLinksOutside(window));
+  showOnDiscord();
   void app.whenReady().then(openGame);
 } else {
   app.quit();

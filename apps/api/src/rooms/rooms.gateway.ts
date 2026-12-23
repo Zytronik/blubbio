@@ -171,6 +171,7 @@ export class RoomsGateway
     this.presence.seen(user);
     this.leaveTimers.stop(id);
     const room = this.rooms.setConnected(id, null);
+    if (!room) socket.emit('room:update', null);
     await socket.join(playerChannel(id));
     if (room) {
       await socket.join(roomChannel(room.id));
