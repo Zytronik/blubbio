@@ -94,12 +94,7 @@ export class NotificationsPage {
     message: css({ display: 'flex', flexDir: 'column', flex: '1', minW: '0' }),
     end: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
     name: css({ textStyle: 'body.label' }),
-    text: css({
-      textStyle: 'body.default',
-      fontWeight: 'normal',
-      letterSpacing: 'normal',
-      textTransform: 'none',
-    }),
+    text: css({ textStyle: 'body.plain' }),
     new: css({ textStyle: 'body.label', color: 'accent.default' }),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
   };

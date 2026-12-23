@@ -19,6 +19,15 @@ export const textStyles = defineTextStyles({
     default: {
       value: { fontSize: 'md', lineHeight: 'normal' },
     },
+    plain: {
+      value: {
+        fontSize: 'md',
+        lineHeight: 'normal',
+        fontWeight: 'normal',
+        letterSpacing: 'normal',
+        textTransform: 'none',
+      },
+    },
     small: {
       value: { fontSize: 'sm', lineHeight: 'normal' },
     },
