@@ -15,6 +15,7 @@ import { SoloResults } from '../solo-results/solo-results';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Screen, FormButton, GameView, SoloResults, SoloLeaderboard],
   providers: [SoloRun],
+  host: { '[attr.title]': 'null' },
   template: `
     @let current = run.phase();
     @switch (current.name) {

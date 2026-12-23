@@ -142,6 +142,13 @@ for (const [file, text] of source) {
     );
   }
 }
+for (const [file, text] of source) {
+  if (/\btitle = input\b/.test(text) && !text.includes("'[attr.title]': 'null'")) {
+    problems.push(
+      `${file}: the browser shows its title as a tooltip over everything in it; add '[attr.title]': 'null' to host.`,
+    );
+  }
+}
 if (existsSync(path.join(APP, 'components'))) {
   problems.push('components/: components live in ui/, features/ or their page.');
 }

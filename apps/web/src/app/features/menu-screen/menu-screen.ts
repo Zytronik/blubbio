@@ -33,6 +33,7 @@ type ShownEntry = MenuEntry & { about: string | null };
   selector: 'app-menu-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MenuSound, Screen],
+  host: { '[attr.title]': 'null' },
   template: `
     <app-screen [title]="title()" [mode]="mode()" [backKey]="backPath()">
       @if (shown().length > 0) {

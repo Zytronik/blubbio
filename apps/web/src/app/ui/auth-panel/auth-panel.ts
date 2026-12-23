@@ -13,6 +13,7 @@ export const AUTH_STYLES = {
 @Component({
   selector: 'app-auth-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.title]': 'null' },
   template: `
     <main [class]="styles.page">
       <section [class]="styles.panel">
