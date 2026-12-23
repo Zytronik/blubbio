@@ -11,6 +11,7 @@ import { type TestApi, useTestApi } from '../testing/test-api';
 import { hasTestDatabase } from '../testing/test-database';
 import { DataSource } from 'typeorm';
 import { Players } from '../users/players';
+import { MAX_FAILED_LOGINS } from './login-limit';
 import { RefreshTokenEntity } from './refresh-token.entity';
 
 async function resetToken(api: TestApi, user: SessionUser): Promise<string> {
@@ -118,6 +119,25 @@ describe.skipIf(!hasTestDatabase)('auth', () => {
       });
       expect(wrong).toMatchObject({ status: 401 });
       expect(unknown).toMatchObject({ status: 401, body: wrong.body });
+    });
+
+    it('stops a network that keeps guessing, without locking the player out', async () => {
+      await register(api(), 'Ann');
+      const from = { 'do-connecting-ip': '203.0.113.7' };
+      const guess = { username: 'Ann', password: 'wrong password' };
+      for (let attempt = 0; attempt < MAX_FAILED_LOGINS; attempt++) {
+        const reply = await call(api(), 'POST', '/auth/login', { headers: from, body: guess });
+        expect(reply.status).toBe(401);
+      }
+      const stopped = await call(api(), 'POST', '/auth/login', {
+        headers: from,
+        body: { username: 'Ann', password: PASSWORD },
+      });
+      expect(stopped).toMatchObject({
+        status: 429,
+        body: { message: 'Too many failed logins. Try again in a few minutes.' },
+      });
+      await login(api(), 'Ann');
     });
 
     it('turns away a banned player', async () => {
