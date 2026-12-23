@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AudioService } from './core/audio/audio.service';
-import { DEVTOOLS_WINDOW, DevtoolsLink } from './core/devtools/devtools-link';
+import { DevtoolsLink, inDevtoolsWindow } from './core/devtools/devtools-link';
 import { AuthStore } from './core/auth/auth.store';
 import { LeaveGameDialog } from './features/leave-game-dialog/leave-game-dialog';
 import { RankedQueue } from './features/ranked-queue/ranked-queue';
@@ -30,7 +30,7 @@ import { SettingsStore } from './core/settings/settings.store';
   `,
 })
 export class App {
-  protected readonly devtoolsWindow = window.name === DEVTOOLS_WINDOW;
+  protected readonly devtoolsWindow = inDevtoolsWindow();
 
   constructor() {
     inject(SettingsStore);

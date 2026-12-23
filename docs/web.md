@@ -22,13 +22,16 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 - The socket connects when the app starts, not when a page needs it: being connected is being
   online, for the channel and for friends.
 - **The loading screen** is plain HTML and CSS in `index.html`, so it shows before any code or
-  styles arrive. That's why its colors are written out: the tokens come with the styles. It leaves
-  (`showFirstPageOnceLoaded`) once the first page has everything it asked for (Angular's
-  `whenStable`: the session, settings, the page's own data) and the game has loaded, but never
-  later than `LONGEST_WAIT_MS`. What fails to load holds nothing up. If the code itself never
-  arrives, CSS alone shows a hint. Music isn't waited for: it's 10 MB and streams.
+  styles arrive. That's why its colors and font are written out: the tokens come with the styles.
+  It stays until the first page is open (`showFirstPageOnceLoaded`), so a server that never answers
+  leaves it up, and CSS alone shows a hint after a while. From then on the page's own requests
+  (Angular's `whenStable`) and the game get `LONGEST_WAIT_ONCE_OPEN_MS` more, so a slow one can't
+  hide a page that's ready. Until it leaves, the page behind it is `inert` and gets no keys. Music
+  isn't waited for: it's 10 MB and streams.
+- **The stylesheet** arrives after the page in production, so what reads a token at the start waits
+  for `stylesLoaded`: the game's loader reads the font from one.
 - Lazy routes keep the first download small: the wiki brings the markdown renderer, and the
-  replay screen its own code. The router loads both once the first page is open.
+  replay screen its own code. The router loads both after the first navigation.
 - A game starts once Pixi, the boards' font and the sounds have loaded (`GameLoader`). That's
   usually during the loading screen; if not, the ranked queue, a room's Ready and the game itself
   wait for it, so a match's start is well within the countdown.

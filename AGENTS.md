@@ -231,10 +231,10 @@ src/database/migrations/<Name>`), snake_case names, entities in `ENTITIES`. A te
 - Every control takes `disabled` and `pending`, with a story for each. Pending shows the spinner
   and `aria-busy`; on an action it also disables, on navigation and text fields it doesn't. Pass
   `pending` wherever a control waits on the server or a load.
-- The loading screen (`index.html`) stays until the first page and the game have loaded
-  (`showFirstPageOnceLoaded`); a game or a room's Ready waits for `GameLoader` if they haven't.
-  Leaving a running game asks first (`ActiveGameService`, `leaveGameGuard`); watching isn't playing. The `back` control (Escape) goes where the screen's Back link goes (`BackKey`;
-  `backKey` elsewhere); dialogs and key binding take it first.
+- The loading screen (`index.html`) stays until the first page is ready
+  (`showFirstPageOnceLoaded`); games wait for `GameLoader`. Leaving a running game asks first
+  (`ActiveGameService`, `leaveGameGuard`); watching isn't playing. The `back` control (Escape) goes
+  where Back links go (`BackKey`; `backKey` elsewhere); dialogs and key binding take it first.
 - Boards are drawn with `drawBoards` (`core/game/boards.ts`); `MountedBoards` owns the renderers
   and the loop and destroys them with the screen.
 

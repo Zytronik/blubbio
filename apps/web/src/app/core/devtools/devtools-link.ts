@@ -26,7 +26,11 @@ export interface SharedGame extends DevtoolsGame {
 type DevtoolsMessage =
   { type: 'game'; game: DevtoolsGame } | { type: 'gone'; id: string } | { type: 'open' };
 
-export const DEVTOOLS_WINDOW = 'blubbio-devtools';
+const DEVTOOLS_WINDOW = 'blubbio-devtools';
+
+export function inDevtoolsWindow(): boolean {
+  return window.name === DEVTOOLS_WINDOW;
+}
 const CHANNEL = 'blubbio-devtools';
 const DEVTOOLS_PATH = '/admin/devtools';
 const SHARE_MS = 250;

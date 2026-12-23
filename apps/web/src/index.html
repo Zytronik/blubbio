@@ -19,9 +19,11 @@
         background: #000000;
         color: #ffffff;
         font:
-          900 32px / 1 'Avenir Next',
-          Avenir,
-          system-ui,
+          900 32px / 1 Avenir,
+          'Avenir Next',
+          'Nunito Sans',
+          Helvetica,
+          Arial,
           sans-serif;
       }
       #loading-screen .bubbles {
@@ -122,7 +124,7 @@
       <p role="status" aria-label="Loading blubb.io">blubb.io</p>
       <p class="slow">This is taking a while. Check your connection, or reload the page.</p>
     </div>
-    <app-root></app-root>
+    <app-root inert></app-root>
     <noscript>
       <style>
         #loading-screen {

@@ -1,24 +1,23 @@
 import { ApplicationRef, inject } from '@angular/core';
 import { NavigationEnd, NavigationError, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
-import { DEVTOOLS_WINDOW } from '../devtools/devtools-link';
+import { inDevtoolsWindow } from '../devtools/devtools-link';
 import { GameLoader } from '../game/game-loader';
+import { wait } from '../time/timers';
+import { stylesLoaded } from './styles-loaded';
 
 const SHORTEST_SHOWN_MS = 800;
-const LONGEST_WAIT_MS = 10_000;
+const LONGEST_WAIT_ONCE_OPEN_MS = 2000;
 const FADE_MS = 350;
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function holdKey(event: KeyboardEvent): void {
+  event.stopImmediatePropagation();
 }
 
-function documentLoaded(): Promise<unknown> {
-  return document.readyState === 'complete'
-    ? Promise.resolve()
-    : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
-}
-
-export async function leaveLoadingScreen(): Promise<void> {
+async function leaveLoadingScreen(): Promise<void> {
+  const page = document.querySelector('app-root');
+  page?.removeAttribute('inert');
+  page?.querySelector<HTMLElement>('[autofocus]')?.focus();
   const screen = document.getElementById('loading-screen');
   if (!screen) return;
   screen.classList.add('loaded');
@@ -28,17 +27,19 @@ export async function leaveLoadingScreen(): Promise<void> {
 
 export async function showFirstPageOnceLoaded(): Promise<void> {
   const app = inject(ApplicationRef);
-  const game = inject(GameLoader);
-  const firstPage = firstValueFrom(
+  window.addEventListener('keydown', holdKey, { capture: true });
+  const game = inDevtoolsWindow() ? null : inject(GameLoader).load();
+  const pageOpen = firstValueFrom(
     inject(Router).events.pipe(
       filter((event) => event instanceof NavigationEnd || event instanceof NavigationError),
     ),
-  ).then(() => app.whenStable());
-  const styles = documentLoaded();
-  const playable = window.name === DEVTOOLS_WINDOW ? styles : styles.then(() => game.load());
-  await Promise.race([
-    Promise.allSettled([firstPage, playable, wait(SHORTEST_SHOWN_MS - performance.now())]),
-    wait(LONGEST_WAIT_MS),
+  );
+  const rest = Promise.allSettled([game, pageOpen.then(() => app.whenStable())]);
+  await Promise.all([
+    pageOpen.then(() => Promise.race([rest, wait(LONGEST_WAIT_ONCE_OPEN_MS)])),
+    stylesLoaded(),
+    wait(SHORTEST_SHOWN_MS - performance.now()),
   ]);
+  window.removeEventListener('keydown', holdKey, { capture: true });
   await leaveLoadingScreen();
 }

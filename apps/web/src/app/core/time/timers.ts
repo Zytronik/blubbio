@@ -1,5 +1,9 @@
 import { DestroyRef, inject, signal, type Signal } from '@angular/core';
 
+export function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export function frameLoop(draw: (now: number) => void): () => void {
   let stopped = false;
   let frame = 0;
