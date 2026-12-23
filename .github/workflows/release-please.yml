@@ -33,6 +33,9 @@ jobs:
     name: Deploy
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read
+      statuses: read
     uses: ./.github/workflows/deploy.yml
     with:
       version: ${{ needs.release-please.outputs.version }}

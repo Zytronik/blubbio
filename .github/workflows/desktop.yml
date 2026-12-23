@@ -32,6 +32,8 @@ jobs:
     name: ${{ matrix.system }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -46,6 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -64,7 +67,9 @@ jobs:
         timeout-minutes: 3
         run: ${{ runner.os == 'Linux' && 'xvfb-run' || '' }} npm run smoke -w desktop
 
-      - uses: actions/upload-artifact@v4
+      - name: Keep the file of a PR for trying it out
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.file }}
           path: apps/desktop/release/${{ matrix.file }}
@@ -72,25 +77,10 @@ jobs:
           compression-level: 0
           retention-days: 3
 
-  publish:
-    name: Publish the downloads
-    needs: build
-    # A system that failed keeps its last file; the others still get their new one.
-    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          merge-multiple: true
-
-      - name: Upload
+      # Each system publishes its own file, so one that fails or waits for a runner holds up no other.
+      - name: Publish the download
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          gh release view desktop > /dev/null || gh release create desktop --prerelease \
-            --title "Desktop app" --notes "The newest desktop app for each system."
-          gh release upload desktop blubbio-* --clobber
+        run: gh release upload desktop "apps/desktop/release/${{ matrix.file }}" --clobber

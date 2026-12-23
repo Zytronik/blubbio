@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  statuses: read
 
 concurrency:
   group: deploy-production
@@ -48,10 +49,13 @@ jobs:
     needs: api
     runs-on: ubuntu-latest
     environment: production
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
-      - name: Trigger the Vercel Deploy Hook
+      # The hook only starts the build. Vercel reports how it went as a status on the commit.
+      - name: Deploy and wait until it's live
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
           VERSION: ${{ inputs.version || 'latest main' }}
         run: |
@@ -59,5 +63,22 @@ jobs:
             echo "::error::VERCEL_DEPLOY_HOOK_URL is not set in the production environment"
             exit 1
           fi
+          started=$(date -u +%FT%TZ)
           curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_URL"
-          echo "Deploying web $VERSION; follow the build in the Vercel dashboard." >> "$GITHUB_STEP_SUMMARY"
+          sha=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          state=pending
+          for _ in $(seq 60); do
+            sleep 10
+            state=$(gh api "repos/$REPO/commits/$sha/statuses" \
+              --jq "map(select(.context == \"Vercel\" and .created_at >= \"$started\")) | first.state // \"pending\"") || state=pending
+            [ "$state" = pending ] || break
+          done
+          if [ "$state" = pending ]; then
+            echo "::error::Vercel reported no result for ${sha:0:8} within 10 minutes. Look in the Vercel dashboard whether it's live."
+            exit 1
+          fi
+          if [ "$state" != success ]; then
+            echo "::error::Vercel's build of the web app failed ($state). The old version stays live; see the Vercel dashboard."
+            exit 1
+          fi
+          echo "Web deployed: $VERSION" >> "$GITHUB_STEP_SUMMARY"
