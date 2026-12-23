@@ -16,8 +16,9 @@ board's state each frame; nothing here changes the game.
   the host itself (`ResizeObserver`). The canvas sits absolutely in its host, so it never sets the
   host's size. It goes first in its host: positioned elements paint in document order, so
   banners the screen puts over the board (the countdown, Topped out, KO) stay on top.
-- Pixi is imported when the first game loads (`BoardRenderer.preload`), so it isn't part of the
-  app's first download.
+- Pixi is imported behind the loading screen (`BoardRenderer.preload`), so it isn't part of the
+  app's first download. Pixi itself imports its WebGL renderer only when one is made, so `preload`
+  makes one and throws it away.
 
 ## The bubble's look
 
