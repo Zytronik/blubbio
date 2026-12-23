@@ -10,8 +10,13 @@ No previews: Vercel's git deployments are off (`vercel.json`). Test locally.
 ## Releasing
 
 Merge PRs into `main`, then merge release-please's release PR. That tags `vX.Y.Z` and runs
-**Deploy**: the API on DigitalOcean (migrations run on start), then the web app on Vercel.
+**Deploy**: the API on DigitalOcean (migrations run on start), then the web app on Vercel. It's green
+once both are live: Vercel's result is read from the status it sets on the commit.
 Redeploy by hand: Actions → Deploy → Run workflow.
+
+Browsers keep the web app's `.js` and `.css` files for a year, because their names carry a hash of
+their content (`vercel.json`). One that doesn't exist answers 404 with `no-store`, so no browser
+keeps `index.html` or the 404 in its place.
 
 ## Desktop app
 
@@ -23,8 +28,8 @@ Electron.
 Every release runs **Desktop app**: it packages the app for macOS, Windows and Linux, opens each one,
 and puts the files in the GitHub release `desktop`, so their links never change
 (`releases/download/desktop/blubbio-mac.dmg`, `blubbio-windows.exe`, `blubbio-linux.AppImage`). A
-system whose build fails keeps its last file. To build again: Actions → Desktop app → Run workflow,
-with the newest release's tag (`v1.38.0`).
+system whose build fails keeps its last file, and the others don't wait for it. To build again:
+Actions → Desktop app → Run workflow, with the newest release's tag (`v1.38.0`).
 
 Locally: `npm start -w desktop` opens the dev server's game (`npm run dev`), and
 `npm run package -w desktop` builds the installer for your system into `apps/desktop/release`.
