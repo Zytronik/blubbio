@@ -96,7 +96,7 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
   `/admin/users` (search, promote/demote, ban, delete with their games, reset link; never
   oneself). Pages reload every few seconds (`liveResource`). The levels editor can write the table
   from curves (`levelsFromCurves`); only the table is saved.
-- API under `/api/admin` (`@AdminOnly()`): `rooms`, `games`, `game-settings` (`PUT /:mode`,
+- API under `/api/admin` (`@AdminOnly()`): `rooms`, `games`, `messages`, `game-settings` (`PUT /:mode`,
   `PUT /global`), `users` (`/:id/role|ban|reset-link`). A ban (`users.banned_at`) blocks login and
   refresh and ends refresh tokens; role changes and bans reach a session at its next refresh.
 - Admins watch solo games (`/admin/<mode>/:playerId`) and room matches (`/admin/rooms/:roomId`)
@@ -117,8 +117,8 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
   `NEWS_RANK`), player search and friends. Types: `packages/shared/src/social.ts`.
 - Friends ask and accept (`friendships`, one row per pair, `accepted_at` null while asked); users
   only (`/api/friends`, `FriendsStore`). What they do is `PlayerActivity` (`PresenceService`), solo
-  games watchable at `/watch/:playerId`. `FriendAlerts` toasts `friend:*` after the player's game.
-- `/notifications` (users only) reads `friendships`' dates; `users.notices_read_at`: what's unread.
+  games watchable at `/watch/:playerId`. `NoticeAlerts` toasts `friend:*` after the player's game.
+- `/notifications`: `friendships`' dates, admins' `messages`; unread by `users.notices_read_at`.
 - `/roadmap` (`packages/shared/src/roadmap.ts`): one `FeatureStatus` puts a request on the
   roadmap or in the list. Users post and vote (one per player); admins set the status and delete.
 

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ADMIN_USERS_PAGE_SIZE, passwordResetPath, type AdminUser } from '@blubbio/shared';
 import { debounceTime, map } from 'rxjs';
 import { css } from 'styled-system/css';
@@ -42,6 +43,7 @@ interface ResetLink {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     DatePipe,
     Screen,
     FormField,
@@ -100,6 +102,14 @@ interface ResetLink {
                     Unban
                   </button>
                 } @else {
+                  <a
+                    appButton
+                    tone="secondary"
+                    size="sm"
+                    routerLink="/admin/messages"
+                    [queryParams]="{ to: user.username }"
+                    >Message</a
+                  >
                   <button
                     type="button"
                     appButton

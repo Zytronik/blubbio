@@ -37,14 +37,14 @@ export class AwayAlert {
     document.addEventListener('visibilitychange', back);
   }
 
-  show(text: string, link: string): void {
+  show(text: string, link: string | null): void {
     if (!isAway()) return;
     this.title.setAlert(text);
     this.notification = systemNotification(text);
     this.notification?.addEventListener('click', () => {
       window.focus();
       this.clear();
-      void this.router.navigateByUrl(link);
+      if (link !== null) void this.router.navigateByUrl(link);
     });
   }
 

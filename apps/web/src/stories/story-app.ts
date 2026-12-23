@@ -130,7 +130,7 @@ export function storyApp({
     providers: [
       provideRouter([{ path: '**', children: [] }], withComponentInputBinding()),
       provideHttpClient(withInterceptors([fakeApi(answers)])),
-      { provide: SocketService, useValue: fakeSocket(socket, events) },
+      { provide: SocketService, useFactory: () => fakeSocket(socket, events) },
       provideAppInitializer(async (): Promise<void> => {
         const auth = inject(AuthStore);
         await init?.();

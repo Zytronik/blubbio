@@ -37,20 +37,33 @@ export interface PlayerSearchQuery {
 
 export const PLAYER_SEARCH_LIMIT = 10;
 
+export const MESSAGE_PRIORITIES = ['normal', 'high'] as const;
+export type MessagePriority = (typeof MESSAGE_PRIORITIES)[number];
+
+export const MESSAGE_MAX_LENGTH = 200;
+
+export interface AdminMessage {
+  text: string;
+  priority: MessagePriority;
+}
+
+export interface NewAdminMessage extends AdminMessage {
+  to: string | null;
+}
+
 export interface SocialServerEvents {
   'friend:online': (username: string) => void;
   'friend:requested': (username: string) => void;
   'friend:accepted': (username: string) => void;
+  'admin:message': (message: AdminMessage) => void;
 }
 
-export const NOTICE_KINDS = ['friend:requested', 'friend:accepted'] as const;
-export type NoticeKind = (typeof NOTICE_KINDS)[number];
+export const FRIEND_NOTICE_KINDS = ['friend:requested', 'friend:accepted'] as const;
+export type FriendNoticeKind = (typeof FRIEND_NOTICE_KINDS)[number];
 
-export interface Notice {
-  kind: NoticeKind;
-  player: PlayerCard;
-  at: IsoTime;
-}
+export type Notice =
+  | { kind: FriendNoticeKind; player: PlayerCard; at: IsoTime }
+  | { kind: 'message'; id: number; text: string; at: IsoTime };
 
 export interface NoticesOverview {
   notices: Notice[];

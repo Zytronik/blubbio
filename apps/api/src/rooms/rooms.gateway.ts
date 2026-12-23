@@ -55,6 +55,8 @@ import {
   type WatchEditResult,
   type WatchSoloResult,
   ROUND_PAUSE_MS,
+  type AdminMessage,
+  type FriendNoticeKind,
 } from '@blubbio/shared';
 import type { Server, Socket } from 'socket.io';
 import { Logger, type OnModuleDestroy } from '@nestjs/common';
@@ -204,7 +206,12 @@ export class RoomsGateway
       .emit('friend:online', username);
   }
 
-  tellPlayer(playerId: string, event: keyof SocialServerEvents, username: string): void {
+  sendMessage(playerId: string | null, message: AdminMessage): void {
+    const to = playerId === null ? this.server : this.server.to(playerChannel(playerId));
+    to.emit('admin:message', message);
+  }
+
+  tellPlayer(playerId: string, event: FriendNoticeKind, username: string): void {
     this.server.to(playerChannel(playerId)).emit(event, username);
   }
 

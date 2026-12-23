@@ -7,7 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import type { IsoTime, NoticeKind } from '@blubbio/shared';
+import type { IsoTime, FriendNoticeKind } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { listItem, spinner } from 'styled-system/recipes';
 import { AuthStore } from '../../core/auth/auth.store';
@@ -17,7 +17,7 @@ import { FriendAnswer } from '../../features/friend-answer/friend-answer';
 import { PlayerName } from '../../features/player-name/player-name';
 import { Screen } from '../../ui/screen/screen';
 
-const TEXTS: Readonly<Record<NoticeKind, string>> = {
+const TEXTS: Readonly<Record<FriendNoticeKind, string>> = {
   'friend:requested': 'sent you a friend request',
   'friend:accepted': 'accepted your friend request',
 };
@@ -31,16 +31,23 @@ const TEXTS: Readonly<Record<NoticeKind, string>> = {
       @if (!auth.hasAccount()) {
         <p [class]="styles.muted">Guests get no notifications. Register to add friends.</p>
       } @else if (store.overview()) {
-        @for (notice of notices(); track notice.kind + notice.player.id) {
+        @for (notice of notices(); track notice.key) {
           <div [class]="styles.item">
-            <app-player-name
-              [username]="notice.player.username"
-              [avatarUrl]="notice.player.avatarUrl"
-              picture="start"
-              [class]="styles.name"
-            >
-              <span [class]="styles.text">{{ notice.text }}</span>
-            </app-player-name>
+            @if (notice.kind === 'message') {
+              <span [class]="styles.message">
+                <span [class]="styles.name">The blubb.io team</span>
+                <span [class]="styles.text">{{ notice.text }}</span>
+              </span>
+            } @else {
+              <app-player-name
+                [username]="notice.player.username"
+                [avatarUrl]="notice.player.avatarUrl"
+                picture="start"
+                [class]="styles.name"
+              >
+                <span [class]="styles.text">{{ texts[notice.kind] }}</span>
+              </app-player-name>
+            }
             <span [class]="styles.end">
               @if (notice.kind === 'friend:requested') {
                 <app-friend-answer [username]="notice.player.username" />
@@ -53,7 +60,8 @@ const TEXTS: Readonly<Record<NoticeKind, string>> = {
           </div>
         } @empty {
           <p [class]="styles.muted">
-            No notifications yet. Friend requests and their answers show up here.
+            No notifications yet. Friend requests, their answers and messages from the blubb.io team
+            show up here.
           </p>
         }
       } @else if (store.failed()) {
@@ -73,14 +81,16 @@ export class NotificationsPage {
     const since = this.lastLooked();
     return (this.store.overview()?.notices ?? []).map((notice) => ({
       ...notice,
-      text: TEXTS[notice.kind],
+      key: notice.kind + (notice.kind === 'message' ? notice.id : notice.player.id),
       ago: timeAgo(notice.at, Date.now()),
       isNew: since !== null && notice.at > since,
     }));
   });
+  protected readonly texts = TEXTS;
   protected readonly loading = spinner();
   protected readonly styles = {
     item: listItem({ layout: 'wrap' }),
+    message: css({ display: 'flex', flexDir: 'column', flex: '1', minW: '0' }),
     end: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
     name: css({ textStyle: 'body.label' }),
     text: css({ textStyle: 'body.default' }),

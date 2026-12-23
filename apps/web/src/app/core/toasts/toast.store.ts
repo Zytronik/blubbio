@@ -10,10 +10,11 @@ export interface Toast {
   text: string;
 }
 
-export type Priority = { level: 'normal' } | { level: 'high'; link: string };
+export type Priority = { level: 'normal' } | { level: 'high'; link: string | null };
 
 const NORMAL: Priority = { level: 'normal' };
 const DURATION_MS = { success: 4000, error: 7000 } as const;
+const READING_MS_PER_CHARACTER = 60;
 const MAX_TOASTS = 3;
 
 export const ToastStore = signalStore(
@@ -30,7 +31,8 @@ export const ToastStore = signalStore(
     const show = (status: Toast['status'], text: string, priority: Priority = NORMAL): void => {
       const toast: Toast = { id: nextId++, status, text };
       patchState(store, { toasts: [...store.toasts(), toast].slice(-MAX_TOASTS) });
-      setTimeout(() => dismiss(toast.id), DURATION_MS[status]);
+      const readingMs = text.length * READING_MS_PER_CHARACTER;
+      setTimeout(() => dismiss(toast.id), Math.max(DURATION_MS[status], readingMs));
       if (priority.level === 'high') away.show(text, priority.link);
     };
 

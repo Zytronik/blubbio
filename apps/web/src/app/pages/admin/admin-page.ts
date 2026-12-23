@@ -70,6 +70,7 @@ export class AdminPage {
         path: '/admin/users',
         summary: this.users.hasValue() ? `${this.users.value().total} accounts` : '…',
       },
+      { label: 'Messages', path: '/admin/messages', summary: 'To everyone or one player' },
       {
         label: 'Game settings',
         path: '/admin/settings',

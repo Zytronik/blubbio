@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn } from 'storybook/test';
 import { MATCH_FOUND, MATCH_SNAPSHOT, ROOM } from '../../../stories/sample-data';
 import { serverSends, storyApp } from '../../../stories/story-app';
-import { FriendAlerts } from '../../core/channel/friend-alerts';
+import { NoticeAlerts } from '../../core/channel/notice-alerts';
 import { ActiveGameService } from '../../core/game/active-game.service';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import { MatchService } from '../../core/rooms/match.service';
@@ -44,7 +44,7 @@ export const FriendRequests: Story = {
   decorators: [
     storyApp({
       init: (): void => {
-        inject(FriendAlerts);
+        inject(NoticeAlerts);
         game = inject(ActiveGameService);
         toasts = inject(ToastStore);
       },
@@ -62,6 +62,33 @@ export const FriendRequests: Story = {
     await canvas.findByText(requested);
     serverSends('friend:requested', 'Ann');
     await expect(shown()).toEqual([accepted, requested]);
+  },
+};
+
+export const AdminMessages: Story = {
+  decorators: [
+    storyApp({
+      init: (): void => {
+        inject(NoticeAlerts);
+        game = inject(ActiveGameService);
+        toasts = inject(ToastStore);
+      },
+    }),
+  ],
+  beforeEach: goAway,
+  play: async ({ canvas }) => {
+    const later = 'Message from the blubb.io team: Season 2 starts on Friday.';
+    const now = 'Message from the blubb.io team: Restart in 5 minutes.';
+    game?.start('sprint');
+    serverSends('admin:message', { text: 'Season 2 starts on Friday.', priority: 'normal' });
+    serverSends('admin:message', { text: 'Restart in 5 minutes.', priority: 'high' });
+    const { top } = (await canvas.findByText(now)).getBoundingClientRect();
+    await expect(top).toBeLessThan(window.innerHeight / 2);
+    await expect(shown()).toEqual([now]);
+    await expect(document.title).toBe(now);
+    game?.stop();
+    await canvas.findByText(later);
+    await expect(notified()).toEqual([now]);
   },
 };
 
