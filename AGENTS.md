@@ -118,7 +118,7 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
 - Friends ask and accept (`friendships`, one row per pair, `accepted_at` null while asked); users
   only (`/api/friends`, `FriendsStore`). What friends do is `PlayerActivity` (`PresenceService`):
   offline, menus, a solo game (watchable at `/watch/:playerId`) or a room (a private one joinable
-  only by name). `friend:online` is toasted by `FriendAlerts` after the player's game.
+  only by name). `FriendAlerts` toasts `friend:online|requested|accepted` after the player's game.
 - `/roadmap` (`packages/shared/src/roadmap.ts`): one `FeatureStatus` puts a request on the
   roadmap or in the list. Users post and vote (one per player); admins set the status and delete.
 

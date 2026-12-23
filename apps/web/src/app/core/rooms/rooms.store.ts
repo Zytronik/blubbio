@@ -9,6 +9,7 @@ import type {
   RoomSummary,
 } from '@blubbio/shared';
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
+import { AuthStore } from '../auth/auth.store';
 import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
 import { NO_ANSWER, SocketService } from './socket.service';
@@ -104,6 +105,7 @@ export const RoomsStore = signalStore(
   withHooks({
     onInit(store): void {
       const { socket } = inject(SocketService);
+      const auth = inject(AuthStore);
       const toasts = inject(ToastStore);
       const router = inject(Router);
       const settings = inject(SettingsStore);
@@ -116,7 +118,12 @@ export const RoomsStore = signalStore(
       });
       socket.on('connect', () => store.rewatch());
       socket.on('rooms:list', (listing) => patchState(store, { listing }));
-      socket.on('room:update', (room) => patchState(store, { room }));
+      socket.on('room:update', (room) => {
+        const before = store.room();
+        patchState(store, { room });
+        if (!room || room.ranked || room.id !== before?.id || room.hostId === before.hostId) return;
+        if (room.hostId === auth.user()?.id) toasts.success("You're the host now.");
+      });
       socket.on('room:kicked', (name) => {
         toasts.error(`You were kicked from ${name}.`);
         void router.navigateByUrl('/multi/rooms');

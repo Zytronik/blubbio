@@ -11,7 +11,7 @@ import {
 import type { SoloLeaderboard as Board, SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { toastLoadErrors } from '../../core/api/toast-load-errors';
+import { errorMessage } from '../../core/api/error-message';
 import { AuthStore } from '../../core/auth/auth.store';
 import { GameSettingsApiService } from '../../core/game/game-settings-api.service';
 import { GamesApiService } from '../../core/game/games-api.service';
@@ -66,8 +66,10 @@ const EMPTY: Readonly<Record<SoloMode, Readonly<Record<Scope, string>>>> = {
       <div role="tabpanel" [attr.aria-labelledby]="'tab-' + scope()">
         @if (scope() === 'national' && !country()) {
           <p [class]="styles.muted">We couldn't tell which country you're playing from.</p>
-        } @else if (seasons.error() || board.error()) {
-          <p [class]="styles.muted">The leaderboard couldn't load.</p>
+        } @else if (seasons.error() || board.error(); as error) {
+          <p [class]="styles.muted" role="alert">
+            The leaderboard couldn't load. {{ message(error) }}
+          </p>
         } @else if (board.isLoading() || seasons.isLoading()) {
           <span [class]="loading" role="status" aria-label="Loading the leaderboard"></span>
         } @else if (board.hasValue()) {
@@ -128,6 +130,7 @@ export class SoloLeaderboard {
     },
     loader: ({ params }) => this.load(params.mode, params.scope, params.season),
   });
+  protected readonly message = errorMessage;
   protected readonly loading = spinner();
   protected readonly styles = {
     root: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
@@ -141,11 +144,6 @@ export class SoloLeaderboard {
     heading: css({ textStyle: 'heading.sub' }),
     muted: css({ textStyle: 'body.default', layerStyle: 'muted' }),
   };
-
-  constructor() {
-    toastLoadErrors(this.seasons, 'The seasons');
-    toastLoadErrors(this.board, 'The leaderboard');
-  }
 
   private load(mode: SoloMode, scope: Scope, season: number): Promise<Board> {
     if (scope === 'global' || scope === 'national') {

@@ -1,38 +1,73 @@
 import { Injectable, effect, inject, untracked } from '@angular/core';
+import type { SocialServerEvents } from '@blubbio/shared';
 import { ActiveGameService } from '../game/active-game.service';
 import { SocketService } from '../rooms/socket.service';
 import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
+import { FriendsStore } from './friends.store';
+
+type FriendEvent = keyof SocialServerEvents;
 
 const NAMES = new Intl.ListFormat('en');
+
+const TEXTS: Readonly<Record<FriendEvent, { one: string; many: string }>> = {
+  'friend:online': { one: 'is online.', many: 'are online.' },
+  'friend:requested': {
+    one: 'wants to be your friend. Answer in the Channel.',
+    many: 'want to be your friends. Answer in the Channel.',
+  },
+  'friend:accepted': {
+    one: 'accepted your friend request.',
+    many: 'accepted your friend requests.',
+  },
+};
 
 @Injectable({ providedIn: 'root' })
 export class FriendAlerts {
   private readonly activeGame = inject(ActiveGameService);
   private readonly toasts = inject(ToastStore);
   private readonly settings = inject(SettingsStore);
-  private readonly cameOnlineDuringGame = new Set<string>();
+  private readonly friends = inject(FriendsStore);
+  private readonly heldBack = new Map<FriendEvent, Set<string>>();
+  private readonly askedBefore = new Set<string>();
 
   constructor() {
-    inject(SocketService).socket.on('friend:online', (username) => {
-      if (this.activeGame.playing()) this.cameOnlineDuringGame.add(username);
-      else this.announce([username]);
+    const { socket } = inject(SocketService);
+    socket.on('friend:online', (username) => this.receive('friend:online', username));
+    socket.on('friend:accepted', (username) => {
+      void this.friends.load();
+      this.receive('friend:accepted', username);
+    });
+    socket.on('friend:requested', (username) => {
+      void this.friends.load();
+      if (this.askedBefore.has(username)) return;
+      this.askedBefore.add(username);
+      this.receive('friend:requested', username);
     });
     effect(() => {
       if (this.activeGame.playing()) return;
-      untracked(() => this.announceAfterGame());
+      untracked(() => this.announceHeldBack());
     });
   }
 
-  private announceAfterGame(): void {
-    const usernames = [...this.cameOnlineDuringGame];
-    this.cameOnlineDuringGame.clear();
-    if (usernames.length > 0) this.announce(usernames);
+  private receive(event: FriendEvent, username: string): void {
+    if (!this.activeGame.playing()) {
+      this.announce(event, [username]);
+      return;
+    }
+    const usernames = this.heldBack.get(event) ?? new Set();
+    this.heldBack.set(event, usernames.add(username));
   }
 
-  private announce(usernames: string[]): void {
-    if (!this.settings.settings().notifications.friendsOnline) return;
-    const verb = usernames.length === 1 ? 'is' : 'are';
-    this.toasts.success(`${NAMES.format(usernames)} ${verb} online.`);
+  private announceHeldBack(): void {
+    for (const [event, usernames] of this.heldBack) this.announce(event, [...usernames]);
+    this.heldBack.clear();
+  }
+
+  private announce(event: FriendEvent, usernames: string[]): void {
+    const wanted = this.settings.settings().notifications.friendsOnline;
+    if (event === 'friend:online' && !wanted) return;
+    const { one, many } = TEXTS[event];
+    this.toasts.success(`${NAMES.format(usernames)} ${usernames.length === 1 ? one : many}`);
   }
 }

@@ -60,6 +60,10 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
     return { account, socket: await connect(account.token) };
   }
 
+  async function ask(from: Player, username: string): Promise<void> {
+    await call(api(), 'POST', '/friends', { token: from.account.token, body: { username } });
+  }
+
   async function room(
     settings: Partial<RoomSettings> = {},
     names: [string, string] = ['Ann', 'Ben'],
@@ -87,6 +91,21 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
     await starting;
     return { ...made, room: playing };
   }
+
+  describe('socket friends', () => {
+    it('tells a player who asked them and who accepted, once each', async () => {
+      const ann = await player('Ann');
+      const ben = await player('Ben');
+      const heard: string[] = [];
+      ann.socket.on('friend:accepted', (username) => heard.push(`${username} accepted`));
+      ben.socket.on('friend:requested', (username) => heard.push(`${username} asked`));
+      await ask(ann, 'Ben');
+      await ask(ann, 'Ben');
+      await ask(ben, 'Ann');
+      await Promise.all([ann, ben].map(({ socket }) => socket.emitWithAck('clock:sync')));
+      expect(heard.toSorted()).toEqual(['Ann asked', 'Ben accepted']);
+    });
+  });
 
   describe('socket connection', () => {
     it('leaves a player who dropped while their friends loaded disconnected', async () => {

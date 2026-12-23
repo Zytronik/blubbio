@@ -204,6 +204,10 @@ export class RoomsGateway
       .emit('friend:online', username);
   }
 
+  tellPlayer(playerId: string, event: keyof SocialServerEvents, username: string): void {
+    this.server.to(playerChannel(playerId)).emit(event, username);
+  }
+
   @SubscribeMessage('rooms:watch')
   async watch(@ConnectedSocket() socket: RoomSocket): Promise<RoomSummary[]> {
     await socket.join(LISTING);

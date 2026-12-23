@@ -14,6 +14,7 @@ import {
   type RankedClientEvents,
   type RoomClientEvents,
   type RoomServerEvents,
+  type SocialServerEvents,
   type WatchClientEvents,
 } from '@blubbio/shared';
 import { applicationConfig } from '@storybook/angular-vite';
@@ -46,7 +47,18 @@ type ClientEvent = keyof (RoomClientEvents &
   RankedClientEvents);
 
 type FakeSocket = Partial<Record<ClientEvent, unknown>>;
+type ServerEvents = RoomServerEvents & SocialServerEvents;
 type FakeEvents = Partial<Record<keyof RoomServerEvents, unknown>>;
+type Listener = (payload: unknown) => void;
+
+let listening = new Map<string, Listener[]>();
+
+export function serverSends<E extends keyof ServerEvents>(
+  event: E,
+  ...[payload]: Parameters<ServerEvents[E]>
+): void {
+  for (const listener of listening.get(event) ?? []) listener(payload);
+}
 
 interface StoryApp {
   session?: Role | null;
@@ -73,11 +85,13 @@ function fakeApi(answers: FakeApi): HttpInterceptorFn {
 
 function fakeSocket(acks: FakeSocket, events: FakeEvents): SocketService {
   const pushed = new Map<string, unknown>(Object.entries(events));
+  listening = new Map();
   const emitWithAck = (event: ClientEvent): Promise<unknown> =>
     event in acks ? Promise.resolve(acks[event]) : new Promise<never>(() => undefined);
   const socket = {
     connected: true,
-    on: (event: string, handler: (payload: unknown) => void): void => {
+    on: (event: string, handler: Listener): void => {
+      listening.set(event, [...(listening.get(event) ?? []), handler]);
       if (pushed.has(event)) queueMicrotask(() => handler(pushed.get(event)));
     },
     off: (): void => undefined,

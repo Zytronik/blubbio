@@ -8,6 +8,7 @@ import {
   type ActivityDay,
   type NewsItem,
   type PlayerCard,
+  type SessionUser,
   isRecord,
   usernameKey,
 } from '@blubbio/shared';
@@ -19,6 +20,7 @@ import { GameEntity } from '../games/game.entity';
 import { matchIdSql } from '../games/match-id';
 import { NewsEntity } from '../games/news.entity';
 import { PresenceService } from '../rooms/presence.service';
+import { RoomsGateway } from '../rooms/rooms.gateway';
 import { UserEntity } from '../users/user.entity';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -34,6 +36,7 @@ export class ChannelService {
     private readonly news: Repository<NewsEntity>,
     private readonly presence: PresenceService,
     private readonly friendships: FriendshipsService,
+    private readonly gateway: RoomsGateway,
   ) {}
 
   async stats(): Promise<ChannelStats> {
@@ -118,6 +121,12 @@ export class ChannelService {
       .map(toPlayerCard)
       .toSorted((a, b) => later(a) - later(b) || a.username.localeCompare(b.username))
       .slice(0, PLAYER_SEARCH_LIMIT);
+  }
+
+  async befriend(user: SessionUser, username: string): Promise<FriendsOverview> {
+    const notice = await this.friendships.request(user.id, username);
+    if (notice) this.gateway.tellPlayer(notice.playerId, notice.event, user.username);
+    return this.friends(user.id);
   }
 
   async friends(userId: string): Promise<FriendsOverview> {

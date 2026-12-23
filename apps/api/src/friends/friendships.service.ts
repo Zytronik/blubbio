@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type IsoTime, type PlayerCard } from '@blubbio/shared';
+import type { IsoTime, PlayerCard, SocialServerEvents } from '@blubbio/shared';
 import { Brackets, IsNull, Not, Repository } from 'typeorm';
 import { toPlayerCard } from '../users/player-card';
 import { Players } from '../users/players';
@@ -20,6 +20,11 @@ interface FriendRows {
   friends: FriendCard[];
   incoming: PlayerCard[];
   outgoing: PlayerCard[];
+}
+
+export interface FriendNotice {
+  playerId: string;
+  event: Exclude<keyof SocialServerEvents, 'friend:online'>;
 }
 
 @Injectable()
@@ -71,11 +76,11 @@ export class FriendshipsService {
     };
   }
 
-  async request(userId: string, username: string): Promise<void> {
+  async request(userId: string, username: string): Promise<FriendNotice | null> {
     const other = await this.players.player(username);
     if (other.id === userId) throw new BadRequestException("You can't add yourself.");
     const pair = [userId, other.id].toSorted().join(':');
-    await this.friendships.manager.transaction(async (manager) => {
+    return this.friendships.manager.transaction(async (manager) => {
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [pair]);
       const rows = await manager.findBy(FriendshipEntity, [
         { requesterId: userId, addresseeId: other.id },
@@ -92,10 +97,11 @@ export class FriendshipsService {
           { requesterId: other.id, addresseeId: userId },
           { acceptedAt: new Date() },
         );
-        return;
+        return { playerId: other.id, event: 'friend:accepted' };
       }
-      if (!mine)
-        await manager.insert(FriendshipEntity, { requesterId: userId, addresseeId: other.id });
+      if (mine) return null;
+      await manager.insert(FriendshipEntity, { requesterId: userId, addresseeId: other.id });
+      return { playerId: other.id, event: 'friend:requested' };
     });
   }
 
