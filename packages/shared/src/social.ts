@@ -43,6 +43,26 @@ export interface SocialServerEvents {
   'friend:accepted': (username: string) => void;
 }
 
+export const NOTICE_KINDS = ['friend:requested', 'friend:accepted'] as const;
+export type NoticeKind = (typeof NOTICE_KINDS)[number];
+
+export interface Notice {
+  kind: NoticeKind;
+  player: PlayerCard;
+  at: IsoTime;
+}
+
+export interface NoticesOverview {
+  notices: Notice[];
+  readAt: IsoTime;
+}
+
+export const NOTICES_SIZE = 50;
+
+export function unreadNotices({ notices, readAt }: NoticesOverview): number {
+  return notices.filter(({ at }) => at > readAt).length;
+}
+
 export interface ChannelStats {
   online: number;
   playing: number;

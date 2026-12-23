@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -14,6 +14,7 @@ import {
   ChannelStatsResponse,
   FriendsOverviewResponse,
   NewsItemResponse,
+  NoticesOverviewResponse,
 } from './dto/channel.response';
 import { PlayerCardResponse } from '../users/dto/player-card.response';
 import { FriendRequestBody } from './dto/friend-request.body';
@@ -82,5 +83,23 @@ export class FriendsController {
   ): Promise<FriendsOverviewResponse> {
     await this.friendships.remove(user.id, username);
     return this.channel.friends(user.id);
+  }
+}
+
+@ApiTags('channel')
+@Controller('notifications')
+@UsersOnly()
+export class NotificationsController {
+  constructor(private readonly channel: ChannelService) {}
+
+  @Get()
+  overview(@CurrentUser() user: SessionUser): Promise<NoticesOverviewResponse> {
+    return this.channel.notices(user.id);
+  }
+
+  @Post('read')
+  @HttpCode(204)
+  read(@CurrentUser() user: SessionUser): Promise<void> {
+    return this.channel.readNotices(user.id);
   }
 }

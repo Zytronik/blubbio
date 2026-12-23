@@ -19,6 +19,7 @@ import type {
   FeatureRequest,
   FriendsOverview,
   NewsItem,
+  NoticesOverview,
   PlayerCard,
   ModeSettings,
   Season,
@@ -783,6 +784,17 @@ export const FRIENDS: FriendsOverview = {
 };
 
 export const NO_FRIENDS: FriendsOverview = { friends: [], incoming: [], outgoing: [] };
+
+export const NOTICES: NoticesOverview = {
+  notices: [
+    { kind: 'friend:requested', player: POPCORN, at: minutesAgo(12) },
+    { kind: 'friend:accepted', player: SIMI, at: minutesAgo(26 * 60) },
+    { kind: 'friend:requested', player: GAINZ, at: minutesAgo(9 * 24 * 60) },
+  ],
+  readAt: minutesAgo(60),
+};
+
+export const NO_NOTICES: NoticesOverview = { notices: [], readAt: minutesAgo(60) };
 
 export const NEWS: NewsItem[] = [
   {

@@ -7,6 +7,7 @@ import {
   type FriendsOverview,
   type ActivityDay,
   type NewsItem,
+  type NoticesOverview,
   type PlayerCard,
   type SessionUser,
   isRecord,
@@ -127,6 +128,18 @@ export class ChannelService {
     const notice = await this.friendships.request(user.id, username);
     if (notice) this.gateway.tellPlayer(notice.playerId, notice.event, user.username);
     return this.friends(user.id);
+  }
+
+  async notices(userId: string): Promise<NoticesOverview> {
+    const { noticesReadAt } = await this.users.findOneByOrFail({ id: userId });
+    return {
+      notices: await this.friendships.notices(userId),
+      readAt: noticesReadAt.toISOString(),
+    };
+  }
+
+  async readNotices(userId: string): Promise<void> {
+    await this.users.update({ id: userId }, { noticesReadAt: () => 'now()' });
   }
 
   async friends(userId: string): Promise<FriendsOverview> {
