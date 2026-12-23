@@ -9,8 +9,31 @@ import {
 } from '@ngrx/signals';
 import { type FriendRelation, type FriendsOverview, relationTo } from '@blubbio/shared';
 import { AuthStore } from '../auth/auth.store';
-import { ToastStore } from '../toasts/toast.store';
+import { ToastStore, type ToastText } from '../toasts/toast.store';
 import { ChannelApiService } from './channel-api.service';
+
+const REMOVED: Readonly<
+  Record<
+    Exclude<FriendRelation, 'none'>,
+    { title: (name: string) => string; text: (name: string) => string; failed: string }
+  >
+> = {
+  friends: {
+    title: (name) => `${name} is no longer your friend`,
+    text: () => 'You can ask them again.',
+    failed: "The friend wasn't removed",
+  },
+  requested: {
+    title: () => 'Request taken back',
+    text: () => 'You can ask again.',
+    failed: "The request wasn't taken back",
+  },
+  requestedYou: {
+    title: () => 'Request turned down',
+    text: (name) => `${name} can ask you again.`,
+    failed: "The request wasn't turned down",
+  },
+};
 
 export const FriendsStore = signalStore(
   { providedIn: 'root' },
@@ -39,7 +62,8 @@ export const FriendsStore = signalStore(
     const change = async (
       username: string,
       call: () => Promise<FriendsOverview>,
-      done: string,
+      done: ToastText,
+      failed: string,
     ): Promise<void> => {
       await toasts.attempt(
         (on) => patchState(store, { busy: on ? username : null }),
@@ -51,8 +75,9 @@ export const FriendsStore = signalStore(
             overview,
             unanswered: unanswered.filter((name) => name !== username),
           }));
-          toasts.success(done);
+          toasts.success({ ...done, icon: 'person' });
         },
+        failed,
       );
     };
 
@@ -82,12 +107,24 @@ export const FriendsStore = signalStore(
           username,
           () => api.addFriend(username),
           accepting
-            ? `You and ${username} are friends now.`
-            : `Friend request sent to ${username}.`,
+            ? {
+                title: `You and ${username} are friends now`,
+                text: 'See what they play in the Channel.',
+              }
+            : { title: 'Friend request sent', text: `${username} can accept it now.` },
+          accepting ? "The request wasn't accepted" : "The request wasn't sent",
         );
       },
-      remove(username: string, done: string): Promise<void> {
-        return change(username, () => api.removeFriend(username), done);
+      async remove(username: string): Promise<void> {
+        const current = relation(username);
+        if (current === null || current === 'none') return;
+        const { title, text, failed } = REMOVED[current];
+        await change(
+          username,
+          () => api.removeFriend(username),
+          { title: title(username), text: text(username) },
+          failed,
+        );
       },
     };
   }),

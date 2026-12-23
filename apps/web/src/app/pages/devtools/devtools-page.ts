@@ -88,7 +88,7 @@ export class DevtoolsPage {
         const result = await this.link.edit(board.target, edit);
         if (!result.ok) throw new Error(result.error);
       },
-      "The edit didn't go through.",
+      "The edit didn't go through",
     );
   }
 }

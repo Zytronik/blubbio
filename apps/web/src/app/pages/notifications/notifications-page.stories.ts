@@ -93,6 +93,7 @@ export const SomeoneElseSignsIn: Story = {
   },
   play: async ({ canvas }) => {
     const message = 'Ranked season 2 starts on Friday at 18:00.';
+    await canvas.findByText('Season 2 is coming');
     await canvas.findByText(message);
     sessionNow = {
       accessToken: 'story',

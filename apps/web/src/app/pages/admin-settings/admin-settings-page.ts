@@ -49,7 +49,7 @@ interface Panel {
   id: PanelId;
   name: string;
   groups: SettingGroupFields[];
-  savedText: string;
+  savedTitle: string;
   source: GameMode;
   error: (draft: GameSettings, saved: readonly ModeSettings[]) => string | null;
   saved: (draft: GameSettings, current: GameSettings) => GameSettings;
@@ -60,7 +60,7 @@ const GLOBAL_PANEL: Panel = {
   id: GLOBAL,
   name: GLOBAL,
   groups: settingGroups((field) => field.scope === 'global'),
-  savedText: 'Global settings saved. New games play with them.',
+  savedTitle: 'Global settings saved',
   source: GLOBAL_SOURCE,
   error: (draft, saved) => {
     const merged = withGlobalEverywhere(draft, saved);
@@ -75,7 +75,7 @@ function modePanel(mode: GameMode): Panel {
     id: mode,
     name: MODE_LABELS[mode].toLowerCase(),
     groups: settingGroups((field) => field.scope === 'mode' && usesSetting(field, mode)),
-    savedText: `${MODE_LABELS[mode]} settings saved. New games play with them.`,
+    savedTitle: `${MODE_LABELS[mode]} settings saved`,
     source: mode,
     error: (draft) => gameSettingsError(draft, mode),
     saved: (draft) => draft,
@@ -204,9 +204,13 @@ export class AdminSettingsPage {
       async () => {
         if (panel.kind === 'global') await this.saveGlobal(draft);
         else await this.saveMode(panel.source, draft);
-        this.toasts.success(panel.savedText);
+        this.toasts.success({
+          icon: 'check',
+          title: panel.savedTitle,
+          text: 'New games play with them.',
+        });
       },
-      "The settings weren't saved.",
+      "The settings weren't saved",
     );
   }
 

@@ -1,4 +1,8 @@
-import { MESSAGE_MAX_LENGTH, type MessagePriority } from '@blubbio/shared';
+import {
+  MESSAGE_MAX_LENGTH,
+  MESSAGE_TITLE_MAX_LENGTH,
+  type MessagePriority,
+} from '@blubbio/shared';
 import {
   Column,
   CreateDateColumn,
@@ -13,6 +17,9 @@ import { UserEntity } from '../users/user.entity';
 export class MessageEntity {
   @PrimaryGeneratedColumn({ primaryKeyConstraintName: 'PK_messages' })
   id: number;
+
+  @Column({ type: 'varchar', length: MESSAGE_TITLE_MAX_LENGTH })
+  title: string;
 
   @Column({ type: 'varchar', length: MESSAGE_MAX_LENGTH })
   text: string;

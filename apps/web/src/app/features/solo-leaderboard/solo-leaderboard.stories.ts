@@ -86,7 +86,8 @@ export const Failed: Story = {
   }),
   play: async ({ canvas }) => {
     const alert = await canvas.findByRole('alert');
-    await expect(alert).toHaveTextContent("The leaderboard couldn't load. Something went wrong.");
+    await expect(alert).toHaveTextContent("The leaderboard couldn't load");
+    await expect(alert).toHaveTextContent('Something went wrong.');
     await expect(canvas.getAllByRole('alert')).toHaveLength(1);
   },
 };

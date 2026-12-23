@@ -91,6 +91,9 @@ class NoticeResponse {
   id?: number;
 
   @ApiProperty({ required: false, description: 'kind message, from an admin' })
+  title?: string;
+
+  @ApiProperty({ required: false, description: 'kind message, from an admin' })
   text?: string;
 }
 

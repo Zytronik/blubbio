@@ -14,6 +14,9 @@ import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
 import { NO_ANSWER, SocketService } from './socket.service';
 
+export const GET_READY_FAILED = "You couldn't get ready";
+const NOT_CHANGED = "The room wasn't changed";
+
 interface RoomsState {
   listing: RoomSummary[] | null;
   room: Room | null;
@@ -32,17 +35,20 @@ export const RoomsStore = signalStore(
     ) => {
       let watching = false;
 
-      const settle = async (request: () => Promise<RoomResult>): Promise<boolean> => {
+      const settle = async (
+        failed: string,
+        request: () => Promise<RoomResult>,
+      ): Promise<boolean> => {
         try {
           const result = await request();
           if (!result.ok) {
-            toasts.error(result.error);
+            toasts.error({ title: failed, text: result.error });
             return false;
           }
           patchState(store, { room: result.room });
           return true;
         } catch {
-          toasts.error(NO_ANSWER);
+          toasts.error({ title: failed, text: NO_ANSWER });
           return false;
         }
       };
@@ -53,7 +59,7 @@ export const RoomsStore = signalStore(
             listing: await sockets.ask('rooms:watch'),
           });
         } catch {
-          toasts.error("The room listing couldn't be loaded.");
+          toasts.error({ title: "The rooms couldn't load", text: NO_ANSWER });
         }
       };
 
@@ -67,14 +73,14 @@ export const RoomsStore = signalStore(
           if (watching) void watch();
         },
         create: (settings: RoomSettings): Promise<boolean> =>
-          settle(() =>
+          settle("The room couldn't be made", () =>
             sockets.ask('room:create', {
               settings,
               handling: playerSettings.settings().handling,
             }),
           ),
         join: (roomId: string): Promise<boolean> =>
-          settle(() =>
+          settle("You couldn't join the room", () =>
             sockets.ask('room:join', {
               roomId,
               handling: playerSettings.settings().handling,
@@ -85,20 +91,24 @@ export const RoomsStore = signalStore(
           patchState(store, { room: null });
         },
         updateSettings: (settings: RoomSettings): Promise<boolean> =>
-          settle(() => sockets.ask('room:settings', settings)),
+          settle(NOT_CHANGED, () => sockets.ask('room:settings', settings)),
         changeMode: (mode: LobbyMode): Promise<boolean> =>
-          settle(() => sockets.ask('room:mode', mode)),
+          settle(NOT_CHANGED, () => sockets.ask('room:mode', mode)),
         updateGame: (game: RoomGame): Promise<boolean> =>
-          settle(() => sockets.ask('room:game', game)),
+          settle(NOT_CHANGED, () => sockets.ask('room:game', game)),
         kick: (playerId: string): Promise<boolean> =>
-          settle(() => sockets.ask('room:kick', playerId)),
+          settle("The player wasn't kicked", () => sockets.ask('room:kick', playerId)),
         makeHost: (playerId: string): Promise<boolean> =>
-          settle(() => sockets.ask('room:host', playerId)),
-        start: (): Promise<boolean> => settle(() => sockets.ask('room:start')),
-        end: (): Promise<boolean> => settle(() => sockets.ask('room:end')),
-        ready: (ready: boolean): Promise<boolean> => settle(() => sockets.ask('room:ready', ready)),
+          settle("The host wasn't changed", () => sockets.ask('room:host', playerId)),
+        start: (): Promise<boolean> =>
+          settle("The game couldn't start", () => sockets.ask('room:start')),
+        end: (): Promise<boolean> => settle("The game wasn't ended", () => sockets.ask('room:end')),
+        ready: (ready: boolean): Promise<boolean> =>
+          settle(ready ? GET_READY_FAILED : "You couldn't switch back to not ready", () =>
+            sockets.ask('room:ready', ready),
+          ),
         play: (playing: boolean): Promise<boolean> =>
-          settle(() => sockets.ask('room:play', playing)),
+          settle("Your seat wasn't changed", () => sockets.ask('room:play', playing)),
       };
     },
   ),
@@ -122,10 +132,16 @@ export const RoomsStore = signalStore(
         const before = store.room();
         patchState(store, { room });
         if (!room || room.ranked || room.id !== before?.id || room.hostId === before.hostId) return;
-        if (room.hostId === auth.user()?.id) toasts.success("You're the host now.");
+        if (room.hostId === auth.user()?.id) {
+          toasts.success({
+            icon: 'person',
+            title: "You're the host now",
+            text: 'You pick the settings and start the game.',
+          });
+        }
       });
       socket.on('room:kicked', (name) => {
-        toasts.error(`You were kicked from ${name}.`);
+        toasts.error({ title: 'You were kicked', text: `You can't go back to ${name}.` });
         void router.navigateByUrl('/multi/rooms');
       });
     },

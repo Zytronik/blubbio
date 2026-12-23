@@ -33,7 +33,7 @@ export const SettingsStore = signalStore(
         try {
           await api.save(store.settings());
         } catch (error: unknown) {
-          toasts.error(`Your settings couldn't be saved. ${errorMessage(error)}`);
+          toasts.error({ title: "Your settings couldn't be saved", text: errorMessage(error) });
         }
       };
 
@@ -56,7 +56,7 @@ export const SettingsStore = signalStore(
             patchState(store, { settings: parseSettings(await api.get()) });
           } catch (error: unknown) {
             patchState(store, { settings: DEFAULT_SETTINGS });
-            toasts.error(`Your settings couldn't be loaded. ${errorMessage(error)}`);
+            toasts.error({ title: "Your settings couldn't be loaded", text: errorMessage(error) });
           }
         },
 

@@ -8,7 +8,11 @@ import {
   type OnInit,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { MESSAGE_MAX_LENGTH, type MessagePriority } from '@blubbio/shared';
+import {
+  MESSAGE_MAX_LENGTH,
+  MESSAGE_TITLE_MAX_LENGTH,
+  type MessagePriority,
+} from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { checkForm, required } from '../../core/forms/validators';
@@ -66,8 +70,21 @@ const PRIORITIES: Readonly<Record<MessagePriority, { label: string; hint: string
           />
           <span [class]="styles.muted">{{ hint() }}</span>
         </div>
+        <app-form-field label="Title">
+          <input
+            appFieldControl
+            [formControl]="title"
+            [maxlength]="maxLength.title"
+            autocomplete="off"
+          />
+        </app-form-field>
         <app-form-field label="Message">
-          <input appFieldControl [formControl]="text" [maxlength]="maxLength" autocomplete="off" />
+          <input
+            appFieldControl
+            [formControl]="text"
+            [maxlength]="maxLength.text"
+            autocomplete="off"
+          />
         </app-form-field>
         <div>
           <button type="submit" appButton [pending]="sending()">
@@ -87,6 +104,10 @@ export class AdminMessagesPage implements OnInit {
   protected readonly audience = signal<Audience>('player');
   protected readonly priority = signal<MessagePriority>('normal');
   protected readonly sending = signal(false);
+  protected readonly title = new FormControl('', {
+    nonNullable: true,
+    validators: required('Write a title first.'),
+  });
   protected readonly text = new FormControl('', {
     nonNullable: true,
     validators: required('Write a message first.'),
@@ -105,7 +126,7 @@ export class AdminMessagesPage implements OnInit {
     this.option('high', PRIORITIES.high.label, this.priority()),
   ]);
   protected readonly hint = computed(() => PRIORITIES[this.priority()].hint);
-  protected readonly maxLength = MESSAGE_MAX_LENGTH;
+  protected readonly maxLength = { title: MESSAGE_TITLE_MAX_LENGTH, text: MESSAGE_MAX_LENGTH };
   protected readonly styles = {
     form: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
     choice: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
@@ -123,16 +144,26 @@ export class AdminMessagesPage implements OnInit {
 
   protected async send(): Promise<void> {
     const to = this.audience() === 'everyone' ? null : this.player.value.trim();
-    const ready = [this.text, ...(to === null ? [] : [this.player])].map(checkForm);
+    const ready = [this.title, this.text, ...(to === null ? [] : [this.player])].map(checkForm);
     if (ready.includes(false)) return;
     await this.toasts.attempt(
       flag(this.sending),
       async () => {
-        await this.api.sendMessage({ text: this.text.value, priority: this.priority(), to });
+        await this.api.sendMessage({
+          title: this.title.value,
+          text: this.text.value,
+          priority: this.priority(),
+          to,
+        });
+        this.title.reset();
         this.text.reset();
-        this.toasts.success(to === null ? 'Sent to everyone.' : `Sent to ${to}.`);
+        this.toasts.success({
+          icon: 'message',
+          title: 'Message sent',
+          text: to === null ? 'It went to everyone.' : `It went to ${to}.`,
+        });
       },
-      "Your message wasn't sent.",
+      "Your message wasn't sent",
     );
   }
 }

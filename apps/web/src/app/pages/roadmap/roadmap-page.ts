@@ -242,34 +242,54 @@ export class RoadmapPage {
         const posted = await this.api.post(this.form.getRawValue());
         this.requests.value.update((all) => [...(all ?? []), posted]);
         this.form.reset();
-        this.toasts.success('Thanks! Your request is up for votes.');
+        this.toasts.success({
+          icon: 'check',
+          title: 'Thanks for your request!',
+          text: "It's up for votes now.",
+        });
       },
-      "Your request wasn't posted.",
+      "Your request wasn't posted",
     );
   }
 
   protected vote(request: FeatureRequest, wanted: boolean): Promise<boolean> {
-    return this.change(request, () => this.api.vote(request.id, wanted));
+    return this.change(request, () => this.api.vote(request.id, wanted), "Your vote wasn't saved");
   }
 
   protected setStatus(request: FeatureRequest, status: FeatureStatus): Promise<boolean> {
-    return this.change(request, () => this.api.setStatus(request.id, status));
+    return this.change(
+      request,
+      () => this.api.setStatus(request.id, status),
+      "The status wasn't changed",
+    );
   }
 
   protected async remove(request: FeatureRequest): Promise<void> {
-    await this.toasts.attempt(keyed(this.busy, request.id), async () => {
-      await this.api.remove(request.id);
-      this.requests.value.update((all) => all?.filter(({ id }) => id !== request.id));
-      this.deleting.set(null);
-    });
+    await this.toasts.attempt(
+      keyed(this.busy, request.id),
+      async () => {
+        await this.api.remove(request.id);
+        this.requests.value.update((all) => all?.filter(({ id }) => id !== request.id));
+        this.deleting.set(null);
+      },
+      "The request wasn't deleted",
+    );
   }
 
-  private change(request: FeatureRequest, call: () => Promise<FeatureRequest>): Promise<boolean> {
-    return this.toasts.attempt(keyed(this.busy, request.id), async () => {
-      const changed = await call();
-      this.requests.value.update((all) =>
-        all?.map((other) => (other.id === changed.id ? changed : other)),
-      );
-    });
+  private change(
+    request: FeatureRequest,
+    call: () => Promise<FeatureRequest>,
+    failed: string,
+  ): Promise<boolean> {
+    return this.toasts.attempt(
+      keyed(this.busy, request.id),
+      async () => {
+        const changed = await call();
+        this.requests.value.update((all) =>
+          all?.map((other) => (other.id === changed.id ? changed : other)),
+        );
+      },
+      failed,
+    );
   }
 }

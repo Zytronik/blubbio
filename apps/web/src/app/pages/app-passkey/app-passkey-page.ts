@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { errorMessage } from '../../core/api/error-message';
 import { answerLink } from '../../core/auth/browser-passkey';
-import { promptDismissed, usePasskey } from '../../core/auth/passkey-prompt';
-import { flag, whilePending } from '../../core/pending/pending';
+import { PASSKEY_FAILED, usePasskey } from '../../core/auth/passkey-prompt';
+import { flag } from '../../core/pending/pending';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { AUTH_STYLES, AuthPanel } from '../../ui/auth-panel/auth-panel';
 import { FormButton } from '../../ui/form-button/form-button';
@@ -43,15 +42,16 @@ export class AppPasskeyPage {
   protected async ask(): Promise<void> {
     const challenge = this.challenge();
     if (!challenge) return;
-    try {
-      const answer = await whilePending(flag(this.asking), () =>
-        usePasskey({ challenge, userVerification: 'preferred' }, false),
-      );
-      const link = answerLink(answer);
-      this.backToApp.set(link);
-      window.open(link, '_self');
-    } catch (error: unknown) {
-      if (!promptDismissed(error)) this.toasts.error(errorMessage(error));
-    }
+    await this.toasts.attempt(
+      flag(this.asking),
+      async () => {
+        const answer = await usePasskey({ challenge, userVerification: 'preferred' }, false);
+        if (answer === null) return;
+        const link = answerLink(answer);
+        this.backToApp.set(link);
+        window.open(link, '_self');
+      },
+      PASSKEY_FAILED,
+    );
   }
 }

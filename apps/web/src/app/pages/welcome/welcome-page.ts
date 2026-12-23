@@ -119,20 +119,28 @@ export class WelcomePage {
 
   protected async continue(): Promise<void> {
     if (!checkForm(this.usernameForm)) return;
-    await this.toasts.attempt(flag(this.checking), async () => {
-      const { available } = await this.api.usernameAvailability({ username: this.username() });
-      this.go(available ? 'register' : 'login');
-    });
+    await this.toasts.attempt(
+      flag(this.checking),
+      async () => {
+        const { available } = await this.api.usernameAvailability({ username: this.username() });
+        this.go(available ? 'register' : 'login');
+      },
+      "Your name couldn't be checked",
+    );
   }
 
   protected async playAsGuest(): Promise<void> {
     const name = this.usernameForm.controls.username.value.trim();
     if (!isValidGuestName(name)) {
-      this.toasts.error(ACCOUNT_FIELD_ERRORS.guestName);
+      this.toasts.error({ title: "That name doesn't work", text: ACCOUNT_FIELD_ERRORS.guestName });
       return;
     }
     if (await this.auth.playAsGuest({ name: name === '' ? null : name })) {
-      this.toasts.success(`Playing as ${this.auth.user()?.username ?? 'guest'}.`);
+      this.toasts.success({
+        icon: 'person',
+        title: `Playing as ${this.auth.user()?.username ?? 'guest'}`,
+        text: 'Make an account to be on the leaderboards.',
+      });
       await this.enter();
     }
   }
@@ -155,7 +163,11 @@ export class WelcomePage {
       email: normalizeEmail(email),
     });
     if (registered) {
-      this.toasts.success(`Welcome, ${this.username()}!`);
+      this.toasts.success({
+        icon: 'person',
+        title: `Welcome, ${this.username()}!`,
+        text: 'Your account is ready.',
+      });
       await this.enter();
     }
   }
@@ -186,7 +198,11 @@ export class WelcomePage {
   }
 
   private async welcomeBack(): Promise<void> {
-    this.toasts.success(`Welcome back, ${this.auth.user()?.username ?? this.username()}!`);
+    this.toasts.success({
+      icon: 'person',
+      title: `Welcome back, ${this.auth.user()?.username ?? this.username()}!`,
+      text: "You're logged in.",
+    });
     await this.enter();
   }
 

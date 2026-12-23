@@ -20,7 +20,9 @@ export class MessagesController {
   @Post()
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Sent' })
-  @ApiBadRequestResponse({ description: 'No text or too long, no priority, or no recipient' })
+  @ApiBadRequestResponse({
+    description: 'No title or text, one of them too long, no priority, or no recipient',
+  })
   @ApiNotFoundResponse({ description: 'No such player' })
   send(@CurrentUser() admin: SessionUser, @Body() body: NewMessageBody): Promise<void> {
     return this.messages.send(admin.id, body);

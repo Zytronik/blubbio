@@ -2,21 +2,24 @@ import { defineSlotRecipe } from '@pandacss/dev';
 
 export const toast = defineSlotRecipe({
   className: 'toast',
-  slots: ['root', 'text'],
+  slots: ['root', 'icon', 'content', 'title'],
   base: {
     root: {
       display: 'flex',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       gap: '12',
-      py: '12',
-      px: '16',
-      maxW: 'toast',
+      py: '8',
+      ps: '16',
+      pe: '4',
+      maxW: { base: 'toastSm', xl: 'toast' },
       rounded: 'md',
       shadow: 'raised',
       pointerEvents: 'auto',
       animation: 'slideIn',
     },
-    text: { flex: '1', minW: '0', overflowWrap: 'anywhere' },
+    icon: { w: 'iconLg', h: 'iconLg', flexShrink: '0', alignSelf: 'center', fill: 'currentColor' },
+    content: { flex: '1', minW: '0', py: '4', overflowWrap: 'anywhere' },
+    title: { fontWeight: 'bold' },
   },
   variants: {
     status: {

@@ -40,9 +40,11 @@ export const PLAYER_SEARCH_LIMIT = 10;
 export const MESSAGE_PRIORITIES = ['normal', 'high'] as const;
 export type MessagePriority = (typeof MESSAGE_PRIORITIES)[number];
 
+export const MESSAGE_TITLE_MAX_LENGTH = 60;
 export const MESSAGE_MAX_LENGTH = 200;
 
 export interface AdminMessage {
+  title: string;
   text: string;
   priority: MessagePriority;
 }
@@ -63,7 +65,7 @@ export type FriendNoticeKind = (typeof FRIEND_NOTICE_KINDS)[number];
 
 export type Notice =
   | { kind: FriendNoticeKind; player: PlayerCard; at: IsoTime }
-  | { kind: 'message'; id: number; text: string; at: IsoTime };
+  | { kind: 'message'; id: number; title: string; text: string; at: IsoTime };
 
 export interface NoticesOverview {
   notices: Notice[];

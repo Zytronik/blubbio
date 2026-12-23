@@ -16,7 +16,9 @@ describe.skipIf(!hasTestDatabase)('messages', () => {
 
   async function kept({ token }: Account): Promise<string[]> {
     const { body } = await call<NoticesOverview>(api(), 'GET', '/notifications', { token });
-    return body.notices.flatMap((notice) => (notice.kind === 'message' ? [notice.text] : []));
+    return body.notices.flatMap((notice) =>
+      notice.kind === 'message' ? [`${notice.title}: ${notice.text}`] : [],
+    );
   }
 
   describe('POST /admin/messages', () => {
@@ -35,27 +37,33 @@ describe.skipIf(!hasTestDatabase)('messages', () => {
           },
         ),
       );
-      expect(await send(boss, { text: ' Restart at 8 ', priority: 'high', to: null })).toBe(204);
-      expect(await send(boss, { text: 'Hi Ann', priority: 'normal', to: 'ann' })).toBe(204);
+      expect(
+        await send(boss, { title: ' Update ', text: ' Restart at 8 ', priority: 'high', to: null }),
+      ).toBe(204);
+      expect(
+        await send(boss, { title: 'Hello', text: 'Hi Ann', priority: 'normal', to: 'ann' }),
+      ).toBe(204);
       await Promise.all(sockets.map((socket) => socket.emitWithAck('clock:sync')));
-      const restart = { text: 'Restart at 8', priority: 'high' };
+      const restart = { title: 'Update', text: 'Restart at 8', priority: 'high' };
       expect(heard).toEqual({
-        ann: [restart, { text: 'Hi Ann', priority: 'normal' }],
+        ann: [restart, { title: 'Hello', text: 'Hi Ann', priority: 'normal' }],
         ben: [restart],
         guest: [restart],
       });
-      expect(await kept(ann)).toEqual(['Hi Ann', 'Restart at 8']);
-      expect(await kept(ben)).toEqual(['Restart at 8']);
+      expect(await kept(ann)).toEqual(['Hello: Hi Ann', 'Update: Restart at 8']);
+      expect(await kept(ben)).toEqual(['Update: Restart at 8']);
       expect(await kept(await register(api(), 'Late'))).toEqual([]);
     });
 
-    it('refuses an empty or long text, an unknown player and a missing recipient', async () => {
+    it('refuses an empty or long title or text, an unknown player and a missing recipient', async () => {
       const boss = await admin(api());
       const ann = await register(api(), 'Ann');
-      const message: NewAdminMessage = { text: 'Hi', priority: 'normal', to: null };
+      const message: NewAdminMessage = { title: 'Hello', text: 'Hi', priority: 'normal', to: null };
+      expect(await send(boss, { ...message, title: '  ' })).toBe(400);
+      expect(await send(boss, { ...message, title: 'a'.repeat(61) })).toBe(400);
       expect(await send(boss, { ...message, text: '  ' })).toBe(400);
       expect(await send(boss, { ...message, text: 'a'.repeat(201) })).toBe(400);
-      expect(await send(boss, { text: 'Hi', priority: 'normal' })).toBe(400);
+      expect(await send(boss, { title: 'Hello', text: 'Hi', priority: 'normal' })).toBe(400);
       expect(await send(boss, { ...message, to: 'Nobody' })).toBe(404);
       expect(await send(ann, message)).toBe(403);
       expect(await kept(ann)).toEqual([]);

@@ -1,6 +1,7 @@
 import {
   MESSAGE_MAX_LENGTH,
   MESSAGE_PRIORITIES,
+  MESSAGE_TITLE_MAX_LENGTH,
   type MessagePriority,
   type NewAdminMessage,
 } from '@blubbio/shared';
@@ -8,6 +9,11 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 
 export class NewMessageBody implements NewAdminMessage {
+  @IsString()
+  @MaxLength(MESSAGE_TITLE_MAX_LENGTH)
+  @Matches(/\S/, { message: 'Write a title first.' })
+  title: string;
+
   @IsString()
   @MaxLength(MESSAGE_MAX_LENGTH)
   @Matches(/\S/, { message: 'Write a message first.' })

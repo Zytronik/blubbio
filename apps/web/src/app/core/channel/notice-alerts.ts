@@ -12,15 +12,21 @@ type FriendEvent = Exclude<keyof SocialServerEvents, 'admin:message'>;
 
 const NAMES = new Intl.ListFormat('en');
 
-const TEXTS: Readonly<Record<FriendEvent, { one: string; many: string }>> = {
-  'friend:online': { one: 'is online.', many: 'are online.' },
+const TEXTS: Readonly<Record<FriendEvent, { one: string; many: string; text: string }>> = {
+  'friend:online': {
+    one: 'is online',
+    many: 'are online',
+    text: 'See what your friends play in the Channel.',
+  },
   'friend:requested': {
-    one: 'wants to be your friend. Answer in your notifications.',
-    many: 'want to be your friends. Answer in your notifications.',
+    one: 'wants to be your friend',
+    many: 'want to be your friends',
+    text: 'Answer in your notifications.',
   },
   'friend:accepted': {
-    one: 'accepted your friend request.',
-    many: 'accepted your friend requests.',
+    one: 'accepted your friend request',
+    many: 'accepted your friend requests',
+    text: "You're friends now.",
   },
 };
 
@@ -84,14 +90,15 @@ export class NoticeAlerts {
     for (const message of this.heldMessages.splice(0)) this.showMessage(message);
   }
 
-  private showMessage({ text, priority }: AdminMessage): void {
-    this.toasts.success(`Message from the blubb.io team: ${text}`, priority);
+  private showMessage({ title, text, priority }: AdminMessage): void {
+    this.toasts.success({ icon: 'message', title, text }, priority);
   }
 
   private announce(event: FriendEvent, usernames: string[]): void {
     const wanted = this.settings.settings().notifications.friendsOnline;
     if (event === 'friend:online' && !wanted) return;
-    const { one, many } = TEXTS[event];
-    this.toasts.success(`${NAMES.format(usernames)} ${usernames.length === 1 ? one : many}`);
+    const { one, many, text } = TEXTS[event];
+    const title = `${NAMES.format(usernames)} ${usernames.length === 1 ? one : many}`;
+    this.toasts.success({ icon: 'person', title, text });
   }
 }
