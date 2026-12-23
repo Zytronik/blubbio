@@ -20,12 +20,16 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
 - **The client's IP** comes from `do-connecting-ip`: DigitalOcean's load balancer sets it and drops
   one sent by the browser. `x-forwarded-for` can't be trusted, because the browser can make up
   its first entry. Local and private networks have no country (the dev machine, the container's
-  own network). A lookup that fails or is too slow gives none.
+  own network), and no login limit. A lookup that fails or is too slow gives none.
+- **Failed logins:** after 10 from one network, `LoginLimit` answers 429 until the current 10-minute
+  window ends. All networks share that window, so their counts are forgotten together. An IPv6
+  network is the first 64 bits, because one home gets that many addresses. It counts per network
+  and not per account, so nobody can lock another player out.
 - **In memory, one instance:** rooms, matches, the ranked queue, presence, running solo games,
-  the current game settings (with every version asked for since the start, because a game may
-  finish after a change) and the ranked ladder. The ladder only changes with a ranked result, or
-  as players drop out of it over the days. `serverTime()` is monotonic, unlike the wall clock:
-  clients only need their offset to it.
+  failed logins, the current game settings (with every version asked for since the start, because
+  a game may finish after a change) and the ranked ladder. The ladder only changes with a ranked
+  result, or as players drop out of it over the days. `serverTime()` is monotonic, unlike the
+  wall clock: clients only need their offset to it.
 
 ## Data
 

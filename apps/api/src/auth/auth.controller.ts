@@ -7,9 +7,11 @@ import {
   ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { clientIp } from '../common/client-ip';
 import { CountryLookup } from '../common/country-lookup';
 import { AuthService, type IssuedSession } from './auth.service';
 import { AuthSessionResponse } from './dto/auth-session.response';
@@ -21,6 +23,7 @@ import { PasswordResetCheckBody } from './dto/password-reset-check.body';
 import { PasswordResetCheckResponse } from './dto/password-reset-check.response';
 import { PasswordResetBody } from './dto/password-reset.body';
 import { RegisterBody } from './dto/register.body';
+import { LoginLimit } from './login-limit';
 import { PasskeysService } from './passkeys.service';
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie';
 
@@ -32,6 +35,7 @@ export class AuthController {
     private readonly config: ConfigService,
     private readonly countries: CountryLookup,
     private readonly passkeys: PasskeysService,
+    private readonly loginLimit: LoginLimit,
   ) {}
 
   @Post('register')
@@ -52,12 +56,15 @@ export class AuthController {
   @ApiBadRequestResponse({ description: 'Username or password missing or too long' })
   @ApiUnauthorizedResponse({ description: 'Wrong username or password' })
   @ApiForbiddenResponse({ description: 'The account is banned' })
+  @ApiTooManyRequestsResponse({ description: 'Too many failed logins from this network' })
   async login(
     @Body() body: LoginBody,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionResponse> {
-    const session = await this.auth.login(body, () => this.countries.ofRequest(request));
+    const session = await this.loginLimit.run(clientIp(request), () =>
+      this.auth.login(body, () => this.countries.ofRequest(request)),
+    );
     return this.issue(session, response);
   }
 
