@@ -28,6 +28,6 @@ import { RunningGamesService } from './running-games.service';
     PresenceService,
     MatchmakingService,
   ],
-  exports: [RoomsService, RunningGamesService, PresenceService],
+  exports: [RoomsGateway, RoomsService, RunningGamesService, PresenceService],
 })
 export class RoomsModule {}

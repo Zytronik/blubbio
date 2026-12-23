@@ -39,6 +39,8 @@ export const PLAYER_SEARCH_LIMIT = 10;
 
 export interface SocialServerEvents {
   'friend:online': (username: string) => void;
+  'friend:requested': (username: string) => void;
+  'friend:accepted': (username: string) => void;
 }
 
 export interface ChannelStats {

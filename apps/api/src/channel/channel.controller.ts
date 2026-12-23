@@ -67,12 +67,11 @@ export class FriendsController {
   @ApiBadRequestResponse({ description: 'No username, or your own' })
   @ApiNotFoundResponse({ description: 'No such player' })
   @ApiConflictResponse({ description: 'Friends already' })
-  async request(
+  request(
     @CurrentUser() user: SessionUser,
     @Body() { username }: FriendRequestBody,
   ): Promise<FriendsOverviewResponse> {
-    await this.friendships.request(user.id, username);
-    return this.channel.friends(user.id);
+    return this.channel.befriend(user, username);
   }
 
   @Delete(':username')
