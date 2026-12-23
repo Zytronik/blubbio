@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.40.0](https://github.com/Zytronik/blubbio/compare/v1.39.0...v1.40.0) (2026-12-23)
+
+
+### Features
+
+* **desktop:** show on Discord what you're playing, with a link to join your room ([#312](https://github.com/Zytronik/blubbio/issues/312)) ([b6d4d80](https://github.com/Zytronik/blubbio/commit/b6d4d800d33a3e44168bc36bc12993bc328b78c2))
+* hear about friend requests, accepted requests and becoming a room's host right away ([#307](https://github.com/Zytronik/blubbio/issues/307)) ([3a4e9ce](https://github.com/Zytronik/blubbio/commit/3a4e9ceebd6d02209d500a3a448700e53d660094))
+* messages from the blubb.io team, in the game and in your notifications ([9d11639](https://github.com/Zytronik/blubbio/commit/9d1163947a6b5b5198b7a19c094edf6c58bb8ad7))
+* see all your notifications in one place, with a count of the new ones ([9d11639](https://github.com/Zytronik/blubbio/commit/9d1163947a6b5b5198b7a19c094edf6c58bb8ad7))
+* **web:** a found ranked match or a starting game calls you back from another tab ([9d11639](https://github.com/Zytronik/blubbio/commit/9d1163947a6b5b5198b7a19c094edf6c58bb8ad7))
+* **web:** clearer toasts at the bottom right, with an icon and a title ([9d11639](https://github.com/Zytronik/blubbio/commit/9d1163947a6b5b5198b7a19c094edf6c58bb8ad7))
+
 ## [1.39.0](https://github.com/Zytronik/blubbio/compare/v1.38.0...v1.39.0) (2026-12-23)
 
 
