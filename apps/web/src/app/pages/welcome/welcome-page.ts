@@ -33,9 +33,10 @@ import { newPasswordControls } from '../../core/forms/new-password';
 import { flag } from '../../core/pending/pending';
 import {
   passkeyAutofillWorks,
-  passkeysWork,
+  passkeySignInWorks,
   stopPasskeyPrompt,
 } from '../../core/auth/passkey-prompt';
+import { waitingForBrowser } from '../../core/auth/browser-passkey';
 
 type Step = 'username' | 'login' | 'register' | 'forgot';
 
@@ -53,10 +54,12 @@ export class WelcomePage {
   private readonly toasts = inject(ToastStore);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private passkeyAttempt = new AbortController();
 
   protected readonly step = signal<Step>('username');
   protected readonly checking = signal(false);
-  protected readonly passkeys = passkeysWork();
+  protected readonly passkeys = passkeySignInWorks();
+  protected readonly waitingForBrowser = waitingForBrowser;
   protected readonly supportEmail = SUPPORT_EMAIL;
   protected readonly limits = {
     username: USERNAME_MAX_LENGTH,
@@ -93,12 +96,15 @@ export class WelcomePage {
 
   constructor() {
     this.offerPasskeysOnRender();
-    inject(DestroyRef).onDestroy(stopPasskeyPrompt);
+    inject(DestroyRef).onDestroy(() => this.stopPasskey());
   }
 
   protected async signInWithPasskey(autofill: boolean): Promise<void> {
-    const result = await this.auth.signInWithPasskey(autofill);
+    this.passkeyAttempt.abort();
+    const attempt = (this.passkeyAttempt = new AbortController());
+    const result = await this.auth.signInWithPasskey(autofill, attempt.signal);
     if (result === 'signed-in') await this.welcomeBack();
+    else if (attempt.signal.aborted) return;
     else if (!autofill || result === 'refused') this.offerPasskeysOnRender();
   }
 
@@ -160,9 +166,14 @@ export class WelcomePage {
       this.registerForm.reset();
       this.offerPasskeysOnRender();
     } else {
-      stopPasskeyPrompt();
+      this.stopPasskey();
     }
     this.step.set(step);
+  }
+
+  private stopPasskey(): void {
+    this.passkeyAttempt.abort();
+    stopPasskeyPrompt();
   }
 
   private offerPasskeysOnRender(): void {

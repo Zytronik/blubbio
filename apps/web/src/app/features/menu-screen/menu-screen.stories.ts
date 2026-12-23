@@ -31,6 +31,14 @@ export const WithTexts: Story = {
     ],
   },
 };
+export const WithAnAction: Story = {
+  args: {
+    links: [
+      { label: 'Roadmap', path: '/roadmap', text: "What's coming next." },
+      { label: 'Exit', text: 'Close the app.', action: (): void => undefined },
+    ],
+  },
+};
 export const FromTheWiki: Story = {
   args: {
     title: 'Singleplayer',

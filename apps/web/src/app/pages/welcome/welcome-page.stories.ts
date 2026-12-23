@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, waitFor, within } from 'storybook/test';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
+import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
+import { waitingForBrowser } from '../../core/auth/browser-passkey';
 import { WelcomePage } from './welcome-page';
 
 const meta: Meta<WelcomePage> = {
@@ -26,15 +28,58 @@ export const EnterUsername: Story = {
   },
 };
 
+const openedInBrowser: string[] = [];
+
+function sendLink(detail: string): void {
+  window.dispatchEvent(new CustomEvent('blubbio:link', { detail }));
+}
+
+function answerTo(challenge: string): string {
+  const clientDataJSON = btoa(JSON.stringify({ challenge }));
+  return `blubbio://passkey#${encodeURIComponent(JSON.stringify({ id: 'AQ', response: { clientDataJSON } }))}`;
+}
+
 export const MacDesktopApp: Story = {
-  decorators: [storyApp({ session: null })],
+  decorators: [
+    storyApp({
+      session: null,
+      api: {
+        'POST auth/passkeys/options': { token: 'token', options: { challenge: 'AQ-_' } },
+        'POST auth/passkeys/login': PENDING,
+      },
+    }),
+  ],
   beforeEach: (): (() => void) => {
-    Object.defineProperty(navigator, 'userAgent', {
-      value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) blubb.io/1.38.0 Electron/45.8.2',
-      configurable: true,
-    });
-    return (): void => void Reflect.deleteProperty(navigator, 'userAgent');
+    const { open } = window;
+    openedInBrowser.length = 0;
+    window.open = (url): null => {
+      openedInBrowser.push(String(url));
+      return null;
+    };
+    const leave = visitWith(`${OLD_MAC_APP} PasskeysInBrowser`);
+    return (): void => {
+      window.open = open;
+      leave();
+    };
   },
+  play: async ({ canvas }) => {
+    const signIn = await canvas.findByRole('button', { name: 'Sign in with a passkey' });
+    signIn.click();
+    signIn.click();
+    await waitFor(() => expect(openedInBrowser).toEqual(['/app-passkey?challenge=AQ-_']));
+    await canvas.findByRole('status');
+    sendLink('blubbio://passkey#%7Bnonsense');
+    sendLink(answerTo('an-older-tab'));
+    await expect(waitingForBrowser()).toBe(true);
+    sendLink(answerTo('AQ-_'));
+    await waitFor(() => expect(signIn).toHaveAttribute('aria-busy', 'true'));
+    await expect(canvas.queryByRole('status')).toBeNull();
+  },
+};
+
+export const OldMacDesktopApp: Story = {
+  decorators: [storyApp({ session: null })],
+  beforeEach: () => visitWith(OLD_MAC_APP),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('button', { name: 'Play as guest' });

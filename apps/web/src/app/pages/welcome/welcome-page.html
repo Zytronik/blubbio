@@ -36,6 +36,11 @@
       >
         Sign in with a passkey
       </button>
+      } @if (waitingForBrowser()) {
+      <p [class]="styles.text" role="status">
+        Use your passkey in the browser window that just opened. To start over, choose "Sign in with
+        a passkey" again.
+      </p>
       }
     </div>
   </form>

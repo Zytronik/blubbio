@@ -54,6 +54,7 @@ function openGame(): void {
     height: 900,
     minWidth: 1024,
     minHeight: 640,
+    fullscreen: true,
     backgroundColor: '#000000',
   });
   window.setMenuBarVisibility(false);
@@ -72,7 +73,19 @@ function focusGame(): void {
   window.focus();
 }
 
+function passLinkToGame(link: string): void {
+  const event = `new CustomEvent('blubbio:link', { detail: ${JSON.stringify(link)} })`;
+  for (const { webContents } of BrowserWindow.getAllWindows())
+    webContents.executeJavaScript(`window.dispatchEvent(${event})`).catch(() => undefined);
+  focusGame();
+}
+
 if (app.requestSingleInstanceLock()) {
+  if (process.platform === 'darwin') app.userAgentFallback += ' PasskeysInBrowser';
+  app.on('open-url', (event, link) => {
+    event.preventDefault();
+    passLinkToGame(link);
+  });
   app.on('second-instance', focusGame);
   app.on('browser-window-created', (_event, window) => keepLinksOutside(window));
   void app.whenReady().then(openGame);

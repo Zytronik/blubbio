@@ -129,10 +129,11 @@ export const AuthStore = signalStore(
         register: (request: RegisterRequest): Promise<boolean> =>
           start(() => api.register(request)),
         login: (credentials: LoginRequest): Promise<boolean> => start(() => api.login(credentials)),
-        async signInWithPasskey(autofill: boolean): Promise<PasskeySignIn> {
+        async signInWithPasskey(autofill: boolean, stopped: AbortSignal): Promise<PasskeySignIn> {
           let answer: PasskeySignInRequest;
           try {
             const { token, options } = await api.passkeySignInOptions();
+            stopped.throwIfAborted();
             answer = { token, response: await usePasskey(options, autofill) };
           } catch (error: unknown) {
             if (!promptDismissed(error)) toasts.error(errorMessage(error));

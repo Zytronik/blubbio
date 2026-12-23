@@ -10,10 +10,15 @@ import {
   startRegistration,
 } from '@simplewebauthn/browser';
 import { isMacDesktopApp } from '../desktop/desktop-app';
+import { passkeysInBrowser, stopWaitingForBrowser, usePasskeyInBrowser } from './browser-passkey';
 
 export function passkeysWork(): boolean {
   const macOsRefusesUnsignedApps = isMacDesktopApp();
   return browserSupportsWebAuthn() && !macOsRefusesUnsignedApps;
+}
+
+export function passkeySignInWorks(): boolean {
+  return passkeysWork() || passkeysInBrowser();
 }
 
 export async function passkeyAutofillWorks(): Promise<boolean> {
@@ -30,10 +35,12 @@ export function usePasskey(
   options: PublicKeyCredentialRequestOptionsJSON,
   autofill: boolean,
 ): Promise<AuthenticationResponseJSON> {
+  if (passkeysInBrowser()) return usePasskeyInBrowser(options.challenge);
   return startAuthentication({ optionsJSON: options, useBrowserAutofill: autofill });
 }
 
 export function stopPasskeyPrompt(): void {
+  stopWaitingForBrowser();
   WebAuthnAbortService.cancelCeremony();
 }
 
