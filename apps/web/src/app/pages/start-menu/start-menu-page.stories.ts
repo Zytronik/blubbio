@@ -19,11 +19,12 @@ export const Menu: Story = {
     storyApp(),
     applicationConfig({ providers: [{ provide: DESKTOP_SYSTEM, useValue: 'mac' }] }),
   ],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByRole('link', { name: 'Desktop app' })).toHaveAttribute(
       'href',
       expect.stringMatching(/\/download$/),
     );
+    await expect(canvasElement.querySelector('[title]')).toBeNull();
   },
 };
 export const Admin: Story = { decorators: [storyApp({ session: 'admin' })] };

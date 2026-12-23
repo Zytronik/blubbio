@@ -36,7 +36,11 @@ function shareUrl(gameId: string, { round, seat, startAt }: SharedPlace): string
   selector: 'app-share-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MenuSound, CheckboxField, FormButton, FormsModule, FormField, FieldControl],
-  host: { '[class]': 'styles.root', '(document:keydown.escape)': 'close($event)' },
+  host: {
+    '[attr.title]': 'null',
+    '[class]': 'styles.root',
+    '(document:keydown.escape)': 'close($event)',
+  },
   template: `
     <button
       type="button"

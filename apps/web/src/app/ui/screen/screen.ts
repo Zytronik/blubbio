@@ -22,7 +22,7 @@ export type PageMode =
   selector: 'app-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MenuSound],
-  host: { '(document:keydown)': 'goBack($event)' },
+  host: { '[attr.title]': 'null', '(document:keydown)': 'goBack($event)' },
   template: `
     <main [class]="styles.main">
       <h1 [class]="titleStyles()">{{ title() }}</h1>

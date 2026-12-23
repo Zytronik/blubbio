@@ -8,7 +8,7 @@ let nextDialogId = 0;
   selector: 'app-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormButton],
-  host: { '(document:keydown.escape)': 'close($event)' },
+  host: { '[attr.title]': 'null', '(document:keydown.escape)': 'close($event)' },
   template: `
     @if (open()) {
       <div [class]="styles.backdrop" (click)="closed.emit()">
