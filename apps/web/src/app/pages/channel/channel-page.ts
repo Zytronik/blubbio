@@ -9,6 +9,7 @@ import {
 import type { NewsItem } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { listItem, spinner } from 'styled-system/recipes';
+import { FriendAnswer } from '../../features/friend-answer/friend-answer';
 import { FriendButton } from '../../features/friend-button/friend-button';
 import { PlayerName } from '../../features/player-name/player-name';
 import { Screen } from '../../ui/screen/screen';
@@ -21,7 +22,6 @@ import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { timeAgo } from '../../core/dates/time-ago';
 import { FriendRow } from './features/friend-row/friend-row';
 import { Delay } from '../../core/time/timers';
-import { FormButton } from '../../ui/form-button/form-button';
 import { FormsModule } from '@angular/forms';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
 
@@ -41,10 +41,10 @@ function newsText({ mode, rank, result }: NewsItem): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Screen,
+    FriendAnswer,
     FriendButton,
     FriendRow,
     PlayerName,
-    FormButton,
     FormsModule,
     FormField,
     FieldControl,
@@ -80,18 +80,7 @@ function newsText({ mode, rank, result }: NewsItem): string {
                 >
                   <span [class]="styles.muted">wants to be friends</span>
                 </app-player-name>
-                <span [class]="styles.actions">
-                  <app-friend-button [username]="request.username" />
-                  <button
-                    type="button"
-                    appButton
-                    tone="ghost"
-                    size="sm"
-                    (click)="decline(request.username)"
-                  >
-                    Decline
-                  </button>
-                </span>
+                <app-friend-answer [username]="request.username" />
               </div>
             }
             @for (friend of overview.friends; track friend.id) {
@@ -220,7 +209,6 @@ export class ChannelPage {
     heading: css({ textStyle: 'heading.sub' }),
     item: listItem({ layout: 'wrap' }),
     who: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'field' }),
-    actions: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
     name: css({ textStyle: 'body.label' }),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     text: css({ textStyle: 'body.default' }),
@@ -235,9 +223,5 @@ export class ChannelPage {
 
   protected search(text: string): void {
     this.searchDelay.run(SEARCH_DELAY_MS, () => this.query.set(text.trim()));
-  }
-
-  protected decline(username: string): void {
-    void this.friends.remove(username, `Request from ${username} turned down.`);
   }
 }

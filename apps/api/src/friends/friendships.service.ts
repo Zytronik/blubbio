@@ -5,7 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { IsoTime, PlayerCard, SocialServerEvents } from '@blubbio/shared';
+import {
+  NOTICES_SIZE,
+  type IsoTime,
+  type Notice,
+  type NoticeKind,
+  type PlayerCard,
+} from '@blubbio/shared';
 import { Brackets, IsNull, Not, Repository } from 'typeorm';
 import { toPlayerCard } from '../users/player-card';
 import { Players } from '../users/players';
@@ -24,7 +30,11 @@ interface FriendRows {
 
 export interface FriendNotice {
   playerId: string;
-  event: Exclude<keyof SocialServerEvents, 'friend:online'>;
+  event: NoticeKind;
+}
+
+function toNotice(kind: NoticeKind, user: UserEntity, at: Date): Notice {
+  return { kind, player: toPlayerCard(user), at: at.toISOString() };
 }
 
 @Injectable()
@@ -76,6 +86,31 @@ export class FriendshipsService {
     };
   }
 
+  async notices(userId: string): Promise<Notice[]> {
+    const [asked, accepted] = await Promise.all([
+      this.friendships.find({
+        where: { addresseeId: userId },
+        relations: { requester: true },
+        order: { createdAt: 'DESC' },
+        take: NOTICES_SIZE,
+      }),
+      this.friendships.find({
+        where: { requesterId: userId, acceptedAt: Not(IsNull()) },
+        relations: { addressee: true },
+        order: { acceptedAt: 'DESC' },
+        take: NOTICES_SIZE,
+      }),
+    ]);
+    return [
+      ...asked.map((row) => toNotice('friend:requested', row.requester, row.createdAt)),
+      ...accepted.map((row) =>
+        toNotice('friend:accepted', row.addressee, row.acceptedAt ?? row.createdAt),
+      ),
+    ]
+      .toSorted((a, b) => b.at.localeCompare(a.at))
+      .slice(0, NOTICES_SIZE);
+  }
+
   async request(userId: string, username: string): Promise<FriendNotice | null> {
     const other = await this.players.player(username);
     if (other.id === userId) throw new BadRequestException("You can't add yourself.");
@@ -95,7 +130,7 @@ export class FriendshipsService {
         await manager.update(
           FriendshipEntity,
           { requesterId: other.id, addresseeId: userId },
-          { acceptedAt: new Date() },
+          { acceptedAt: () => 'now()' },
         );
         return { playerId: other.id, event: 'friend:accepted' };
       }

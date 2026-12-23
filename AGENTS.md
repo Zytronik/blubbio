@@ -116,9 +116,9 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
 - `/channel`: stats (`GET /api/channel/stats`), news (`news` rows, a new best in the global top
   `NEWS_RANK`), player search and friends. Types: `packages/shared/src/social.ts`.
 - Friends ask and accept (`friendships`, one row per pair, `accepted_at` null while asked); users
-  only (`/api/friends`, `FriendsStore`). What friends do is `PlayerActivity` (`PresenceService`):
-  offline, menus, a solo game (watchable at `/watch/:playerId`) or a room (a private one joinable
-  only by name). `FriendAlerts` toasts `friend:online|requested|accepted` after the player's game.
+  only (`/api/friends`, `FriendsStore`). What they do is `PlayerActivity` (`PresenceService`), solo
+  games watchable at `/watch/:playerId`. `FriendAlerts` toasts `friend:*` after the player's game.
+- `/notifications` (users only) reads `friendships`' dates; `users.notices_read_at`: what's unread.
 - `/roadmap` (`packages/shared/src/roadmap.ts`): one `FeatureStatus` puts a request on the
   roadmap or in the list. Users post and vote (one per player); admins set the status and delete.
 

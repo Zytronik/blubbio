@@ -27,6 +27,7 @@ import { SocketService } from '../app/core/rooms/socket.service';
 import {
   HIGHSCORE_MODE_SETTINGS,
   NO_FRIENDS,
+  NO_NOTICES,
   SESSIONS,
   SPRINT_MODE_SETTINGS,
   SPRINT_SEASONS,
@@ -121,6 +122,8 @@ export function storyApp({
     'GET game-settings/highscore': HIGHSCORE_MODE_SETTINGS,
     'GET solo/sprint/seasons': SPRINT_SEASONS,
     'GET friends': NO_FRIENDS,
+    'GET notifications': NO_NOTICES,
+    'POST notifications/read': {},
     ...api,
   };
   return applicationConfig({

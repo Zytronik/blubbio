@@ -5,6 +5,7 @@ import { SocketService } from '../rooms/socket.service';
 import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
 import { FriendsStore } from './friends.store';
+import { NoticesStore } from './notices.store';
 
 type FriendEvent = keyof SocialServerEvents;
 
@@ -28,18 +29,20 @@ export class FriendAlerts {
   private readonly toasts = inject(ToastStore);
   private readonly settings = inject(SettingsStore);
   private readonly friends = inject(FriendsStore);
+  private readonly notices = inject(NoticesStore);
   private readonly heldBack = new Map<FriendEvent, Set<string>>();
   private readonly askedBefore = new Set<string>();
 
   constructor() {
     const { socket } = inject(SocketService);
     socket.on('friend:online', (username) => this.receive('friend:online', username));
+    socket.on('connect', () => void this.notices.load());
     socket.on('friend:accepted', (username) => {
-      void this.friends.load();
+      this.reload();
       this.receive('friend:accepted', username);
     });
     socket.on('friend:requested', (username) => {
-      void this.friends.load();
+      this.reload();
       if (this.askedBefore.has(username)) return;
       this.askedBefore.add(username);
       this.receive('friend:requested', username);
@@ -48,6 +51,11 @@ export class FriendAlerts {
       if (this.activeGame.playing()) return;
       untracked(() => this.announceHeldBack());
     });
+  }
+
+  private reload(): void {
+    void this.friends.load();
+    void this.notices.load();
   }
 
   private receive(event: FriendEvent, username: string): void {

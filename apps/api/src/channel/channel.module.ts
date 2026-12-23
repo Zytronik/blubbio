@@ -5,7 +5,12 @@ import { GameEntity } from '../games/game.entity';
 import { NewsEntity } from '../games/news.entity';
 import { RoomsModule } from '../rooms/rooms.module';
 import { UserEntity } from '../users/user.entity';
-import { ChannelController, FriendsController, PlayersController } from './channel.controller';
+import {
+  ChannelController,
+  FriendsController,
+  NotificationsController,
+  PlayersController,
+} from './channel.controller';
 import { ChannelService } from './channel.service';
 
 @Module({
@@ -14,7 +19,7 @@ import { ChannelService } from './channel.service';
     FriendshipsModule,
     RoomsModule,
   ],
-  controllers: [ChannelController, PlayersController, FriendsController],
+  controllers: [ChannelController, PlayersController, FriendsController, NotificationsController],
   providers: [ChannelService],
   exports: [ChannelService],
 })

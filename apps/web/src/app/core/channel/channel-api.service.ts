@@ -5,6 +5,7 @@ import type {
   FriendRequest,
   FriendsOverview,
   NewsItem,
+  NoticesOverview,
   PlayerCard,
 } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
@@ -26,6 +27,14 @@ export class ChannelApiService {
     return firstValueFrom(
       this.http.get<PlayerCard[]>(apiUrl('players/search'), { params: { query } }),
     );
+  }
+
+  notices(): Promise<NoticesOverview> {
+    return firstValueFrom(this.http.get<NoticesOverview>(apiUrl('notifications')));
+  }
+
+  readNotices(): Promise<void> {
+    return firstValueFrom(this.http.post<void>(apiUrl('notifications/read'), null));
   }
 
   friends(): Promise<FriendsOverview> {

@@ -17,6 +17,7 @@ import { WatchSoloPage } from './pages/watch-solo/watch-solo-page';
 import { DownloadPage } from './pages/download/download-page';
 import { HighscorePage } from './pages/highscore/highscore-page';
 import { MultiMenuPage } from './pages/multi-menu/multi-menu-page';
+import { NotificationsPage } from './pages/notifications/notifications-page';
 import { PatchNotesPage } from './pages/patch-notes/patch-notes-page';
 import { ProfilePage } from './pages/profile/profile-page';
 import { RankedPage } from './pages/ranked/ranked-page';
@@ -58,6 +59,11 @@ export const routes: Routes = [
     children: [
       { path: '', component: StartMenuPage, title: 'blubb.io' },
       { path: 'channel', component: ChannelPage, title: 'Channel · blubb.io' },
+      {
+        path: 'notifications',
+        component: NotificationsPage,
+        title: 'Notifications · blubb.io',
+      },
       { path: 'roadmap', component: RoadmapPage, title: 'Roadmap · blubb.io' },
       { path: 'watch/:playerId', component: WatchSoloPage, title: 'Watching · blubb.io' },
       { path: 'solo', component: SoloMenuPage, title: 'Singleplayer · blubb.io' },

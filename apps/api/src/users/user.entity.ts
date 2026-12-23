@@ -37,6 +37,9 @@ export class UserEntity {
   @Column({ name: 'last_online_at', type: 'timestamptz', nullable: true })
   lastOnlineAt: Date | null;
 
+  @Column({ name: 'notices_read_at', type: 'timestamptz', default: () => 'now()' })
+  noticesReadAt: Date;
+
   @Column({ name: 'avatar_url', type: 'varchar', length: 512, nullable: true })
   avatarUrl: string | null;
 

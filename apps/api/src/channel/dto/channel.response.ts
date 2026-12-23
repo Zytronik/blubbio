@@ -1,9 +1,13 @@
 import {
+  NOTICE_KINDS,
   SOLO_MODES,
   type ChannelStats,
   type Friend,
   type FriendsOverview,
   type NewsItem,
+  type Notice,
+  type NoticeKind,
+  type NoticesOverview,
   type PlayerActivity,
   type SoloMode,
 } from '@blubbio/shared';
@@ -73,4 +77,19 @@ export class FriendsOverviewResponse implements FriendsOverview {
   friends: FriendResponse[];
   incoming: PlayerCardResponse[];
   outgoing: PlayerCardResponse[];
+}
+
+class NoticeResponse implements Notice {
+  @ApiProperty({ enum: NOTICE_KINDS })
+  kind: NoticeKind;
+
+  player: PlayerCardResponse;
+  at: string;
+}
+
+export class NoticesOverviewResponse implements NoticesOverview {
+  notices: NoticeResponse[];
+
+  @ApiProperty({ description: 'When the player last looked; later notices are unread' })
+  readAt: string;
 }
