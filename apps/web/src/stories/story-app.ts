@@ -10,8 +10,10 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import {
   DEFAULT_SETTINGS,
   type MatchClientEvents,
+  type MatchServerEvents,
   type Role,
   type RankedClientEvents,
+  type RankedServerEvents,
   type RoomClientEvents,
   type RoomServerEvents,
   type SocialServerEvents,
@@ -47,7 +49,7 @@ type ClientEvent = keyof (RoomClientEvents &
   RankedClientEvents);
 
 type FakeSocket = Partial<Record<ClientEvent, unknown>>;
-type ServerEvents = RoomServerEvents & SocialServerEvents;
+type ServerEvents = RoomServerEvents & SocialServerEvents & MatchServerEvents & RankedServerEvents;
 type FakeEvents = Partial<Record<keyof RoomServerEvents, unknown>>;
 type Listener = (payload: unknown) => void;
 

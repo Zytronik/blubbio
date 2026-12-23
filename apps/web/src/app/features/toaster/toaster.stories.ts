@@ -1,10 +1,12 @@
 import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect } from 'storybook/test';
-import { ROOM } from '../../../stories/sample-data';
+import { expect, fn } from 'storybook/test';
+import { MATCH_FOUND, MATCH_SNAPSHOT, ROOM } from '../../../stories/sample-data';
 import { serverSends, storyApp } from '../../../stories/story-app';
 import { FriendAlerts } from '../../core/channel/friend-alerts';
 import { ActiveGameService } from '../../core/game/active-game.service';
+import { RankedStore } from '../../core/ranked/ranked.store';
+import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { Toaster } from './toaster';
@@ -80,6 +82,94 @@ export const NewHost: Story = {
     await expect(shown()).toEqual([]);
     serverSends('room:update', ROOM);
     await canvas.findByText("You're the host now.");
+  },
+};
+class FakeNotification extends EventTarget {
+  static readonly permission = 'granted';
+  static shown: FakeNotification[] = [];
+  readonly close = fn();
+
+  constructor(
+    readonly title: string,
+    readonly options: NotificationOptions,
+  ) {
+    super();
+    FakeNotification.shown.push(this);
+  }
+}
+
+const hasFocus = fn();
+
+function goAway(): () => void {
+  const { Notification } = window;
+  const { title } = document;
+  FakeNotification.shown = [];
+  Object.assign(window, { Notification: FakeNotification });
+  Object.assign(document, { hasFocus: hasFocus.mockReturnValue(false) });
+  return (): void => {
+    Object.assign(window, { Notification });
+    Reflect.deleteProperty(document, 'hasFocus');
+    document.title = title;
+  };
+}
+
+function comeBack(): void {
+  hasFocus.mockReturnValue(true);
+  window.dispatchEvent(new Event('focus'));
+}
+
+function notified(): (string | undefined)[] {
+  return FakeNotification.shown.map(({ options }) => options.body);
+}
+
+export const RankedMatchFound: Story = {
+  decorators: [
+    storyApp({
+      init: (): void => {
+        inject(RankedStore);
+      },
+    }),
+  ],
+  beforeEach: goAway,
+  play: async ({ canvas }) => {
+    const text = 'Ranked match found!';
+    const before = document.title;
+    serverSends('ranked:found', MATCH_FOUND);
+    await canvas.findByText(text);
+    await expect(document.title).toBe(text);
+    await expect(notified()).toEqual([text]);
+    comeBack();
+    await expect(document.title).toBe(before);
+    await expect(FakeNotification.shown[0]?.close).toHaveBeenCalled();
+    serverSends('ranked:found', MATCH_FOUND);
+    await expect(document.title).toBe(before);
+    await expect(notified()).toEqual([text]);
+  },
+};
+
+export const GameStarting: Story = {
+  decorators: [
+    storyApp({
+      init: (): void => {
+        inject(MatchService);
+        toasts = inject(ToastStore);
+      },
+    }),
+  ],
+  beforeEach: goAway,
+  play: async ({ canvas }) => {
+    const text = 'Your game is starting!';
+    const { start } = MATCH_SNAPSHOT;
+    serverSends('room:update', { ...ROOM, status: 'waiting' });
+    serverSends('match:start', { ...start, playerIds: ['guest-2', 'guest-3'] });
+    await expect(shown()).toEqual([]);
+    serverSends('match:start', start);
+    await canvas.findByText(text);
+    await expect(document.title).toBe(text);
+    await expect(notified()).toEqual([text]);
+    serverSends('room:update', { ...ROOM, status: 'playing' });
+    serverSends('match:start', start);
+    await expect(shown()).toEqual([text]);
   },
 };
 export const Empty: Story = { decorators: [storyApp({ session: null })] };

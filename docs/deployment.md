@@ -29,6 +29,10 @@ with the newest release's tag (`v1.38.0`).
 Locally: `npm start -w desktop` opens the dev server's game (`npm run dev`), and
 `npm run package -w desktop` builds the installer for your system into `apps/desktop/release`.
 
+The app flashes its Dock or taskbar icon when a high priority notification changes the title.
+macOS refuses system notifications from an app without an Apple developer signature, so there the
+icon is all a player gets.
+
 The builds aren't signed, so macOS and Windows warn at the first start, and macOS refuses the app
 passkeys. So the macOS app signs in through the browser: it opens `/app-passkey` there with its
 challenge, and gets the passkey's answer back as a `blubbio://passkey#…` link. The challenge's token

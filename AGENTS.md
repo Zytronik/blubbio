@@ -227,7 +227,7 @@ src/database/migrations/<Name>`), snake_case names, entities in `ENTITIES`. A te
   `<app-player-name>` (registered ones link to `/u/:username`; a picture beside it is part of it).
 - Audio through `AudioService` (files listed in `audio/sounds.ts`). `appButton` plays its own
   sounds (`sound="back"` for the way back); everything else clickable gets `appMenuSound`. The
-  structure check refuses a silent one.
+  structure check refuses a silent one. A toast with `high` priority also alerts players away.
 - Every control takes `disabled` and `pending`, with a story for each. Pending shows the spinner
   and `aria-busy`; on an action it also disables, on navigation and text fields it doesn't. Pass
   `pending` wherever a control waits on the server or a load.

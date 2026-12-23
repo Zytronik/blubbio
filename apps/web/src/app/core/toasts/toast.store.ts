@@ -1,6 +1,8 @@
+import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { errorMessage } from '../api/error-message';
 import { type Mark, whilePending } from '../pending/pending';
+import { AwayAlert } from './away-alert';
 
 export interface Toast {
   id: number;
@@ -8,6 +10,9 @@ export interface Toast {
   text: string;
 }
 
+export type Priority = { level: 'normal' } | { level: 'high'; link: string };
+
+const NORMAL: Priority = { level: 'normal' };
 const DURATION_MS = { success: 4000, error: 7000 } as const;
 const MAX_TOASTS = 3;
 
@@ -15,16 +20,18 @@ export const ToastStore = signalStore(
   { providedIn: 'root' },
   withState<{ toasts: Toast[] }>({ toasts: [] }),
   withMethods((store) => {
+    const away = inject(AwayAlert);
     let nextId = 0;
 
     const dismiss = (id: number): void => {
       patchState(store, { toasts: store.toasts().filter((toast) => toast.id !== id) });
     };
 
-    const show = (status: Toast['status'], text: string): void => {
+    const show = (status: Toast['status'], text: string, priority: Priority = NORMAL): void => {
       const toast: Toast = { id: nextId++, status, text };
       patchState(store, { toasts: [...store.toasts(), toast].slice(-MAX_TOASTS) });
       setTimeout(() => dismiss(toast.id), DURATION_MS[status]);
+      if (priority.level === 'high') away.show(text, priority.link);
     };
 
     const attempt = async (
@@ -43,7 +50,7 @@ export const ToastStore = signalStore(
     };
 
     return {
-      success: (text: string): void => show('success', text),
+      success: (text: string, priority?: Priority): void => show('success', text, priority),
       error: (text: string): void => show('error', text),
       attempt,
       dismiss,

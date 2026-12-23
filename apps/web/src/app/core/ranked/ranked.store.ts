@@ -8,6 +8,7 @@ import { ProfileService } from '../profiles/profile.service';
 import { NO_ANSWER, SocketService } from '../rooms/socket.service';
 import { SettingsStore } from '../settings/settings.store';
 import { ticker } from '../time/timers';
+import { askForSystemNotifications } from '../toasts/away-alert';
 import { ToastStore } from '../toasts/toast.store';
 import type { PerformanceTime } from '../time/performance-time';
 import { flag, whilePending } from '../pending/pending';
@@ -49,6 +50,7 @@ export class RankedStore {
       this.found.set(found);
       this.activeGame.stop();
       void this.router.navigateByUrl('/multi/ranked');
+      this.toasts.success('Ranked match found!', { level: 'high', link: '/multi/ranked' });
     });
     this.socket.on('ranked:result', (result) => {
       this.result.set(result);
@@ -71,6 +73,7 @@ export class RankedStore {
   }
 
   async join(): Promise<void> {
+    askForSystemNotifications();
     try {
       const result = await whilePending(flag(this.joining), async () => {
         await this.loader.load();

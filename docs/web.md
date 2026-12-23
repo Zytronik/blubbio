@@ -28,6 +28,11 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
   (Angular's `whenStable`) and the game get `LONGEST_WAIT_ONCE_OPEN_MS` more, so a slow one can't
   hide a page that's ready. Until it leaves, the page behind it is `inert` and gets no keys. Music
   isn't waited for: it's 10 MB and streams.
+- **Notifications** have two priorities (`ToastStore`). A normal one is a toast. A high one also
+  changes the tab's title and sends a system notification when the player isn't looking at the game
+  (`AwayAlert`), until they come back. High is for what can't wait: a ranked match found, and the
+  first round of a room's game for the two who play it. The browser is asked for permission when a
+  player joins the ranked queue or gets ready, never on page load.
 - **The stylesheet** arrives after the page in production, so what reads a token at the start waits
   for `stylesLoaded`: the game's loader reads the font from one.
 - Lazy routes keep the first download small: the wiki brings the markdown renderer, and the

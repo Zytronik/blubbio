@@ -42,6 +42,7 @@ import { awayOpponent } from '../../core/rooms/away-opponent';
 import { scoreLine, seriesScore } from '../../core/rooms/series-score';
 import { errorMessage } from '../../core/api/error-message';
 import { copyText } from '../../core/toasts/copy-text';
+import { askForSystemNotifications } from '../../core/toasts/away-alert';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
 import { type RoomChange, RoomGame } from './features/room-game/room-game';
@@ -340,6 +341,7 @@ export class RoomPage implements OnInit {
 
   protected async ready(ready: boolean): Promise<void> {
     if (ready) {
+      askForSystemNotifications();
       try {
         await whilePending(flag(this.gettingReady), () => this.loader.load());
       } catch {
