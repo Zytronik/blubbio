@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.39.0](https://github.com/Zytronik/blubbio/compare/v1.38.0...v1.39.0) (2026-12-23)
+
+
+### Features
+
+* **desktop:** full screen, an exit button, and passkey sign-in on macOS ([#304](https://github.com/Zytronik/blubbio/issues/304)) ([c973a03](https://github.com/Zytronik/blubbio/commit/c973a038320160db7c015ba35add714c407e3d6d))
+* **web:** a loading screen that gets the game ready before the first page shows ([#305](https://github.com/Zytronik/blubbio/issues/305)) ([761537b](https://github.com/Zytronik/blubbio/commit/761537b795e101c458597b55900cdf64ffb813c3))
+
 ## [1.38.0](https://github.com/Zytronik/blubbio/compare/v1.37.0...v1.38.0) (2026-12-22)
 
 
