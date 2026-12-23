@@ -1,5 +1,5 @@
 import { VERSUS_SETTINGS } from '@blubbio/game';
-import { APP_VERSION, GAME_MODES, type ModeSettings } from '@blubbio/shared';
+import { API_PREFIX, APP_VERSION, GAME_MODES, type ModeSettings } from '@blubbio/shared';
 import type { EntityManager } from 'typeorm';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { admin, guest, register } from '../testing/accounts';
@@ -18,6 +18,15 @@ describe('GET /health', () => {
         body: { status: 'ok', version: APP_VERSION },
         refreshCookie: null,
       });
+    });
+
+    it('sends the security headers and hides the framework', async () => {
+      const { headers } = await fetch(`${api().url}/${API_PREFIX}/health`);
+      expect(headers.get('strict-transport-security')).toBe('max-age=31536000; includeSubDomains');
+      expect(headers.get('x-content-type-options')).toBe('nosniff');
+      expect(headers.get('x-frame-options')).toBe('SAMEORIGIN');
+      expect(headers.get('referrer-policy')).toBe('no-referrer');
+      expect(headers.get('x-powered-by')).toBeNull();
     });
   });
 });
