@@ -8,32 +8,38 @@ const LOSSES: Readonly<Record<GameMode, string>> = {
   versus: "You'll forfeit the match.",
 };
 
+interface RunningGame {
+  mode: GameMode;
+  startedAt: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ActiveGameService {
-  private readonly game = signal<GameMode | null>(null);
-  readonly playing = computed(() => this.game() !== null);
+  private readonly running = signal<RunningGame | null>(null);
+  readonly game = this.running.asReadonly();
+  readonly playing = computed(() => this.running() !== null);
   private answer: ((leave: boolean) => void) | null = null;
   private pending: Promise<boolean> | null = null;
   readonly question = signal<string | null>(null);
 
   private readonly onUnload = (event: BeforeUnloadEvent): void => event.preventDefault();
 
-  start(game: GameMode): void {
-    if (this.game() === null) window.addEventListener('beforeunload', this.onUnload);
-    this.game.set(game);
+  start(mode: GameMode): void {
+    if (!this.playing()) window.addEventListener('beforeunload', this.onUnload);
+    this.running.set({ mode, startedAt: Date.now() });
   }
 
   stop(): void {
-    if (this.game() === null) return;
+    if (!this.playing()) return;
     this.forget();
     this.settle(false);
   }
 
   confirmLeave(): Promise<boolean> {
-    const game = this.game();
+    const game = this.running();
     if (game === null) return Promise.resolve(true);
     if (this.pending) return this.pending;
-    this.question.set(LOSSES[game]);
+    this.question.set(LOSSES[game.mode]);
     this.pending = new Promise((resolve) => (this.answer = resolve));
     return this.pending;
   }
@@ -44,7 +50,7 @@ export class ActiveGameService {
   }
 
   private forget(): void {
-    this.game.set(null);
+    this.running.set(null);
     window.removeEventListener('beforeunload', this.onUnload);
   }
 
