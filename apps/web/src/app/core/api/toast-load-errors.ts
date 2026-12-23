@@ -6,6 +6,7 @@ export function toastLoadErrors(source: { error: Signal<unknown> }, what: string
   const toasts = inject(ToastStore);
   effect(() => {
     const error = source.error();
-    if (error) untracked(() => toasts.error(`${what} couldn't load. ${errorMessage(error)}`));
+    if (error)
+      untracked(() => toasts.error({ title: `${what} couldn't load`, text: errorMessage(error) }));
   });
 }

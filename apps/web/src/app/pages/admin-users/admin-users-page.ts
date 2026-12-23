@@ -24,8 +24,8 @@ import { AdminApiService } from '../../core/admin/admin-api.service';
 import { errorMessage } from '../../core/api/error-message';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
-import { copyText } from '../../core/toasts/copy-text';
-import { ToastStore } from '../../core/toasts/toast.store';
+import { copyLink } from '../../core/toasts/copy-link';
+import { ToastStore, type ToastText } from '../../core/toasts/toast.store';
 import { keyed } from '../../core/pending/pending';
 
 const SEARCH_DELAY_MS = 300;
@@ -37,6 +37,8 @@ interface ResetLink {
   url: string;
   expiresAt: string;
 }
+
+const ROLE_DELAY = 'It can take up to 15 minutes to reach them.';
 
 @Component({
   selector: 'app-admin-users-page',
@@ -268,13 +270,16 @@ export class AdminUsersPage {
     const role = user.role === 'admin' ? 'user' : 'admin';
     const done =
       role === 'admin'
-        ? `${user.username} is an admin now.`
-        : `${user.username} is no admin anymore.`;
+        ? { title: `${user.username} is an admin now`, text: ROLE_DELAY }
+        : { title: `${user.username} is no admin anymore`, text: ROLE_DELAY };
     return this.act(user, () => this.api.setRole(user.id, role), done);
   }
 
   protected unban(user: AdminUser): Promise<void> {
-    return this.act(user, () => this.api.unban(user.id), `${user.username} can play again.`);
+    return this.act(user, () => this.api.unban(user.id), {
+      title: `${user.username} can play again`,
+      text: 'Their ban is lifted.',
+    });
   }
 
   protected async confirmAction(): Promise<void> {
@@ -282,8 +287,14 @@ export class AdminUsersPage {
     if (!confirm) return;
     const { action, user } = confirm;
     await (action === 'delete'
-      ? this.act(user, () => this.api.remove(user.id), `${user.username}'s account is deleted.`)
-      : this.act(user, () => this.api.ban(user.id), `${user.username} is banned.`));
+      ? this.act(user, () => this.api.remove(user.id), {
+          title: `${user.username}'s account is deleted`,
+          text: 'Their games are deleted too.',
+        })
+      : this.act(user, () => this.api.ban(user.id), {
+          title: `${user.username} is banned`,
+          text: "They can't log in anymore.",
+        }));
     this.confirming.set(null);
   }
 
@@ -296,7 +307,7 @@ export class AdminUsersPage {
         this.linkField.setValue(url);
         this.resetLink.set({ username: user.username, url, expiresAt });
       },
-      'No reset link.',
+      "The reset link couldn't be made",
     );
   }
 
@@ -304,18 +315,23 @@ export class AdminUsersPage {
     if (event.target instanceof HTMLInputElement) event.target.select();
   }
 
-  protected copy(url: string): Promise<void> {
-    return copyText(this.toasts, url, {
-      copied: 'Link copied.',
-      failed: "Couldn't copy. Select the link and copy it yourself.",
-    });
+  protected copy(url: string): Promise<boolean> {
+    return copyLink(this.toasts, url, 'Send it to the player.');
   }
 
-  private async act(user: AdminUser, change: () => Promise<unknown>, done: string): Promise<void> {
-    await this.toasts.attempt(keyed(this.busy, user.id), async () => {
-      await change();
-      this.toasts.success(done);
-      this.users.reload();
-    });
+  private async act(
+    user: AdminUser,
+    change: () => Promise<unknown>,
+    done: ToastText,
+  ): Promise<void> {
+    await this.toasts.attempt(
+      keyed(this.busy, user.id),
+      async () => {
+        await change();
+        this.toasts.success({ ...done, icon: 'person' });
+        this.users.reload();
+      },
+      `${user.username} wasn't changed`,
+    );
   }
 }

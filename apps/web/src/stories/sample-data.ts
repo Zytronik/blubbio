@@ -791,6 +791,7 @@ export const NOTICES: NoticesOverview = {
     {
       kind: 'message',
       id: 1,
+      title: 'Season 2 is coming',
       text: 'Ranked season 2 starts on Friday at 18:00.',
       at: minutesAgo(5 * 60),
     },

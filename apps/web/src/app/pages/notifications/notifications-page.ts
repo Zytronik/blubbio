@@ -36,7 +36,7 @@ const TEXTS: Readonly<Record<FriendNoticeKind, string>> = {
           <div [class]="styles.item">
             @if (notice.kind === 'message') {
               <span [class]="styles.message">
-                <span [class]="styles.name">The blubb.io team</span>
+                <span [class]="styles.name">{{ notice.title }}</span>
                 <span [class]="styles.text">{{ notice.text }}</span>
               </span>
             } @else {

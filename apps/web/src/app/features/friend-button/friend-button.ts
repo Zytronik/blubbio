@@ -25,7 +25,7 @@ import { FormButton } from '../../ui/form-button/form-button';
           tone="ghost"
           size="sm"
           [pending]="busy()"
-          (click)="remove('Request taken back.')"
+          (click)="remove()"
         >
           Take back request
         </button>
@@ -37,7 +37,7 @@ import { FormButton } from '../../ui/form-button/form-button';
           tone="ghost"
           size="sm"
           [pending]="busy()"
-          (click)="remove(username() + ' is no longer your friend.')"
+          (click)="remove()"
         >
           Remove friend
         </button>
@@ -63,7 +63,7 @@ export class FriendButton {
     void this.friends.add(this.username());
   }
 
-  protected remove(done: string): void {
-    void this.friends.remove(this.username(), done);
+  protected remove(): void {
+    void this.friends.remove(this.username());
   }
 }

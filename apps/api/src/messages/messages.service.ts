@@ -17,10 +17,11 @@ export class MessagesService {
   ) {}
 
   async send(senderId: string, { to, priority, ...message }: NewAdminMessage): Promise<void> {
+    const title = message.title.trim();
     const text = message.text.trim();
     const recipientId = to === null ? null : (await this.players.player(to)).id;
-    await this.messages.insert({ text, priority, recipientId, senderId });
-    this.gateway.sendMessage(recipientId, { text, priority });
+    await this.messages.insert({ title, text, priority, recipientId, senderId });
+    this.gateway.sendMessage(recipientId, { title, text, priority });
   }
 
   async notices(user: UserEntity): Promise<Notice[]> {
@@ -32,9 +33,10 @@ export class MessagesService {
       order: { createdAt: 'DESC' },
       take: NOTICES_SIZE,
     });
-    return rows.map(({ id, text, createdAt }) => ({
+    return rows.map(({ id, title, text, createdAt }) => ({
       kind: 'message',
       id,
+      title,
       text,
       at: createdAt.toISOString(),
     }));
