@@ -50,7 +50,10 @@ type ClientEvent = keyof (RoomClientEvents &
   RankedClientEvents);
 
 type FakeSocket = Partial<Record<ClientEvent, unknown>>;
-type ServerEvents = RoomServerEvents & SocialServerEvents & MatchServerEvents & RankedServerEvents;
+type ServerEvents = RoomServerEvents &
+  SocialServerEvents &
+  MatchServerEvents &
+  RankedServerEvents & { connect: () => void };
 type FakeEvents = Partial<Record<keyof RoomServerEvents, unknown>>;
 type Listener = (payload: unknown) => void;
 
@@ -75,7 +78,8 @@ function fakeApi(answers: FakeApi): HttpInterceptorFn {
   return (request) => {
     const key = `${request.method} ${request.url.slice(apiUrl('').length)}`;
     const query = request.params.toString();
-    const answer = answers[`${key}?${query}`] ?? answers[key];
+    const given = answers[`${key}?${query}`] ?? answers[key];
+    const answer: unknown = typeof given === 'function' ? given() : given;
     if (answer === PENDING) return NEVER;
     if (answer === undefined || answer instanceof ApiError) {
       const { status, message } = answer ?? new ApiError(404, `No story answer for ${key}.`);

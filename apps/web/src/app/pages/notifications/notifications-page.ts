@@ -11,6 +11,7 @@ import type { IsoTime, FriendNoticeKind } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { listItem, spinner } from 'styled-system/recipes';
 import { AuthStore } from '../../core/auth/auth.store';
+import { FriendsStore } from '../../core/channel/friends.store';
 import { NoticesStore } from '../../core/channel/notices.store';
 import { timeAgo } from '../../core/dates/time-ago';
 import { FriendAnswer } from '../../features/friend-answer/friend-answer';
@@ -100,13 +101,14 @@ export class NotificationsPage {
 
   constructor() {
     void this.store.load();
+    void inject(FriendsStore).load();
     effect(() => {
       const overview = this.store.overview();
       const unread = this.store.unread();
       if (overview === null) return;
       untracked(() => {
         this.lastLooked.update((since) => since ?? overview.readAt);
-        if (unread > 0) void this.store.read();
+        if (unread > 0 && !document.hidden) void this.store.read();
       });
     });
   }

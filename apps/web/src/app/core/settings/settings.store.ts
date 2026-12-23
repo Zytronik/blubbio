@@ -1,4 +1,4 @@
-import { computed, effect, inject, untracked } from '@angular/core';
+import { effect, inject, untracked } from '@angular/core';
 import {
   CONTROL_ACTIONS,
   DEFAULT_SETTINGS,
@@ -82,9 +82,8 @@ export const SettingsStore = signalStore(
     onInit(store): void {
       const auth = inject(AuthStore);
       const audio = inject(AudioService);
-      const sessionUser = computed(() => auth.user()?.id ?? null);
       effect(() => {
-        sessionUser();
+        auth.playerId();
         untracked(() => void store.load());
       });
       effect(() => audio.setVolumes(store.settings().audio));

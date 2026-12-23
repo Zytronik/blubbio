@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import type { MessagePriority } from '@blubbio/shared';
 import { errorMessage } from '../api/error-message';
 import { type Mark, whilePending } from '../pending/pending';
 import { AwayAlert } from './away-alert';
@@ -10,9 +11,6 @@ export interface Toast {
   text: string;
 }
 
-export type Priority = { level: 'normal' } | { level: 'high'; link: string | null };
-
-const NORMAL: Priority = { level: 'normal' };
 const DURATION_MS = { success: 4000, error: 7000 } as const;
 const READING_MS_PER_CHARACTER = 60;
 const MAX_TOASTS = 3;
@@ -28,12 +26,20 @@ export const ToastStore = signalStore(
       patchState(store, { toasts: store.toasts().filter((toast) => toast.id !== id) });
     };
 
-    const show = (status: Toast['status'], text: string, priority: Priority = NORMAL): void => {
+    const show = (
+      status: Toast['status'],
+      text: string,
+      priority: MessagePriority = 'normal',
+      link: string | null = null,
+    ): void => {
       const toast: Toast = { id: nextId++, status, text };
       patchState(store, { toasts: [...store.toasts(), toast].slice(-MAX_TOASTS) });
       const readingMs = text.length * READING_MS_PER_CHARACTER;
-      setTimeout(() => dismiss(toast.id), Math.max(DURATION_MS[status], readingMs));
-      if (priority.level === 'high') away.show(text, priority.link);
+      const dismissOnceRead = (): void => {
+        setTimeout(() => dismiss(toast.id), Math.max(DURATION_MS[status], readingMs));
+      };
+      if (priority === 'high') away.show(text, link, dismissOnceRead);
+      else dismissOnceRead();
     };
 
     const attempt = async (
@@ -52,7 +58,8 @@ export const ToastStore = signalStore(
     };
 
     return {
-      success: (text: string, priority?: Priority): void => show('success', text, priority),
+      success: (text: string, priority?: MessagePriority, link?: string): void =>
+        show('success', text, priority, link),
       error: (text: string): void => show('error', text),
       attempt,
       dismiss,

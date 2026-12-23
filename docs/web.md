@@ -32,8 +32,9 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
   changes the tab's title and sends a system notification when the player isn't looking at the game
   (`AwayAlert`), until they come back. High is for what can't wait: a ranked match found, and the
   first round of a room's game for the two who play it. An admin's message has the priority its
-  sender picked: a normal one waits for the end of a game. During a game toasts are at the top, off
-  the cannon. The browser is asked for permission when a
+  sender picked: a normal one waits for the end of a game, in a room or ranked of the whole match.
+  A high toast stays until the player is back, and a tab they look at quiets their other tabs.
+  During a game toasts are at the top, off the cannon. The browser is asked for permission when a
   player joins the ranked queue or gets ready, never on page load.
 - **The stylesheet** arrives after the page in production, so what reads a token at the start waits
   for `stylesLoaded`: the game's loader reads the font from one.

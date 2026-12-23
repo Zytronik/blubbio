@@ -11,6 +11,8 @@ import {
 } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import type { MatchScore } from '../../core/rooms/series-score';
+import { LeaveGameDialog } from '../leave-game-dialog/leave-game-dialog';
+import { UserBadge } from '../user-badge/user-badge';
 import { VersusView } from './versus-view';
 
 interface Args {
@@ -21,6 +23,7 @@ interface Args {
   snapshot: MatchSnapshot;
   watching: boolean;
   mode: LobbyMode;
+  inApp: boolean;
 }
 
 const meta: Meta<Args> = {
@@ -35,14 +38,15 @@ const meta: Meta<Args> = {
     snapshot: MATCH_SNAPSHOT,
     watching: false,
     mode: 'standard',
+    inApp: false,
   },
-  render: ({ end, score, rounds, canEnd, snapshot, watching, mode }) => {
+  render: ({ end, score, rounds, canEnd, snapshot, watching, mode, inApp }) => {
     const session = watching
       ? new MatchWatch(snapshot)
       : new MatchSession(snapshot, 0, () => undefined);
     if (end) session.stop();
     return {
-      moduleMetadata: { imports: [VersusView] },
+      moduleMetadata: { imports: [LeaveGameDialog, UserBadge, VersusView] },
       props: {
         session,
         end,
@@ -50,9 +54,10 @@ const meta: Meta<Args> = {
         rounds,
         canEnd,
         mode,
+        inApp,
         usernames: ['Zytronik', 'Guest-a8b3cd'],
       },
-      template: `<app-versus-view [session]="session" [end]="end" [score]="score" [rounds]="rounds" [canEnd]="canEnd" [mode]="mode" [usernames]="usernames" />`,
+      template: `<app-versus-view [session]="session" [end]="end" [score]="score" [rounds]="rounds" [canEnd]="canEnd" [mode]="mode" [usernames]="usernames" />@if (inApp) { <app-user-badge /><app-leave-game-dialog /> }`,
     };
   },
 };
@@ -102,6 +107,26 @@ export const BetweenRounds: Story = {
     end: WON_ROUND,
     score: { wins: [2, 1], firstTo: 3, over: false },
     rounds: MATCH_ROUNDS.slice(0, 3),
+  },
+};
+export const LeavingBetweenRounds: Story = {
+  args: { ...BetweenRounds.args, inApp: true },
+  play: async ({ canvas }) => {
+    await canvas.findByText('Registered');
+    await expect(canvas.queryByRole('link', { name: /Notifications/ })).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: 'Leave room' }));
+    await expect(await canvas.findByText("You'll forfeit the match.")).toBeInTheDocument();
+  },
+};
+export const LeavingAfterTheMatch: Story = {
+  args: {
+    end: WON_ROUND,
+    score: { wins: [3, 1], firstTo: 3, over: true },
+    rounds: MATCH_ROUNDS,
+    inApp: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('link', { name: /Notifications/ })).toBeInTheDocument();
   },
 };
 export const MatchWon: Story = {

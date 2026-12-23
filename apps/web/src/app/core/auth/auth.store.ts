@@ -45,6 +45,7 @@ export const AuthStore = signalStore(
         return current !== null && check(current);
       });
     return {
+      playerId: computed(() => user()?.id ?? null),
       isAuthenticated: computed(() => status() === 'authenticated'),
       isGuest: userIs((current) => !isRegistered(current)),
       hasAccount: userIs(isRegistered),

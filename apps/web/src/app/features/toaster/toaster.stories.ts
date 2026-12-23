@@ -1,14 +1,23 @@
 import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, fn } from 'storybook/test';
-import { MATCH_FOUND, MATCH_SNAPSHOT, ROOM } from '../../../stories/sample-data';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import {
+  FRIENDS,
+  MATCH_FOUND,
+  MATCH_SNAPSHOT,
+  NO_FRIENDS,
+  ROOM,
+} from '../../../stories/sample-data';
 import { serverSends, storyApp } from '../../../stories/story-app';
+import { FriendsStore } from '../../core/channel/friends.store';
 import { NoticeAlerts } from '../../core/channel/notice-alerts';
 import { ActiveGameService } from '../../core/game/active-game.service';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
+import { SEEN_CHANNEL } from '../../core/toasts/away-alert';
 import { ToastStore } from '../../core/toasts/toast.store';
+import { wait } from '../../core/time/timers';
 import { Toaster } from './toaster';
 
 const meta: Meta<Toaster> = {
@@ -34,10 +43,10 @@ export const WithToasts: Story = {
 };
 
 let game: ActiveGameService | null = null;
-let toasts: InstanceType<typeof ToastStore> | null = null;
-
-function shown(): string[] | undefined {
-  return toasts?.toasts().map(({ text }) => text);
+function shown(): (string | null | undefined)[] {
+  return within(document.body)
+    .queryAllByRole('status')
+    .map((toast) => toast.querySelector('p')?.textContent);
 }
 
 export const FriendRequests: Story = {
@@ -46,7 +55,6 @@ export const FriendRequests: Story = {
       init: (): void => {
         inject(NoticeAlerts);
         game = inject(ActiveGameService);
-        toasts = inject(ToastStore);
       },
     }),
   ],
@@ -71,7 +79,6 @@ export const AdminMessages: Story = {
       init: (): void => {
         inject(NoticeAlerts);
         game = inject(ActiveGameService);
-        toasts = inject(ToastStore);
       },
     }),
   ],
@@ -88,7 +95,7 @@ export const AdminMessages: Story = {
     await expect(document.title).toBe(now);
     game?.stop();
     await canvas.findByText(later);
-    await expect(notified()).toEqual([now]);
+    await waitFor(() => expect(notified()).toEqual([now]));
   },
 };
 
@@ -97,7 +104,6 @@ export const NewHost: Story = {
     storyApp({
       init: (): void => {
         inject(RoomsStore);
-        toasts = inject(ToastStore);
       },
     }),
   ],
@@ -164,7 +170,7 @@ export const RankedMatchFound: Story = {
     serverSends('ranked:found', MATCH_FOUND);
     await canvas.findByText(text);
     await expect(document.title).toBe(text);
-    await expect(notified()).toEqual([text]);
+    await waitFor(() => expect(notified()).toEqual([text]));
     comeBack();
     await expect(document.title).toBe(before);
     await expect(FakeNotification.shown[0]?.close).toHaveBeenCalled();
@@ -179,7 +185,6 @@ export const GameStarting: Story = {
     storyApp({
       init: (): void => {
         inject(MatchService);
-        toasts = inject(ToastStore);
       },
     }),
   ],
@@ -193,10 +198,87 @@ export const GameStarting: Story = {
     serverSends('match:start', start);
     await canvas.findByText(text);
     await expect(document.title).toBe(text);
-    await expect(notified()).toEqual([text]);
+    await waitFor(() => expect(notified()).toEqual([text]));
     serverSends('room:update', { ...ROOM, status: 'playing' });
     serverSends('match:start', start);
     await expect(shown()).toEqual([text]);
+  },
+};
+
+const RESTART = { text: 'Restart in 5 minutes.', priority: 'high' } as const;
+const RESTART_TEXT = 'Message from the blubb.io team: Restart in 5 minutes.';
+
+const listening = storyApp({
+  init: (): void => {
+    inject(NoticeAlerts);
+    inject(RankedStore);
+  },
+});
+
+export const WaitsForTheReturn: Story = {
+  decorators: [listening],
+  beforeEach: goAway,
+  play: async ({ canvas }) => {
+    serverSends('ranked:found', MATCH_FOUND);
+    await canvas.findByText('Ranked match found!');
+    await wait(4500);
+    await expect(shown()).toEqual(['Ranked match found!']);
+    comeBack();
+    await waitFor(() => expect(shown()).toEqual([]), { timeout: 6000 });
+  },
+};
+
+export const TwoAlertsWhileAway: Story = {
+  decorators: [listening],
+  beforeEach: goAway,
+  play: async () => {
+    serverSends('admin:message', RESTART);
+    serverSends('ranked:found', MATCH_FOUND);
+    await waitFor(() => expect(notified()).toEqual([RESTART_TEXT, 'Ranked match found!']));
+    const [first, second] = FakeNotification.shown;
+    await expect(first?.options.tag).not.toBe(second?.options.tag);
+  },
+};
+
+export const SeenInAnotherTab: Story = {
+  decorators: [listening],
+  beforeEach: goAway,
+  play: async () => {
+    const before = document.title;
+    const otherTab = new BroadcastChannel(SEEN_CHANNEL);
+    serverSends('admin:message', RESTART);
+    await expect(document.title).toBe(RESTART_TEXT);
+    otherTab.postMessage(RESTART_TEXT);
+    await waitFor(() => expect(document.title).toBe(before));
+    await wait(200);
+    serverSends('admin:message', RESTART);
+    await wait(500);
+    await expect(document.title).toBe(before);
+    await expect(notified()).toEqual([]);
+    otherTab.close();
+  },
+};
+
+let friends: InstanceType<typeof FriendsStore> | null = null;
+
+export const AskedAgainAfterDeclining: Story = {
+  decorators: [
+    storyApp({
+      api: { 'GET friends': FRIENDS, 'DELETE friends/Ann': NO_FRIENDS },
+      init: (): void => {
+        inject(NoticeAlerts);
+        friends = inject(FriendsStore);
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    const asks = 'Ann wants to be your friend. Answer in the Channel.';
+    serverSends('friend:requested', 'Ann');
+    await canvas.findByText(asks);
+    await userEvent.click(canvas.getByRole('button', { name: 'Dismiss' }));
+    await friends?.remove('Ann', 'Request from Ann turned down.');
+    serverSends('friend:requested', 'Ann');
+    await expect(await canvas.findByText(asks)).toBeInTheDocument();
   },
 };
 export const Empty: Story = { decorators: [storyApp({ session: null })] };

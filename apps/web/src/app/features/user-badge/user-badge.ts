@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  resource,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { type ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -111,11 +103,4 @@ export class UserBadge {
     }),
     role: css({ textStyle: 'body.small', layerStyle: 'muted' }),
   };
-
-  constructor() {
-    effect(() => {
-      if (this.auth.user() === null) return;
-      untracked(() => void this.notices.load());
-    });
-  }
 }

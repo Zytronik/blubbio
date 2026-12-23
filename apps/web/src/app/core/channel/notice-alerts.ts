@@ -1,5 +1,6 @@
 import { Injectable, effect, inject, untracked } from '@angular/core';
 import type { AdminMessage, SocialServerEvents } from '@blubbio/shared';
+import { AuthStore } from '../auth/auth.store';
 import { ActiveGameService } from '../game/active-game.service';
 import { SocketService } from '../rooms/socket.service';
 import { SettingsStore } from '../settings/settings.store';
@@ -32,33 +33,36 @@ export class NoticeAlerts {
   private readonly notices = inject(NoticesStore);
   private readonly heldBack = new Map<FriendEvent, Set<string>>();
   private readonly heldMessages: AdminMessage[] = [];
-  private readonly askedBefore = new Set<string>();
 
   constructor() {
     const { socket } = inject(SocketService);
+    const { playerId } = inject(AuthStore);
     socket.on('admin:message', (message) => {
       void this.notices.load();
-      if (message.priority === 'normal' && this.activeGame.playing()) {
-        this.heldMessages.push(message);
-      } else {
+      if (message.priority === 'high') {
         this.showMessage(message);
+        return;
       }
+      this.heldMessages.push(message);
+      this.announceHeldBack();
     });
     socket.on('friend:online', (username) => this.receive('friend:online', username));
-    socket.on('connect', () => void this.notices.load());
+    socket.on('connect', () => this.reload());
     socket.on('friend:accepted', (username) => {
       this.reload();
       this.receive('friend:accepted', username);
     });
     socket.on('friend:requested', (username) => {
       this.reload();
-      if (this.askedBefore.has(username)) return;
-      this.askedBefore.add(username);
-      this.receive('friend:requested', username);
+      if (this.friends.isNewRequest(username)) this.receive('friend:requested', username);
     });
     effect(() => {
-      if (this.activeGame.playing()) return;
-      untracked(() => this.announceHeldBack());
+      playerId();
+      this.heldBack.clear();
+      this.heldMessages.length = 0;
+    });
+    effect(() => {
+      if (!this.activeGame.playing()) untracked(() => this.announceHeldBack());
     });
   }
 
@@ -68,25 +72,20 @@ export class NoticeAlerts {
   }
 
   private receive(event: FriendEvent, username: string): void {
-    if (!this.activeGame.playing()) {
-      this.announce(event, [username]);
-      return;
-    }
     const usernames = this.heldBack.get(event) ?? new Set();
     this.heldBack.set(event, usernames.add(username));
+    this.announceHeldBack();
   }
 
   private announceHeldBack(): void {
+    if (this.activeGame.playing()) return;
     for (const [event, usernames] of this.heldBack) this.announce(event, [...usernames]);
     this.heldBack.clear();
     for (const message of this.heldMessages.splice(0)) this.showMessage(message);
   }
 
   private showMessage({ text, priority }: AdminMessage): void {
-    this.toasts.success(
-      `Message from the blubb.io team: ${text}`,
-      priority === 'high' ? { level: 'high', link: null } : { level: 'normal' },
-    );
+    this.toasts.success(`Message from the blubb.io team: ${text}`, priority);
   }
 
   private announce(event: FriendEvent, usernames: string[]): void {

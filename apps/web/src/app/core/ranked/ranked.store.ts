@@ -50,7 +50,7 @@ export class RankedStore {
       this.found.set(found);
       this.activeGame.stop();
       void this.router.navigateByUrl('/multi/ranked');
-      this.toasts.success('Ranked match found!', { level: 'high', link: '/multi/ranked' });
+      this.toasts.success('Ranked match found!', 'high', '/multi/ranked');
     });
     this.socket.on('ranked:result', (result) => {
       this.result.set(result);

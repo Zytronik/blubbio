@@ -46,7 +46,7 @@ export class SocketService {
       });
     });
     effect(() => {
-      const playerId = this.auth.user()?.id ?? null;
+      const playerId = this.auth.playerId();
       untracked(() => {
         this.socket.disconnect();
         if (playerId !== null) this.socket.connect();

@@ -242,7 +242,7 @@ export class AdminUsersPage {
     const first = (this.page() - 1) * ADMIN_USERS_PAGE_SIZE;
     return `${first + 1}–${first + (this.users.value()?.users.length ?? 0)}`;
   });
-  protected readonly ownId = computed(() => this.auth.user()?.id ?? null);
+  protected readonly ownId = this.auth.playerId;
 
   protected readonly busy = signal<string | null>(null);
   protected readonly confirming = signal<Confirmation | null>(null);
