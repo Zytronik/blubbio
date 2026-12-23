@@ -30,6 +30,8 @@ export const SomeNew: Story = {
     await expect(await canvas.findByRole('link', { name: 'Notifications' })).toBeInTheDocument();
     await expect(canvas.getAllByText('New')).toHaveLength(1);
     await expect(await canvas.findAllByRole('button', { name: 'Accept request' })).toHaveLength(1);
+    const [request] = canvas.getAllByText('sent you a friend request');
+    await expect(request).toHaveStyle({ textTransform: 'none', fontWeight: '400' });
   },
 };
 export const NoneYet: Story = {

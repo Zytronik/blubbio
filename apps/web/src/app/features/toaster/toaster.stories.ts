@@ -60,7 +60,7 @@ export const FriendRequests: Story = {
   ],
   play: async ({ canvas }) => {
     const accepted = 'Cid accepted your friend request.';
-    const requested = 'Ann and Ben want to be your friends. Answer in the Channel.';
+    const requested = 'Ann and Ben want to be your friends. Answer in your notifications.';
     serverSends('friend:accepted', 'Cid');
     game?.start('sprint');
     for (const username of ['Ann', 'Ben', 'Ann']) serverSends('friend:requested', username);
@@ -272,7 +272,7 @@ export const AskedAgainAfterDeclining: Story = {
     }),
   ],
   play: async ({ canvas }) => {
-    const asks = 'Ann wants to be your friend. Answer in the Channel.';
+    const asks = 'Ann wants to be your friend. Answer in your notifications.';
     serverSends('friend:requested', 'Ann');
     await canvas.findByText(asks);
     await userEvent.click(canvas.getByRole('button', { name: 'Dismiss' }));

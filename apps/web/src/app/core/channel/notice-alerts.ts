@@ -15,8 +15,8 @@ const NAMES = new Intl.ListFormat('en');
 const TEXTS: Readonly<Record<FriendEvent, { one: string; many: string }>> = {
   'friend:online': { one: 'is online.', many: 'are online.' },
   'friend:requested': {
-    one: 'wants to be your friend. Answer in the Channel.',
-    many: 'want to be your friends. Answer in the Channel.',
+    one: 'wants to be your friend. Answer in your notifications.',
+    many: 'want to be your friends. Answer in your notifications.',
   },
   'friend:accepted': {
     one: 'accepted your friend request.',
