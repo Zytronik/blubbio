@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AudioService } from './core/audio/audio.service';
+import { DiscordStatus, canShowOnDiscord } from './core/desktop/discord-status';
 import { DevtoolsLink, inDevtoolsWindow } from './core/devtools/devtools-link';
 import { AuthStore } from './core/auth/auth.store';
 import { LeaveGameDialog } from './features/leave-game-dialog/leave-game-dialog';
@@ -35,6 +36,7 @@ export class App {
   constructor() {
     inject(SettingsStore);
     inject(DevtoolsLink);
+    if (!this.devtoolsWindow && canShowOnDiscord()) inject(DiscordStatus);
     const auth = inject(AuthStore);
     const audio = inject(AudioService);
     effect(() => {

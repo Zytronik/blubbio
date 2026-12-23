@@ -89,6 +89,22 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
   }
 
   describe('socket connection', () => {
+    it('tells a player who comes back that their room is gone', async () => {
+      const { socket } = await player('Ann');
+      socket.disconnect();
+      const told = new Promise((resolve) => socket.once('room:update', resolve));
+      socket.connect();
+      expect(await told).toBeNull();
+    });
+
+    it('gives a player who comes back in time their room', async () => {
+      const { ann, room: made } = await room();
+      ann.socket.disconnect();
+      const told = new Promise((resolve) => ann.socket.once('room:update', resolve));
+      ann.socket.connect();
+      expect(await told).toMatchObject({ id: made.id });
+    });
+
     it('leaves a player who dropped while their friends loaded disconnected', async () => {
       const ben = await player('Ben');
       const account = await register(api(), 'Ann');

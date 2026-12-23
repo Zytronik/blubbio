@@ -1,7 +1,12 @@
+import { inject } from '@angular/core';
+import type { DiscordActivity } from '@blubbio/shared';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, fireEvent, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { ACCOUNT, PASSKEYS } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
+import { DiscordStatus } from '../../core/desktop/discord-status';
+import { ActiveGameService } from '../../core/game/active-game.service';
+import { removeStored, writeText } from '../../core/storage/storage';
 import { SettingsPage } from './settings-page';
 
 const meta: Meta<SettingsPage> = {
@@ -74,5 +79,52 @@ export const Bubbles: Story = {
     await userEvent.click(own);
     await userEvent.click(own);
     await expect(await canvas.findByText('202°')).toBeInTheDocument();
+  },
+};
+
+const shownOnDiscord: (DiscordActivity | null)[] = [];
+
+function openDesktopApp(): () => void {
+  shownOnDiscord.length = 0;
+  window.blubbioDiscord = (_applicationId, activity): void => void shownOnDiscord.push(activity);
+  return (): void => {
+    delete window.blubbioDiscord;
+    removeStored('blubbio.hiddenFromDiscord');
+  };
+}
+
+const playingInDesktopApp = storyApp({
+  session: 'guest',
+  init: (): void => {
+    inject(DiscordStatus);
+    inject(ActiveGameService).start('sprint');
+  },
+});
+
+export const ShownOnDiscord: Story = {
+  beforeEach: openDesktopApp,
+  decorators: [playingInDesktopApp],
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(shownOnDiscord.at(-1)?.details).toBe('Playing Sprint'), {
+      timeout: 3000,
+    });
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Profile' }));
+    const show = await canvas.findByLabelText('Show on Discord');
+    await expect(show).toBeChecked();
+    await userEvent.click(show);
+    await waitFor(() => expect(shownOnDiscord.at(-1)).toBeNull(), { timeout: 3000 });
+  },
+};
+
+export const HiddenFromDiscord: Story = {
+  beforeEach: () => {
+    writeText('blubbio.hiddenFromDiscord', 'yes');
+    return openDesktopApp();
+  },
+  decorators: [playingInDesktopApp],
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Profile' }));
+    await expect(await canvas.findByLabelText('Show on Discord')).not.toBeChecked();
+    await waitFor(() => expect(shownOnDiscord).toEqual([null]), { timeout: 3000 });
   },
 };
