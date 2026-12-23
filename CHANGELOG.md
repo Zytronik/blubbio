@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.40.1](https://github.com/Zytronik/blubbio/compare/v1.40.0...v1.40.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **api:** nobody can keep guessing passwords, a network has to wait after 10 failed logins ([#314](https://github.com/Zytronik/blubbio/issues/314)) ([fc049c1](https://github.com/Zytronik/blubbio/commit/fc049c166b78bef7acf6eece884a8141ff96f94e))
+* **web:** hovering an empty spot no longer shows the page's title ([#316](https://github.com/Zytronik/blubbio/issues/316)) ([3e89325](https://github.com/Zytronik/blubbio/commit/3e89325e512c3aabff9e205f07f99519ed6b5227))
+
 ## [1.40.0](https://github.com/Zytronik/blubbio/compare/v1.39.0...v1.40.0) (2026-12-23)
 
 
