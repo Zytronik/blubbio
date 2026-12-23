@@ -1,8 +1,11 @@
+import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
 import { waitingForBrowser } from '../../core/auth/browser-passkey';
+import { wait } from '../../core/time/timers';
+import { ToastStore } from '../../core/toasts/toast.store';
 import { WelcomePage } from './welcome-page';
 
 const meta: Meta<WelcomePage> = {
@@ -134,5 +137,57 @@ export const PasskeyRefused: Story = {
       'conditional',
       'conditional',
     ]);
+  },
+};
+
+let toasts: InstanceType<typeof ToastStore> | null = null;
+
+function closeThePrompt(): () => void {
+  const restore = pickAPasskeyOnce();
+  navigator.credentials.get = (options): Promise<never> => {
+    passkeyPrompts.push(options ?? {});
+    return Promise.reject(new DOMException('Closed.', 'NotAllowedError'));
+  };
+  return restore;
+}
+
+export const PasskeyPromptClosed: Story = {
+  beforeEach: closeThePrompt,
+  decorators: [
+    storyApp({
+      session: null,
+      api: { 'POST auth/passkeys/options': { token: 'token', options: { challenge: 'AQ' } } },
+      init: (): void => {
+        toasts = inject(ToastStore);
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(passkeyPrompts).toHaveLength(1));
+    await userEvent.click(canvas.getByRole('button', { name: 'Sign in with a passkey' }));
+    await waitFor(() => expect(passkeyPrompts).toHaveLength(3));
+    await wait(100);
+    await expect(toasts?.toasts()).toEqual([]);
+  },
+};
+
+export const PasskeysNotLoaded: Story = {
+  beforeEach: pickAPasskeyOnce,
+  decorators: [
+    storyApp({
+      session: null,
+      api: { 'POST auth/passkeys/options': new ApiError(503, 'Back in a minute.') },
+      init: (): void => {
+        toasts = inject(ToastStore);
+      },
+    }),
+  ],
+  play: async () => {
+    await waitFor(() =>
+      expect(toasts?.toasts()).toMatchObject([
+        { title: "Passkeys couldn't load", text: 'Back in a minute.' },
+      ]),
+    );
+    await expect(passkeyPrompts).toEqual([]);
   },
 };

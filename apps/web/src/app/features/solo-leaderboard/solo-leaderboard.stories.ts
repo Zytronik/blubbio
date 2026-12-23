@@ -1,4 +1,3 @@
-import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect } from 'storybook/test';
 import {
@@ -10,7 +9,7 @@ import {
   SURVIVAL_SEASONS,
 } from '../../../stories/sample-data';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
-import { ToastStore } from '../../core/toasts/toast.store';
+import { Toaster } from '../toaster/toaster';
 import { SoloLeaderboard } from './solo-leaderboard';
 
 const meta: Meta<SoloLeaderboard> = {
@@ -25,8 +24,6 @@ const meta: Meta<SoloLeaderboard> = {
 export default meta;
 
 type Story = StoryObj<SoloLeaderboard>;
-
-let toasts: InstanceType<typeof ToastStore> | null = null;
 
 export const Global: Story = {
   decorators: [
@@ -81,14 +78,16 @@ export const Failed: Story = {
   decorators: [
     storyApp({
       api: { 'GET solo/sprint/leaderboard': new ApiError(500, 'Something went wrong.') },
-      init: (): void => {
-        toasts = inject(ToastStore);
-      },
     }),
   ],
+  render: () => ({
+    moduleMetadata: { imports: [Toaster] },
+    template: '<app-solo-leaderboard mode="sprint" /><app-toaster />',
+  }),
   play: async ({ canvas }) => {
     const alert = await canvas.findByRole('alert');
-    await expect(alert).toHaveTextContent("The leaderboard couldn't load. Something went wrong.");
-    await expect(toasts?.toasts()).toEqual([]);
+    await expect(alert).toHaveTextContent("The leaderboard couldn't load");
+    await expect(alert).toHaveTextContent('Something went wrong.');
+    await expect(canvas.getAllByRole('alert')).toHaveLength(1);
   },
 };

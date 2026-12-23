@@ -328,6 +328,7 @@ export class VersusView {
       firstTo: score.firstTo,
     };
   });
+  private readonly over = computed(() => this.end() !== null && this.between() === null);
   private readonly endedAt = computed(() => (this.end() ? performance.now() : null));
   private readonly now = ticker(COUNTDOWN_TICK_MS);
   protected readonly nextRoundIn = computed(() => {
@@ -475,13 +476,15 @@ export class VersusView {
   constructor() {
     const { audio, activeGame } = this;
     effect(() => {
+      const playing = !this.watching() && !this.over();
+      untracked(() => (playing ? activeGame.start('versus') : activeGame.stop()));
+    });
+    effect(() => {
       const end = this.end();
       if (!end) {
         audio.playMusic('game');
-        if (!this.watching()) activeGame.start('versus');
         return;
       }
-      activeGame.stop();
       audio.stopMusic();
       const { seat } = untracked(this.session);
       if (seat !== null && end.winner === seat) audio.play('win');
@@ -532,7 +535,7 @@ export class VersusView {
   private run(renderers: readonly BoardRenderer[]): () => void {
     const onAction = (event: ActionEvent): void => {
       if (event.action === 'back' && event.pressed) {
-        if (this.end()) this.closed.emit();
+        if (this.over()) this.closed.emit();
         else void this.leave();
         return;
       }

@@ -2,6 +2,7 @@ import type { Type } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
 import { leaveGameGuard } from './core/game/leave-game.guard';
+import { AdminMessagesPage } from './pages/admin-messages/admin-messages-page';
 import { AdminPage } from './pages/admin/admin-page';
 import { AdminRankedPage } from './pages/admin-ranked/admin-ranked-page';
 import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
@@ -163,6 +164,7 @@ export const routes: Routes = [
         component: AdminWatchMatchPage,
         title: 'Watching a game · blubb.io',
       },
+      { path: 'messages', component: AdminMessagesPage, title: 'Messages · blubb.io' },
       { path: 'users', component: AdminUsersPage, title: 'Users · blubb.io' },
       { path: 'settings', component: AdminSettingsPage, title: 'Game settings · blubb.io' },
       { path: 'devtools', component: DevtoolsPage, title: 'Devtools · blubb.io' },

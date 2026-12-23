@@ -1,14 +1,23 @@
 import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, fn } from 'storybook/test';
-import { MATCH_FOUND, MATCH_SNAPSHOT, ROOM } from '../../../stories/sample-data';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import {
+  FRIENDS,
+  MATCH_FOUND,
+  MATCH_SNAPSHOT,
+  NO_FRIENDS,
+  ROOM,
+} from '../../../stories/sample-data';
 import { serverSends, storyApp } from '../../../stories/story-app';
-import { FriendAlerts } from '../../core/channel/friend-alerts';
+import { FriendsStore } from '../../core/channel/friends.store';
+import { NoticeAlerts } from '../../core/channel/notice-alerts';
 import { ActiveGameService } from '../../core/game/active-game.service';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import { MatchService } from '../../core/rooms/match.service';
 import { RoomsStore } from '../../core/rooms/rooms.store';
+import { SEEN_CHANNEL, alertLine } from '../../core/toasts/away-alert';
 import { ToastStore } from '../../core/toasts/toast.store';
+import { wait } from '../../core/time/timers';
 import { Toaster } from './toaster';
 
 const meta: Meta<Toaster> = {
@@ -20,39 +29,43 @@ export default meta;
 
 type Story = StoryObj<Toaster>;
 
+const UPDATE = 'Server update';
+
 export const WithToasts: Story = {
   decorators: [
     storyApp({
       session: null,
       init: (): void => {
         const toasts = inject(ToastStore);
-        toasts.success('Logged out.');
-        toasts.error("Your settings couldn't be saved. Can't reach the server. Are you online?");
+        toasts.success({ icon: 'check', title: 'Logged out', text: 'See you next time!' });
+        toasts.error({
+          title: "Your settings couldn't be saved",
+          text: "Can't reach the server. Are you online?",
+        });
       },
     }),
   ],
 };
 
 let game: ActiveGameService | null = null;
-let toasts: InstanceType<typeof ToastStore> | null = null;
-
-function shown(): string[] | undefined {
-  return toasts?.toasts().map(({ text }) => text);
+function shown(): (string | null | undefined)[] {
+  return within(document.body)
+    .queryAllByRole('status')
+    .map((toast) => toast.querySelector('p')?.textContent);
 }
 
 export const FriendRequests: Story = {
   decorators: [
     storyApp({
       init: (): void => {
-        inject(FriendAlerts);
+        inject(NoticeAlerts);
         game = inject(ActiveGameService);
-        toasts = inject(ToastStore);
       },
     }),
   ],
   play: async ({ canvas }) => {
-    const accepted = 'Cid accepted your friend request.';
-    const requested = 'Ann and Ben want to be your friends. Answer in the Channel.';
+    const accepted = 'Cid accepted your friend request';
+    const requested = 'Ann and Ben want to be your friends';
     serverSends('friend:accepted', 'Cid');
     game?.start('sprint');
     for (const username of ['Ann', 'Ben', 'Ann']) serverSends('friend:requested', username);
@@ -60,8 +73,42 @@ export const FriendRequests: Story = {
     await expect(shown()).toEqual([accepted]);
     game?.stop();
     await canvas.findByText(requested);
+    await expect(canvas.getByText('Answer in your notifications.')).toBeInTheDocument();
     serverSends('friend:requested', 'Ann');
     await expect(shown()).toEqual([accepted, requested]);
+  },
+};
+
+async function expectBottomRight(toast: HTMLElement): Promise<void> {
+  await waitFor(() => {
+    const { right, bottom } = toast.getBoundingClientRect();
+    return expect([innerWidth - right, innerHeight - bottom].map(Math.round)).toEqual([16, 16]);
+  });
+}
+
+export const AdminMessages: Story = {
+  decorators: [
+    storyApp({
+      init: (): void => {
+        inject(NoticeAlerts);
+        game = inject(ActiveGameService);
+      },
+    }),
+  ],
+  beforeEach: goAway,
+  play: async ({ canvas }) => {
+    const later = 'Season 2 starts on Friday.';
+    const now = 'Restart in 5 minutes.';
+    game?.start('sprint');
+    serverSends('admin:message', { title: 'New season', text: later, priority: 'normal' });
+    serverSends('admin:message', { title: UPDATE, text: now, priority: 'high' });
+    await canvas.findByText(now);
+    await expectBottomRight(canvas.getByRole('status'));
+    await expect(canvas.queryByText(later)).toBeNull();
+    await expect(document.title).toBe(`${UPDATE} · Restart in 5 minutes.`);
+    game?.stop();
+    await canvas.findByText(later);
+    await waitFor(() => expect(notified()).toEqual([[UPDATE, now]]));
   },
 };
 
@@ -70,7 +117,6 @@ export const NewHost: Story = {
     storyApp({
       init: (): void => {
         inject(RoomsStore);
-        toasts = inject(ToastStore);
       },
     }),
   ],
@@ -81,7 +127,7 @@ export const NewHost: Story = {
     serverSends('room:update', theirs);
     await expect(shown()).toEqual([]);
     serverSends('room:update', ROOM);
-    await canvas.findByText("You're the host now.");
+    await canvas.findByText("You're the host now");
   },
 };
 class FakeNotification extends EventTarget {
@@ -118,8 +164,8 @@ function comeBack(): void {
   window.dispatchEvent(new Event('focus'));
 }
 
-function notified(): (string | undefined)[] {
-  return FakeNotification.shown.map(({ options }) => options.body);
+function notified(): (string | undefined)[][] {
+  return FakeNotification.shown.map(({ title, options }) => [title, options.body]);
 }
 
 export const RankedMatchFound: Story = {
@@ -133,17 +179,18 @@ export const RankedMatchFound: Story = {
   beforeEach: goAway,
   play: async ({ canvas }) => {
     const text = 'Ranked match found!';
+    const detail = 'Your match is about to start.';
     const before = document.title;
     serverSends('ranked:found', MATCH_FOUND);
     await canvas.findByText(text);
-    await expect(document.title).toBe(text);
-    await expect(notified()).toEqual([text]);
+    await expect(document.title).toBe(`${text} · ${detail}`);
+    await waitFor(() => expect(notified()).toEqual([[text, detail]]));
     comeBack();
     await expect(document.title).toBe(before);
     await expect(FakeNotification.shown[0]?.close).toHaveBeenCalled();
     serverSends('ranked:found', MATCH_FOUND);
     await expect(document.title).toBe(before);
-    await expect(notified()).toEqual([text]);
+    await expect(notified()).toEqual([[text, detail]]);
   },
 };
 
@@ -152,24 +199,120 @@ export const GameStarting: Story = {
     storyApp({
       init: (): void => {
         inject(MatchService);
-        toasts = inject(ToastStore);
       },
     }),
   ],
   beforeEach: goAway,
   play: async ({ canvas }) => {
     const text = 'Your game is starting!';
+    const detail = 'Get ready to play.';
     const { start } = MATCH_SNAPSHOT;
     serverSends('room:update', { ...ROOM, status: 'waiting' });
     serverSends('match:start', { ...start, playerIds: ['guest-2', 'guest-3'] });
     await expect(shown()).toEqual([]);
     serverSends('match:start', start);
     await canvas.findByText(text);
-    await expect(document.title).toBe(text);
-    await expect(notified()).toEqual([text]);
+    await expect(document.title).toBe(`${text} · ${detail}`);
+    await waitFor(() => expect(notified()).toEqual([[text, detail]]));
     serverSends('room:update', { ...ROOM, status: 'playing' });
     serverSends('match:start', start);
     await expect(shown()).toEqual([text]);
+  },
+};
+
+const RESTART = { title: UPDATE, text: 'Restart in 5 minutes.', priority: 'high' } as const;
+
+const listening = storyApp({
+  init: (): void => {
+    inject(NoticeAlerts);
+    inject(RankedStore);
+  },
+});
+
+export const WaitsForTheReturn: Story = {
+  decorators: [listening],
+  beforeEach: goAway,
+  play: async ({ canvas }) => {
+    serverSends('ranked:found', MATCH_FOUND);
+    await canvas.findByText('Ranked match found!');
+    await wait(4500);
+    await expect(shown()).toEqual(['Ranked match found!']);
+    comeBack();
+    await waitFor(() => expect(shown()).toEqual([]), { timeout: 6000 });
+  },
+};
+
+export const TwoAlertsWhileAway: Story = {
+  decorators: [listening],
+  beforeEach: goAway,
+  play: async () => {
+    serverSends('admin:message', RESTART);
+    serverSends('ranked:found', MATCH_FOUND);
+    await waitFor(() =>
+      expect(notified()).toEqual([
+        [UPDATE, RESTART.text],
+        ['Ranked match found!', 'Your match is about to start.'],
+      ]),
+    );
+    const [first, second] = FakeNotification.shown;
+    await expect(first?.options.tag).not.toBe(second?.options.tag);
+  },
+};
+
+export const TwoMessagesWhileAway: Story = {
+  decorators: [listening],
+  beforeEach: goAway,
+  play: async () => {
+    serverSends('admin:message', RESTART);
+    const first = document.title;
+    serverSends('admin:message', { ...RESTART, text: 'Restart in 1 minute.' });
+    await expect(document.title).not.toBe(first);
+    await expect(document.title).toContain('Restart in 1 minute.');
+    await waitFor(() => expect(notified()).toHaveLength(2));
+  },
+};
+
+export const SeenInAnotherTab: Story = {
+  decorators: [listening],
+  beforeEach: goAway,
+  play: async () => {
+    const before = document.title;
+    const otherTab = new BroadcastChannel(SEEN_CHANNEL);
+    serverSends('admin:message', RESTART);
+    await expect(document.title).toBe(`${UPDATE} · Restart in 5 minutes.`);
+    otherTab.postMessage(alertLine(RESTART));
+    await waitFor(() => expect(document.title).toBe(before));
+    await wait(200);
+    serverSends('admin:message', RESTART);
+    await wait(500);
+    await expect(document.title).toBe(before);
+    await expect(notified()).toEqual([]);
+    otherTab.close();
+  },
+};
+
+let friends: InstanceType<typeof FriendsStore> | null = null;
+
+export const AskedAgainAfterDeclining: Story = {
+  decorators: [
+    storyApp({
+      api: { 'GET friends': FRIENDS, 'DELETE friends/popcorn': NO_FRIENDS },
+      init: (): void => {
+        inject(NoticeAlerts);
+        friends = inject(FriendsStore);
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    const asks = 'popcorn wants to be your friend';
+    serverSends('friend:requested', 'popcorn');
+    await canvas.findByText(asks);
+    await userEvent.click(canvas.getByRole('button', { name: 'Dismiss' }));
+    await friends?.load();
+    await friends?.remove('popcorn');
+    await canvas.findByText('popcorn can ask you again.');
+    serverSends('friend:requested', 'popcorn');
+    await expect(await canvas.findByText(asks)).toBeInTheDocument();
   },
 };
 export const Empty: Story = { decorators: [storyApp({ session: null })] };

@@ -77,7 +77,11 @@ export class MatchService {
     const room = this.rooms.room();
     const isFirstRound = room?.status === 'waiting';
     if (!isFirstRound || !playerIds.includes(this.auth.user()?.id ?? '')) return;
-    this.toasts.success('Your game is starting!', { level: 'high', link: `/rooms/${room.id}` });
+    this.toasts.success(
+      { icon: 'game', title: 'Your game is starting!', text: 'Get ready to play.' },
+      'high',
+      `/rooms/${room.id}`,
+    );
   }
 
   private begin(snapshot: MatchSnapshot): void {

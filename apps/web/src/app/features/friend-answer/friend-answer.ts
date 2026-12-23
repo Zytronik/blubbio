@@ -34,7 +34,6 @@ export class FriendAnswer {
   }
 
   protected decline(): void {
-    const username = this.username();
-    void this.friends.remove(username, `Request from ${username} turned down.`);
+    void this.friends.remove(this.username());
   }
 }

@@ -1,3 +1,4 @@
+import { copyLink } from '../../../../core/toasts/copy-link';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -139,12 +140,8 @@ export class ShareMenu {
   }
 
   protected async copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.url());
-      this.toasts.success('Link copied.');
+    if (await copyLink(this.toasts, this.url(), 'Send it to who should watch.')) {
       this.open.set(false);
-    } catch {
-      this.toasts.error("The link couldn't be copied. Select it and copy it yourself.");
     }
   }
 

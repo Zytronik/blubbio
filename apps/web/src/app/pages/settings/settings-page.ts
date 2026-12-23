@@ -244,9 +244,8 @@ export class SettingsPage {
   }
 
   protected async logout(): Promise<void> {
-    const wasGuest = this.auth.isGuest();
     await this.auth.logout();
-    this.toasts.success(wasGuest ? 'See you next time!' : 'Logged out.');
+    this.toasts.success({ icon: 'check', title: 'Logged out', text: 'See you next time!' });
     await this.router.navigateByUrl('/welcome');
   }
 

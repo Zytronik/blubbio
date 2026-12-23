@@ -1,18 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  inject,
-  resource,
-  signal,
-  untracked,
-} from '@angular/core';
+import { toastLoadErrors } from '../../../../core/api/toast-load-errors';
+import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { PASSKEY_NAME_LIMITS, type Passkey, passkeyNameError } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { errorMessage } from '../../../../core/api/error-message';
-import { createPasskey, passkeysWork, promptDismissed } from '../../../../core/auth/passkey-prompt';
+import { createPasskey, passkeysWork } from '../../../../core/auth/passkey-prompt';
 import { timeAgo } from '../../../../core/dates/time-ago';
 import { checkForm, ruleWithMessage } from '../../../../core/forms/validators';
 import { keyed } from '../../../../core/pending/pending';
@@ -157,10 +149,7 @@ export class PasskeyList {
   };
 
   constructor() {
-    effect(() => {
-      const error = this.passkeys.error();
-      if (error) untracked(() => this.toasts.error(errorMessage(error)));
-    });
+    toastLoadErrors(this.passkeys, 'Your passkeys');
   }
 
   protected usedText({ createdAt, lastUsedAt }: Passkey): string {
@@ -178,36 +167,49 @@ export class PasskeyList {
     event.preventDefault();
     if (!checkForm(this.name)) return;
     const name = this.name.value;
-    await this.toasts.attempt(keyed(this.busy, 'add'), async () => {
-      const { token, options } = await this.api.addOptions();
-      const response = await createPasskey(options).catch((error: unknown) => {
-        if (promptDismissed(error)) return null;
-        throw error;
-      });
-      if (response === null) return;
-      const added = await this.api.add({ token, name, response });
-      this.passkeys.update((passkeys) => [...(passkeys ?? []), added]);
-      this.toasts.success(`${added.name} is added. You can sign in with it now.`);
-    });
+    await this.toasts.attempt(
+      keyed(this.busy, 'add'),
+      async () => {
+        const { token, options } = await this.api.addOptions();
+        const response = await createPasskey(options);
+        if (response === null) return;
+        const added = await this.api.add({ token, name, response });
+        this.passkeys.update((passkeys) => [...(passkeys ?? []), added]);
+        this.toasts.success({
+          icon: 'check',
+          title: `${added.name} is added`,
+          text: 'You can sign in with it now.',
+        });
+      },
+      "The passkey wasn't added",
+    );
   }
 
   protected async rename(passkey: Passkey, event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (!checkForm(this.newName)) return;
     const name = this.newName.value;
-    await this.toasts.attempt(keyed(this.busy, `rename ${passkey.id}`), async () => {
-      const renamed = await this.api.rename(passkey.id, name);
-      this.passkeys.update((passkeys) =>
-        passkeys?.map((each) => (each.id === renamed.id ? renamed : each)),
-      );
-      this.renaming.set(null);
-    });
+    await this.toasts.attempt(
+      keyed(this.busy, `rename ${passkey.id}`),
+      async () => {
+        const renamed = await this.api.rename(passkey.id, name);
+        this.passkeys.update((passkeys) =>
+          passkeys?.map((each) => (each.id === renamed.id ? renamed : each)),
+        );
+        this.renaming.set(null);
+      },
+      "The passkey wasn't renamed",
+    );
   }
 
   protected async remove(passkey: Passkey): Promise<void> {
-    await this.toasts.attempt(keyed(this.busy, `remove ${passkey.id}`), async () => {
-      await this.api.remove(passkey.id);
-      this.passkeys.update((passkeys) => passkeys?.filter(({ id }) => id !== passkey.id));
-    });
+    await this.toasts.attempt(
+      keyed(this.busy, `remove ${passkey.id}`),
+      async () => {
+        await this.api.remove(passkey.id);
+        this.passkeys.update((passkeys) => passkeys?.filter(({ id }) => id !== passkey.id));
+      },
+      "The passkey wasn't removed",
+    );
   }
 }

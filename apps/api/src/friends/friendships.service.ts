@@ -9,7 +9,7 @@ import {
   NOTICES_SIZE,
   type IsoTime,
   type Notice,
-  type NoticeKind,
+  type FriendNoticeKind,
   type PlayerCard,
 } from '@blubbio/shared';
 import { Brackets, IsNull, Not, Repository } from 'typeorm';
@@ -30,10 +30,10 @@ interface FriendRows {
 
 export interface FriendNotice {
   playerId: string;
-  event: NoticeKind;
+  event: FriendNoticeKind;
 }
 
-function toNotice(kind: NoticeKind, user: UserEntity, at: Date): Notice {
+function toNotice(kind: FriendNoticeKind, user: UserEntity, at: Date): Notice {
   return { kind, player: toPlayerCard(user), at: at.toISOString() };
 }
 
@@ -106,9 +106,7 @@ export class FriendshipsService {
       ...accepted.map((row) =>
         toNotice('friend:accepted', row.addressee, row.acceptedAt ?? row.createdAt),
       ),
-    ]
-      .toSorted((a, b) => b.at.localeCompare(a.at))
-      .slice(0, NOTICES_SIZE);
+    ];
   }
 
   async request(userId: string, username: string): Promise<FriendNotice | null> {

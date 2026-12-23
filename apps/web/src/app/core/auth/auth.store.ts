@@ -15,7 +15,7 @@ import { errorMessage } from '../api/error-message';
 import { ToastStore } from '../toasts/toast.store';
 import { AuthApiService } from './auth-api.service';
 import { clearGuestSession, loadGuestSession, saveGuestSession } from './guest-session';
-import { promptDismissed, usePasskey } from './passkey-prompt';
+import { PASSKEY_FAILED, usePasskey } from './passkey-prompt';
 
 type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
 
@@ -45,6 +45,7 @@ export const AuthStore = signalStore(
         return current !== null && check(current);
       });
     return {
+      playerId: computed(() => user()?.id ?? null),
       isAuthenticated: computed(() => status() === 'authenticated'),
       isGuest: userIs((current) => !isRegistered(current)),
       hasAccount: userIs(isRegistered),
@@ -62,20 +63,19 @@ export const AuthStore = signalStore(
           user: session.user,
           accessToken: session.accessToken,
           status: 'authenticated',
-          pending: false,
         });
       };
 
       const clearSession = (): void => {
         clearGuestSession();
-        patchState(store, { user: null, accessToken: null, status: 'anonymous', pending: false });
+        patchState(store, { user: null, accessToken: null, status: 'anonymous' });
       };
 
       const expire = (): void => {
         const wasPlaying = store.status() === 'authenticated';
         clearSession();
         if (!wasPlaying) return;
-        toasts.error('Your session has expired. Please log in again.');
+        toasts.error({ title: 'Your session has expired', text: 'Please log in again.' });
         void router.navigateByUrl('/welcome');
       };
 
@@ -102,17 +102,12 @@ export const AuthStore = signalStore(
         return refreshing;
       };
 
-      const start = async (call: () => Promise<AuthSession>): Promise<boolean> => {
-        patchState(store, { pending: true });
-        try {
-          applySession(await call());
-          return true;
-        } catch (error: unknown) {
-          patchState(store, { pending: false });
-          toasts.error(errorMessage(error));
-          return false;
-        }
-      };
+      const start = (call: () => Promise<AuthSession>, failed: string): Promise<boolean> =>
+        toasts.attempt(
+          (on) => patchState(store, { pending: on }),
+          async () => applySession(await call()),
+          failed,
+        );
 
       return {
         refresh,
@@ -127,21 +122,29 @@ export const AuthStore = signalStore(
         },
 
         register: (request: RegisterRequest): Promise<boolean> =>
-          start(() => api.register(request)),
-        login: (credentials: LoginRequest): Promise<boolean> => start(() => api.login(credentials)),
+          start(() => api.register(request), "Your account couldn't be made"),
+        login: (credentials: LoginRequest): Promise<boolean> =>
+          start(() => api.login(credentials), "You couldn't be logged in"),
         async signInWithPasskey(autofill: boolean, stopped: AbortSignal): Promise<PasskeySignIn> {
           let answer: PasskeySignInRequest;
+          let failed = "Passkeys couldn't load";
           try {
             const { token, options } = await api.passkeySignInOptions();
-            stopped.throwIfAborted();
-            answer = { token, response: await usePasskey(options, autofill) };
+            if (stopped.aborted) return 'no-answer';
+            failed = PASSKEY_FAILED;
+            const response = await usePasskey(options, autofill);
+            if (response === null) return 'no-answer';
+            answer = { token, response };
           } catch (error: unknown) {
-            if (!promptDismissed(error)) toasts.error(errorMessage(error));
+            toasts.error({ title: failed, text: errorMessage(error) });
             return 'no-answer';
           }
-          return (await start(() => api.passkeyLogin(answer))) ? 'signed-in' : 'refused';
+          return (await start(() => api.passkeyLogin(answer), PASSKEY_FAILED))
+            ? 'signed-in'
+            : 'refused';
         },
-        playAsGuest: (request: GuestRequest): Promise<boolean> => start(() => api.guest(request)),
+        playAsGuest: (request: GuestRequest): Promise<boolean> =>
+          start(() => api.guest(request), "You couldn't play as a guest"),
 
         async logout(): Promise<void> {
           if (store.hasAccount()) {

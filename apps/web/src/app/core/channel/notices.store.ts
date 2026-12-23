@@ -1,14 +1,30 @@
-import { computed, inject } from '@angular/core';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { computed, effect, inject, untracked } from '@angular/core';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withHooks,
+  withLinkedState,
+  withMethods,
+} from '@ngrx/signals';
 import { type NoticesOverview, unreadNotices } from '@blubbio/shared';
 import { AuthStore } from '../auth/auth.store';
 import { ChannelApiService } from './channel-api.service';
 
 export const NoticesStore = signalStore(
   { providedIn: 'root' },
-  withState<{ overview: NoticesOverview | null; failed: boolean }>({
-    overview: null,
-    failed: false,
+  withLinkedState(() => {
+    const { playerId } = inject(AuthStore);
+    return {
+      overview: (): NoticesOverview | null => {
+        playerId();
+        return null;
+      },
+      failed: (): boolean => {
+        playerId();
+        return false;
+      },
+    };
   }),
   withComputed(({ overview }) => ({
     unread: computed(() => {
@@ -22,24 +38,33 @@ export const NoticesStore = signalStore(
 
     return {
       async load(): Promise<void> {
-        if (!auth.hasAccount()) {
-          patchState(store, { overview: null });
-          return;
-        }
-        try {
-          patchState(store, { overview: await api.notices(), failed: false });
-        } catch {
-          patchState(store, { failed: true });
-        }
+        if (!auth.hasAccount()) return;
+        const playerId = auth.playerId();
+        const overview = await api.notices().catch(() => null);
+        if (auth.playerId() !== playerId) return;
+        patchState(store, overview ? { overview, failed: false } : { failed: true });
       },
       async read(): Promise<void> {
         const readAt = store.overview()?.notices[0]?.at;
         if (readAt === undefined) return;
+        const playerId = auth.playerId();
         try {
           await api.readNotices();
+          if (auth.playerId() !== playerId) return;
           patchState(store, ({ overview }) => ({ overview: overview && { ...overview, readAt } }));
         } catch {}
       },
     };
+  }),
+  withHooks({
+    onInit(store, { playerId } = inject(AuthStore)): void {
+      effect(() => {
+        playerId();
+        untracked(() => void store.load());
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) void store.load();
+      });
+    },
   }),
 );

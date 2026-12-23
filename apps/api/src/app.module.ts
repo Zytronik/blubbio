@@ -10,6 +10,7 @@ import { GameSettingsModule } from './game-settings/game-settings.module';
 import { GamesModule } from './games/games.module';
 import { HealthModule } from './health/health.module';
 import { McpModule } from './mcp/mcp.module';
+import { MessagesModule } from './messages/messages.module';
 import { RankedModule } from './ranked/ranked.module';
 import { RoomsModule } from './rooms/rooms.module';
 import { SettingsModule } from './settings/settings.module';
@@ -34,6 +35,7 @@ import { UsersModule } from './users/users.module';
     GamesModule,
     HealthModule,
     McpModule,
+    MessagesModule,
     RankedModule,
     RoomsModule,
     SettingsModule,

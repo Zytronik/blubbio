@@ -15,6 +15,8 @@ import { flag, whilePending } from '../pending/pending';
 
 const TICK_MS = 1000;
 
+const JOIN_FAILED = "You couldn't join the queue";
+
 @Injectable({ providedIn: 'root' })
 export class RankedStore {
   private readonly sockets = inject(SocketService);
@@ -50,7 +52,11 @@ export class RankedStore {
       this.found.set(found);
       this.activeGame.stop();
       void this.router.navigateByUrl('/multi/ranked');
-      this.toasts.success('Ranked match found!', { level: 'high', link: '/multi/ranked' });
+      this.toasts.success(
+        { icon: 'game', title: 'Ranked match found!', text: 'Your match is about to start.' },
+        'high',
+        '/multi/ranked',
+      );
     });
     this.socket.on('ranked:result', (result) => {
       this.result.set(result);
@@ -80,13 +86,16 @@ export class RankedStore {
         return this.sockets.ask('ranked:join', { handling: this.settings.settings().handling });
       });
       if (!result.ok) {
-        this.toasts.error(result.error);
+        this.toasts.error({ title: JOIN_FAILED, text: result.error });
         return;
       }
       this.done();
       this.queuedAt.set(performance.now());
     } catch {
-      this.toasts.error(this.loader.loaded() ? NO_ANSWER : GAME_NOT_LOADED);
+      this.toasts.error({
+        title: JOIN_FAILED,
+        text: this.loader.loaded() ? NO_ANSWER : GAME_NOT_LOADED,
+      });
     }
   }
 

@@ -10,6 +10,7 @@ import { GameEntity } from '../games/game.entity';
 import { NewsEntity } from '../games/news.entity';
 import { SoloBestEntity } from '../games/solo-best.entity';
 import { ReplayEntity } from '../games/replay.entity';
+import { MessageEntity } from '../messages/message.entity';
 import { RankedRatingEntity } from '../ranked/ranked-rating.entity';
 import { UserEntity } from '../users/user.entity';
 import { FeatureRequestEntity } from '../roadmap/feature-request.entity';
@@ -30,6 +31,7 @@ const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
   RankedRatingEntity,
   FeatureRequestEntity,
   FeatureVoteEntity,
+  MessageEntity,
 ];
 
 export function typeOrmOptions(url: string): DataSourceOptions {

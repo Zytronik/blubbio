@@ -9,6 +9,7 @@ import type {
   AdminUser,
   AdminUserPage,
   AdminUsersQuery,
+  NewAdminMessage,
   PasswordResetLink,
   RoleChange,
   RunningGame,
@@ -65,6 +66,10 @@ export class AdminApiService {
 
   remove(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(apiUrl(`admin/users/${id}`)));
+  }
+
+  sendMessage(message: NewAdminMessage): Promise<void> {
+    return firstValueFrom(this.http.post<void>(apiUrl('admin/messages'), message));
   }
 
   resetLink(id: string): Promise<PasswordResetLink> {
