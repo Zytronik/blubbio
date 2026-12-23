@@ -27,7 +27,9 @@ export class BoardRenderer {
   ) {}
 
   static async preload(): Promise<void> {
-    await import('pixi.js');
+    const { autoDetectRenderer } = await import('pixi.js');
+    const renderer = await autoDetectRenderer({ width: 1, height: 1 });
+    renderer.destroy();
   }
 
   static async create(host: HTMLElement, palette: Palette): Promise<BoardRenderer> {

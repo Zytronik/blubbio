@@ -6,11 +6,18 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
+import {
+  PreloadAllModules,
+  provideRouter,
+  withComponentInputBinding,
+  withPreloading,
+  withRouterConfig,
+} from '@angular/router';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { RankedStore } from './core/ranked/ranked.store';
 import { FriendAlerts } from './core/channel/friend-alerts';
+import { showFirstPageOnceLoaded } from './core/loading/loading-screen';
 import { SocketService } from './core/rooms/socket.service';
 
 export const appConfig: ApplicationConfig = {
@@ -21,12 +28,14 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
+      withPreloading(PreloadAllModules),
       withRouterConfig({ canceledNavigationResolution: 'computed' }),
     ),
     provideAppInitializer(() => {
       inject(SocketService);
       inject(FriendAlerts);
       inject(RankedStore);
+      void showFirstPageOnceLoaded();
     }),
   ],
 };

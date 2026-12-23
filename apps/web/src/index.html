@@ -6,9 +6,132 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      #loading-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 40px;
+        background: #000000;
+        color: #ffffff;
+        font:
+          900 32px / 1 Avenir,
+          'Avenir Next',
+          'Nunito Sans',
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      #loading-screen .bubbles {
+        position: relative;
+        width: 160px;
+        height: 160px;
+      }
+      #loading-screen .bubble {
+        position: absolute;
+        border-radius: 50%;
+        animation:
+          loading-grow 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+          loading-float 1.8s ease-in-out infinite alternate;
+      }
+      #loading-screen .bubble::after {
+        content: '';
+        position: absolute;
+        inset: 16% 56% 64% 16%;
+        border-radius: 50%;
+        background: #ffffff;
+        opacity: 0.55;
+        rotate: -25deg;
+      }
+      #loading-screen .big {
+        inset: 35px 40px 15px 10px;
+        background: #da0063;
+      }
+      #loading-screen .medium {
+        inset: 15px 10px 85px 90px;
+        background: #0ca789;
+        animation-delay:
+          0.12s,
+          -0.6s;
+      }
+      #loading-screen .small {
+        inset: 100px 10px 20px 110px;
+        background: #fac710;
+        animation-delay:
+          0.24s,
+          -1.2s;
+      }
+      #loading-screen .slow {
+        position: absolute;
+        bottom: 64px;
+        padding: 0 24px;
+        color: #bbbbbb;
+        font-size: 16px;
+        font-weight: 400;
+        text-align: center;
+        animation: loading-appear 0.4s 12s both;
+      }
+      #loading-screen.loaded {
+        pointer-events: none;
+      }
+      #loading-screen.loaded .bubble {
+        animation: loading-pop 0.35s ease-out both;
+      }
+      @keyframes loading-grow {
+        from {
+          scale: 0;
+        }
+      }
+      @keyframes loading-float {
+        from {
+          translate: 0 7px;
+        }
+        to {
+          translate: 0 -7px;
+        }
+      }
+      @keyframes loading-pop {
+        to {
+          scale: 1.6;
+          opacity: 0;
+        }
+      }
+      @keyframes loading-appear {
+        from {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loading-screen .bubble,
+        #loading-screen.loaded .bubble {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
-    <noscript>Please enable JavaScript to play blubb.io.</noscript>
+    <div id="loading-screen">
+      <div class="bubbles" aria-hidden="true">
+        <div class="bubble big"></div>
+        <div class="bubble medium"></div>
+        <div class="bubble small"></div>
+      </div>
+      <p role="status" aria-label="Loading blubb.io">blubb.io</p>
+      <p class="slow">This is taking a while. Check your connection, or reload the page.</p>
+    </div>
+    <app-root inert></app-root>
+    <noscript>
+      <style>
+        #loading-screen {
+          display: none;
+        }
+      </style>
+      Please enable JavaScript to play blubb.io.
+    </noscript>
   </body>
 </html>
