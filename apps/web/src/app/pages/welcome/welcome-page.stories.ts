@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
+import { waitingForBrowser } from '../../core/auth/browser-passkey';
 import { WelcomePage } from './welcome-page';
 
 const meta: Meta<WelcomePage> = {
@@ -33,6 +34,11 @@ function sendLink(detail: string): void {
   window.dispatchEvent(new CustomEvent('blubbio:link', { detail }));
 }
 
+function answerTo(challenge: string): string {
+  const clientDataJSON = btoa(JSON.stringify({ challenge }));
+  return `blubbio://passkey#${encodeURIComponent(JSON.stringify({ id: 'AQ', response: { clientDataJSON } }))}`;
+}
+
 export const MacDesktopApp: Story = {
   decorators: [
     storyApp({
@@ -58,12 +64,14 @@ export const MacDesktopApp: Story = {
   },
   play: async ({ canvas }) => {
     const signIn = await canvas.findByRole('button', { name: 'Sign in with a passkey' });
-    await userEvent.click(signIn);
+    signIn.click();
+    signIn.click();
     await waitFor(() => expect(openedInBrowser).toEqual(['/app-passkey?challenge=AQ-_']));
     await canvas.findByRole('status');
     sendLink('blubbio://passkey#%7Bnonsense');
-    await expect(signIn).not.toHaveAttribute('aria-busy', 'true');
-    sendLink(`blubbio://passkey#${encodeURIComponent(JSON.stringify({ id: 'AQ', response: {} }))}`);
+    sendLink(answerTo('an-older-tab'));
+    await expect(waitingForBrowser()).toBe(true);
+    sendLink(answerTo('AQ-_'));
     await waitFor(() => expect(signIn).toHaveAttribute('aria-busy', 'true'));
     await expect(canvas.queryByRole('status')).toBeNull();
   },

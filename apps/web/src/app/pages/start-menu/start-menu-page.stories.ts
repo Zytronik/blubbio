@@ -42,10 +42,7 @@ export const WithoutDesktopApp: Story = {
 let closed = 0;
 
 export const InTheDesktopApp: Story = {
-  decorators: [
-    storyApp(),
-    applicationConfig({ providers: [{ provide: DESKTOP_SYSTEM, useValue: null }] }),
-  ],
+  decorators: [storyApp()],
   beforeEach: () => {
     const { close } = window;
     closed = 0;
@@ -60,6 +57,7 @@ export const InTheDesktopApp: Story = {
   },
   play: async ({ canvas }) => {
     const exit = await canvas.findByRole('button', { name: 'Exit' });
+    await expect(canvas.queryByRole('link', { name: 'Desktop app' })).toBeNull();
     await userEvent.click(exit);
     await userEvent.click(canvas.getByRole('button', { name: 'Stay' }));
     await expect(canvas.queryByRole('dialog')).toBeNull();

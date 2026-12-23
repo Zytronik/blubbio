@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
-import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
-import { type Parsed, isRecord, parserFrom } from '@blubbio/shared';
+import { type AuthenticationResponseJSON, base64URLStringToBuffer } from '@simplewebauthn/browser';
+import { isRecord, parserFrom } from '@blubbio/shared';
 
 const LINK_START = 'blubbio://passkey#';
 const LINK_EVENT = 'blubbio:link';
@@ -28,12 +28,19 @@ export function answerLink(answer: AuthenticationResponseJSON): string {
   return LINK_START + encodeURIComponent(JSON.stringify(answer));
 }
 
-function answerFrom(link: unknown): Parsed<AuthenticationResponseJSON> {
-  if (typeof link !== 'string' || !link.startsWith(LINK_START)) return parseAnswer(null);
+function answeredChallenge({ response }: AuthenticationResponseJSON): unknown {
+  const bytes = base64URLStringToBuffer(response.clientDataJSON);
+  const clientData: unknown = JSON.parse(new TextDecoder().decode(bytes));
+  return isRecord(clientData) ? clientData['challenge'] : null;
+}
+
+function answerTo(challenge: string, link: unknown): AuthenticationResponseJSON | null {
+  if (typeof link !== 'string' || !link.startsWith(LINK_START)) return null;
   try {
-    return parseAnswer(JSON.parse(decodeURIComponent(link.slice(LINK_START.length))));
+    const answer = parseAnswer(JSON.parse(decodeURIComponent(link.slice(LINK_START.length))));
+    return answer.ok && answeredChallenge(answer.value) === challenge ? answer.value : null;
   } catch {
-    return parseAnswer(null);
+    return null;
   }
 }
 
@@ -55,9 +62,9 @@ export function usePasskeyInBrowser(challenge: string): Promise<AuthenticationRe
     window.addEventListener(
       LINK_EVENT,
       (event) => {
-        const answer = answerFrom(event instanceof CustomEvent ? event.detail : null);
-        if (!answer.ok) return;
-        resolve(answer.value);
+        const answer = answerTo(challenge, event instanceof CustomEvent ? event.detail : null);
+        if (answer === null) return;
+        resolve(answer);
         stopWaitingForBrowser();
       },
       { signal: attempt.signal },

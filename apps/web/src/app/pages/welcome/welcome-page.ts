@@ -54,6 +54,7 @@ export class WelcomePage {
   private readonly toasts = inject(ToastStore);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private passkeyAttempt = new AbortController();
 
   protected readonly step = signal<Step>('username');
   protected readonly checking = signal(false);
@@ -95,12 +96,15 @@ export class WelcomePage {
 
   constructor() {
     this.offerPasskeysOnRender();
-    inject(DestroyRef).onDestroy(stopPasskeyPrompt);
+    inject(DestroyRef).onDestroy(() => this.stopPasskey());
   }
 
   protected async signInWithPasskey(autofill: boolean): Promise<void> {
-    const result = await this.auth.signInWithPasskey(autofill);
+    this.passkeyAttempt.abort();
+    const attempt = (this.passkeyAttempt = new AbortController());
+    const result = await this.auth.signInWithPasskey(autofill, attempt.signal);
     if (result === 'signed-in') await this.welcomeBack();
+    else if (attempt.signal.aborted) return;
     else if (!autofill || result === 'refused') this.offerPasskeysOnRender();
   }
 
@@ -162,9 +166,14 @@ export class WelcomePage {
       this.registerForm.reset();
       this.offerPasskeysOnRender();
     } else {
-      stopPasskeyPrompt();
+      this.stopPasskey();
     }
     this.step.set(step);
+  }
+
+  private stopPasskey(): void {
+    this.passkeyAttempt.abort();
+    stopPasskeyPrompt();
   }
 
   private offerPasskeysOnRender(): void {

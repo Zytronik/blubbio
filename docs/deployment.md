@@ -32,8 +32,13 @@ Locally: `npm start -w desktop` opens the dev server's game (`npm run dev`), and
 The builds aren't signed, so macOS and Windows warn at the first start, and macOS refuses the app
 passkeys. So the macOS app signs in through the browser: it opens `/app-passkey` there with its
 challenge, and gets the passkey's answer back as a `blubbio://passkey#…` link. The challenge's token
-never leaves the app, so the answer is no use to anyone else. Signing needs an Apple Developer
-account and a Windows certificate; electron-builder reads both from secrets.
+never leaves the app that asked, so nobody else can use that answer. Signing needs an Apple
+Developer account and a Windows certificate; electron-builder reads both from secrets.
+
+Installed apps run the newest web app, so these names never change: the `/app-passkey` page, the
+`blubbio://` links, the `blubbio:link` event that hands one to the page, and `PasskeysInBrowser` in
+the user agent, without which (1.38.0) the page hides the passkey button. macOS only sends the links
+to a packaged app that was opened once, so signing in with a passkey can't finish in `npm start`.
 
 ## Secrets
 
