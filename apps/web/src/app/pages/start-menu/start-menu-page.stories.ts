@@ -1,5 +1,6 @@
 import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular-vite';
-import { expect } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
+import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
 import { storyApp } from '../../../stories/story-app';
 import { DESKTOP_SYSTEM } from '../../core/desktop/desktop-app';
 import { StartMenuPage } from './start-menu-page';
@@ -34,5 +35,38 @@ export const WithoutDesktopApp: Story = {
   play: async ({ canvas }) => {
     await canvas.findByRole('link', { name: 'Roadmap' });
     await expect(canvas.queryByRole('link', { name: 'Desktop app' })).toBeNull();
+    await expect(canvas.queryByRole('button', { name: 'Exit' })).toBeNull();
+  },
+};
+
+let closed = 0;
+
+export const InTheDesktopApp: Story = {
+  decorators: [
+    storyApp(),
+    applicationConfig({ providers: [{ provide: DESKTOP_SYSTEM, useValue: null }] }),
+  ],
+  beforeEach: () => {
+    const { close } = window;
+    closed = 0;
+    window.close = (): void => {
+      closed++;
+    };
+    const leave = visitWith(OLD_MAC_APP);
+    return (): void => {
+      window.close = close;
+      leave();
+    };
+  },
+  play: async ({ canvas }) => {
+    const exit = await canvas.findByRole('button', { name: 'Exit' });
+    await userEvent.click(exit);
+    await userEvent.click(canvas.getByRole('button', { name: 'Stay' }));
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await expect(closed).toBe(0);
+    await userEvent.click(exit);
+    const dialog = within(canvas.getByRole('dialog', { name: 'Exit blubb.io?' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Exit' }));
+    await expect(closed).toBe(1);
   },
 };

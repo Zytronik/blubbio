@@ -42,6 +42,7 @@ interface ShownLink extends MenuLink {
           }
         </nav>
       }
+      <ng-content />
     </app-screen>
   `,
 })

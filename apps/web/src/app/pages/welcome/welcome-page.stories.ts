@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
+import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
 import { WelcomePage } from './welcome-page';
 
 const meta: Meta<WelcomePage> = {
@@ -25,14 +26,6 @@ export const EnterUsername: Story = {
     ).toBeInTheDocument();
   },
 };
-
-const OLD_MAC_APP =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) blubb.io/1.38.0 Electron/45.8.2';
-
-function visitWith(userAgent: string): () => void {
-  Object.defineProperty(navigator, 'userAgent', { value: userAgent, configurable: true });
-  return (): void => void Reflect.deleteProperty(navigator, 'userAgent');
-}
 
 const openedInBrowser: string[] = [];
 

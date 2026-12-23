@@ -13,6 +13,10 @@ export function desktopSystem({ userAgent, maxTouchPoints }: Visitor): DesktopSy
   return userAgent.includes('Macintosh') ? 'mac' : null;
 }
 
+export function isDesktopApp(): boolean {
+  return navigator.userAgent.includes('Electron');
+}
+
 export function isMacDesktopApp(): boolean {
   return /Macintosh.*Electron/.test(navigator.userAgent);
 }
