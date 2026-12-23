@@ -1,4 +1,11 @@
-import type { ChannelStats, FriendsOverview, NewsItem, PlayerCard } from '@blubbio/shared';
+import {
+  type ChannelStats,
+  type FriendsOverview,
+  type NewsItem,
+  type NoticesOverview,
+  type PlayerCard,
+  unreadNotices,
+} from '@blubbio/shared';
 import { io } from 'socket.io-client';
 import { describe, expect, it } from 'vitest';
 import { type Account, guest, register } from '../testing/accounts';
@@ -18,6 +25,21 @@ function names(players: PlayerCard[]): string[] {
 
 async function overview(api: TestApi, account: Account): Promise<FriendsOverview> {
   return (await call<FriendsOverview>(api, 'GET', '/friends', { token: account.token })).body;
+}
+
+async function befriend(api: TestApi, { token }: Account, username: string): Promise<void> {
+  await call(api, 'POST', '/friends', { token, body: { username } });
+}
+
+async function heard(
+  api: TestApi,
+  { token }: Account,
+): Promise<{ list: string[]; unread: number }> {
+  const { body } = await call<NoticesOverview>(api, 'GET', '/notifications', { token });
+  const list = body.notices.map((notice) =>
+    notice.kind === 'message' ? notice.text : `${notice.player.username} ${notice.kind}`,
+  );
+  return { list, unread: unreadNotices(body) };
 }
 
 describe.skipIf(!hasTestDatabase)('channel', () => {
@@ -276,6 +298,41 @@ describe.skipIf(!hasTestDatabase)('channel', () => {
         const reply = await call(api(), 'DELETE', `/friends/${username}`, { token: ann.token });
         expect(reply.status, username).toBe(404);
       }
+    });
+  });
+
+  describe('GET /notifications', () => {
+    it('keeps who asked and who accepted, newest first', async () => {
+      const ann = await register(api(), 'Ann');
+      const ben = await register(api(), 'Ben');
+      const cat = await register(api(), 'Cat');
+      await befriend(api(), ann, 'Ben');
+      expect(await heard(api(), ann)).toEqual({ list: [], unread: 0 });
+      expect(await heard(api(), ben)).toEqual({ list: ['Ann friend:requested'], unread: 1 });
+      await befriend(api(), ben, 'Ann');
+      await befriend(api(), cat, 'Ann');
+      const list = ['Cat friend:requested', 'Ben friend:accepted'];
+      expect(await heard(api(), ann)).toEqual({ list, unread: 2 });
+    });
+
+    it('is for accounts only', async () => {
+      const { accessToken: token } = await guest(api());
+      expect((await call(api(), 'GET', '/notifications', { token })).status).toBe(403);
+    });
+  });
+
+  describe('POST /notifications/read', () => {
+    it('leaves nothing unread, but for this player only and until the next one', async () => {
+      const ann = await register(api(), 'Ann');
+      const ben = await register(api(), 'Ben');
+      await befriend(api(), ann, 'Ben');
+      await befriend(api(), ben, 'Ann');
+      const read = await call(api(), 'POST', '/notifications/read', { token: ann.token });
+      expect(read.status).toBe(204);
+      expect(await heard(api(), ann)).toEqual({ list: ['Ben friend:accepted'], unread: 0 });
+      expect((await heard(api(), ben)).unread).toBe(1);
+      await befriend(api(), await register(api(), 'Cat'), 'Ann');
+      expect((await heard(api(), ann)).unread).toBe(1);
     });
   });
 });

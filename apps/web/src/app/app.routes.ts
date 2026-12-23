@@ -2,6 +2,7 @@ import type { Type } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
 import { leaveGameGuard } from './core/game/leave-game.guard';
+import { AdminMessagesPage } from './pages/admin-messages/admin-messages-page';
 import { AdminPage } from './pages/admin/admin-page';
 import { AdminRankedPage } from './pages/admin-ranked/admin-ranked-page';
 import { AdminRoomsPage } from './pages/admin-rooms/admin-rooms-page';
@@ -17,6 +18,7 @@ import { WatchSoloPage } from './pages/watch-solo/watch-solo-page';
 import { DownloadPage } from './pages/download/download-page';
 import { HighscorePage } from './pages/highscore/highscore-page';
 import { MultiMenuPage } from './pages/multi-menu/multi-menu-page';
+import { NotificationsPage } from './pages/notifications/notifications-page';
 import { PatchNotesPage } from './pages/patch-notes/patch-notes-page';
 import { ProfilePage } from './pages/profile/profile-page';
 import { RankedPage } from './pages/ranked/ranked-page';
@@ -58,6 +60,11 @@ export const routes: Routes = [
     children: [
       { path: '', component: StartMenuPage, title: 'blubb.io' },
       { path: 'channel', component: ChannelPage, title: 'Channel · blubb.io' },
+      {
+        path: 'notifications',
+        component: NotificationsPage,
+        title: 'Notifications · blubb.io',
+      },
       { path: 'roadmap', component: RoadmapPage, title: 'Roadmap · blubb.io' },
       { path: 'watch/:playerId', component: WatchSoloPage, title: 'Watching · blubb.io' },
       { path: 'solo', component: SoloMenuPage, title: 'Singleplayer · blubb.io' },
@@ -157,6 +164,7 @@ export const routes: Routes = [
         component: AdminWatchMatchPage,
         title: 'Watching a game · blubb.io',
       },
+      { path: 'messages', component: AdminMessagesPage, title: 'Messages · blubb.io' },
       { path: 'users', component: AdminUsersPage, title: 'Users · blubb.io' },
       { path: 'settings', component: AdminSettingsPage, title: 'Game settings · blubb.io' },
       { path: 'devtools', component: DevtoolsPage, title: 'Devtools · blubb.io' },

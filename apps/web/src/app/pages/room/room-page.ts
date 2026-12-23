@@ -37,11 +37,11 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { ruleWithMessage } from '../../core/forms/validators';
 import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
 import { MatchService } from '../../core/rooms/match.service';
-import { RoomsStore } from '../../core/rooms/rooms.store';
+import { GET_READY_FAILED, RoomsStore } from '../../core/rooms/rooms.store';
 import { awayOpponent } from '../../core/rooms/away-opponent';
 import { scoreLine, seriesScore } from '../../core/rooms/series-score';
-import { errorMessage } from '../../core/api/error-message';
-import { copyText } from '../../core/toasts/copy-text';
+import { copyLink } from '../../core/toasts/copy-link';
+import { askForSystemNotifications } from '../../core/toasts/away-alert';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { CheckboxField } from '../../ui/checkbox-field/checkbox-field';
 import { type RoomChange, RoomGame } from './features/room-game/room-game';
@@ -340,10 +340,11 @@ export class RoomPage implements OnInit {
 
   protected async ready(ready: boolean): Promise<void> {
     if (ready) {
+      askForSystemNotifications();
       try {
         await whilePending(flag(this.gettingReady), () => this.loader.load());
       } catch {
-        this.toasts.error(GAME_NOT_LOADED);
+        this.toasts.error({ title: GET_READY_FAILED, text: GAME_NOT_LOADED });
         return;
       }
     }
@@ -359,7 +360,7 @@ export class RoomPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.enter().catch((error: unknown) => this.toasts.error(errorMessage(error)));
+    void this.enter();
   }
 
   private async enter(): Promise<void> {
@@ -416,10 +417,12 @@ export class RoomPage implements OnInit {
     void this.router.navigateByUrl('/multi/rooms');
   }
 
-  protected copyInvite(roomId: string): Promise<void> {
-    return copyText(this.toasts, `${location.origin}/rooms/${roomId}`, {
-      copied: 'Invite link copied.',
-      failed: `Couldn't copy the link. The code is ${roomId}.`,
-    });
+  protected copyInvite(roomId: string): Promise<boolean> {
+    return copyLink(
+      this.toasts,
+      `${location.origin}/rooms/${roomId}`,
+      'Send it to who should join.',
+      `The code is ${roomId}.`,
+    );
   }
 }

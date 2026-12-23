@@ -55,6 +55,9 @@ properties. One font, `fonts.body`: Avenir, falling back to Nunito Sans and Helv
 <Sample name="body.default" size="md" lineHeight="normal">
   Enter your username to log in or to claim it.
 </Sample>
+<Sample name="body.plain" size="md" lineHeight="normal">
+  Enter your username to log in or to claim it.
+</Sample>
 <Sample name="body.small" size="sm" lineHeight="normal">
   Only for support and password resets.
 </Sample>
@@ -64,4 +67,5 @@ properties. One font, `fonts.body`: Avenir, falling back to Nunito Sans and Helv
 
 `heading.hero`, `heading.score` and `heading.screen` grow with the window (`clamp`).
 `heading.score` is for what a run is played for: a highscore run's time and points. `body.label`
-is for buttons, tabs and field labels.
+is for buttons, tabs and field labels. `body.plain` is `body.default` inside a label: it undoes the
+label's bold capitals.

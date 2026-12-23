@@ -19,12 +19,12 @@ export class Toaster {
   protected readonly toasts = inject(ToastStore);
   protected readonly styles = css({
     pos: 'fixed',
-    insetBlockEnd: '16',
     insetX: '16',
+    insetBlockEnd: '16',
     zIndex: 'toast',
     display: 'flex',
     flexDir: 'column',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     gap: '8',
     pointerEvents: 'none',
   });

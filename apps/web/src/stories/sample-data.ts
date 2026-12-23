@@ -19,6 +19,7 @@ import type {
   FeatureRequest,
   FriendsOverview,
   NewsItem,
+  NoticesOverview,
   PlayerCard,
   ModeSettings,
   Season,
@@ -783,6 +784,24 @@ export const FRIENDS: FriendsOverview = {
 };
 
 export const NO_FRIENDS: FriendsOverview = { friends: [], incoming: [], outgoing: [] };
+
+export const NOTICES: NoticesOverview = {
+  notices: [
+    { kind: 'friend:requested', player: POPCORN, at: minutesAgo(12) },
+    {
+      kind: 'message',
+      id: 1,
+      title: 'Season 2 is coming',
+      text: 'Ranked season 2 starts on Friday at 18:00.',
+      at: minutesAgo(5 * 60),
+    },
+    { kind: 'friend:accepted', player: SIMI, at: minutesAgo(26 * 60) },
+    { kind: 'friend:requested', player: GAINZ, at: minutesAgo(9 * 24 * 60) },
+  ],
+  readAt: minutesAgo(60),
+};
+
+export const NO_NOTICES: NoticesOverview = { notices: [], readAt: minutesAgo(60) };
 
 export const NEWS: NewsItem[] = [
   {

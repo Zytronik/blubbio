@@ -1,6 +1,8 @@
+import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { storyApp } from '../../../stories/story-app';
+import { ToastStore } from '../../core/toasts/toast.store';
 import { AppPasskeyPage } from './app-passkey-page';
 
 const opened: string[] = [];
@@ -58,6 +60,42 @@ export const BackToTheApp: Story = {
     await waitFor(() => expect(opened).toHaveLength(1));
     await expect(opened[0]).toMatch(/^blubbio:\/\/passkey#%7B%22id%22%3A%22AQ%22/);
     await expect(back).toHaveAttribute('href', opened[0]);
+  },
+};
+
+let toasts: InstanceType<typeof ToastStore> | null = null;
+
+const refusing =
+  (name: string): Story['beforeEach'] =>
+  () =>
+    answerPasskeys(() => Promise.reject(new DOMException('No answer.', name)));
+
+const listening = storyApp({
+  session: null,
+  init: (): void => {
+    toasts = inject(ToastStore);
+  },
+});
+
+export const PromptClosed: Story = {
+  beforeEach: refusing('NotAllowedError'),
+  decorators: [listening],
+  play: async ({ canvas }) => {
+    const use = await canvas.findByRole('button', { name: 'Use my passkey' });
+    await userEvent.click(use);
+    await waitFor(() => expect(use).not.toHaveAttribute('aria-busy'));
+    await expect(toasts?.toasts()).toEqual([]);
+  },
+};
+
+export const Failed: Story = {
+  beforeEach: refusing('UnknownError'),
+  decorators: [listening],
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Use my passkey' }));
+    await waitFor(() =>
+      expect(toasts?.toasts()).toMatchObject([{ title: "The passkey didn't work" }]),
+    );
   },
 };
 

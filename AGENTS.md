@@ -96,7 +96,7 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
   `/admin/users` (search, promote/demote, ban, delete with their games, reset link; never
   oneself). Pages reload every few seconds (`liveResource`). The levels editor can write the table
   from curves (`levelsFromCurves`); only the table is saved.
-- API under `/api/admin` (`@AdminOnly()`): `rooms`, `games`, `game-settings` (`PUT /:mode`,
+- API under `/api/admin` (`@AdminOnly()`): `rooms`, `games`, `messages`, `game-settings` (`PUT /:mode`,
   `PUT /global`), `users` (`/:id/role|ban|reset-link`). A ban (`users.banned_at`) blocks login and
   refresh and ends refresh tokens; role changes and bans reach a session at its next refresh.
 - Admins watch solo games (`/admin/<mode>/:playerId`) and room matches (`/admin/rooms/:roomId`)
@@ -116,9 +116,9 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
 - `/channel`: stats (`GET /api/channel/stats`), news (`news` rows, a new best in the global top
   `NEWS_RANK`), player search and friends. Types: `packages/shared/src/social.ts`.
 - Friends ask and accept (`friendships`, one row per pair, `accepted_at` null while asked); users
-  only (`/api/friends`, `FriendsStore`). What friends do is `PlayerActivity` (`PresenceService`):
-  offline, menus, a solo game (watchable at `/watch/:playerId`) or a room (a private one joinable
-  only by name). `FriendAlerts` toasts `friend:online|requested|accepted` after the player's game.
+  only (`/api/friends`, `FriendsStore`). What they do is `PlayerActivity` (`PresenceService`), solo
+  games watchable at `/watch/:playerId`. `NoticeAlerts` toasts `friend:*` after the player's game.
+- `/notifications`: `friendships`' dates, admins' `messages`; unread by `users.notices_read_at`.
 - `/roadmap` (`packages/shared/src/roadmap.ts`): one `FeatureStatus` puts a request on the
   roadmap or in the list. Users post and vote (one per player); admins set the status and delete.
 
@@ -227,7 +227,7 @@ src/database/migrations/<Name>`), snake_case names, entities in `ENTITIES`. A te
   `<app-player-name>` (registered ones link to `/u/:username`; a picture beside it is part of it).
 - Audio through `AudioService` (files listed in `audio/sounds.ts`). `appButton` plays its own
   sounds (`sound="back"` for the way back); everything else clickable gets `appMenuSound`. The
-  structure check refuses a silent one.
+  structure check refuses a silent one. A toast with `high` priority also alerts players away.
 - Every control takes `disabled` and `pending`, with a story for each. Pending shows the spinner
   and `aria-busy`; on an action it also disables, on navigation and text fields it doesn't. Pass
   `pending` wherever a control waits on the server or a load.

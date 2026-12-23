@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import {
   PreloadAllModules,
+  TitleStrategy,
   provideRouter,
   withComponentInputBinding,
   withPreloading,
@@ -16,7 +17,8 @@ import {
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { RankedStore } from './core/ranked/ranked.store';
-import { FriendAlerts } from './core/channel/friend-alerts';
+import { NoticeAlerts } from './core/channel/notice-alerts';
+import { PageTitle } from './core/navigation/page-title';
 import { showFirstPageOnceLoaded } from './core/loading/loading-screen';
 import { SocketService } from './core/rooms/socket.service';
 
@@ -31,9 +33,10 @@ export const appConfig: ApplicationConfig = {
       withPreloading(PreloadAllModules),
       withRouterConfig({ canceledNavigationResolution: 'computed' }),
     ),
+    { provide: TitleStrategy, useExisting: PageTitle },
     provideAppInitializer(() => {
       inject(SocketService);
-      inject(FriendAlerts);
+      inject(NoticeAlerts);
       inject(RankedStore);
       void showFirstPageOnceLoaded();
     }),

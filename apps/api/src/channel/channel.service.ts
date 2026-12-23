@@ -2,11 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   NEWS_SIZE,
+  NOTICES_SIZE,
   PLAYER_SEARCH_LIMIT,
   type ChannelStats,
   type FriendsOverview,
   type ActivityDay,
   type NewsItem,
+  type NoticesOverview,
   type PlayerCard,
   type SessionUser,
   isRecord,
@@ -19,6 +21,7 @@ import { toPlayerCard } from '../users/player-card';
 import { GameEntity } from '../games/game.entity';
 import { matchIdSql } from '../games/match-id';
 import { NewsEntity } from '../games/news.entity';
+import { MessagesService } from '../messages/messages.service';
 import { PresenceService } from '../rooms/presence.service';
 import { RoomsGateway } from '../rooms/rooms.gateway';
 import { UserEntity } from '../users/user.entity';
@@ -36,6 +39,7 @@ export class ChannelService {
     private readonly news: Repository<NewsEntity>,
     private readonly presence: PresenceService,
     private readonly friendships: FriendshipsService,
+    private readonly messages: MessagesService,
     private readonly gateway: RoomsGateway,
   ) {}
 
@@ -127,6 +131,25 @@ export class ChannelService {
     const notice = await this.friendships.request(user.id, username);
     if (notice) this.gateway.tellPlayer(notice.playerId, notice.event, user.username);
     return this.friends(user.id);
+  }
+
+  async notices(userId: string): Promise<NoticesOverview> {
+    const user = await this.users.findOneByOrFail({ id: userId });
+    const notices = await Promise.all([
+      this.friendships.notices(userId),
+      this.messages.notices(user),
+    ]);
+    return {
+      notices: notices
+        .flat()
+        .toSorted((a, b) => b.at.localeCompare(a.at))
+        .slice(0, NOTICES_SIZE),
+      readAt: user.noticesReadAt.toISOString(),
+    };
+  }
+
+  async readNotices(userId: string): Promise<void> {
+    await this.users.update({ id: userId }, { noticesReadAt: () => 'now()' });
   }
 
   async friends(userId: string): Promise<FriendsOverview> {

@@ -1,4 +1,4 @@
-import { computed, effect, inject, untracked } from '@angular/core';
+import { effect, inject, untracked } from '@angular/core';
 import {
   CONTROL_ACTIONS,
   DEFAULT_SETTINGS,
@@ -33,7 +33,7 @@ export const SettingsStore = signalStore(
         try {
           await api.save(store.settings());
         } catch (error: unknown) {
-          toasts.error(`Your settings couldn't be saved. ${errorMessage(error)}`);
+          toasts.error({ title: "Your settings couldn't be saved", text: errorMessage(error) });
         }
       };
 
@@ -56,7 +56,7 @@ export const SettingsStore = signalStore(
             patchState(store, { settings: parseSettings(await api.get()) });
           } catch (error: unknown) {
             patchState(store, { settings: DEFAULT_SETTINGS });
-            toasts.error(`Your settings couldn't be loaded. ${errorMessage(error)}`);
+            toasts.error({ title: "Your settings couldn't be loaded", text: errorMessage(error) });
           }
         },
 
@@ -82,9 +82,8 @@ export const SettingsStore = signalStore(
     onInit(store): void {
       const auth = inject(AuthStore);
       const audio = inject(AudioService);
-      const sessionUser = computed(() => auth.user()?.id ?? null);
       effect(() => {
-        sessionUser();
+        auth.playerId();
         untracked(() => void store.load());
       });
       effect(() => audio.setVolumes(store.settings().audio));

@@ -79,7 +79,7 @@ export class SoloRun {
         const settings = await this.gameSettings.current(mode);
         this.phase.set({ name: 'playing', settings, options });
       },
-      "The game couldn't start.",
+      "The game couldn't start",
     );
     if (!started) this.phase.set({ name: 'lobby' });
   }
@@ -129,7 +129,7 @@ export class SoloRun {
         this.note.set(bestNote(mode, record.best));
       }
     } catch (error: unknown) {
-      this.toasts.error(`Your game couldn't be saved. ${errorMessage(error)}`);
+      this.toasts.error({ title: "Your game couldn't be saved", text: errorMessage(error) });
     }
   }
 }

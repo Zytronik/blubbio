@@ -8,6 +8,7 @@ import { MatchSession } from './match-session';
 import { MatchWatch } from './match-watch';
 import { SocketService } from './socket.service';
 import { RoomsStore } from './rooms.store';
+import { ToastStore } from '../toasts/toast.store';
 import { whilePending } from '../pending/pending';
 
 export interface FinishedRound {
@@ -22,6 +23,7 @@ export class MatchService {
   private readonly clock = inject(ClockService);
   private readonly auth = inject(AuthStore);
   private readonly rooms = inject(RoomsStore);
+  private readonly toasts = inject(ToastStore);
   private syncing = false;
 
   readonly session = signal<MatchPlayback | null>(null);
@@ -30,7 +32,10 @@ export class MatchService {
   readonly usernames = signal<string[]>([]);
 
   constructor() {
-    this.socket.on('match:start', (start) => this.begin({ start, inputs: [] }));
+    this.socket.on('match:start', (start) => {
+      this.announceGame(start);
+      this.begin({ start, inputs: [] });
+    });
     this.socket.on('match:input', (input) => this.session()?.receiveInput(input));
     this.socket.on('match:tick', (tick) => {
       if (this.session()?.receiveTick(tick)) void this.sync();
@@ -66,6 +71,17 @@ export class MatchService {
     this.session.set(null);
     this.end.set(null);
     this.rounds.set([]);
+  }
+
+  private announceGame({ playerIds }: MatchStart): void {
+    const room = this.rooms.room();
+    const isFirstRound = room?.status === 'waiting';
+    if (!isFirstRound || !playerIds.includes(this.auth.user()?.id ?? '')) return;
+    this.toasts.success(
+      { icon: 'game', title: 'Your game is starting!', text: 'Get ready to play.' },
+      'high',
+      `/rooms/${room.id}`,
+    );
   }
 
   private begin(snapshot: MatchSnapshot): void {

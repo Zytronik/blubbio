@@ -7,7 +7,7 @@ import { ToastStore } from '../toasts/toast.store';
 import { readReplayFile } from './replay-bytes';
 
 const REPLAY_FILE_URL = '/replays/file';
-const REPLAY_OPEN_FAILED = "This replay couldn't be opened.";
+const REPLAY_OPEN_FAILED = "This replay couldn't be opened";
 
 export const ReplayFileStore = signalStore(
   { providedIn: 'root' },
@@ -20,7 +20,7 @@ export const ReplayFileStore = signalStore(
         try {
           const result = await readReplayFile(file);
           if ('error' in result) {
-            toasts.error(result.error);
+            toasts.error({ title: REPLAY_OPEN_FAILED, text: result.error });
             return;
           }
           const previous = store.opened();
@@ -30,7 +30,7 @@ export const ReplayFileStore = signalStore(
             patchState(store, { opened: previous });
           }
         } catch (error: unknown) {
-          toasts.error(`${REPLAY_OPEN_FAILED} ${errorMessage(error)}`);
+          toasts.error({ title: REPLAY_OPEN_FAILED, text: errorMessage(error) });
         }
       },
     };

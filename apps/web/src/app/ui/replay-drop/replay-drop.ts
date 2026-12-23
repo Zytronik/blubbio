@@ -72,7 +72,10 @@ export class ReplayDrop {
     const file = event.dataTransfer?.files[0];
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(REPLAY_FILE_EXTENSION)) {
-      this.toasts.error(`Only blubb.io replay files (${REPLAY_FILE_EXTENSION}) open here.`);
+      this.toasts.error({
+        title: "That's not a replay",
+        text: `Only blubb.io replay files (${REPLAY_FILE_EXTENSION}) open here.`,
+      });
       return;
     }
     void this.files.open(file);

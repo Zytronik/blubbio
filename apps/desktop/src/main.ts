@@ -5,6 +5,7 @@ import { linkTarget } from './links';
 
 const GAME_URL = app.isPackaged ? 'https://blubb.io' : 'http://localhost:4200';
 const LOAD_ABORTED = -3;
+const APP_ID = 'io.blubb.desktop';
 
 function openInBrowser(link: string): void {
   if (linkTarget(link, GAME_URL) === 'browser') void shell.openExternal(link);
@@ -50,6 +51,13 @@ async function offerRetry(window: BrowserWindow, failedUrl: string): Promise<voi
   else app.quit();
 }
 
+function flashWhenGameCalls(window: BrowserWindow): void {
+  window.webContents.on('page-title-updated', () => {
+    if (!window.isFocused()) window.flashFrame(true);
+  });
+  window.on('focus', () => window.flashFrame(false));
+}
+
 function openGame(): void {
   const window = new BrowserWindow({
     width: 1600,
@@ -62,6 +70,7 @@ function openGame(): void {
   });
   window.setMenuBarVisibility(false);
   askBeforeLeavingGame(window);
+  flashWhenGameCalls(window);
   window.on('closed', () => app.quit());
   window.webContents.on('did-fail-load', (_event, code, _description, url, isMainFrame) => {
     if (isMainFrame && code !== LOAD_ABORTED) void offerRetry(window, url);
@@ -94,6 +103,7 @@ function passLinkToGame(link: string): void {
 }
 
 if (app.requestSingleInstanceLock()) {
+  if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
   if (process.platform === 'darwin') app.userAgentFallback += ' PasskeysInBrowser';
   app.on('open-url', (event, link) => {
     event.preventDefault();

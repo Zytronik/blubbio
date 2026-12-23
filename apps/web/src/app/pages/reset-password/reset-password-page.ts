@@ -135,11 +135,19 @@ export class ResetPasswordPage implements OnInit {
   protected async save(): Promise<void> {
     const token = this.token();
     if (!token || !checkForm(this.form)) return;
-    await this.toasts.attempt(flag(this.saving), async () => {
-      await this.api.resetPassword({ token, password: this.form.controls.password.value });
-      await this.auth.logout();
-      this.toasts.success('Password changed. Log in with your new one.');
-      await this.router.navigateByUrl('/welcome');
-    });
+    await this.toasts.attempt(
+      flag(this.saving),
+      async () => {
+        await this.api.resetPassword({ token, password: this.form.controls.password.value });
+        await this.auth.logout();
+        this.toasts.success({
+          icon: 'check',
+          title: 'Password changed',
+          text: 'Log in with your new one.',
+        });
+        await this.router.navigateByUrl('/welcome');
+      },
+      "Your password wasn't changed",
+    );
   }
 }

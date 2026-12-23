@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { type ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
+import { type ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { isRegistered } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
 import { ProfileService } from '../../core/profiles/profile.service';
+import { MenuSound } from '../../core/audio/menu-sound';
+import { NoticesStore } from '../../core/channel/notices.store';
+import { ActiveGameService } from '../../core/game/active-game.service';
 import { PlayerName } from '../player-name/player-name';
 
 function hidesBadge(route: ActivatedRouteSnapshot | null): boolean {
@@ -16,7 +19,7 @@ function hidesBadge(route: ActivatedRouteSnapshot | null): boolean {
 @Component({
   selector: 'app-user-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName],
+  imports: [MenuSound, PlayerName, RouterLink],
   template: `
     @let user = auth.user();
     @if (user && !hidden()) {
@@ -28,13 +31,25 @@ function hidesBadge(route: ActivatedRouteSnapshot | null): boolean {
           align="end"
           [class]="styles.name"
         />
-        <span [class]="styles.role">{{ roleLabel() }}</span>
+        <span [class]="styles.row">
+          @if (auth.hasAccount() && !activeGame.playing()) {
+            <a
+              routerLink="/notifications"
+              appMenuSound
+              [class]="notices.unread() > 0 ? styles.unread : styles.notices"
+              >{{ noticesLabel() }}</a
+            >
+          }
+          <span [class]="styles.role">{{ roleLabel() }}</span>
+        </span>
       </div>
     }
   `,
 })
 export class UserBadge {
   protected readonly auth = inject(AuthStore);
+  protected readonly activeGame = inject(ActiveGameService);
+  protected readonly notices = inject(NoticesStore);
   private readonly profiles = inject(ProfileService);
   private readonly router = inject(Router);
 
@@ -60,6 +75,10 @@ export class UserBadge {
     this.profile.hasValue() ? (this.profile.value()?.avatarUrl ?? null) : null,
   );
   protected readonly roleLabel = computed(() => ROLE_LABELS[this.auth.user()?.role ?? 'guest']);
+  protected readonly noticesLabel = computed(() => {
+    const unread = this.notices.unread();
+    return unread > 0 ? `Notifications (${unread})` : 'Notifications';
+  });
   protected readonly styles = {
     root: css({
       pos: 'fixed',
@@ -75,6 +94,13 @@ export class UserBadge {
       rounded: 'md',
     }),
     name: css({ textStyle: 'body.label' }),
+    row: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
+    notices: css({ textStyle: 'body.small', _hover: { textDecoration: 'underline' } }),
+    unread: css({
+      textStyle: 'body.small',
+      color: 'accent.default',
+      _hover: { textDecoration: 'underline' },
+    }),
     role: css({ textStyle: 'body.small', layerStyle: 'muted' }),
   };
 }

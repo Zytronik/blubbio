@@ -1,12 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  inject,
-  resource,
-  signal,
-  untracked,
-} from '@angular/core';
+import { toastLoadErrors } from '../../../../core/api/toast-load-errors';
+import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
 import {
   PROFILE_IMAGE_TYPES,
   profileImageError,
@@ -15,12 +8,16 @@ import {
 } from '@blubbio/shared';
 import { spinner } from 'styled-system/recipes';
 import { AccountApiService } from './account-api.service';
-import { errorMessage } from '../../../../core/api/error-message';
 import { ImageField } from '../image-field/image-field';
 import { ToastStore } from '../../../../core/toasts/toast.store';
 import { ProfileService } from '../../../../core/profiles/profile.service';
 import { DEFAULT_AVATAR, DEFAULT_BANNER } from '../../../../core/profiles/default-images';
 import { keyed } from '../../../../core/pending/pending';
+
+const IMAGE_NAMES: Readonly<Record<ProfileImageKind, string>> = {
+  avatar: 'Profile picture',
+  banner: 'Banner',
+};
 
 @Component({
   selector: 'app-profile-settings',
@@ -69,37 +66,47 @@ export class ProfileSettings {
   protected readonly defaultBanner = DEFAULT_BANNER;
 
   constructor() {
-    effect(() => {
-      const error = this.account.error();
-      if (error) untracked(() => this.toasts.error(errorMessage(error)));
-    });
+    toastLoadErrors(this.account, 'Your profile');
   }
 
   protected upload(kind: ProfileImageKind, file: File): Promise<void> {
     const error = profileImageError(file.type, file.size);
     if (error !== null) {
-      this.toasts.error(error);
+      this.toasts.error({ title: `${IMAGE_NAMES[kind]} not saved`, text: error });
       return Promise.resolve();
     }
-    const saved = kind === 'avatar' ? 'Profile picture saved.' : 'Banner saved.';
-    return this.change(kind, () => this.api.setImage(kind, file), saved);
+    return this.change(
+      kind,
+      () => this.api.setImage(kind, file),
+      'saved',
+      'Other players see it too.',
+    );
   }
 
   protected remove(kind: ProfileImageKind): Promise<void> {
-    const removed = kind === 'avatar' ? 'Profile picture removed.' : 'Banner removed.';
-    return this.change(kind, () => this.api.removeImage(kind), removed);
+    return this.change(
+      kind,
+      () => this.api.removeImage(kind),
+      'removed',
+      'You have the default one again.',
+    );
   }
 
   private async change(
     kind: ProfileImageKind,
     call: () => Promise<Account>,
-    done: string,
+    done: 'saved' | 'removed',
+    text: string,
   ): Promise<void> {
-    await this.toasts.attempt(keyed(this.pending, kind), async () => {
-      const account = await call();
-      this.account.set(account);
-      this.profiles.forget(account.username);
-      this.toasts.success(done);
-    });
+    await this.toasts.attempt(
+      keyed(this.pending, kind),
+      async () => {
+        const account = await call();
+        this.account.set(account);
+        this.profiles.forget(account.username);
+        this.toasts.success({ icon: 'check', title: `${IMAGE_NAMES[kind]} ${done}`, text });
+      },
+      `${IMAGE_NAMES[kind]} not ${done}`,
+    );
   }
 }

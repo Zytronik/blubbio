@@ -10,8 +10,10 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import {
   DEFAULT_SETTINGS,
   type MatchClientEvents,
+  type MatchServerEvents,
   type Role,
   type RankedClientEvents,
+  type RankedServerEvents,
   type RoomClientEvents,
   type RoomServerEvents,
   type SocialServerEvents,
@@ -25,6 +27,7 @@ import { SocketService } from '../app/core/rooms/socket.service';
 import {
   HIGHSCORE_MODE_SETTINGS,
   NO_FRIENDS,
+  NO_NOTICES,
   SESSIONS,
   SPRINT_MODE_SETTINGS,
   SPRINT_SEASONS,
@@ -47,7 +50,10 @@ type ClientEvent = keyof (RoomClientEvents &
   RankedClientEvents);
 
 type FakeSocket = Partial<Record<ClientEvent, unknown>>;
-type ServerEvents = RoomServerEvents & SocialServerEvents;
+type ServerEvents = RoomServerEvents &
+  SocialServerEvents &
+  MatchServerEvents &
+  RankedServerEvents & { connect: () => void };
 type FakeEvents = Partial<Record<keyof RoomServerEvents, unknown>>;
 type Listener = (payload: unknown) => void;
 
@@ -72,7 +78,8 @@ function fakeApi(answers: FakeApi): HttpInterceptorFn {
   return (request) => {
     const key = `${request.method} ${request.url.slice(apiUrl('').length)}`;
     const query = request.params.toString();
-    const answer = answers[`${key}?${query}`] ?? answers[key];
+    const given = answers[`${key}?${query}`] ?? answers[key];
+    const answer: unknown = typeof given === 'function' ? given() : given;
     if (answer === PENDING) return NEVER;
     if (answer === undefined || answer instanceof ApiError) {
       const { status, message } = answer ?? new ApiError(404, `No story answer for ${key}.`);
@@ -119,13 +126,15 @@ export function storyApp({
     'GET game-settings/highscore': HIGHSCORE_MODE_SETTINGS,
     'GET solo/sprint/seasons': SPRINT_SEASONS,
     'GET friends': NO_FRIENDS,
+    'GET notifications': NO_NOTICES,
+    'POST notifications/read': {},
     ...api,
   };
   return applicationConfig({
     providers: [
       provideRouter([{ path: '**', children: [] }], withComponentInputBinding()),
       provideHttpClient(withInterceptors([fakeApi(answers)])),
-      { provide: SocketService, useValue: fakeSocket(socket, events) },
+      { provide: SocketService, useFactory: () => fakeSocket(socket, events) },
       provideAppInitializer(async (): Promise<void> => {
         const auth = inject(AuthStore);
         await init?.();
