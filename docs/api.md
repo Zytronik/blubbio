@@ -4,10 +4,13 @@ What the code in `apps/api` can't say for itself. Features are described in AGEN
 
 ## Running it
 
-- **Migrations** run before the app starts: the container's start command on DigitalOcean, and
-  `npm run dev` locally. The app never runs them itself (`migrationsRun: false`). The TypeORM CLI
+- **In production** the API is one program: `bun compile` turns the build into machine code
+  (`apps/api/Dockerfile`). It only holds the files the build finds, so nothing may be looked up in a
+  folder at run time: import it, or add an `--asset`. Locally and in the tests it runs on Node.
+- **Migrations** run before the app starts: `start.ts` in the container, and `npm run dev` locally.
+  The app never runs them itself (`migrationsRun: false`). The TypeORM CLI
   (`npm run migration:*`) starts from `database/data-source.ts`, outside Nest, and loads `.env`
-  itself. It finds migrations as `.ts` through ts-node and as `.js` in the build.
+  itself. Every migration is listed in `database/all-migrations.ts`; a test fails for one that isn't.
 - **The database URL:** migrations use `DATABASE_URL_UNPOOLED`, because pgbouncer (Neon's pooled
   URL) doesn't support everything they do. The code reads it with `||`, not `??`, because
   `.env.example` leaves it empty.
