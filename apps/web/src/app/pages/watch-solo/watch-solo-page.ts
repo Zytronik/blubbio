@@ -5,7 +5,6 @@ import type { LiveSolo, SoloMode, SoloProgress } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { link, spinner } from 'styled-system/recipes';
 import { GameStage } from '../../features/game-stage/game-stage';
-import { PlayerName } from '../../features/player-name/player-name';
 import { Screen } from '../../ui/screen/screen';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
@@ -21,17 +20,15 @@ type Watch =
 @Component({
   selector: 'app-watch-solo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GameStage, PlayerName, Screen, RouterLink, MenuSound],
+  imports: [GameStage, Screen, RouterLink, MenuSound],
   template: `
     @let current = watch();
     @if (current.status === 'watching') {
-      <app-game-stage [mode]="current.mode" [driver]="current.watcher">
+      <app-game-stage [mode]="current.mode" [driver]="current.watcher" [player]="current.player">
         <div [class]="styles.watching">
-          <span [class]="styles.muted">Watching</span>
-          <app-player-name [username]="current.player" [class]="styles.player" />
-          @if (ended()) {
-            <span [class]="styles.muted" role="status">Stopped playing.</span>
-          }
+          <span [class]="styles.muted" role="status">
+            {{ ended() ? 'Stopped playing.' : 'Watching' }}
+          </span>
           <a [routerLink]="back()" appMenuSound="back" [class]="styles.back">Back</a>
         </div>
       </app-game-stage>
@@ -63,7 +60,6 @@ export class WatchSoloPage {
   protected readonly loading = spinner();
   protected readonly styles = {
     watching: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
-    player: css({ textStyle: 'body.label' }),
     muted: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     back: link(),
   };

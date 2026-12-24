@@ -11,7 +11,9 @@ import {
 import { DEFAULT_SETTINGS } from '@blubbio/shared';
 import { signal } from '@angular/core';
 import { type Meta, type StoryObj, applicationConfig } from '@storybook/angular-vite';
+import { expect } from 'storybook/test';
 import { HIGHSCORE_MODE_SETTINGS, SURVIVAL_MODE_SETTINGS } from '../../../stories/sample-data';
+import { expectNameBelowBoard } from '../../../stories/board-name';
 import { storyApp } from '../../../stories/story-app';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { type GameDriver, GameStage } from './game-stage';
@@ -31,17 +33,29 @@ const meta: Meta<GameStage> = {
   component: GameStage,
   decorators: [storyApp({ session: null })],
   parameters: { layout: 'fullscreen' },
-  args: { mode: 'sprint', driver: still(null) },
+  args: { mode: 'sprint', driver: still(null), player: 'Zytronik', own: false },
   render: (args) => ({
     props: args,
-    template: `<app-game-stage [mode]="mode" [driver]="driver" />`,
+    template: `<app-game-stage [mode]="mode" [driver]="driver" [player]="player" [own]="own" />`,
   }),
 };
 export default meta;
 
 type Story = StoryObj<GameStage>;
 
-export const NewGame: Story = {};
+export const NewGame: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await expectNameBelowBoard(canvasElement, 'Zytronik');
+    await expect(canvas.getByRole('link', { name: 'Zytronik' })).toBeInTheDocument();
+  },
+};
+export const OwnGame: Story = {
+  args: { own: true },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Zytronik')).toBeInTheDocument();
+    await expect(canvas.queryByRole('link', { name: 'Zytronik' })).toBeNull();
+  },
+};
 export const WithBanner: Story = { args: { driver: still('Finished!') } };
 export const Highscore: Story = {
   args: { mode: 'highscore', driver: still(null, HIGHSCORE_MODE_SETTINGS.settings, 45_000) },

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { NO_OPTIONS } from '@blubbio/game';
+import { expect } from 'storybook/test';
 import {
   HIGHSCORE_MODE_SETTINGS,
   SPRINT_MODE_SETTINGS,
@@ -23,7 +24,11 @@ export default meta;
 
 type Story = StoryObj<GameView>;
 
-export const Sprint: Story = {};
+export const Sprint: Story = {
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/^Guest-/)).toBeInTheDocument();
+  },
+};
 export const Highscore: Story = {
   args: { mode: 'highscore', settings: HIGHSCORE_MODE_SETTINGS },
 };

@@ -9,6 +9,7 @@ import {
   MATCH_RECORD,
   MATCH_SNAPSHOT,
 } from '../../../stories/sample-data';
+import { expectNameBelowBoard } from '../../../stories/board-name';
 import { storyApp } from '../../../stories/story-app';
 import type { MatchScore } from '../../core/rooms/series-score';
 import { LeaveGameDialog } from '../leave-game-dialog/leave-game-dialog';
@@ -65,7 +66,15 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const Playing: Story = {};
+export const Playing: Story = {
+  play: async ({ canvas }) => {
+    for (const name of ['Zytronik', 'Guest-a8b3cd']) {
+      const section = await canvas.findByRole('region', { name: `${name}'s board` });
+      await expectNameBelowBoard(section, name);
+    }
+    await expect(canvas.queryByRole('link', { name: 'Zytronik' })).toBeNull();
+  },
+};
 export const Countdown: Story = {
   args: { snapshot: { start: { ...MATCH_SNAPSHOT.start, startsAt: 3000 }, inputs: [] } },
 };
@@ -89,6 +98,14 @@ export const Highscore: Story = {
       ...MATCH_SNAPSHOT,
       start: { ...MATCH_SNAPSHOT.start, settings: HIGHSCORE_MODE_SETTINGS.settings },
     },
+  },
+  play: async ({ canvas }) => {
+    const section = await canvas.findByRole('region', { name: "Zytronik's board" });
+    await expect(within(section).getByText('points')).toBeInTheDocument();
+    await expectNameBelowBoard(section, 'Zytronik');
+    const board = section.querySelector('canvas')?.getBoundingClientRect();
+    const points = within(section).getByText('points').getBoundingClientRect();
+    await expect(points.bottom).toBeLessThanOrEqual(board?.top ?? 0);
   },
 };
 export const Watching: Story = { args: { watching: true } };

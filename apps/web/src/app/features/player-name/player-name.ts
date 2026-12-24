@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { isGuestName, type PublicProfile } from '@blubbio/shared';
-import { css } from 'styled-system/css';
+import { css, cx } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { Avatar } from '../../ui/avatar/avatar';
 import { ProfileCard } from '../profile-card/profile-card';
@@ -58,13 +58,14 @@ const HOVER_DELAY_MS = 300;
       }
     </span>
     @if (preview(); as profile) {
-      <app-profile-card [profile]="profile" [class]="cards[align()]" />
+      <app-profile-card [profile]="profile" [class]="card()" />
     }
   `,
 })
 export class PlayerName {
   readonly username = input.required<string>();
   readonly align = input<'start' | 'end'>('start');
+  readonly cardAbove = input(false);
   readonly plain = input(false);
   readonly picture = input<'none' | 'start' | 'end'>('none');
   readonly avatarUrl = input<string | null>(null);
@@ -82,10 +83,14 @@ export class PlayerName {
     link: link({ tone: 'name' }),
     face: css({ display: 'flex' }),
   };
-  protected readonly cards = {
+  private readonly cards = {
     start: css({ pos: 'absolute', start: '0', zIndex: 'overlay', w: 'panel' }),
     end: css({ pos: 'absolute', end: '0', zIndex: 'overlay', w: 'panel' }),
+    above: css({ insetBlockEnd: 'token(sizes.full)' }),
   };
+  protected readonly card = computed(() =>
+    cx(this.cards[this.align()], this.cardAbove() && this.cards.above),
+  );
 
   protected showSoon(): void {
     if (this.guest()) return;
