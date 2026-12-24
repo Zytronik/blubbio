@@ -7,7 +7,7 @@ Rules for AI agents. Anything not here: read the code. Each section names the co
 blubb.io, a multiplayer bubble-shooter. English UI. Turborepo, npm workspaces, Node 26.
 
 - `apps/api`: NestJS 12, REST under `/api` (Swagger at `/api`), socket.io, TypeORM + Postgres
-  (Neon), Vercel Blob. A long-running Docker container on DigitalOcean.
+  (Neon), Vercel Blob. Compiled with Bun into a Docker container on DigitalOcean.
 - `apps/web`: Angular 22 zoneless, NgRx SignalStore, Panda CSS, on Vercel. The dev server proxies
   `/api` and `/socket.io` to :3000; in production the API is `environment.apiUrl`.
 - `apps/desktop`: an Electron window on https://blubb.io, no copy of the game (`docs/deployment.md`).
@@ -201,8 +201,8 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
 - One module per feature. Request DTOs `*.body.ts` / `*.query.ts` implement the shared type;
   responses `*.response.ts`.
 - Schema only via migrations (`npm run migration:generate -w api --
-src/database/migrations/<Name>`), snake_case names, entities in `ENTITIES`. A test fails when
-  the entities and migrations disagree. Never point local dev at prod.
+src/database/migrations/<Name>`, then list it in `ALL_MIGRATIONS`), snake_case names, entities in
+  `ENTITIES`. A test fails when the entities and migrations disagree. Never point local dev at prod.
 
 ## Web
 

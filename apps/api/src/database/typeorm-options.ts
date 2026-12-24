@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import type { DataSourceOptions } from 'typeorm';
 import { PasskeyEntity } from '../auth/passkey.entity';
 import { PasswordResetTokenEntity } from '../auth/password-reset-token.entity';
@@ -15,6 +14,7 @@ import { RankedRatingEntity } from '../ranked/ranked-rating.entity';
 import { UserEntity } from '../users/user.entity';
 import { FeatureRequestEntity } from '../roadmap/feature-request.entity';
 import { FeatureVoteEntity } from '../roadmap/feature-vote.entity';
+import { ALL_MIGRATIONS } from './all-migrations';
 
 const ENTITIES: NonNullable<DataSourceOptions['entities']> = [
   UserEntity,
@@ -39,7 +39,7 @@ export function typeOrmOptions(url: string): DataSourceOptions {
     type: 'postgres',
     url,
     entities: ENTITIES,
-    migrations: [join(__dirname, 'migrations', __filename.endsWith('.ts') ? '*.ts' : '*.js')],
+    migrations: ALL_MIGRATIONS,
     synchronize: false,
   };
 }
