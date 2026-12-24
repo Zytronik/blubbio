@@ -153,7 +153,7 @@ share each level gets.
 
 A way to sign in without typing your password: Face ID, Touch ID, Windows Hello, your phone or a
 security key. Add one on the Profile tab in Settings, then pick it on the sign-in screen. Your
-password keeps working.
+password keeps working. The Linux app can't use passkeys, so sign in with your password there.
 
 ### Perfect clear
 

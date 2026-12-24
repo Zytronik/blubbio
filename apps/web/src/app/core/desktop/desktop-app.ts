@@ -17,8 +17,8 @@ export function isDesktopApp(): boolean {
   return navigator.userAgent.includes('Electron');
 }
 
-export function isMacDesktopApp(): boolean {
-  return /Macintosh.*Electron/.test(navigator.userAgent);
+export function isWindowsDesktopApp(): boolean {
+  return /Windows.*Electron/.test(navigator.userAgent);
 }
 
 export const DESKTOP_SYSTEM = new InjectionToken<DesktopSystem | null>('DESKTOP_SYSTEM', {

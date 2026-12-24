@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
-import { OLD_MAC_APP, WINDOWS_APP, visitWith } from '../../../stories/desktop-app';
+import { LINUX_APP, OLD_MAC_APP, WINDOWS_APP, visitWith } from '../../../stories/desktop-app';
 import { waitingForBrowser } from '../../core/auth/browser-passkey';
 import { wait } from '../../core/time/timers';
 import { ToastStore } from '../../core/toasts/toast.store';
@@ -43,6 +43,7 @@ function answerTo(challenge: string): string {
 }
 
 export const MacDesktopApp: Story = {
+  tags: ['!autodocs'],
   decorators: [
     storyApp({
       session: null,
@@ -81,6 +82,7 @@ export const MacDesktopApp: Story = {
 };
 
 export const OldMacDesktopApp: Story = {
+  tags: ['!autodocs'],
   decorators: [storyApp({ session: null })],
   beforeEach: () => visitWith(OLD_MAC_APP),
   play: async ({ canvasElement }) => {
@@ -88,6 +90,11 @@ export const OldMacDesktopApp: Story = {
     await canvas.findByRole('button', { name: 'Play as guest' });
     await expect(canvas.queryByRole('button', { name: 'Sign in with a passkey' })).toBeNull();
   },
+};
+
+export const LinuxDesktopApp: Story = {
+  ...OldMacDesktopApp,
+  beforeEach: () => visitWith(LINUX_APP),
 };
 
 const passkeyPrompts: CredentialRequestOptions[] = [];
@@ -118,6 +125,7 @@ function pickAPasskeyOnce(): () => void {
 }
 
 export const WindowsDesktopApp: Story = {
+  tags: ['!autodocs'],
   beforeEach: (): (() => void) => {
     const restore = pickAPasskeyOnce();
     const leave = visitWith(WINDOWS_APP);
