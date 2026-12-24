@@ -28,6 +28,12 @@ export const Watching: Story = {
   decorators: [
     storyApp({ session: 'admin', socket: { 'watch:solo': { ok: true, game: LIVE_SOLO } } }),
   ],
+  play: async ({ canvas }) => {
+    const { username } = LIVE_SOLO.player;
+    await expect(
+      await canvas.findByRole('link', { name: username }, { timeout: 15_000 }),
+    ).toBeInTheDocument();
+  },
 };
 export const NotPlaying: Story = {
   decorators: [

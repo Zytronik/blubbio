@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   input,
   output,
@@ -35,7 +36,7 @@ const REPORT_MS = 250;
   selector: 'app-game-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [GameStage],
-  template: `<app-game-stage [mode]="mode()" [driver]="driver" />`,
+  template: `<app-game-stage [mode]="mode()" [driver]="driver" [player]="player()" [own]="true" />`,
 })
 export class GameView {
   readonly mode = input.required<SoloMode>();
@@ -44,6 +45,8 @@ export class GameView {
   readonly finished = output<GameResult>();
   readonly left = output();
 
+  private readonly auth = inject(AuthStore);
+  protected readonly player = computed(() => this.auth.user()?.username ?? '');
   private readonly settingsStore = inject(SettingsStore);
   private readonly audio = inject(AudioService);
   private readonly socket = inject(SocketService).socket;
@@ -63,9 +66,8 @@ export class GameView {
       this.onAction(event),
     );
     const stopReporting = repeat(REPORT_MS, () => this.report());
-    const auth = inject(AuthStore);
     inject(DevtoolsLink).share(() => {
-      const user = auth.user();
+      const user = this.auth.user();
       return this.session && user ? soloGame(user.id, user.username, this.session.state) : null;
     });
     inject(SoloEdits).receive((edit) => {

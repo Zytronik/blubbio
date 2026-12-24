@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { PROFILE } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { PlayerName } from './player-name';
@@ -8,10 +8,16 @@ const meta: Meta<PlayerName> = {
   title: 'Features/Player name',
   component: PlayerName,
   decorators: [storyApp({ session: null, api: { 'GET profiles/Zytronik': PROFILE } })],
-  args: { username: 'Zytronik', align: 'start', picture: 'none', avatarUrl: null },
+  args: {
+    username: 'Zytronik',
+    align: 'start',
+    cardAbove: false,
+    picture: 'none',
+    avatarUrl: null,
+  },
   render: (args) => ({
     props: args,
-    template: `<app-player-name [username]="username" [align]="align" [picture]="picture" [avatarUrl]="avatarUrl" />`,
+    template: `<app-player-name [username]="username" [align]="align" [cardAbove]="cardAbove" [picture]="picture" [avatarUrl]="avatarUrl" />`,
   }),
 };
 export default meta;
@@ -19,6 +25,23 @@ export default meta;
 type Story = StoryObj<PlayerName>;
 
 export const Registered: Story = {};
+export const CardAbove: Story = {
+  args: { cardAbove: true, picture: 'start', avatarUrl: PROFILE.avatarUrl },
+  render: (args) => ({
+    props: args,
+    template: `<div style="height: 100vh; display: flex; align-items: flex-end">
+      <app-player-name [username]="username" [cardAbove]="cardAbove" [picture]="picture" [avatarUrl]="avatarUrl" />
+    </div>`,
+  }),
+  play: async ({ canvasElement }) => {
+    const name = await within(canvasElement).findByRole('link', { name: 'Zytronik' });
+    await userEvent.hover(name);
+    await expect(await within(canvasElement).findByText(/Joined/)).toBeInTheDocument();
+    const card = canvasElement.querySelector('app-profile-card')?.getBoundingClientRect();
+    const host = canvasElement.querySelector('app-player-name')?.getBoundingClientRect();
+    await expect(card?.bottom).toBeCloseTo(host?.top ?? Infinity, 0);
+  },
+};
 export const Guest: Story = { args: { username: 'Guest-x7k2pq' } };
 export const WithPicture: Story = {
   args: { picture: 'start', avatarUrl: PROFILE.avatarUrl },

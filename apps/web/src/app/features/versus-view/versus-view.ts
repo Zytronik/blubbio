@@ -188,23 +188,25 @@ function seatsOf(session: MatchPlayback): number[] {
         }
         @for (seat of seats(); track $index) {
           <section [class]="styles.board" [attr.aria-label]="nameOf(seat) + '\\'s board'">
-            <h2 [class]="styles.name">
-              <app-player-name [username]="nameOf(seat)" />
-              @if ($first && !watching()) {
-                <span [class]="styles.muted">(you)</span>
-              }
-              @if (progress()[$index]; as line) {
-                <span [class]="styles.progress">
-                  <span [class]="scored() ? styles.scoreCount : undefined">{{ line.count }}</span>
-                  {{ line.unit }}
-                </span>
-              }
-            </h2>
+            @if (progress()[$index]; as line) {
+              <p [class]="styles.progress">
+                <span [class]="scored() ? styles.scoreCount : undefined">{{ line.count }}</span>
+                {{ line.unit }}
+              </p>
+            }
             <div #stage [class]="styles.stage">
               @if (banners()[$index]; as text) {
                 <p [class]="styles.banner" role="status">{{ text }}</p>
               }
             </div>
+            <h2 [class]="styles.name">
+              <app-player-name
+                [username]="nameOf(seat)"
+                [plain]="seat === session().seat"
+                [align]="$first ? 'start' : 'end'"
+                [cardAbove]="true"
+              />
+            </h2>
           </section>
         }
 
@@ -300,7 +302,10 @@ export class VersusView {
   private readonly boards = new MountedBoards<BoardRenderer>();
   protected readonly loading = signal<'loading' | 'failed' | 'done'>('loading');
   protected readonly banners = boardBanners();
-  protected readonly progress = signal<(Progress | null)[]>([], { equal: sameProgress });
+  protected readonly progress = linkedSignal<(Progress | null)[]>(
+    () => this.seats().map((seat) => progressOf(this.session().state.boards[seat])),
+    { equal: sameProgress },
+  );
 
   protected readonly scoreLine = computed(() => {
     const score = this.score();
@@ -428,11 +433,10 @@ export class VersusView {
       minH: '0',
     }),
     board: css({ display: 'flex', flexDir: 'column', gap: 'field', minH: '0' }),
-    name: css({ display: 'flex', alignItems: 'baseline', gap: 'field', textStyle: 'body.label' }),
+    name: css({ display: 'flex', justifyContent: 'center', textStyle: 'body.label' }),
     progress: css({
-      flex: '1',
-      textAlign: 'end',
-      whiteSpace: 'nowrap',
+      textStyle: 'body.label',
+      textAlign: 'center',
       fontVariantNumeric: 'tabular-nums',
     }),
     scoreCount: css({ textStyle: 'heading.score' }),

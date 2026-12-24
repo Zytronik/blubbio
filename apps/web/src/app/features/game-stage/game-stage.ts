@@ -28,6 +28,7 @@ import { drawBoards } from '../../core/game/boards';
 import { countdownSound } from '../../core/game/game-sounds';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
 import { GameLoader } from '../../core/game/game-loader';
+import { PlayerName } from '../player-name/player-name';
 import { GameLoading } from '../../ui/game-loading/game-loading';
 import { MountedBoards } from '../../core/game/mounted-boards';
 
@@ -52,7 +53,7 @@ function levelLabel(state: GameState): string | null {
 @Component({
   selector: 'app-game-stage',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GameLoading],
+  imports: [GameLoading, PlayerName],
   template: `
     <main [class]="styles.root">
       <aside [class]="styles.hud" aria-label="Stats">
@@ -77,13 +78,18 @@ function levelLabel(state: GameState): string | null {
           <dd [class]="styles.value">{{ perSecond() }}</dd>
         </dl>
       </aside>
-      <div #stage [class]="styles.stage">
-        @if (loading() !== 'done') {
-          <app-game-loading [failed]="loading() === 'failed'" />
-        }
-        @if (banner(); as text) {
-          <p [class]="bannerClass()" role="status">{{ text }}</p>
-        }
+      <div [class]="styles.board">
+        <div #stage [class]="styles.stage">
+          @if (loading() !== 'done') {
+            <app-game-loading [failed]="loading() === 'failed'" />
+          }
+          @if (banner(); as text) {
+            <p [class]="bannerClass()" role="status">{{ text }}</p>
+          }
+        </div>
+        <h2 [class]="styles.name">
+          <app-player-name [username]="player()" [plain]="own()" [cardAbove]="true" />
+        </h2>
       </div>
     </main>
   `,
@@ -91,6 +97,8 @@ function levelLabel(state: GameState): string | null {
 export class GameStage {
   readonly mode = input.required<SoloMode>();
   readonly driver = input.required<GameDriver>();
+  readonly player = input.required<string>();
+  readonly own = input(false);
 
   private readonly audio = inject(AudioService);
   private readonly loader = inject(GameLoader);
@@ -132,7 +140,9 @@ export class GameStage {
     stats: css({ display: 'grid', gridTemplateColumns: 'auto auto', gap: 'field' }),
     label: css({ textStyle: 'body.small', layerStyle: 'muted' }),
     value: css({ textStyle: 'body.label', fontVariantNumeric: 'tabular-nums' }),
-    stage: css({ pos: 'relative', minH: '0', overflow: 'hidden' }),
+    board: css({ display: 'flex', flexDir: 'column', gap: 'field', minH: '0' }),
+    name: css({ display: 'flex', justifyContent: 'center', textStyle: 'body.label' }),
+    stage: css({ pos: 'relative', flex: '1', minH: '0', overflow: 'hidden' }),
     banner: css({
       pos: 'absolute',
       inset: '0',
