@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.1](https://github.com/Zytronik/blubbio/compare/v1.41.0...v1.41.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **desktop:** minimize, maximize and close buttons when the game is in a window on Windows and Linux ([#330](https://github.com/Zytronik/blubbio/issues/330)) ([246c2ad](https://github.com/Zytronik/blubbio/commit/246c2ad31d57e2e5ac04bd983b9a8d97d595e24f))
+
 ## [1.41.0](https://github.com/Zytronik/blubbio/compare/v1.40.2...v1.41.0) (2026-12-24)
 
 
