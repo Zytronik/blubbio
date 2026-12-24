@@ -6,6 +6,8 @@ export interface ActionEvent {
   time: number;
 }
 
+const FULL_SCREEN_KEY = 'F11';
+
 function isAllowedShortcut(event: KeyboardEvent): boolean {
   return event.code === 'F12' || (event.ctrlKey && event.shiftKey && event.code === 'KeyR');
 }
@@ -26,8 +28,9 @@ export function readKeyboard(
     if (!(event instanceof KeyboardEvent)) return;
     if (isAllowedShortcut(event) || event.defaultPrevented) return;
     if (scoped && event.code === 'Tab') return;
-    event.preventDefault();
     const action = actionOf.get(event.code);
+    if (action === undefined && event.code === FULL_SCREEN_KEY) return;
+    event.preventDefault();
     if (action === undefined) return;
     const pressed = event.type === 'keydown';
     if (pressed === held.has(event.code)) return;

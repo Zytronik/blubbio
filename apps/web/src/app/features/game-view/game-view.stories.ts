@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { NO_OPTIONS } from '@blubbio/game';
-import { expect } from 'storybook/test';
+import { expect, fireEvent, waitFor } from 'storybook/test';
 import {
   HIGHSCORE_MODE_SETTINGS,
   SPRINT_MODE_SETTINGS,
@@ -27,6 +27,12 @@ type Story = StoryObj<GameView>;
 export const Sprint: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText(/^Guest-/)).toBeInTheDocument();
+  },
+};
+export const KeysWhilePlaying: Story = {
+  play: async () => {
+    await waitFor(() => expect(fireEvent.keyDown(window, { code: 'F5' })).toBe(false));
+    await expect(fireEvent.keyDown(window, { code: 'F11' })).toBe(true);
   },
 };
 export const Highscore: Story = {

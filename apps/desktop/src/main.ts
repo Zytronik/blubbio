@@ -7,6 +7,8 @@ const GAME_URL = app.isPackaged ? 'https://blubb.io' : 'http://localhost:4200';
 const LOAD_ABORTED = -3;
 const APP_ID = 'io.blubb.desktop';
 
+const HAS_MENU_IN_WINDOW = process.platform !== 'darwin';
+
 function openInBrowser(link: string): void {
   if (linkTarget(link, GAME_URL) === 'browser') void shell.openExternal(link);
 }
@@ -38,6 +40,11 @@ function keepLinksOutside(window: BrowserWindow): void {
   });
 }
 
+function hideMenuInNewWindows(window: BrowserWindow): void {
+  if (!HAS_MENU_IN_WINDOW) return;
+  window.webContents.on('did-create-window', (opened) => opened.removeMenu());
+}
+
 async function offerRetry(window: BrowserWindow, failedUrl: string): Promise<void> {
   const { response } = await dialog.showMessageBox(window, {
     type: 'error',
@@ -65,10 +72,10 @@ function openGame(): void {
     minWidth: 1024,
     minHeight: 640,
     fullscreen: true,
+    frame: !HAS_MENU_IN_WINDOW,
     backgroundColor: '#000000',
     webPreferences: { preload: join(import.meta.dirname, 'preload.cjs') },
   });
-  window.setMenuBarVisibility(false);
   askBeforeLeavingGame(window);
   flashWhenGameCalls(window);
   window.on('closed', () => app.quit());
@@ -110,7 +117,10 @@ if (app.requestSingleInstanceLock()) {
     passLinkToGame(link);
   });
   app.on('second-instance', focusGame);
-  app.on('browser-window-created', (_event, window) => keepLinksOutside(window));
+  app.on('browser-window-created', (_event, window) => {
+    keepLinksOutside(window);
+    hideMenuInNewWindows(window);
+  });
   showOnDiscord();
   void app.whenReady().then(openGame);
 } else {
