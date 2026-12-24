@@ -16,13 +16,11 @@ describe.skipIf(!hasTestDatabase)('messages', () => {
 
   async function kept({ token }: Account): Promise<string[]> {
     const { body } = await call<NoticesOverview>(api(), 'GET', '/notifications', { token });
-    return body.notices.flatMap((notice) =>
-      notice.kind === 'message' ? [`${notice.title}: ${notice.text}`] : [],
-    );
+    return body.notices.map(({ kind }) => kind);
   }
 
   describe('POST /admin/messages', () => {
-    it('reaches everyone or one player, now and in their notifications', async () => {
+    it('reaches everyone or one player, now and never in their notifications', async () => {
       const boss = await admin(api());
       const ann = await register(api(), 'Ann');
       const ben = await register(api(), 'Ben');
@@ -50,9 +48,7 @@ describe.skipIf(!hasTestDatabase)('messages', () => {
         ben: [restart],
         guest: [restart],
       });
-      expect(await kept(ann)).toEqual(['Hello: Hi Ann', 'Update: Restart at 8']);
-      expect(await kept(ben)).toEqual(['Update: Restart at 8']);
-      expect(await kept(await register(api(), 'Late'))).toEqual([]);
+      expect(await kept(ann)).toEqual([]);
     });
 
     it('refuses an empty or long title or text, an unknown player and a missing recipient', async () => {
@@ -66,7 +62,6 @@ describe.skipIf(!hasTestDatabase)('messages', () => {
       expect(await send(boss, { title: 'Hello', text: 'Hi', priority: 'normal' })).toBe(400);
       expect(await send(boss, { ...message, to: 'Nobody' })).toBe(404);
       expect(await send(ann, message)).toBe(403);
-      expect(await kept(ann)).toEqual([]);
     });
   });
 });

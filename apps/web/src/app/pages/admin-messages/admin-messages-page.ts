@@ -44,8 +44,7 @@ const PRIORITIES: Readonly<Record<MessagePriority, { label: string; hint: string
   template: `
     <app-screen title="Messages" back="/admin">
       <p [class]="styles.muted">
-        Players who are offline find it in their notifications. Guests only get it while they're
-        here.
+        Only players and guests who are online get it. It isn't kept for later.
       </p>
       <form [class]="styles.form" (submit)="$event.preventDefault(); send()">
         <div [class]="styles.choice">
@@ -160,7 +159,7 @@ export class AdminMessagesPage implements OnInit {
         this.toasts.success({
           icon: 'message',
           title: 'Message sent',
-          text: to === null ? 'It went to everyone.' : `It went to ${to}.`,
+          text: to === null ? 'Everyone online gets it.' : `${to} gets it if they're online.`,
         });
       },
       "Your message wasn't sent",

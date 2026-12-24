@@ -21,7 +21,6 @@ import { toPlayerCard } from '../users/player-card';
 import { GameEntity } from '../games/game.entity';
 import { matchIdSql } from '../games/match-id';
 import { NewsEntity } from '../games/news.entity';
-import { MessagesService } from '../messages/messages.service';
 import { PresenceService } from '../rooms/presence.service';
 import { RoomsGateway } from '../rooms/rooms.gateway';
 import { UserEntity } from '../users/user.entity';
@@ -39,7 +38,6 @@ export class ChannelService {
     private readonly news: Repository<NewsEntity>,
     private readonly presence: PresenceService,
     private readonly friendships: FriendshipsService,
-    private readonly messages: MessagesService,
     private readonly gateway: RoomsGateway,
   ) {}
 
@@ -135,15 +133,9 @@ export class ChannelService {
 
   async notices(userId: string): Promise<NoticesOverview> {
     const user = await this.users.findOneByOrFail({ id: userId });
-    const notices = await Promise.all([
-      this.friendships.notices(userId),
-      this.messages.notices(user),
-    ]);
+    const notices = await this.friendships.notices(userId);
     return {
-      notices: notices
-        .flat()
-        .toSorted((a, b) => b.at.localeCompare(a.at))
-        .slice(0, NOTICES_SIZE),
+      notices: notices.toSorted((a, b) => b.at.localeCompare(a.at)).slice(0, NOTICES_SIZE),
       readAt: user.noticesReadAt.toISOString(),
     };
   }

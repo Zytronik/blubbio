@@ -118,7 +118,7 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
 - Friends ask and accept (`friendships`, one row per pair, `accepted_at` null while asked); users
   only (`/api/friends`, `FriendsStore`). What they do is `PlayerActivity` (`PresenceService`), solo
   games watchable at `/watch/:playerId`. `NoticeAlerts` toasts `friend:*` after the player's game.
-- `/notifications`: `friendships`' dates, admins' `messages`; unread by `users.notices_read_at`.
+- `/notifications`: `friendships`' dates, never admins' `messages`; unread by `users.notices_read_at`.
 - `/roadmap` (`packages/shared/src/roadmap.ts`): one `FeatureStatus` puts a request on the
   roadmap or in the list. Users post and vote (one per player); admins set the status and delete.
 

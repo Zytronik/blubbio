@@ -63,9 +63,11 @@ export interface SocialServerEvents {
 export const FRIEND_NOTICE_KINDS = ['friend:requested', 'friend:accepted'] as const;
 export type FriendNoticeKind = (typeof FRIEND_NOTICE_KINDS)[number];
 
-export type Notice =
-  | { kind: FriendNoticeKind; player: PlayerCard; at: IsoTime }
-  | { kind: 'message'; id: number; title: string; text: string; at: IsoTime };
+export interface Notice {
+  kind: FriendNoticeKind;
+  player: PlayerCard;
+  at: IsoTime;
+}
 
 export interface NoticesOverview {
   notices: Notice[];

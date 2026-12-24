@@ -5,6 +5,7 @@ import {
   type Friend,
   type FriendsOverview,
   type NewsItem,
+  type FriendNoticeKind,
   type Notice,
   type NoticesOverview,
   type PlayerActivity,
@@ -78,28 +79,18 @@ export class FriendsOverviewResponse implements FriendsOverview {
   outgoing: PlayerCardResponse[];
 }
 
-class NoticeResponse {
-  @ApiProperty({ enum: [...FRIEND_NOTICE_KINDS, 'message'] })
-  kind: Notice['kind'];
+class NoticeResponse implements Notice {
+  @ApiProperty({ enum: FRIEND_NOTICE_KINDS })
+  kind: FriendNoticeKind;
 
   at: string;
 
-  @ApiProperty({ required: false, description: 'kind friend:*' })
-  player?: PlayerCardResponse;
-
-  @ApiProperty({ required: false, description: 'kind message' })
-  id?: number;
-
-  @ApiProperty({ required: false, description: 'kind message, from an admin' })
-  title?: string;
-
-  @ApiProperty({ required: false, description: 'kind message, from an admin' })
-  text?: string;
+  player: PlayerCardResponse;
 }
 
 export class NoticesOverviewResponse implements NoticesOverview {
   @ApiProperty({ type: [NoticeResponse] })
-  notices: Notice[];
+  notices: NoticeResponse[];
 
   @ApiProperty({ description: 'When the player last looked; later notices are unread' })
   readAt: string;
