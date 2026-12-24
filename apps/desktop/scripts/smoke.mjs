@@ -19,21 +19,37 @@ await page.waitForURL('https://blubb.io/welcome');
 if ((await page.evaluate(() => typeof window.blubbioDiscord)) !== 'function')
   throw new Error("The page can't reach Discord: is dist/preload.cjs in the app?");
 if (process.platform !== 'darwin') {
+  const opensInFullScreen = await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].isFullScreen(),
+  );
+  if (!opensInFullScreen) throw new Error("The game didn't open in full screen");
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setFullScreen(false));
-  await Promise.all([app.waitForEvent('window'), page.evaluate(() => void window.open('/wiki'))]);
+  const openWiki = () => page.evaluate(() => void window.open('/wiki', 'wiki', 'popup'));
+  await Promise.all([app.waitForEvent('window'), openWiki()]);
   await page.waitForTimeout(2000);
-  const { fullScreen, barHeight, menus } = await app.evaluate(({ BrowserWindow }) => {
+  const { fullScreen, titleBarHeight, menus } = await app.evaluate(({ BrowserWindow }) => {
     const windows = BrowserWindow.getAllWindows();
     const game = BrowserWindow.fromId(1);
     return {
       fullScreen: game.isFullScreen(),
-      barHeight: game.getBounds().height - game.getContentBounds().height,
+      titleBarHeight: game.getBounds().height - game.getContentBounds().height,
       menus: windows.filter((window) => window.isMenuBarVisible()).length,
     };
   });
-  if (fullScreen) throw new Error("The game stayed in full screen, so its bars weren't checked");
-  if (barHeight > 1) throw new Error(`A ${barHeight} px bar shows above the game`);
+  if (fullScreen)
+    throw new Error("The game stayed in full screen, so its title bar wasn't checked");
+  const systemDrawsTitleBar = process.platform === 'win32';
+  if (systemDrawsTitleBar && titleBarHeight < 20)
+    throw new Error('No title bar shows above the game in a window');
   if (menus > 0) throw new Error(`${menus} windows show a menu`);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.fromId(1).focus());
+  await page.waitForTimeout(500);
+  await openWiki();
+  await page.waitForTimeout(2000);
+  const gameIsInFront = await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.fromId(1).isFocused(),
+  );
+  if (gameIsInFront) throw new Error('A window opened again stays behind the game');
 }
 console.log(`${executablePath} opened ${page.url()}`);
 await app.close();

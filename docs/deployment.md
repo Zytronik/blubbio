@@ -34,11 +34,15 @@ Actions → Desktop app → Run workflow, with the newest release's tag (`v1.38.
 Locally: `npm start -w desktop` opens the dev server's game (`npm run dev`), and
 `npm run package -w desktop` builds the installer for your system into `apps/desktop/release`.
 
-On Windows and Linux the window has no frame, so no title bar or menu shows outside full screen
-either. Hiding only the menu isn't enough: Electron shows it again when the window leaves full
-screen. So the start menu's Exit is the only button that closes the app and has to stay. Windows
-opened from the game keep their title bar, to be moved and closed, but have no menu. F11 switches
-full screen, also during a game unless the player uses that key to play.
+The app opens in full screen. On Windows and Linux F11 switches to a window and back, also during a
+game unless the player uses that key to play. There the window has a title bar with its buttons but
+no menu, and so do windows opened from the game. When a window leaves full screen, Electron shows the
+menu again if it was visible before. So the app hides the menu before the first full screen, which
+the `fullscreen` option of a new window is too early for, and shows the window only then. The game's
+menu is hidden, not removed: F11 is one of its shortcuts.
+
+When the game opens a window that is already open, such as the devtools, Electron only loads it again
+and leaves it where it is, maybe behind the full-screen game. So the app brings it to the front.
 
 The app flashes its Dock or taskbar icon when a high priority notification changes the title.
 macOS refuses system notifications from an app without an Apple developer signature, so there the

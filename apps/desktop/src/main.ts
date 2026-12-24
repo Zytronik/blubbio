@@ -45,6 +45,23 @@ function hideMenuInNewWindows(window: BrowserWindow): void {
   window.webContents.on('did-create-window', (opened) => opened.removeMenu());
 }
 
+function bringToFront(window: BrowserWindow): void {
+  if (window.isMinimized()) window.restore();
+  window.focus();
+}
+
+function bringReopenedWindowsToFront(window: BrowserWindow): void {
+  window.webContents.on('did-create-window', (opened) => {
+    opened.webContents.on('did-navigate', () => bringToFront(opened));
+  });
+}
+
+function showInFullScreenWithoutMenu(window: BrowserWindow): void {
+  window.setMenuBarVisibility(false);
+  window.setFullScreen(true);
+  window.show();
+}
+
 async function offerRetry(window: BrowserWindow, failedUrl: string): Promise<void> {
   const { response } = await dialog.showMessageBox(window, {
     type: 'error',
@@ -71,11 +88,11 @@ function openGame(): void {
     height: 900,
     minWidth: 1024,
     minHeight: 640,
-    fullscreen: true,
-    frame: !HAS_MENU_IN_WINDOW,
+    ...(HAS_MENU_IN_WINDOW ? { show: false } : { fullscreen: true }),
     backgroundColor: '#000000',
     webPreferences: { preload: join(import.meta.dirname, 'preload.cjs') },
   });
+  if (HAS_MENU_IN_WINDOW) showInFullScreenWithoutMenu(window);
   askBeforeLeavingGame(window);
   flashWhenGameCalls(window);
   window.on('closed', () => app.quit());
@@ -97,9 +114,7 @@ function showOnDiscord(): void {
 
 function focusGame(): void {
   const [window] = BrowserWindow.getAllWindows();
-  if (window === undefined) return;
-  if (window.isMinimized()) window.restore();
-  window.focus();
+  if (window !== undefined) bringToFront(window);
 }
 
 function passLinkToGame(link: string): void {
@@ -120,6 +135,7 @@ if (app.requestSingleInstanceLock()) {
   app.on('browser-window-created', (_event, window) => {
     keepLinksOutside(window);
     hideMenuInNewWindows(window);
+    bringReopenedWindowsToFront(window);
   });
   showOnDiscord();
   void app.whenReady().then(openGame);
