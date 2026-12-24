@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.41.0](https://github.com/Zytronik/blubbio/compare/v1.40.2...v1.41.0) (2026-12-24)
+
+
+### Features
+
+* **web:** see each player's name below their board while playing ([#324](https://github.com/Zytronik/blubbio/issues/324)) ([e16ee90](https://github.com/Zytronik/blubbio/commit/e16ee901c63f5cfe1af4bcd355e44f1fa050e2ff))
+
+
+### Bug Fixes
+
+* **desktop:** no title bar or menu above the game on Windows and Linux ([#326](https://github.com/Zytronik/blubbio/issues/326)) ([07820c1](https://github.com/Zytronik/blubbio/commit/07820c1c5e10db983610fa8909cb99e8b96b9d1f))
+* **web:** the Linux app no longer shows a passkey button that does nothing ([#328](https://github.com/Zytronik/blubbio/issues/328)) ([20cab21](https://github.com/Zytronik/blubbio/commit/20cab21c218c737c01530566df3c8daf6b696016))
+* **web:** the Windows app no longer asks for a passkey before you choose to use one ([#327](https://github.com/Zytronik/blubbio/issues/327)) ([bcedc79](https://github.com/Zytronik/blubbio/commit/bcedc790248036fed7c8a0fda685cc8a29295ffb))
+
 ## [1.40.2](https://github.com/Zytronik/blubbio/compare/v1.40.1...v1.40.2) (2026-12-24)
 
 
