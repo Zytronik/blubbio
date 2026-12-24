@@ -51,7 +51,9 @@ never leaves the app that asked, so nobody else can use that answer. Signing nee
 Developer account and a Windows certificate; electron-builder reads both from secrets.
 
 Electron can't offer passkeys inside the username field: it opens the system's passkey window at once.
-So the desktop app leaves that out, and only the button asks for a passkey.
+So the desktop app leaves that out, and only the button asks for a passkey. On Linux there is no such
+window: without a security key plugged in, nothing shows and the request stays open. So the Linux app
+offers no passkeys at all. Whether a security key would work there is untested.
 
 Installed apps run the newest web app, so these names never change: the `/app-passkey` page, the
 `blubbio://` links, the `blubbio:link` event that hands one to the page, and `PasskeysInBrowser` in

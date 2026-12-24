@@ -9,14 +9,14 @@ import {
   startAuthentication,
   startRegistration,
 } from '@simplewebauthn/browser';
-import { isDesktopApp, isMacDesktopApp } from '../desktop/desktop-app';
+import { isDesktopApp, isWindowsDesktopApp } from '../desktop/desktop-app';
 import { passkeysInBrowser, stopWaitingForBrowser, usePasskeyInBrowser } from './browser-passkey';
 
 export const PASSKEY_FAILED = "The passkey didn't work";
 
 export function passkeysWork(): boolean {
-  const macOsRefusesUnsignedApps = isMacDesktopApp();
-  return browserSupportsWebAuthn() && !macOsRefusesUnsignedApps;
+  const canAskForPasskeys = !isDesktopApp() || isWindowsDesktopApp();
+  return browserSupportsWebAuthn() && canAskForPasskeys;
 }
 
 export function passkeySignInWorks(): boolean {

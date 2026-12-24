@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import { LINUX_APP, visitWith } from '../../../../../stories/desktop-app';
 import { PASSKEYS } from '../../../../../stories/sample-data';
 import { PENDING, storyApp } from '../../../../../stories/story-app';
 import { PasskeyList } from './passkey-list';
@@ -32,6 +33,16 @@ export const NoPasskeys: Story = {
 };
 export const Loading: Story = {
   decorators: [storyApp({ api: { 'GET users/me/passkeys': PENDING } })],
+};
+export const LinuxDesktopApp: Story = {
+  tags: ['!autodocs'],
+  decorators: [storyApp({ api: { 'GET users/me/passkeys': PASSKEYS } })],
+  beforeEach: () => visitWith(LINUX_APP),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('MacBook')).toBeInTheDocument();
+    await expect(canvas.getByText(/You can't add a passkey here/)).toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: 'Add a passkey' })).toBeNull();
+  },
 };
 export const Renaming: Story = {
   decorators: [storyApp({ api: { 'GET users/me/passkeys': PASSKEYS } })],
