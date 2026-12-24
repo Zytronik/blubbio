@@ -89,7 +89,6 @@ class NoticeResponse implements Notice {
 }
 
 export class NoticesOverviewResponse implements NoticesOverview {
-  @ApiProperty({ type: [NoticeResponse] })
   notices: NoticeResponse[];
 
   @ApiProperty({ description: 'When the player last looked; later notices are unread' })

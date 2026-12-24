@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   NEWS_SIZE,
-  NOTICES_SIZE,
   PLAYER_SEARCH_LIMIT,
   type ChannelStats,
   type FriendsOverview,
@@ -133,9 +132,8 @@ export class ChannelService {
 
   async notices(userId: string): Promise<NoticesOverview> {
     const user = await this.users.findOneByOrFail({ id: userId });
-    const notices = await this.friendships.notices(userId);
     return {
-      notices: notices.toSorted((a, b) => b.at.localeCompare(a.at)).slice(0, NOTICES_SIZE),
+      notices: await this.friendships.notices(userId),
       readAt: user.noticesReadAt.toISOString(),
     };
   }

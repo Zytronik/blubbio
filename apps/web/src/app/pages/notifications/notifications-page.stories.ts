@@ -92,7 +92,7 @@ export const SomeoneElseSignsIn: Story = {
     noticesNow = NOTICES;
   },
   play: async ({ canvas }) => {
-    await canvas.findAllByText('sent you a friend request');
+    await canvas.findByText('accepted your friend request');
     sessionNow = {
       accessToken: 'story',
       user: { ...SESSIONS.user.user, id: 'user-2', username: 'Popcorn' },
@@ -100,7 +100,7 @@ export const SomeoneElseSignsIn: Story = {
     noticesNow = PENDING;
     await auth?.login({ username: '', password: '' });
     await canvas.findByRole('status', { name: 'Loading your notifications' });
-    await expect(canvas.queryByText('sent you a friend request')).toBeNull();
+    await expect(canvas.queryByText('accepted your friend request')).toBeNull();
   },
 };
 

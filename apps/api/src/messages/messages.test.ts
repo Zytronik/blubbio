@@ -14,11 +14,6 @@ describe.skipIf(!hasTestDatabase)('messages', () => {
     return (await call(api(), 'POST', '/admin/messages', { token, body })).status;
   }
 
-  async function kept({ token }: Account): Promise<string[]> {
-    const { body } = await call<NoticesOverview>(api(), 'GET', '/notifications', { token });
-    return body.notices.map(({ kind }) => kind);
-  }
-
   describe('POST /admin/messages', () => {
     it('reaches everyone or one player, now and never in their notifications', async () => {
       const boss = await admin(api());
@@ -48,7 +43,10 @@ describe.skipIf(!hasTestDatabase)('messages', () => {
         ben: [restart],
         guest: [restart],
       });
-      expect(await kept(ann)).toEqual([]);
+      const { body } = await call<NoticesOverview>(api(), 'GET', '/notifications', {
+        token: ann.token,
+      });
+      expect(body.notices).toEqual([]);
     });
 
     it('refuses an empty or long title or text, an unknown player and a missing recipient', async () => {
