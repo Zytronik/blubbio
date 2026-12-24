@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.40.2](https://github.com/Zytronik/blubbio/compare/v1.40.1...v1.40.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **api:** send security headers on every response ([#318](https://github.com/Zytronik/blubbio/issues/318)) ([f273644](https://github.com/Zytronik/blubbio/commit/f273644805a05ec137029bf96604e4e2a0f9f77a))
+* the notifications page only keeps friend requests and their answers ([#322](https://github.com/Zytronik/blubbio/issues/322)) ([3e00ce7](https://github.com/Zytronik/blubbio/commit/3e00ce7d89387cc59bb83d2a851873d73d238ba0))
+
 ## [1.40.1](https://github.com/Zytronik/blubbio/compare/v1.40.0...v1.40.1) (2026-12-23)
 
 
