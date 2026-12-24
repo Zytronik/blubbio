@@ -44,6 +44,9 @@ challenge, and gets the passkey's answer back as a `blubbio://passkey#…` link.
 never leaves the app that asked, so nobody else can use that answer. Signing needs an Apple
 Developer account and a Windows certificate; electron-builder reads both from secrets.
 
+Electron can't offer passkeys inside the username field: it opens the system's passkey window at once.
+So the desktop app leaves that out, and only the button asks for a passkey.
+
 Installed apps run the newest web app, so these names never change: the `/app-passkey` page, the
 `blubbio://` links, the `blubbio:link` event that hands one to the page, and `PasskeysInBrowser` in
 the user agent, without which (1.38.0) the page hides the passkey button. macOS only sends the links
