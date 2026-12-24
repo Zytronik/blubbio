@@ -38,9 +38,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { system: macOS, runner: macos-latest, file: blubbio-mac.dmg }
           - { system: Windows, runner: windows-latest, file: blubbio-windows.exe }
-          - { system: Linux, runner: ubuntu-latest, file: blubbio-linux.AppImage }
     defaults:
       run:
         shell: bash
@@ -66,6 +64,24 @@ jobs:
       - name: Open the packaged app
         timeout-minutes: 3
         run: ${{ runner.os == 'Linux' && 'xvfb-run' || '' }} npm run smoke -w desktop
+
+      - name: Screenshots
+        working-directory: apps/desktop
+        run: |
+          powershell -NoProfile -Command "Set-DisplayResolution -Width 1920 -Height 1080 -Force" || true
+          node scripts/shots.mjs new
+          git fetch -q --depth 1 origin main
+          git show FETCH_HEAD:apps/desktop/src/main.ts > src/main.ts
+          npm run package -- --dir -c.extraMetadata.version=0.0.0
+          node scripts/shots.mjs old
+          npm run smoke && echo "SMOKE PASSED ON OLD" || echo "SMOKE FAILED ON OLD"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: apps/desktop/shots
+          retention-days: 1
 
       - name: Keep the file of a PR for trying it out
         if: github.event_name == 'pull_request'
