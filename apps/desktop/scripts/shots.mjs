@@ -16,7 +16,11 @@ const shoot = (shot) => {
 const app = await _electron.launch({ executablePath: 'release/win-unpacked/blubb.io.exe' });
 const page = await app.firstWindow();
 await page.waitForURL('https://blubb.io/welcome');
-await page.waitForTimeout(8000);
+await page.waitForTimeout(3000);
+await page.goto('https://blubb.io/wiki');
+await page.waitForTimeout(6000);
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].focus());
+await page.waitForTimeout(2000);
 const state = () =>
   app.evaluate(({ BrowserWindow }) =>
     JSON.stringify(
@@ -34,7 +38,7 @@ await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setFu
 await page.waitForTimeout(3000);
 console.log(name, 'left full screen', await state());
 shoot('2-window');
-await Promise.all([app.waitForEvent('window'), page.evaluate(() => void window.open('/wiki'))]);
+await Promise.all([app.waitForEvent('window'), page.evaluate(() => void window.open('/patch-notes'))]);
 await page.waitForTimeout(8000);
 console.log(name, 'second window', await state());
 shoot('3-second-window');
