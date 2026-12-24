@@ -44,7 +44,6 @@ export class NoticeAlerts {
     const { socket } = inject(SocketService);
     const { playerId } = inject(AuthStore);
     socket.on('admin:message', (message) => {
-      void this.notices.load();
       if (message.priority === 'high') {
         this.showMessage(message);
         return;

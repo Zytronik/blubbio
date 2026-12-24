@@ -106,7 +106,9 @@ export class FriendshipsService {
       ...accepted.map((row) =>
         toNotice('friend:accepted', row.addressee, row.acceptedAt ?? row.createdAt),
       ),
-    ];
+    ]
+      .toSorted((a, b) => b.at.localeCompare(a.at))
+      .slice(0, NOTICES_SIZE);
   }
 
   async request(userId: string, username: string): Promise<FriendNotice | null> {

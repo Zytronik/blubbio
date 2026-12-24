@@ -33,7 +33,7 @@ export const ToOnePlayer: Story = {
     await userEvent.type(canvas.getByLabelText('Title'), 'Well played');
     await userEvent.type(canvas.getByLabelText('Message'), 'Nice run!');
     await userEvent.click(canvas.getByRole('button', { name: 'Send' }));
-    await canvas.findByText('It went to popcorn.');
+    await canvas.findByText("It went to popcorn, if they're online.");
     await expect(canvas.getByLabelText('Title')).toHaveValue('');
     await expect(canvas.getByLabelText('Message')).toHaveValue('');
   },
@@ -46,7 +46,7 @@ export const ToEveryone: Story = {
     await userEvent.type(canvas.getByLabelText('Title'), 'Server update');
     await userEvent.type(canvas.getByLabelText('Message'), 'Restart in 5 minutes.');
     await userEvent.click(canvas.getByRole('button', { name: 'Send to everyone' }));
-    await canvas.findByText('It went to everyone.');
+    await canvas.findByText('It went to everyone online.');
   },
 };
 export const FromTheUsersPage: Story = { args: { to: 'popcorn' }, decorators: answering({}) };

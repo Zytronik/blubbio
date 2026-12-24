@@ -10,6 +10,5 @@ import { MessagesService } from './messages.service';
   imports: [TypeOrmModule.forFeature([MessageEntity]), RoomsModule, UsersModule],
   controllers: [MessagesController],
   providers: [MessagesService],
-  exports: [MessagesService],
 })
 export class MessagesModule {}

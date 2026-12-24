@@ -36,9 +36,7 @@ async function heard(
   { token }: Account,
 ): Promise<{ list: string[]; unread: number }> {
   const { body } = await call<NoticesOverview>(api, 'GET', '/notifications', { token });
-  const list = body.notices.map((notice) =>
-    notice.kind === 'message' ? notice.text : `${notice.player.username} ${notice.kind}`,
-  );
+  const list = body.notices.map(({ kind, player }) => `${player.username} ${kind}`);
   return { list, unread: unreadNotices(body) };
 }
 

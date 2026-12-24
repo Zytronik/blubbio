@@ -34,21 +34,14 @@ const TEXTS: Readonly<Record<FriendNoticeKind, string>> = {
       } @else if (store.overview()) {
         @for (notice of notices(); track notice.key) {
           <div [class]="styles.item">
-            @if (notice.kind === 'message') {
-              <span [class]="styles.message">
-                <span [class]="styles.name">{{ notice.title }}</span>
-                <span [class]="styles.text">{{ notice.text }}</span>
-              </span>
-            } @else {
-              <app-player-name
-                [username]="notice.player.username"
-                [avatarUrl]="notice.player.avatarUrl"
-                picture="start"
-                [class]="styles.name"
-              >
-                <span [class]="styles.text">{{ texts[notice.kind] }}</span>
-              </app-player-name>
-            }
+            <app-player-name
+              [username]="notice.player.username"
+              [avatarUrl]="notice.player.avatarUrl"
+              picture="start"
+              [class]="styles.name"
+            >
+              <span [class]="styles.text">{{ texts[notice.kind] }}</span>
+            </app-player-name>
             <span [class]="styles.end">
               @if (notice.kind === 'friend:requested') {
                 <app-friend-answer [username]="notice.player.username" />
@@ -61,8 +54,7 @@ const TEXTS: Readonly<Record<FriendNoticeKind, string>> = {
           </div>
         } @empty {
           <p [class]="styles.muted">
-            No notifications yet. Friend requests, their answers and messages from the blubb.io team
-            show up here.
+            No notifications yet. Friend requests and their answers show up here.
           </p>
         }
       } @else if (store.failed()) {
@@ -82,7 +74,7 @@ export class NotificationsPage {
     const since = this.lastLooked();
     return (this.store.overview()?.notices ?? []).map((notice) => ({
       ...notice,
-      key: notice.kind + (notice.kind === 'message' ? notice.id : notice.player.id),
+      key: notice.kind + notice.player.id,
       ago: timeAgo(notice.at, Date.now()),
       isNew: since !== null && notice.at > since,
     }));
@@ -91,7 +83,6 @@ export class NotificationsPage {
   protected readonly loading = spinner();
   protected readonly styles = {
     item: listItem({ layout: 'wrap' }),
-    message: css({ display: 'flex', flexDir: 'column', flex: '1', minW: '0' }),
     end: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
     name: css({ textStyle: 'body.label' }),
     text: css({ textStyle: 'body.plain' }),

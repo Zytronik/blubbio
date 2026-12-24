@@ -30,7 +30,10 @@ const AUDIENCES: Readonly<Record<Audience, string>> = {
   everyone: 'Everyone',
 };
 const PRIORITIES: Readonly<Record<MessagePriority, { label: string; hint: string }>> = {
-  normal: { label: 'Normal', hint: 'A message in the game. Who is playing gets it afterwards.' },
+  normal: {
+    label: 'Normal',
+    hint: 'Shows for a few seconds, after the game for who is playing. Use High for what nobody may miss.',
+  },
   high: {
     label: 'High',
     hint: 'Shows even during a game, and calls back who is in another tab.',
@@ -43,10 +46,7 @@ const PRIORITIES: Readonly<Record<MessagePriority, { label: string; hint: string
   imports: [FieldControl, FormButton, FormField, ReactiveFormsModule, Screen, ToggleGroup],
   template: `
     <app-screen title="Messages" back="/admin">
-      <p [class]="styles.muted">
-        Players who are offline find it in their notifications. Guests only get it while they're
-        here.
-      </p>
+      <p [class]="styles.muted">Only players and guests who are online get it.</p>
       <form [class]="styles.form" (submit)="$event.preventDefault(); send()">
         <div [class]="styles.choice">
           <span id="message-audience" [class]="styles.label">To</span>
@@ -160,7 +160,8 @@ export class AdminMessagesPage implements OnInit {
         this.toasts.success({
           icon: 'message',
           title: 'Message sent',
-          text: to === null ? 'It went to everyone.' : `It went to ${to}.`,
+          text:
+            to === null ? 'It went to everyone online.' : `It went to ${to}, if they're online.`,
         });
       },
       "Your message wasn't sent",
