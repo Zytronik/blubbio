@@ -9,7 +9,7 @@ import {
   startAuthentication,
   startRegistration,
 } from '@simplewebauthn/browser';
-import { isMacDesktopApp } from '../desktop/desktop-app';
+import { isDesktopApp, isMacDesktopApp } from '../desktop/desktop-app';
 import { passkeysInBrowser, stopWaitingForBrowser, usePasskeyInBrowser } from './browser-passkey';
 
 export const PASSKEY_FAILED = "The passkey didn't work";
@@ -24,7 +24,10 @@ export function passkeySignInWorks(): boolean {
 }
 
 export async function passkeyAutofillWorks(): Promise<boolean> {
-  return passkeysWork() && (await browserSupportsWebAuthnAutofill());
+  const electronOpensAWindowInstead = isDesktopApp();
+  return (
+    passkeysWork() && !electronOpensAWindowInstead && (await browserSupportsWebAuthnAutofill())
+  );
 }
 
 function promptDismissed(error: unknown): boolean {

@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
-import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
+import { OLD_MAC_APP, WINDOWS_APP, visitWith } from '../../../stories/desktop-app';
 import { waitingForBrowser } from '../../core/auth/browser-passkey';
 import { wait } from '../../core/time/timers';
 import { ToastStore } from '../../core/toasts/toast.store';
@@ -116,6 +116,33 @@ function pickAPasskeyOnce(): () => void {
     Reflect.deleteProperty(navigator.credentials, 'get');
   };
 }
+
+export const WindowsDesktopApp: Story = {
+  beforeEach: (): (() => void) => {
+    const restore = pickAPasskeyOnce();
+    const leave = visitWith(WINDOWS_APP);
+    return (): void => {
+      leave();
+      restore();
+    };
+  },
+  decorators: [
+    storyApp({
+      session: null,
+      api: {
+        'POST auth/passkeys/options': { token: 'token', options: { challenge: 'AQ' } },
+        'POST auth/passkeys/login': PENDING,
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    const signIn = await canvas.findByRole('button', { name: 'Sign in with a passkey' });
+    await wait(100);
+    await expect(passkeyPrompts).toEqual([]);
+    await userEvent.click(signIn);
+    await waitFor(() => expect(passkeyPrompts).toHaveLength(1));
+  },
+};
 
 export const PasskeyRefused: Story = {
   beforeEach: pickAPasskeyOnce,
