@@ -23,6 +23,8 @@
     "@blubbio/game": "*",
     "@blubbio/shared": "*",
     "@blubbio/visuals": "*",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
+    "@fontsource-variable/nunito-sans": "^6.0.0",
     "@ngrx/signals": "^22.0.1",
     "@simplewebauthn/browser": "^14.2.0",
     "howler": "^2.2.4",

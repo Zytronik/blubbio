@@ -15,6 +15,95 @@ export const textStyles = defineTextStyles({
       value: { fontSize: 'xl', lineHeight: 'tight', fontWeight: 'bold' },
     },
   },
+  galaxy: {
+    wordmark: {
+      value: {
+        fontFamily: 'display',
+        fontSize: { base: 'stageWordmarkSm', _wide: 'stageWordmark' },
+        lineHeight: 'none',
+        fontWeight: 'extrabold',
+        letterSpacing: 'tighter',
+      },
+    },
+    title: {
+      value: {
+        fontFamily: 'display',
+        fontSize: 'stageTitle',
+        lineHeight: 'none',
+        fontWeight: 'extrabold',
+        letterSpacing: 'tighter',
+      },
+    },
+    card: {
+      value: {
+        fontFamily: 'display',
+        fontSize: { base: 'stageCardSm', _wide: 'stageCard' },
+        lineHeight: 'none',
+        fontWeight: 'extrabold',
+        letterSpacing: 'tighter',
+      },
+    },
+    heading: {
+      value: {
+        fontFamily: 'display',
+        fontSize: 'stageHeading',
+        lineHeight: 'none',
+        fontWeight: 'extrabold',
+        letterSpacing: 'tight',
+      },
+    },
+    planet: {
+      value: {
+        fontFamily: 'display',
+        fontSize: { base: 'stageAction', _wide: 'stagePlanet' },
+        lineHeight: 'none',
+        fontWeight: 'extrabold',
+        letterSpacing: 'tight',
+      },
+    },
+    action: {
+      value: {
+        fontFamily: 'display',
+        fontSize: 'stageAction',
+        lineHeight: 'tight',
+        fontWeight: 'extrabold',
+        letterSpacing: 'normal',
+        textTransform: 'none',
+      },
+    },
+    logo: { value: { fontFamily: 'display', fontWeight: 'extrabold' } },
+    star: {
+      value: {
+        fontFamily: 'galaxy',
+        fontSize: 'stageStar',
+        lineHeight: 'none',
+        fontWeight: 'extrabold',
+        letterSpacing: 'wide',
+        textTransform: 'uppercase',
+      },
+    },
+    lead: { value: { fontFamily: 'galaxy', fontSize: 'stageLead', lineHeight: 'normal' } },
+    label: {
+      value: {
+        fontFamily: 'galaxy',
+        fontSize: 'stageLabel',
+        lineHeight: 'normal',
+        fontWeight: 'extrabold',
+        letterSpacing: 'normal',
+        textTransform: 'none',
+      },
+    },
+    overline: {
+      value: {
+        fontFamily: 'galaxy',
+        fontSize: 'stageLabel',
+        lineHeight: 'normal',
+        fontWeight: 'extrabold',
+        letterSpacing: 'wide',
+        textTransform: 'uppercase',
+      },
+    },
+  },
   body: {
     default: {
       value: { fontSize: 'md', lineHeight: 'normal' },

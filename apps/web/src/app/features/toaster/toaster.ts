@@ -25,7 +25,7 @@ export class Toaster {
     display: 'flex',
     flexDir: 'column',
     alignItems: 'flex-end',
-    gap: '8',
+    gap: '16',
     pointerEvents: 'none',
   });
 }

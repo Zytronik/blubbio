@@ -35,19 +35,62 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
   ranked match found, and the first round of a room's game for the two who play it. An admin's
   message has the priority its sender picked: a normal one waits for the end of a game, in a room
   or ranked of the whole match. A high toast stays until the player is back, and a tab they look at
-  quiets their other tabs. Toasts are at the bottom right, during a game too: off the player's own
+  quiets their other tabs. Toasts look the same on every page. They are at the bottom right, during a game too: off the player's own
   cannon in windows from 1024 px, the desktop app's smallest. The browser is asked for permission
   when a player joins the ranked queue or gets ready, never on page load.
 - **The stylesheet** arrives after the page in production, so what reads a token at the start waits
   for `stylesLoaded`: the game's loader reads the font from one.
-- Lazy routes keep the first download small: the wiki brings the markdown renderer, and the
-  replay screen its own code. The router loads both after the first navigation.
+- Every page but Welcome and the Start menu is lazy, which keeps the first download under the
+  build's 1 MB limit; those two aren't, so the flight between them never waits. The router loads the
+  others in the background after the first navigation. If a page's file is gone (a tab left open
+  across a release), the app opens that page with a full load (`recoverFromMissingPage`). It asks the
+  site first: without an answer the player stays where they are and gets a toast. The question also
+  gives the router time to put the address back, which would cancel a full load started at once. If
+  the first page itself can't load, the Start menu opens with the toast. The patch notes
+  load only to be shown.
+- **The router scrolls:** to the top on a new page, back to where the player was on Back, to the heading
+  for `#…`. A navigation that only keeps state in the URL passes `scroll: 'manual'`.
 - A game starts once Pixi, the boards' font and the sounds have loaded (`GameLoader`). That's
   usually during the loading screen; if not, the ranked queue, a room's Ready and the game itself
   wait for it, so a match's start is well within the countdown.
 - Panda can't see recipe variants chosen at runtime, so `panda.config.ts` generates every variant
   of the recipes called that way. Templates can't call `css()`, so styles live in the components'
   `.ts` files.
+
+## The galaxy look
+
+Pages move to it one at a time. Welcome, the Start menu and the toasts have it;
+the rest keep the old look.
+
+- **Switching a page over:** `data-galaxy` on its host gives everything inside it the galaxy's
+  colors, buttons, fields, tabs and dialogs. `data-paper` inside it is a light card. The values are
+  the `_galaxy` and `_paper` ones in the theme, so shared components need no second version. Text
+  uses the `galaxy.*` text styles. A route with `hideBadge` hides the old user badge. The page's
+  frame is `GALAXY_PAGE_STYLES`. A shared component with a galaxy look has an `InTheGalaxy` story
+  showing its states on the dark sky and on a card (`inBothGalaxyLooks`).
+- **One sky:** `<app-galaxy-sky>` lives in the app shell, behind the pages. A page only says what it
+  shows, with `Galaxy.showWhileOpen`. Because the planets are never rebuilt, going from Welcome to
+  the Start menu moves the same planets; the old page fades over it with `animate.leave`. A new view
+  is a name in `GalaxyView`, its places in `core/galaxy/sky-map.ts`, and how the stars, horizon and
+  orbits look in `galaxy-sky.ts` (the compiler lists what's missing).
+- **The moons at the bottom** (`<app-galaxy-links>`) live in the shell too, so Wiki, Desktop app
+  and Patch notes stay put while the pages change. The Start menu's own moons join after them: Roadmap
+  (what's next, beside what's new), Channel, Admin. All are the same size.
+- **Only `transform` and `opacity` move** during the flight, so the browser doesn't lay the page out
+  again for each frame. Players who ask for less motion get no flight. An endless animation goes on a `div`, never on an `svg`: browsers
+  run the latter on the page's own thread, which makes everything else stutter.
+- **Each planet floats its own way:** its direction, tilt and time are `--float-to`, `--float-tilt` and
+  `--float-time` in `galaxy-sky.ts`, all different so they never move in step.
+- **The entrance** is a sequence, not one fade: every part has its own `animationStyle` and its own `after`
+  (ms). It waits for the loading screen: nothing in `[data-galaxy]` plays while `app-root` is `inert`.
+- **The stage:** sizes come from a drawing of 1440 × 900 (390 wide in narrow or upright windows).
+  `--stage` is one of its units on this screen (upright tablets go by the window's height); `stageX`, `stageY`, `stageW` and `stageH` take
+  units. The sky and the page's links read the same places (`sky-map.ts`), so a link stays on its
+  planet. Windows lower than 600 px get the narrow layout, which scrolls. Key hints hide on touch
+  screens (`_touch`).
+- **Nothing jumps:** messages have their place before they show. A field's
+  is beside its label, and a refused sign-in is a toast. Parts that fly in or out never add a
+  scrollbar (`app-root` clips them).
 
 ## Matches and replays
 

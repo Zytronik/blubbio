@@ -7,6 +7,7 @@ import { css } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ROLE_LABELS } from '../../core/auth/role-labels';
 import { ProfileService } from '../../core/profiles/profile.service';
+import { loaded } from '../../core/api/loaded';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { NoticesStore } from '../../core/channel/notices.store';
 import { ActiveGameService } from '../../core/game/active-game.service';
@@ -71,9 +72,7 @@ export class UserBadge {
     loader: ({ params }) => this.profiles.get(params.username),
   });
 
-  protected readonly avatarUrl = computed(() =>
-    this.profile.hasValue() ? (this.profile.value()?.avatarUrl ?? null) : null,
-  );
+  protected readonly avatarUrl = computed(() => loaded(this.profile)?.avatarUrl ?? null);
   protected readonly roleLabel = computed(() => ROLE_LABELS[this.auth.user()?.role ?? 'guest']);
   protected readonly noticesLabel = computed(() => {
     const unread = this.notices.unread();

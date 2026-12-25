@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { APP_VERSION } from '@blubbio/shared';
+import { APP_VERSION, type PatchNote } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { FormButton } from '../../ui/form-button/form-button';
 import { Dialog } from '../dialog/dialog';
 import { PatchNoteView } from '../../ui/patch-note/patch-note';
-import { PATCH_NOTES } from '../../core/patch-notes/patch-notes';
 import { readText, writeText } from '../../core/storage/storage';
 
 const SEEN_KEY = 'blubbio.seenVersion';
@@ -15,8 +14,8 @@ const SEEN_KEY = 'blubbio.seenVersion';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Dialog, PatchNoteView, FormButton, RouterLink],
   template: `
-    @if (latest; as note) {
-      <app-dialog [open]="open()" title="What's new" (closed)="close()">
+    @if (note(); as note) {
+      <app-dialog [open]="true" title="What's new" (closed)="close()">
         <app-patch-note [note]="note" />
         <div [class]="actions">
           <button type="button" appButton (click)="close()">Got it!</button>
@@ -27,18 +26,22 @@ const SEEN_KEY = 'blubbio.seenVersion';
   `,
 })
 export class WhatsNew {
-  protected readonly latest = PATCH_NOTES[0]?.version === APP_VERSION ? PATCH_NOTES[0] : null;
-  protected readonly open = signal(this.shouldOpen());
+  protected readonly note = signal<PatchNote | null>(null);
   protected readonly actions = css({ display: 'flex', flexWrap: 'wrap', gap: 'field' });
+
+  constructor() {
+    const seen = readText(SEEN_KEY);
+    if (seen === null) writeText(SEEN_KEY, APP_VERSION);
+    else if (seen !== APP_VERSION) void this.showLatest();
+  }
 
   protected close(): void {
     writeText(SEEN_KEY, APP_VERSION);
-    this.open.set(false);
+    this.note.set(null);
   }
 
-  private shouldOpen(): boolean {
-    const seen = readText(SEEN_KEY);
-    if (seen === null) writeText(SEEN_KEY, APP_VERSION);
-    return this.latest !== null && seen !== null && seen !== APP_VERSION;
+  private async showLatest(): Promise<void> {
+    const { PATCH_NOTES } = await import('../../core/patch-notes/patch-notes');
+    this.note.set(PATCH_NOTES.find(({ version }) => version === APP_VERSION) ?? null);
   }
 }

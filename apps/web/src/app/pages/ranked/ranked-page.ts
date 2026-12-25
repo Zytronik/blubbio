@@ -68,6 +68,8 @@ import { VsScreen } from './features/vs-screen/vs-screen';
             <app-ranked-result [result]="result" />
           } @else if (standing.hasValue()) {
             <app-ranked-standing [standing]="standing.value()" />
+          } @else if (standing.isLoading()) {
+            <span [class]="loading" role="status" aria-label="Loading your rank"></span>
           }
 
           <div [class]="styles.queue">
@@ -94,6 +96,8 @@ import { VsScreen } from './features/vs-screen/vs-screen';
             <h2 id="ranked-games" [class]="styles.heading">Your matches</h2>
             @if (games.hasValue()) {
               <app-ranked-games [games]="games.value()" />
+            } @else if (games.isLoading()) {
+              <span [class]="loading" role="status" aria-label="Loading your matches"></span>
             }
           </section>
         } @else {

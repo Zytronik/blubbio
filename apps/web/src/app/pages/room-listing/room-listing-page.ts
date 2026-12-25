@@ -22,7 +22,7 @@ import { RoomsStore } from '../../core/rooms/rooms.store';
         <button type="button" appButton [pending]="creating()" (click)="create()">
           Create room
         </button>
-        <form [class]="styles.code" (ngSubmit)="joinByCode()">
+        <form [class]="styles.code" (submit)="$event.preventDefault(); joinByCode()">
           <app-form-field label="Room code">
             <input
               appFieldControl

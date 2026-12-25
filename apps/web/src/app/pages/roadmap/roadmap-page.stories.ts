@@ -62,3 +62,19 @@ export const Loading: Story = {
 export const LoadFailed: Story = {
   decorators: [storyApp({ session: 'user', api: { 'GET roadmap': new ApiError(500, 'Down') } })],
 };
+export const TitleMissing: Story = {
+  decorators: [storyApp({ session: 'user', api: API })],
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Suggest' }));
+    await expect(canvas.getByLabelText('Title')).toBeInvalid();
+  },
+};
+export const Suggesting: Story = {
+  decorators: [storyApp({ session: 'user', api: { ...API, 'POST roadmap': PENDING } })],
+  play: async ({ canvas }) => {
+    await userEvent.type(await canvas.findByLabelText('Title'), 'Spectator chat in rooms');
+    const suggest = canvas.getByRole('button', { name: 'Suggest' });
+    await userEvent.click(suggest);
+    await expect(suggest).toHaveAttribute('aria-busy', 'true');
+  },
+};

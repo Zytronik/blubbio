@@ -4,6 +4,8 @@ import { AudioService } from './core/audio/audio.service';
 import { DiscordStatus, canShowOnDiscord } from './core/desktop/discord-status';
 import { DevtoolsLink, inDevtoolsWindow } from './core/devtools/devtools-link';
 import { AuthStore } from './core/auth/auth.store';
+import { GalaxyLinks } from './features/galaxy-links/galaxy-links';
+import { GalaxySky } from './features/galaxy-sky/galaxy-sky';
 import { LeaveGameDialog } from './features/leave-game-dialog/leave-game-dialog';
 import { RankedQueue } from './features/ranked-queue/ranked-queue';
 import { ReplayDrop } from './ui/replay-drop/replay-drop';
@@ -15,13 +17,25 @@ import { SettingsStore } from './core/settings/settings.store';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, LeaveGameDialog, RankedQueue, ReplayDrop, Toaster, UserBadge, WhatsNew],
+  imports: [
+    RouterOutlet,
+    GalaxyLinks,
+    GalaxySky,
+    LeaveGameDialog,
+    RankedQueue,
+    ReplayDrop,
+    Toaster,
+    UserBadge,
+    WhatsNew,
+  ],
   template: `
     @if (devtoolsWindow) {
       <router-outlet />
     } @else {
+      <app-galaxy-sky />
       <app-user-badge />
       <router-outlet />
+      <app-galaxy-links />
       <app-whats-new />
       <app-ranked-queue />
       <app-leave-game-dialog />

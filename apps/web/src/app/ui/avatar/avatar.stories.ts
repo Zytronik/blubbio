@@ -16,5 +16,6 @@ export default meta;
 type Story = StoryObj<Avatar>;
 
 export const Small: Story = {};
+export const Badge: Story = { args: { size: 'badge' } };
 export const Large: Story = { args: { size: 'md' } };
 export const Default: Story = { args: { url: null } };

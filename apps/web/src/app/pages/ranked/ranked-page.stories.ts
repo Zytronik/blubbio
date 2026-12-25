@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect } from 'storybook/test';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import {
   MATCH_FOUND,
@@ -10,7 +11,8 @@ import {
   RANKED_LEADERBOARD,
   STANDING,
 } from '../../../stories/sample-data';
-import { storyApp } from '../../../stories/story-app';
+import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
+import { withToaster } from '../../../stories/toaster';
 import { RankedPage } from './ranked-page';
 
 const API = {
@@ -109,4 +111,49 @@ export const OpponentDropped: Story = {
       },
     }),
   ],
+};
+
+export const Loading: Story = {
+  decorators: [
+    storyApp({
+      api: {
+        'GET ranked/me': PENDING,
+        'GET ranked/games': PENDING,
+        'GET ranked/leaderboard': PENDING,
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole('status', { name: 'Loading your rank' }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole('status', { name: 'Loading your matches' })).toBeInTheDocument();
+  },
+};
+
+export const Failed: Story = {
+  decorators: [
+    storyApp({
+      api: {
+        ...API,
+        'GET ranked/me': new ApiError(500, 'Something went wrong.'),
+        'GET ranked/games': new ApiError(500, 'Something went wrong.'),
+      },
+      socket: { 'ranked:watch': OVERVIEW },
+    }),
+    ...withToaster,
+  ],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Your rank couldn't load")).toBeInTheDocument();
+    await expect(await canvas.findByText("Your matches couldn't load")).toBeInTheDocument();
+  },
+};
+
+export const JoiningTheMatch: Story = {
+  decorators: [storyApp({ api: API, events: { 'room:update': RANKED_ROOM } })],
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole('status', { name: 'Joining the match' }),
+    ).toBeInTheDocument();
+  },
 };

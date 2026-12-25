@@ -13,11 +13,13 @@ const meta: Meta<PlayerName> = {
     align: 'start',
     cardAbove: false,
     picture: 'none',
+    pictureSize: 'sm',
     avatarUrl: null,
+    plain: false,
   },
   render: (args) => ({
     props: args,
-    template: `<app-player-name [username]="username" [align]="align" [cardAbove]="cardAbove" [picture]="picture" [avatarUrl]="avatarUrl" />`,
+    template: `<app-player-name [username]="username" [align]="align" [cardAbove]="cardAbove" [picture]="picture" [pictureSize]="pictureSize" [avatarUrl]="avatarUrl" [plain]="plain" />`,
   }),
 };
 export default meta;
@@ -42,6 +44,13 @@ export const CardAbove: Story = {
     await expect(card?.bottom).toBeCloseTo(host?.top ?? Infinity, 0);
   },
 };
+export const NotALink: Story = {
+  args: { plain: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Zytronik')).toBeVisible();
+    await expect(canvas.queryByRole('link')).toBeNull();
+  },
+};
 export const Guest: Story = { args: { username: 'Guest-x7k2pq' } };
 export const WithPicture: Story = {
   args: { picture: 'start', avatarUrl: PROFILE.avatarUrl },
@@ -63,6 +72,9 @@ export const WithLineBelow: Story = {
 };
 export const PictureAtTheEnd: Story = {
   args: { picture: 'end', avatarUrl: PROFILE.avatarUrl, align: 'end' },
+};
+export const BadgePicture: Story = {
+  args: { picture: 'end', pictureSize: 'badge', avatarUrl: PROFILE.avatarUrl, align: 'end' },
 };
 export const GuestWithPicture: Story = {
   args: { username: 'Guest-x7k2pq', picture: 'start' },

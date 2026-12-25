@@ -28,6 +28,27 @@ export const SprintRace: Story = {
 
 export const NotHost: Story = { args: { canManage: false } };
 
+export const SwitchingTheMode: Story = {
+  args: { changing: 'sprint' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Sprint' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+  },
+};
+
+export const SavingSettings: Story = {
+  args: { changing: 'game' },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByText('Game settings'));
+    await expect(canvas.getByRole('button', { name: 'Use these settings' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+  },
+};
+
 export const OutOfRange: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

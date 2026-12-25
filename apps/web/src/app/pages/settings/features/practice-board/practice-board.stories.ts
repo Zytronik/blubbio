@@ -6,19 +6,20 @@ import { PracticeBoard } from './practice-board';
 const meta: Meta<PracticeBoard> = {
   title: 'Pages/Settings/Features/Practice board',
   component: PracticeBoard,
-  decorators: [storyApp({ session: 'user' })],
 };
 export default meta;
 
 type Story = StoryObj<PracticeBoard>;
 
 export const Waiting: Story = {
+  decorators: [storyApp()],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText('Click to try your settings')).toBeInTheDocument();
   },
 };
 export const Playing: Story = {
+  decorators: [storyApp()],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText('Click to try your settings');
@@ -28,6 +29,9 @@ export const Playing: Story = {
 };
 export const Loading: Story = {
   decorators: [storyApp({ session: 'user', api: { 'GET game-settings/highscore': PENDING } })],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('status')).toBeInTheDocument();
+  },
 };
 export const LoadFailed: Story = {
   decorators: [
@@ -36,4 +40,7 @@ export const LoadFailed: Story = {
       api: { 'GET game-settings/highscore': new ApiError(500, 'Down') },
     }),
   ],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('alert')).toBeInTheDocument();
+  },
 };

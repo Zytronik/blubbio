@@ -189,7 +189,7 @@ import { flag, keyed, whilePending } from '../../core/pending/pending';
             @if (!canManage()) {
               <p [class]="styles.muted">Only the host can change these.</p>
             }
-            <form [class]="styles.name" (ngSubmit)="saveName()">
+            <form [class]="styles.name" (submit)="$event.preventDefault(); saveName()">
               <app-form-field label="Room name" [pending]="changing() === 'name'">
                 <input
                   appFieldControl

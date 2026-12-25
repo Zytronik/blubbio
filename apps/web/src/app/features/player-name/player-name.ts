@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { isGuestName, type PublicProfile } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
-import { Avatar } from '../../ui/avatar/avatar';
+import { Avatar, type AvatarSize } from '../../ui/avatar/avatar';
 import { ProfileCard } from '../profile-card/profile-card';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { Delay } from '../../core/time/timers';
@@ -26,7 +26,7 @@ const HOVER_DELAY_MS = 300;
   template: `
     <ng-template #face>
       @if (guest()) {
-        <app-avatar [url]="avatarUrl()" />
+        <app-avatar [url]="avatarUrl()" [size]="pictureSize()" />
       } @else {
         <a
           appMenuSound
@@ -35,7 +35,7 @@ const HOVER_DELAY_MS = 300;
           aria-hidden="true"
           [class]="styles.face"
         >
-          <app-avatar [url]="avatarUrl()" />
+          <app-avatar [url]="avatarUrl()" [size]="pictureSize()" />
         </a>
       }
     </ng-template>
@@ -68,6 +68,7 @@ export class PlayerName {
   readonly cardAbove = input(false);
   readonly plain = input(false);
   readonly picture = input<'none' | 'start' | 'end'>('none');
+  readonly pictureSize = input<AvatarSize>('sm');
   readonly avatarUrl = input<string | null>(null);
 
   private readonly profiles = inject(ProfileService);

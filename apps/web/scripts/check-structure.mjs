@@ -126,6 +126,14 @@ for (const [file, text] of source) {
     );
   }
 }
+for (const [file, text] of source) {
+  for (const [form] of text.matchAll(/<form\b[^>]*>/g)) {
+    if (!form.includes('(ngSubmit)') || form.includes('[formGroup]')) continue;
+    problems.push(
+      `${file}: (ngSubmit) never fires without [formGroup], so the browser reloads the page; use (submit) with $event.preventDefault().`,
+    );
+  }
+}
 const CONTROL_HOMES = [
   /^ui\//,
   /^features\/slider-field\//,

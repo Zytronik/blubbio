@@ -77,3 +77,18 @@ export const ResetLink: Story = {
     await expect(dialog).toBeInTheDocument();
   },
 };
+export const Deleting: Story = {
+  decorators: [
+    storyApp({
+      session: 'admin',
+      api: { 'GET admin/users': ADMIN_USERS, 'DELETE admin/users/user-2': PENDING },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    await clickFor(canvasElement, 'simitomorrow', 'Delete');
+    const dialog = within(await within(document.body).findByRole('dialog'));
+    const confirm = dialog.getByRole('button', { name: /^Delete/ });
+    await userEvent.click(confirm);
+    await expect(confirm).toHaveAttribute('aria-busy', 'true');
+  },
+};

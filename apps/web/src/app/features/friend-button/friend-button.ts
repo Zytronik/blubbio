@@ -9,12 +9,26 @@ import { FormButton } from '../../ui/form-button/form-button';
   template: `
     @switch (relation()) {
       @case ('none') {
-        <button type="button" appButton size="sm" [pending]="busy()" (click)="add()">
+        <button
+          type="button"
+          appButton
+          size="sm"
+          [pending]="busy()"
+          [disabled]="disabled()"
+          (click)="add()"
+        >
           Add friend
         </button>
       }
       @case ('requestedYou') {
-        <button type="button" appButton size="sm" [pending]="busy()" (click)="add()">
+        <button
+          type="button"
+          appButton
+          size="sm"
+          [pending]="busy()"
+          [disabled]="disabled()"
+          (click)="add()"
+        >
           Accept request
         </button>
       }
@@ -25,6 +39,7 @@ import { FormButton } from '../../ui/form-button/form-button';
           tone="ghost"
           size="sm"
           [pending]="busy()"
+          [disabled]="disabled()"
           (click)="remove()"
         >
           Take back request
@@ -37,6 +52,7 @@ import { FormButton } from '../../ui/form-button/form-button';
           tone="ghost"
           size="sm"
           [pending]="busy()"
+          [disabled]="disabled()"
           (click)="remove()"
         >
           Remove friend
@@ -47,13 +63,16 @@ import { FormButton } from '../../ui/form-button/form-button';
 })
 export class FriendButton {
   readonly username = input.required<string>();
+  readonly disabled = input(false);
 
   private readonly friends = inject(FriendsStore);
   protected readonly relation = computed(() => {
     this.friends.overview();
     return this.friends.relation(this.username());
   });
-  protected readonly busy = computed(() => this.friends.busy() === this.username());
+  protected readonly busy = computed(
+    () => !this.disabled() && this.friends.busy() === this.username(),
+  );
 
   constructor() {
     if (this.friends.overview() === null) void this.friends.load();

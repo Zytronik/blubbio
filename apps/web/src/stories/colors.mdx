@@ -5,7 +5,7 @@ import { Meta, ColorPalette, ColorItem } from '@storybook/addon-docs/blocks';
 # Colors
 
 Components use only the semantic tokens below (`theme/semantic-tokens.ts`); the raw values live
-in `theme/tokens.ts`.
+in `theme/tokens.ts`. Inside `data-galaxy` and `data-paper` the same names have the galaxy's values.
 
 <ColorPalette>
   <ColorItem
@@ -28,12 +28,13 @@ in `theme/tokens.ts`.
       muted: 'var(--colors-fg-muted)',
       subtle: 'var(--colors-fg-subtle)',
       inverted: 'var(--colors-fg-inverted)',
+      onAccent: 'var(--colors-fg-on-accent)',
     }}
   />
   <ColorItem
     title="accent"
     subtitle="Primary buttons, focus ring"
-    colors={{ default: 'var(--colors-accent-default)' }}
+    colors={{ default: 'var(--colors-accent-default)', focus: 'var(--colors-accent-focus)' }}
   />
   <ColorItem
     title="graph"
@@ -115,4 +116,83 @@ in `theme/tokens.ts`.
       warning: 'var(--colors-status-warning)',
     }}
   />
+  <ColorItem
+    title="sky"
+    subtitle="The galaxy behind a page: stars, orbits, and what's drawn on planets"
+    colors={{
+      star: 'var(--colors-sky-star)',
+      spark: 'var(--colors-sky-spark)',
+      line: 'var(--colors-sky-line)',
+      faint: 'var(--colors-sky-faint)',
+      name: 'var(--colors-sky-name)',
+      horizon: 'var(--colors-sky-horizon)',
+      shine: 'var(--colors-sky-shine)',
+      shade: 'var(--colors-sky-shade)',
+      mark: 'var(--colors-sky-mark)',
+      ink: 'var(--colors-sky-ink)',
+    }}
+  />
+  <ColorItem
+    title="moon"
+    subtitle="The moons at the bottom of Welcome and the Start menu"
+    colors={{
+      channel: 'var(--colors-moon-channel)',
+      roadmap: 'var(--colors-moon-roadmap)',
+      wiki: 'var(--colors-moon-wiki)',
+      patchNotes: 'var(--colors-moon-patch-notes)',
+      desktopApp: 'var(--colors-moon-desktop-app)',
+      admin: 'var(--colors-moon-admin)',
+    }}
+  />
 </ColorPalette>
+
+## Galaxy
+
+<div
+  data-galaxy=""
+  style={{
+    background: 'var(--colors-bg-canvas)',
+    color: 'var(--colors-fg-default)',
+    padding: 'var(--spacing-gutter)',
+  }}
+>
+  <code>data-galaxy</code>: bg.canvas, bg.surface, bg.raised, accent.default
+  <div style={{ display: 'flex', gap: 'var(--spacing-stack)' }}>
+    {['bg-canvas', 'bg-surface', 'bg-raised', 'accent-default'].map((name) => (
+      <div
+        key={name}
+        style={{
+          width: '4rem',
+          height: '4rem',
+          border: '1px solid var(--colors-border-subtle)',
+          background: `var(--colors-${name})`,
+        }}
+      />
+    ))}
+  </div>
+</div>
+<div className="sb-unstyled" data-galaxy="">
+  <div
+    data-paper=""
+    style={{
+      background: 'var(--colors-bg-canvas)',
+      color: 'var(--colors-fg-default)',
+      padding: 'var(--spacing-gutter)',
+    }}
+  >
+    <code>data-paper</code>: bg.canvas, bg.surface, bg.input, status.error
+    <div style={{ display: 'flex', gap: 'var(--spacing-stack)' }}>
+      {['bg-canvas', 'bg-surface', 'bg-input', 'status-error'].map((name) => (
+        <div
+          key={name}
+          style={{
+            width: '4rem',
+            height: '4rem',
+            border: '1px solid var(--colors-border-subtle)',
+            background: `var(--colors-${name})`,
+          }}
+        />
+      ))}
+    </div>
+  </div>
+</div>

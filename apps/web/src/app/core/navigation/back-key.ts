@@ -11,6 +11,10 @@ export function isTextField(target: EventTarget | null): boolean {
   );
 }
 
+export function dialogOpen(): boolean {
+  return document.querySelector('[aria-modal="true"]') !== null;
+}
+
 export type BackTarget = string | UrlTree | (() => void);
 
 @Injectable({ providedIn: 'root' })
@@ -23,7 +27,7 @@ export class BackKey {
     if (!this.settings.settings().controls.back.includes(event.code)) return false;
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return true;
     const typing = event.key.length === 1 && isTextField(event.target);
-    if (typing || document.querySelector('[aria-modal="true"]') !== null) return true;
+    if (typing || dialogOpen()) return true;
     afterOtherListeners(() => {
       if (event.defaultPrevented) return;
       this.audio.play('menuBack');

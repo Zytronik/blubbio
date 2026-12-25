@@ -19,20 +19,22 @@ import { PASSKEY_FAILED, usePasskey } from './passkey-prompt';
 
 type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
 
+export type SignInWay = 'login' | 'register' | 'passkey' | 'guest';
+
 export type PasskeySignIn = 'signed-in' | 'refused' | 'no-answer';
 
 interface AuthState {
   user: SessionUser | null;
   accessToken: string | null;
   status: AuthStatus;
-  pending: boolean;
+  signingIn: SignInWay | null;
 }
 
 const initialState: AuthState = {
   user: null,
   accessToken: null,
   status: 'unknown',
-  pending: false,
+  signingIn: null,
 };
 
 export const AuthStore = signalStore(
@@ -102,9 +104,13 @@ export const AuthStore = signalStore(
         return refreshing;
       };
 
-      const start = (call: () => Promise<AuthSession>, failed: string): Promise<boolean> =>
+      const start = (
+        way: SignInWay,
+        call: () => Promise<AuthSession>,
+        failed: string,
+      ): Promise<boolean> =>
         toasts.attempt(
-          (on) => patchState(store, { pending: on }),
+          (on) => patchState(store, { signingIn: on ? way : null }),
           async () => applySession(await call()),
           failed,
         );
@@ -122,9 +128,9 @@ export const AuthStore = signalStore(
         },
 
         register: (request: RegisterRequest): Promise<boolean> =>
-          start(() => api.register(request), "Your account couldn't be made"),
+          start('register', () => api.register(request), "Your account couldn't be made"),
         login: (credentials: LoginRequest): Promise<boolean> =>
-          start(() => api.login(credentials), "You couldn't be logged in"),
+          start('login', () => api.login(credentials), "You couldn't be logged in"),
         async signInWithPasskey(autofill: boolean, stopped: AbortSignal): Promise<PasskeySignIn> {
           let answer: PasskeySignInRequest;
           let failed = "Passkeys couldn't load";
@@ -139,12 +145,12 @@ export const AuthStore = signalStore(
             toasts.error({ title: failed, text: errorMessage(error) });
             return 'no-answer';
           }
-          return (await start(() => api.passkeyLogin(answer), PASSKEY_FAILED))
+          return (await start('passkey', () => api.passkeyLogin(answer), PASSKEY_FAILED))
             ? 'signed-in'
             : 'refused';
         },
         playAsGuest: (request: GuestRequest): Promise<boolean> =>
-          start(() => api.guest(request), "You couldn't play as a guest"),
+          start('guest', () => api.guest(request), "You couldn't play as a guest"),
 
         async logout(): Promise<void> {
           if (store.hasAccount()) {

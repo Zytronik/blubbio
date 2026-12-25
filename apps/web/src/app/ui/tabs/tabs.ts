@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
@@ -29,7 +29,7 @@ export interface Tab<Id extends string = string> {
           [tabIndex]="tab.id === selected() ? 0 : -1"
           [disabled]="disabled()"
           [class]="styles.tab"
-          (click)="selected.set(tab.id)"
+          (click)="tab.id === selected() ? reselected.emit() : selected.set(tab.id)"
           (keydown.arrowRight)="move(index, 1)"
           (keydown.arrowLeft)="move(index, -1)"
         >
@@ -45,6 +45,7 @@ export interface Tab<Id extends string = string> {
 export class Tabs<Id extends string = string> {
   readonly tabs = input.required<readonly Tab<Id>[]>();
   readonly selected = model.required<Id>();
+  readonly reselected = output();
   readonly label = input.required<string>();
   readonly disabled = input(false);
   readonly pending = input(false);
@@ -59,6 +60,7 @@ export class Tabs<Id extends string = string> {
       borderBlockEndWidth: 'thin',
       borderBlockEndStyle: 'solid',
       borderBlockEndColor: 'border.subtle',
+      _galaxy: { borderBlockEndStyle: 'none' },
     }),
     tab: css({
       display: 'inline-flex',
@@ -77,6 +79,24 @@ export class Tabs<Id extends string = string> {
       _hover: { color: 'fg.default' },
       _selected: { color: 'fg.default', borderBlockEndColor: 'accent.default' },
       _disabled: { opacity: 'inactive', cursor: 'not-allowed', _hover: { color: 'fg.muted' } },
+      _galaxy: {
+        textStyle: 'galaxy.label',
+        color: 'fg.default',
+        borderWidth: 'thick',
+        borderStyle: 'solid',
+        borderColor: 'fg.default',
+        rounded: 'full',
+        transitionProperty: 'background-color, color',
+        transitionDuration: 'fast',
+        _enabled: { _hover: { bg: 'fg.default', color: 'bg.canvas' } },
+        _disabled: { _hover: { color: 'fg.default' } },
+        _selected: {
+          bg: 'fg.default',
+          color: 'bg.canvas',
+          borderColor: 'fg.default',
+          _disabled: { _hover: { color: 'bg.canvas' } },
+        },
+      },
     }),
   };
 

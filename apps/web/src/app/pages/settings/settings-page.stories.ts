@@ -105,14 +105,12 @@ export const ShownOnDiscord: Story = {
   beforeEach: openDesktopApp,
   decorators: [playingInDesktopApp],
   play: async ({ canvas }) => {
-    await waitFor(() => expect(shownOnDiscord.at(-1)?.details).toBe('Playing Sprint'), {
-      timeout: 3000,
-    });
+    await waitFor(() => expect(shownOnDiscord.at(-1)?.details).toBe('Playing Sprint'));
     await userEvent.click(await canvas.findByRole('tab', { name: 'Profile' }));
     const show = await canvas.findByLabelText('Show on Discord');
     await expect(show).toBeChecked();
     await userEvent.click(show);
-    await waitFor(() => expect(shownOnDiscord.at(-1)).toBeNull(), { timeout: 3000 });
+    await waitFor(() => expect(shownOnDiscord.at(-1)).toBeNull());
   },
 };
 
@@ -125,6 +123,6 @@ export const HiddenFromDiscord: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole('tab', { name: 'Profile' }));
     await expect(await canvas.findByLabelText('Show on Discord')).not.toBeChecked();
-    await waitFor(() => expect(shownOnDiscord).toEqual([null]), { timeout: 3000 });
+    await waitFor(() => expect(shownOnDiscord).toEqual([null]));
   },
 };
