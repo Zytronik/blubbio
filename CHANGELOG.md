@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.0](https://github.com/Zytronik/blubbio/compare/v1.41.1...v1.42.0) (2026-12-25)
+
+
+### Features
+
+* **web:** Escape in the desktop app's main menu asks whether you want to exit ([#332](https://github.com/Zytronik/blubbio/issues/332)) ([3dedd36](https://github.com/Zytronik/blubbio/commit/3dedd36b4304b09b955f2573605258f434b770b3))
+
 ## [1.41.1](https://github.com/Zytronik/blubbio/compare/v1.41.0...v1.41.1) (2026-12-24)
 
 
