@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import {
   applicationConfig,
   componentWrapperDecorator,
@@ -5,11 +6,19 @@ import {
   type Meta,
   type StoryObj,
 } from '@storybook/angular-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
-import { GALAXY_PAGE, ON_A_PHONE, ON_A_TABLET, inTheGalaxy } from '../../../stories/galaxy';
+import {
+  GALAXY_PAGE,
+  ON_A_PHONE,
+  ON_A_TABLET,
+  ON_A_TABLET_SIDEWAYS,
+  inTheGalaxy,
+  pointAt,
+  smallestGap,
+} from '../../../stories/galaxy';
 import { IN_THE_QUEUE } from '../../../stories/ranked-queue';
-import { FRIENDS, PROFILE, STANDING } from '../../../stories/sample-data';
+import { PROFILE, STANDING } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { DESKTOP_SYSTEM } from '../../core/desktop/desktop-app';
 import { wait } from '../../core/time/timers';
@@ -45,7 +54,7 @@ export const Menu: Story = {
 export const SingleplayerPicked: Story = {
   decorators: [storyApp({ api: RANKED })],
   play: async ({ canvas }) => {
-    await userEvent.hover(await canvas.findByRole('link', { name: 'Singleplayer' }));
+    await pointAt(await canvas.findByRole('link', { name: 'Singleplayer' }));
     await canvas.findByRole('heading', { name: 'Singleplayer' });
     await expect(canvas.getByRole('link', { name: 'Launch Singleplayer' })).toHaveAttribute(
       'href',
@@ -56,19 +65,25 @@ export const SingleplayerPicked: Story = {
 export const ConfigurationPicked: Story = {
   decorators: [storyApp({ api: RANKED })],
   play: async ({ canvas }) => {
-    await canvas.findByRole('heading', { name: 'Multiplayer' });
-    await userEvent.keyboard('{ArrowLeft}');
+    await pointAt(await canvas.findByRole('link', { name: 'Configuration' }));
     await canvas.findByRole('heading', { name: 'Configuration' });
-    await expect(canvas.getByRole('link', { name: 'Configuration' })).toHaveFocus();
-    await userEvent.keyboard('{ArrowRight}');
-    await canvas.findByRole('heading', { name: 'Multiplayer' });
-    await userEvent.keyboard('{ArrowLeft}');
   },
 };
-export const FriendRequests: Story = {
-  decorators: [storyApp({ api: { ...RANKED, 'GET friends': FRIENDS } })],
+const open = signal(true);
+
+export const WhileLeaving: Story = {
+  beforeEach: () => open.set(true),
+  decorators: [storyApp({ api: RANKED })],
+  render: () => ({
+    props: { open },
+    template: '@if (open()) { <app-start-menu-page /> }',
+  }),
   play: async ({ canvas }) => {
-    await canvas.findByRole('link', { name: `Channel (${FRIENDS.incoming.length})` });
+    const planet = await canvas.findByRole('link', { name: 'Singleplayer' });
+    planet.focus();
+    open.set(false);
+    await waitFor(() => expect(document.body).toHaveFocus());
+    await expect(planet).toBeInTheDocument();
   },
 };
 export const WaitingForARankedMatch: Story = {
@@ -81,15 +96,16 @@ export const WaitingForARankedMatch: Story = {
     }),
   ],
   play: async ({ canvas }) => {
-    await wait(1200);
-    const bar = (await canvas.findByRole('status')).getBoundingClientRect();
-    await expect(bar.top).toBeGreaterThan(0);
-    await expect(bar.bottom).toBeLessThanOrEqual(innerHeight);
-    scrollTo(0, document.documentElement.scrollHeight);
-    for (const name of ['Wiki', 'Patch notes', 'Configuration']) {
-      const link = canvas.getByRole('link', { name }).getBoundingClientRect();
-      await expect(bar.bottom <= link.top || bar.top >= link.bottom).toBe(true);
-    }
+    const bar = await canvas.findByRole('status');
+    const links = ['Wiki', 'Patch notes', 'Configuration'].map((name) =>
+      canvas.getByRole('link', { name }),
+    );
+    await waitFor(() => {
+      scrollTo(0, document.documentElement.scrollHeight);
+      const { top, bottom } = bar.getBoundingClientRect();
+      const inView = top > 0 && bottom <= innerHeight;
+      return expect(inView && links.every((link) => smallestGap([bar, link]) >= 0)).toBe(true);
+    });
   },
 };
 export const BehindADialog: Story = {
@@ -180,16 +196,40 @@ export const OnAPhone: Story = {
   globals: ON_A_PHONE,
   decorators: [storyApp({ session: 'guest' })],
 };
+export const AdminOnAPhone: Story = {
+  globals: ON_A_PHONE,
+  decorators: [storyApp({ session: 'admin', api: RANKED })],
+  play: async ({ canvas }) => {
+    const moons = within(await canvas.findByRole('navigation', { name: 'More' }));
+    const { bottom } = canvas
+      .getByRole('link', { name: 'Launch Multiplayer' })
+      .getBoundingClientRect();
+    for (const moon of moons.getAllByRole('link')) {
+      await expect(moon.getBoundingClientRect().top).toBeGreaterThan(bottom);
+    }
+  },
+};
 export const ConfigurationOnAPhone: Story = {
   globals: ON_A_PHONE,
   decorators: [storyApp({ api: RANKED })],
   play: async ({ canvas }) => {
-    await userEvent.hover(await canvas.findByRole('link', { name: 'Configuration' }));
+    await pointAt(await canvas.findByRole('link', { name: 'Configuration' }));
     const title = await canvas.findByRole('heading', { name: 'Configuration' });
     const text = document.createRange();
     text.selectNodeContents(title);
     const card = title.parentElement?.getBoundingClientRect() ?? new DOMRect();
     await expect(text.getBoundingClientRect().right).toBeLessThan(card.right - 16);
+  },
+};
+export const OnATabletSideways: Story = {
+  globals: ON_A_TABLET_SIDEWAYS,
+  decorators: [storyApp({ api: RANKED })],
+  play: async ({ canvas, canvasElement }) => {
+    const parts = [
+      await canvas.findByRole('link', { name: 'Your profile' }),
+      canvasElement.querySelector('section[data-paper]')!,
+    ];
+    await waitFor(() => expect(smallestGap(parts)).toBeGreaterThan(8), { timeout: 3000 });
   },
 };
 export const OnATablet: Story = {

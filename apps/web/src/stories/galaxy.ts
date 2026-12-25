@@ -1,7 +1,9 @@
 import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular-vite';
+import { userEvent, waitFor } from 'storybook/test';
 import { css } from 'styled-system/css';
 import { GalaxyLinks } from '../app/features/galaxy-links/galaxy-links';
 import { GalaxySky } from '../app/features/galaxy-sky/galaxy-sky';
+import { PlayerBadge } from '../app/features/player-badge/player-badge';
 import { withToaster } from './toaster';
 
 export const GALAXY_PAGE = {
@@ -13,9 +15,10 @@ const space = css({ pos: 'relative', isolation: 'isolate', minH: 'screen', overf
 
 export const inTheGalaxy = [
   componentWrapperDecorator(
-    (story) => `<div class="${space}"><app-galaxy-sky />${story}<app-galaxy-links /></div>`,
+    (story) =>
+      `<div class="${space}"><app-galaxy-sky /><app-player-badge />${story}<app-galaxy-links /></div>`,
   ),
-  moduleMetadata({ imports: [GalaxyLinks, GalaxySky] }),
+  moduleMetadata({ imports: [GalaxyLinks, GalaxySky, PlayerBadge] }),
   ...withToaster,
 ];
 
@@ -47,3 +50,19 @@ export const inBothGalaxyLooks = (template: string): string => `
 
 export const ON_A_PHONE = { viewport: { value: 'mobile1' } } as const;
 export const ON_A_TABLET = { viewport: { value: 'tablet' } } as const;
+export const IN_A_LOW_WINDOW = { viewport: { value: 'lowWindow' } } as const;
+export const ON_A_TABLET_SIDEWAYS = { viewport: { value: 'tabletSideways' } } as const;
+
+export async function pointAt(element: Element): Promise<void> {
+  await waitFor(() => userEvent.hover(element));
+}
+
+export function smallestGap(elements: readonly Element[]): number {
+  const boxes = elements.map((element) => element.getBoundingClientRect());
+  const gaps = boxes.flatMap((a, index) =>
+    boxes
+      .slice(index + 1)
+      .map((b) => Math.max(b.top - a.bottom, a.top - b.bottom, b.left - a.right, a.left - b.right)),
+  );
+  return Math.min(...gaps);
+}

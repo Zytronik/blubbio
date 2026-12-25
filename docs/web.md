@@ -40,8 +40,8 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
   when a player joins the ranked queue or gets ready, never on page load.
 - **The stylesheet** arrives after the page in production, so what reads a token at the start waits
   for `stylesLoaded`: the game's loader reads the font from one.
-- Every page but Welcome and the Start menu is lazy, which keeps the first download under the
-  build's 1 MB limit; those two aren't, so the flight between them never waits. The router loads the
+- Every page but Welcome, the Start menu and Singleplayer is lazy, which keeps the first download
+  under the build's 1 MB limit; those three aren't, so the flights between them never wait. The router loads the
   others in the background after the first navigation. If a page's file is gone (a tab left open
   across a release), the app opens that page with a full load (`recoverFromMissingPage`). It asks the
   site first: without an answer the player stays where they are and gets a toast. The question also
@@ -59,23 +59,37 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 
 ## The galaxy look
 
-Pages move to it one at a time. Welcome, the Start menu and the toasts have it;
+Pages move to it one at a time. Welcome, the Start menu, Singleplayer and the toasts have it;
 the rest keep the old look.
 
 - **Switching a page over:** `data-galaxy` on its host gives everything inside it the galaxy's
   colors, buttons, fields, tabs and dialogs. `data-paper` inside it is a light card. The values are
   the `_galaxy` and `_paper` ones in the theme, so shared components need no second version. Text
-  uses the `galaxy.*` text styles. A route with `hideBadge` hides the old user badge. The page's
+  uses the `galaxy.*` text styles. The old user badge hides on every galaxy page. The page's
   frame is `GALAXY_PAGE_STYLES`. A shared component with a galaxy look has an `InTheGalaxy` story
   showing its states on the dark sky and on a card (`inBothGalaxyLooks`).
 - **One sky:** `<app-galaxy-sky>` lives in the app shell, behind the pages. A page only says what it
   shows, with `Galaxy.showWhileOpen`. Because the planets are never rebuilt, going from Welcome to
   the Start menu moves the same planets; the old page fades over it with `animate.leave`. A new view
   is a name in `GalaxyView`, its places in `core/galaxy/sky-map.ts`, and how the stars, horizon and
-  orbits look in `galaxy-sky.ts` (the compiler lists what's missing).
+  orbits look in `galaxy-sky.ts` (the compiler lists
+  what's missing). A page loaded up front also joins `BUNDLED_PAGE` in `page-not-loaded.ts`. A planet that isn't there on a view is `gone` in `sky-map.ts`.
+- **Zooming in:** a page inside a planet is a flight too. Singleplayer has no planet of its own: it is
+  the cluster of Sprint, Highscore and Survival (`MODES` in `sky-map.ts`), on Welcome and in the
+  Start menu. Opening it grows those three, while the rest flies out past the edges. Back is the same
+  flight in reverse. `Galaxy.pickedMode` remembers the mode while the app is open.
+- **Every planet looks like no other** (`planet.ts`): stripes for Multiplayer, a ring for
+  Configuration, thin steep lines for Sprint, a sun for Highscore, a black hole for Survival.
+- **On every galaxy page but Welcome:** the player's badge (`<app-player-badge>`, in the shell) is at the top right
+  and `<app-key-hints>` at the bottom right. `<app-planet-nav>` holds the
+  planets' links: mouse, arrow keys and a first tap pick, Enter and a second tap open, and nothing
+  opens before the planet has landed. The page passes it the keys after its own back key.
+  `PICKED_CARD` is the picked planet's card, and `PLANET_COLORS` sets `--planet`, the
+  color that planets, cards, titles and rings read; on `<main>` it is the picked planet's. Every card has the same top and right edge; one with more in it
+  grows to the left.
 - **The moons at the bottom** (`<app-galaxy-links>`) live in the shell too, so Wiki, Desktop app
   and Patch notes stay put while the pages change. The Start menu's own moons join after them: Roadmap
-  (what's next, beside what's new), Channel, Admin. All are the same size.
+  (what's next, beside what's new), Channel, Admin. All are the same size. Singleplayer has none.
 - **Only `transform` and `opacity` move** during the flight, so the browser doesn't lay the page out
   again for each frame. Players who ask for less motion get no flight. An endless animation goes on a `div`, never on an `svg`: browsers
   run the latter on the page's own thread, which makes everything else stutter.

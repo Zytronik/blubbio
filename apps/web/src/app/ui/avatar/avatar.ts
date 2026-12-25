@@ -4,19 +4,21 @@ import { DEFAULT_AVATAR } from '../../core/profiles/default-images';
 
 export type AvatarSize = 'sm' | 'badge' | 'md';
 
-const round = css.raw({ rounded: 'full', objectFit: 'cover', flexShrink: '0' });
+const round = css.raw({ rounded: 'full', objectFit: 'cover' });
 
 @Component({
   selector: 'app-avatar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<img [src]="src()" alt="" [class]="styles[size()]" />`,
+  host: { '[class]': 'styles.root' },
+  template: `<img [src]="src()" alt="" [class]="sizes[size()]" />`,
 })
 export class Avatar {
   readonly url = input<string | null>(null);
   readonly size = input<AvatarSize>('sm');
 
   protected readonly src = computed(() => this.url() ?? DEFAULT_AVATAR);
-  protected readonly styles: Record<AvatarSize, string> = {
+  protected readonly styles = { root: css({ flexShrink: '0' }) };
+  protected readonly sizes: Record<AvatarSize, string> = {
     sm: css(round, { w: 'avatarSm', h: 'avatarSm' }),
     badge: css(round, { w: 'avatarBadge', h: 'avatarBadge' }),
     md: css(round, { w: 'avatar', h: 'avatar' }),

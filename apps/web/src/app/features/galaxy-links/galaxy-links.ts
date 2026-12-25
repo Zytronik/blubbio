@@ -5,7 +5,7 @@ import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { DESKTOP_SYSTEM } from '../../core/desktop/desktop-app';
-import { Galaxy } from '../../core/galaxy/galaxy';
+import { Galaxy, type GalaxyView } from '../../core/galaxy/galaxy';
 import { Ball } from '../../ui/ball/ball';
 
 interface Moon {
@@ -41,6 +41,12 @@ const ball = css.raw({
   },
 });
 
+const MOONS_FOR: Readonly<Record<GalaxyView, 'everyone' | 'players' | 'nobody'>> = {
+  welcome: 'everyone',
+  start: 'players',
+  solo: 'nobody',
+};
+
 const MOON_BALLS = {
   wiki: css(ball, { color: 'moon.wiki' }),
   patchNotes: css(ball, { color: 'moon.patchNotes' }),
@@ -55,7 +61,7 @@ const MOON_BALLS = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Ball, MenuSound, RouterLink],
   template: `
-    @if (galaxy.view()) {
+    @if (shownFor() !== 'nobody') {
       <div data-galaxy [class]="styles.place" [animate.leave]="styles.leaving">
         <div [class]="styles.stage">
           <nav aria-label="More" [class]="styles.moons">
@@ -87,7 +93,7 @@ const MOON_BALLS = {
   `,
 })
 export class GalaxyLinks {
-  protected readonly galaxy = inject(Galaxy);
+  private readonly galaxy = inject(Galaxy);
   private readonly auth = inject(AuthStore);
   private readonly friends = inject(FriendsStore);
   private readonly offersDesktopApp = inject(DESKTOP_SYSTEM) !== null;
@@ -109,10 +115,12 @@ export class GalaxyLinks {
     },
     ...(this.auth.isAdmin() ? [{ label: 'Admin', path: '/admin', ball: MOON_BALLS.admin }] : []),
   ]);
+  protected readonly shownFor = computed(() => {
+    const view = this.galaxy.view();
+    return view === null ? 'nobody' : MOONS_FOR[view];
+  });
   protected readonly moons = computed(() =>
-    this.galaxy.view() === 'welcome'
-      ? this.forEveryone
-      : [...this.forEveryone, ...this.forPlayers()],
+    this.shownFor() === 'players' ? [...this.forEveryone, ...this.forPlayers()] : this.forEveryone,
   );
 
   protected arrival(index: number): string {
