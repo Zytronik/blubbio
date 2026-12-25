@@ -47,7 +47,8 @@ export class Dialog {
   protected readonly titleId = `dialog-${nextDialogId++}`;
 
   protected close(event: Event): void {
-    if (!this.open()) return;
+    const held = event instanceof KeyboardEvent && event.repeat;
+    if (!this.open() || held) return;
     event.preventDefault();
     this.closed.emit();
   }

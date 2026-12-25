@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
-import { BackKey } from '../../core/navigation/back-key';
+import { BackKey, type BackTarget } from '../../core/navigation/back-key';
 
 export type PageMode =
   | 'menu'
@@ -37,7 +37,7 @@ export class Screen {
   readonly title = input.required<string>();
   readonly mode = input<PageMode>('menu');
   readonly back = input<string | null>(null);
-  readonly backKey = input<string | null>(null);
+  readonly backKey = input<BackTarget | null>(null);
 
   private readonly backKeyHandler = inject(BackKey);
   private readonly backKeyTarget = computed(() => this.backKey() ?? this.back());

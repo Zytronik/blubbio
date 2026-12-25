@@ -3,6 +3,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
 import { storyApp } from '../../../stories/story-app';
 import { DESKTOP_SYSTEM } from '../../core/desktop/desktop-app';
+import { wait } from '../../core/time/timers';
 import { StartMenuPage } from './start-menu-page';
 
 const meta: Meta<StartMenuPage> = {
@@ -37,6 +38,9 @@ export const WithoutDesktopApp: Story = {
     await canvas.findByRole('link', { name: 'Roadmap' });
     await expect(canvas.queryByRole('link', { name: 'Desktop app' })).toBeNull();
     await expect(canvas.queryByRole('button', { name: 'Exit' })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await wait(50);
+    await expect(canvas.queryByRole('dialog')).toBeNull();
   },
 };
 
@@ -67,5 +71,22 @@ export const InTheDesktopApp: Story = {
     const dialog = within(canvas.getByRole('dialog', { name: 'Exit blubb.io?' }));
     await userEvent.click(dialog.getByRole('button', { name: 'Exit' }));
     await expect(closed).toBe(1);
+  },
+};
+
+export const EscapeInTheDesktopApp: Story = {
+  decorators: [storyApp()],
+  beforeEach: () => visitWith(OLD_MAC_APP),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'Exit' });
+    await userEvent.keyboard('{Escape}');
+    await canvas.findByRole('dialog', { name: 'Exit blubb.io?' });
+    const heldKey = { key: 'Escape', code: 'Escape', repeat: true, bubbles: true };
+    document.body.dispatchEvent(new KeyboardEvent('keydown', heldKey));
+    await wait(50);
+    await expect(canvas.queryByRole('dialog')).not.toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await wait(50);
+    await expect(canvas.queryByRole('dialog')).toBeNull();
   },
 };
