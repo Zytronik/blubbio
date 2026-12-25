@@ -11,6 +11,8 @@ import {
   TitleStrategy,
   provideRouter,
   withComponentInputBinding,
+  withInMemoryScrolling,
+  withNavigationErrorHandler,
   withPreloading,
   withRouterConfig,
 } from '@angular/router';
@@ -18,6 +20,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { RankedStore } from './core/ranked/ranked.store';
 import { NoticeAlerts } from './core/channel/notice-alerts';
+import { recoverFromMissingPage } from './core/navigation/page-not-loaded';
 import { PageTitle } from './core/navigation/page-title';
 import { showFirstPageOnceLoaded } from './core/loading/loading-screen';
 import { SocketService } from './core/rooms/socket.service';
@@ -30,7 +33,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
       withPreloading(PreloadAllModules),
+      withNavigationErrorHandler(recoverFromMissingPage),
       withRouterConfig({ canceledNavigationResolution: 'computed' }),
     ),
     { provide: TitleStrategy, useExisting: PageTitle },

@@ -9,6 +9,7 @@ export const Sample = ({
   weight = 'normal',
   spacing = 'normal',
   upper,
+  font = 'body',
   children,
 }) => (
   <div
@@ -21,8 +22,9 @@ export const Sample = ({
   >
     <code style={{ minWidth: '9rem' }}>{name}</code>
     <span
+      className="sb-unstyled"
       style={{
-        fontFamily: 'var(--fonts-body)',
+        fontFamily: `var(--fonts-${font})`,
         fontSize: `var(--font-sizes-${size})`,
         lineHeight: `var(--line-heights-${lineHeight})`,
         fontWeight: `var(--font-weights-${weight})`,
@@ -38,7 +40,8 @@ export const Sample = ({
 # Typography
 
 Components set text through a `textStyle` (`theme/text-styles.ts`), never single font
-properties. One font, `fonts.body`: Avenir, falling back to Nunito Sans and Helvetica.
+properties. The font is `fonts.body`: Avenir, falling back to Nunito Sans and Helvetica. Pages in the
+galaxy look use `fonts.display` (Bricolage Grotesque) for titles and `fonts.galaxy` (Nunito Sans).
 
 <Sample name="heading.hero" size="hero" lineHeight="none" weight="black" spacing="tight">
   blubb.io
@@ -69,3 +72,112 @@ properties. One font, `fonts.body`: Avenir, falling back to Nunito Sans and Helv
 `heading.score` is for what a run is played for: a highscore run's time and points. `body.label`
 is for buttons, tabs and field labels. `body.plain` is `body.default` inside a label: it undoes the
 label's bold capitals.
+
+## Galaxy
+
+<Sample
+  name="galaxy.wordmark"
+  size="stage-wordmark"
+  lineHeight="none"
+  weight="extrabold"
+  spacing="tighter"
+  font="display"
+>
+  blubb
+</Sample>
+<Sample
+  name="galaxy.title"
+  size="stage-title"
+  lineHeight="none"
+  weight="extrabold"
+  spacing="tighter"
+  font="display"
+>
+  where to?
+</Sample>
+<Sample
+  name="galaxy.card"
+  size="stage-card"
+  lineHeight="none"
+  weight="extrabold"
+  spacing="tighter"
+  font="display"
+>
+  Multiplayer
+</Sample>
+<Sample
+  name="galaxy.heading"
+  size="stage-heading"
+  lineHeight="none"
+  weight="extrabold"
+  spacing="tight"
+  font="display"
+>
+  A multiplayer bubble-shooter.
+</Sample>
+<Sample
+  name="galaxy.planet"
+  size="stage-planet"
+  lineHeight="none"
+  weight="extrabold"
+  spacing="tight"
+  font="display"
+>
+  Singleplayer
+</Sample>
+<Sample
+  name="galaxy.action"
+  size="stage-action"
+  lineHeight="tight"
+  weight="extrabold"
+  spacing="normal"
+  font="display"
+>
+  Play as guest
+</Sample>
+<Sample
+  name="galaxy.lead"
+  size="stage-lead"
+  lineHeight="normal"
+  weight="normal"
+  spacing="normal"
+  font="galaxy"
+>
+  Ranked matches, and rooms to play with friends.
+</Sample>
+<Sample
+  name="galaxy.label"
+  size="stage-label"
+  lineHeight="normal"
+  weight="extrabold"
+  spacing="normal"
+  font="galaxy"
+>
+  Patch notes
+</Sample>
+<Sample
+  name="galaxy.overline"
+  size="stage-label"
+  lineHeight="normal"
+  weight="extrabold"
+  spacing="wide"
+  font="galaxy"
+  upper
+>
+  Planet 01
+</Sample>
+<Sample
+  name="galaxy.star"
+  size="stage-star"
+  lineHeight="none"
+  weight="extrabold"
+  spacing="wide"
+  font="galaxy"
+  upper
+>
+  The cannon
+</Sample>
+
+These grow with the window (`--stage`), down to a size that stays readable. `galaxy.logo` is the
+name on the home planet, sized by the planet. `galaxy.wordmark` and `galaxy.card` have a smaller size
+(`stageWordmarkSm`, `stageCardSm`) in the narrow layout.

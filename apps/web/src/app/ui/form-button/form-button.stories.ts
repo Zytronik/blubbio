@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { inBothGalaxyLooks } from '../../../stories/galaxy';
 import { FormButton } from './form-button';
 
 type Args = FormButton & { label: string };
@@ -38,3 +39,17 @@ export const Small: Story = { args: { size: 'sm', label: 'Log out' } };
 export const Block: Story = { args: { block: true } };
 export const Pending: Story = { args: { pending: true } };
 export const Disabled: Story = { args: { disabled: true } };
+export const InTheGalaxy: Story = {
+  render: () => ({
+    template: inBothGalaxyLooks(`
+      <button type="button" appButton>Primary</button>
+      <button type="button" appButton [pending]="true">Pending</button>
+      <button type="button" appButton [disabled]="true">Disabled</button>
+      <button type="button" appButton tone="secondary">Secondary</button>
+      <button type="button" appButton tone="secondary" [pending]="true">Pending</button>
+      <button type="button" appButton tone="secondary" [disabled]="true">Disabled</button>
+      <button type="button" appButton tone="secondary" size="sm">Small</button>
+      <button type="button" appButton tone="ghost" size="sm">Ghost</button>
+    `),
+  }),
+};

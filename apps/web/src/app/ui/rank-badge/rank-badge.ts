@@ -23,7 +23,7 @@ const GLYPHS: Readonly<Record<Exclude<RankBadgeSize, 'md'>, string>> = {
 @Component({
   selector: 'app-rank-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class]': 'styles.root', '[attr.title]': 'info().name' },
+  host: { '[class]': 'styles.root', '[attr.title]': 'size() === "sm" ? info().name : null' },
   template: `
     @if (size() !== 'md') {
       <span [class]="glyphClass()" aria-hidden="true">{{ info().glyph }}</span>

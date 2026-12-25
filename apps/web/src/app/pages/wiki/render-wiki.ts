@@ -40,9 +40,6 @@ const TAG_STYLES: Readonly<Record<string, string>> = {
 };
 
 const marked = new Marked({
-  walkTokens: (token): void => {
-    if (token.type === 'link') token.href = token.href.replace(PAGE_LINK, '/wiki/$1$2');
-  },
   renderer: {
     heading({ tokens, depth, text }: Tokens.Heading): string {
       return `<h${depth} id="${slug(text)}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
@@ -50,9 +47,15 @@ const marked = new Marked({
   },
 });
 
-export function renderWiki(markdown: string): string {
+export function renderWiki(markdown: string, page: string): string {
   return marked
-    .parse(markdown, { async: false })
+    .parse(markdown, {
+      async: false,
+      walkTokens: (token): void => {
+        if (token.type !== 'link') return;
+        token.href = token.href.replace(PAGE_LINK, '/wiki/$1$2').replace(/^#/, `/wiki/${page}#`);
+      },
+    })
     .replace(/<(\w+)(?=[\s>])/g, (tag, name: string) =>
       TAG_STYLES[name] ? `<${name} class="${TAG_STYLES[name]}"` : tag,
     );

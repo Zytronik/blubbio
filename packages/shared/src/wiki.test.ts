@@ -59,8 +59,8 @@ describe('wiki', () => {
 
   it('links only to pages and headings that exist', () => {
     for (const [file, markdown] of pages) {
-      for (const [, target = '', anchor] of markdown.matchAll(
-        /\]\(([\w-]+\.md)(?:#([\w-]+))?\)/g,
+      for (const [, target = file, anchor] of markdown.matchAll(
+        /\]\(([\w-]+\.md)?(?:#([\w-]+))?\)/g,
       )) {
         const linked = pages.get(target);
         expect(linked, `${file} → ${target}`).toBeDefined();

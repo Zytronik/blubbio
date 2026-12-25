@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect } from 'storybook/test';
 import { ACCOUNT } from '../../../../../stories/sample-data';
-import { PENDING, storyApp } from '../../../../../stories/story-app';
+import { ApiError, PENDING, storyApp } from '../../../../../stories/story-app';
+import { withToaster } from '../../../../../stories/toaster';
 import { ProfileSettings } from './profile-settings';
 
 const meta: Meta<ProfileSettings> = {
@@ -21,4 +23,13 @@ export const WithoutImages: Story = {
 };
 export const Loading: Story = {
   decorators: [storyApp({ api: { 'GET users/me': PENDING } })],
+};
+export const Failed: Story = {
+  decorators: [
+    storyApp({ api: { 'GET users/me': new ApiError(500, 'Something went wrong.') } }),
+    ...withToaster,
+  ],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('alert')).toHaveTextContent("Your profile couldn't load");
+  },
 };

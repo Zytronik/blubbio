@@ -93,3 +93,23 @@ export const Failed: Story = {
     }),
   ],
 };
+
+export const Saving: Story = {
+  decorators: [
+    storyApp({
+      session: 'admin',
+      api: {
+        'GET admin/game-settings': ADMIN_GAME_SETTINGS,
+        'PUT admin/game-settings/global': PENDING,
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    const bag = await canvas.findByRole('spinbutton', { name: 'Bag size' });
+    await userEvent.clear(bag);
+    await userEvent.type(bag, '12');
+    const save = canvas.getByRole('button', { name: 'Save global' });
+    await userEvent.click(save);
+    await expect(save).toHaveAttribute('aria-busy', 'true');
+  },
+};

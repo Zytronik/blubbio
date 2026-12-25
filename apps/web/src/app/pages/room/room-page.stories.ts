@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { MATCH_SNAPSHOT, ROOM } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { RoomPage } from './room-page';
@@ -32,6 +32,14 @@ export const AllReady: Story = {
       },
     }),
   ],
+};
+export const Starting: Story = {
+  ...AllReady,
+  play: async ({ canvas }) => {
+    const start = await canvas.findByRole('button', { name: /^Start/ });
+    await userEvent.click(start);
+    await expect(start).toHaveAttribute('aria-busy', 'true');
+  },
 };
 export const AfterAMatch: Story = {
   decorators: [

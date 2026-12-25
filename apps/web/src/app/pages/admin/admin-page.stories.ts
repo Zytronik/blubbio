@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect } from 'storybook/test';
 import { ADMIN_ROOMS, ADMIN_USERS, RUNNING_GAMES } from '../../../stories/sample-data';
-import { PENDING, storyApp } from '../../../stories/story-app';
+import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { AdminPage } from './admin-page';
 
 const meta: Meta<AdminPage> = {
@@ -31,4 +32,19 @@ export const Loading: Story = {
       api: { 'GET admin/games': PENDING, 'GET admin/rooms': PENDING, 'GET admin/users': PENDING },
     }),
   ],
+};
+export const Failed: Story = {
+  decorators: [
+    storyApp({
+      session: 'admin',
+      api: {
+        'GET admin/games': new ApiError(500, 'Something went wrong.'),
+        'GET admin/rooms': new ApiError(500, 'Something went wrong.'),
+        'GET admin/users': new ApiError(500, 'Something went wrong.'),
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findAllByText("Couldn't load.")).toHaveLength(6);
+  },
 };

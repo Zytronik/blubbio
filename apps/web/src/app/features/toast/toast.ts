@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { toast as toastRecipe } from 'styled-system/recipes';
 import type { Toast } from '../../core/toasts/toast.store';
+import { Ball } from '../../ui/ball/ball';
 import { FormButton } from '../../ui/form-button/form-button';
 
 const ICONS: Readonly<Record<Toast['icon'], string>> = {
@@ -16,18 +17,23 @@ const ICONS: Readonly<Record<Toast['icon'], string>> = {
 @Component({
   selector: 'app-toast',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton],
+  imports: [Ball, FormButton],
+  host: { 'data-galaxy': '' },
   template: `
     <div
+      data-paper
       [class]="styles[toast().status].root"
       [attr.role]="toast().status === 'error' ? 'alert' : 'status'"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" [class]="styles[toast().status].icon">
-        <path [attr.d]="icons[toast().icon]" />
-      </svg>
+      <div [class]="styles[toast().status].planet">
+        <app-ball />
+        <svg viewBox="0 0 24 24" aria-hidden="true" [class]="styles[toast().status].icon">
+          <path [attr.d]="icons[toast().icon]" />
+        </svg>
+      </div>
       <div [class]="styles[toast().status].content">
         <p [class]="styles[toast().status].title">{{ toast().title }}</p>
-        <p>{{ toast().text }}</p>
+        <p [class]="styles[toast().status].text">{{ toast().text }}</p>
       </div>
       <button
         type="button"

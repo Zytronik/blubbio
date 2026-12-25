@@ -30,10 +30,19 @@ const CHOSEN = {
   getClientExtensionResults: (): object => ({}),
 } as unknown as Credential;
 
+let toasts: InstanceType<typeof ToastStore> | null = null;
+
+const listening = storyApp({
+  session: null,
+  init: (): void => {
+    toasts = inject(ToastStore);
+  },
+});
+
 const meta: Meta<AppPasskeyPage> = {
   title: 'Pages/App passkey/Page',
   component: AppPasskeyPage,
-  decorators: [storyApp({ session: null })],
+  decorators: [listening],
   parameters: { layout: 'fullscreen' },
   args: { challenge: 'AQ' },
 };
@@ -63,23 +72,13 @@ export const BackToTheApp: Story = {
   },
 };
 
-let toasts: InstanceType<typeof ToastStore> | null = null;
-
 const refusing =
   (name: string): Story['beforeEach'] =>
   () =>
     answerPasskeys(() => Promise.reject(new DOMException('No answer.', name)));
 
-const listening = storyApp({
-  session: null,
-  init: (): void => {
-    toasts = inject(ToastStore);
-  },
-});
-
 export const PromptClosed: Story = {
   beforeEach: refusing('NotAllowedError'),
-  decorators: [listening],
   play: async ({ canvas }) => {
     const use = await canvas.findByRole('button', { name: 'Use my passkey' });
     await userEvent.click(use);
@@ -90,7 +89,6 @@ export const PromptClosed: Story = {
 
 export const Failed: Story = {
   beforeEach: refusing('UnknownError'),
-  decorators: [listening],
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Use my passkey' }));
     await waitFor(() =>

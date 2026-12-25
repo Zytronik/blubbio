@@ -11,6 +11,7 @@ import {
 import type { SoloLeaderboard as Board, SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
+import { loaded } from '../../core/api/loaded';
 import { errorMessage } from '../../core/api/error-message';
 import { AuthStore } from '../../core/auth/auth.store';
 import { GameSettingsApiService } from '../../core/game/game-settings-api.service';
@@ -48,7 +49,7 @@ const EMPTY: Readonly<Record<SoloMode, Readonly<Record<Scope, string>>>> = {
     <section [class]="styles.root" aria-labelledby="solo-leaderboard">
       <div [class]="styles.header">
         <h2 id="solo-leaderboard" [class]="styles.heading">Leaderboard</h2>
-        @if (seasons.value(); as all) {
+        @if (allSeasons(); as all) {
           <app-season-picker
             [seasons]="all"
             [selected]="shownSeason()"
@@ -114,13 +115,13 @@ export class SoloLeaderboard {
     params: () => this.mode(),
     loader: ({ params }) => this.gameSettings.seasons(params),
   });
+  protected readonly allSeasons = computed(() => loaded(this.seasons));
   protected readonly season = linkedSignal<unknown, number | null>({
     source: () => this.mode(),
     computation: () => null,
   });
   protected readonly shownSeason = computed(() => {
-    const all = this.seasons.value();
-    return this.season() ?? all?.[0]?.id ?? null;
+    return this.season() ?? this.allSeasons()?.[0]?.id ?? null;
   });
 
   protected readonly board = resource({
@@ -151,7 +152,7 @@ export class SoloLeaderboard {
     }
     if (!this.isGuest()) return this.api.mine(mode, season);
     const username = this.auth.user()?.username ?? '';
-    const firstSeason = this.seasons.value()?.at(-1)?.id ?? null;
+    const firstSeason = this.allSeasons()?.at(-1)?.id ?? null;
     const entries = loadGuestBests(mode, season, firstSeason).map((best, index) => ({
       ...best,
       rank: index + 1,

@@ -11,7 +11,7 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
-import { Router, RouterLink, type UrlTree } from '@angular/router';
+import { type Params, Router, RouterLink, type UrlTree } from '@angular/router';
 import { roundWins, seatReplay } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
@@ -492,11 +492,7 @@ export class ReplayView {
   protected watch(seat: number): void {
     this.watchedSeat.set(seat);
     this.player()?.watch(this.watchedIndex());
-    void this.router.navigate([], {
-      queryParams: { seat },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    this.keepInUrl({ seat });
   }
 
   protected playRound(round: number): void {
@@ -509,6 +505,15 @@ export class ReplayView {
     writeText(AUTOPLAY_KEY, on ? 'on' : 'off');
   }
 
+  private keepInUrl(queryParams: Params): void {
+    void this.router.navigate([], {
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+      scroll: 'manual',
+    });
+  }
+
   private show(round: number, startAt: number, play: boolean): void {
     const engine = this.engine;
     if (!engine) return;
@@ -519,11 +524,7 @@ export class ReplayView {
     player.watch(this.watchedIndex());
     if (play) player.play(performance.now());
     if (round !== this.round()) {
-      void this.router.navigate([], {
-        queryParams: { round: round + 1, t: null },
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      });
+      this.keepInUrl({ round: round + 1, t: null });
     }
     this.round.set(round);
     this.pause.set(null);

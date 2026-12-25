@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
 import {
   FRIENDS,
   MATCH_FOUND,
@@ -45,6 +46,53 @@ export const WithToasts: Story = {
       },
     }),
   ],
+};
+
+function routerMissingAPage(): Router {
+  const router = inject(Router);
+  router.resetConfig([
+    {
+      path: 'gone',
+      loadComponent: async (): Promise<never> => {
+        throw new Error('No such file');
+      },
+    },
+    ...router.config,
+  ]);
+  return router;
+}
+
+export const FirstPageNotLoaded: Story = {
+  decorators: [
+    storyApp({
+      init: async (): Promise<void> => {
+        await routerMissingAPage().navigateByUrl('/gone');
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await canvas.findByText("The page couldn't load");
+    await waitFor(() => expect(location.pathname).toBe('/'));
+  },
+};
+
+export const PageNotLoaded: Story = {
+  beforeEach: () => {
+    spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+  },
+  decorators: [
+    storyApp({
+      init: async (): Promise<void> => {
+        const router = routerMissingAPage();
+        await router.navigateByUrl('/wiki');
+        await router.navigateByUrl('/gone').catch(() => undefined);
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await canvas.findByText("The page couldn't load");
+    await expect(location.pathname).toBe('/wiki');
+  },
 };
 
 let game: ActiveGameService | null = null;

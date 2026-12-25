@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { css } from 'styled-system/css';
 import { DEFAULT_AVATAR } from '../../core/profiles/default-images';
 
-type AvatarSize = 'sm' | 'md';
+export type AvatarSize = 'sm' | 'badge' | 'md';
+
+const round = css.raw({ rounded: 'full', objectFit: 'cover', flexShrink: '0' });
 
 @Component({
   selector: 'app-avatar',
@@ -15,7 +17,8 @@ export class Avatar {
 
   protected readonly src = computed(() => this.url() ?? DEFAULT_AVATAR);
   protected readonly styles: Record<AvatarSize, string> = {
-    sm: css({ w: 'avatarSm', h: 'avatarSm', rounded: 'full', objectFit: 'cover', flexShrink: '0' }),
-    md: css({ w: 'avatar', h: 'avatar', rounded: 'full', objectFit: 'cover', flexShrink: '0' }),
+    sm: css(round, { w: 'avatarSm', h: 'avatarSm' }),
+    badge: css(round, { w: 'avatarBadge', h: 'avatarBadge' }),
+    md: css(round, { w: 'avatar', h: 'avatar' }),
   };
 }

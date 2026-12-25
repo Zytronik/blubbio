@@ -29,7 +29,7 @@ export const Searching: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(await canvas.findByRole('searchbox'), 'g');
-    await expect(await canvas.findByText('popcorn', {}, { timeout: 3000 })).toBeInTheDocument();
+    await expect(await canvas.findByText('popcorn')).toBeInTheDocument();
   },
 };
 export const NoNewsYet: Story = {
@@ -57,8 +57,6 @@ export const NoPlayerFound: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(await canvas.findByRole('searchbox'), 'nobody');
-    await expect(
-      await canvas.findByText('No player found.', {}, { timeout: 3000 }),
-    ).toBeInTheDocument();
+    await expect(await canvas.findByText('No player found.')).toBeInTheDocument();
   },
 };

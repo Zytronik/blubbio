@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect } from 'storybook/test';
 import { WIKI_SETTINGS } from '../../../stories/sample-data';
 import { ApiError, storyApp } from '../../../stories/story-app';
 import { WikiPage } from './wiki-page';
@@ -20,7 +21,16 @@ type Story = StoryObj<WikiPage>;
 const app = storyApp({ session: null, api: WIKI_SETTINGS });
 
 export const Page: Story = { decorators: [app] };
-export const WithSettings: Story = { args: { page: 'highscore' }, decorators: [app] };
+export const WithSettings: Story = {
+  args: { page: 'highscore' },
+  decorators: [app],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'level' })).toHaveAttribute(
+      'href',
+      '/wiki/highscore#levels',
+    );
+  },
+};
 export const WithQuote: Story = { args: { page: 'clearing' }, decorators: [app] };
 export const WithTables: Story = { args: { page: 'messiness' }, decorators: [app] };
 export const Glossary: Story = { args: { page: 'glossary' }, decorators: [app] };

@@ -9,6 +9,7 @@ import {
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PASSWORD_MAX_LENGTH, SUPPORT_EMAIL } from '@blubbio/shared';
+import { spinner } from 'styled-system/recipes';
 import { AuthApiService } from '../../core/auth/auth-api.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/api/error-message';
@@ -42,7 +43,7 @@ type LinkState =
     <app-auth-panel title="Set a new password">
       @switch (link().status) {
         @case ('checking') {
-          <p [class]="styles.text" aria-busy="true">Checking your link…</p>
+          <span [class]="loading" role="status" aria-label="Checking your link"></span>
         }
         @case ('invalid') {
           <p [class]="styles.text">{{ invalidMessage() }}</p>
@@ -104,6 +105,7 @@ export class ResetPasswordPage implements OnInit {
   protected readonly maxLength = PASSWORD_MAX_LENGTH;
 
   protected readonly form = new FormGroup(newPasswordControls());
+  protected readonly loading = spinner();
   protected readonly styles = AUTH_STYLES;
 
   ngOnInit(): void {

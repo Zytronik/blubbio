@@ -66,7 +66,7 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
 - `wiki/*.md` is the players' wiki at `/wiki` (open to everyone), listed in
   `core/wiki/wiki-pages.ts`. A page: `# Title`, a first paragraph that is its short form, the
   rest, then `## Game design`: Simon's own notes, never rewritten as rules. Links are
-  `page.md#heading`.
+  `page.md#heading`, or `#heading` on the same page.
 - `wiki/glossary.md` has one entry per game setting naming its key (`` `bagSize` ``); the shared
   wiki test checks that and every link.
 - A value admins tune is never typed into a page: `{mode.key}` shows the live setting
@@ -206,9 +206,9 @@ src/database/migrations/<Name>`, then list it in `ALL_MIGRATIONS`), snake_case n
 
 ## Web
 
-- Standalone, `OnPush`, signals, `inject()`, `@if` / `@for`.
-- Panda: styles in the class, bound with `[class]`; static style objects, recipe variants up
-  front. Tokens only (semantic for colors), no margins, every `@pandacss/eslint-plugin` rule on.
+- Standalone, `OnPush`, signals, `inject()`, `@if` / `@for`. Panda: styles in the class, bound with
+  `[class]`; static style objects, recipe variants up front. Semantic color tokens only, no margins.
+- Pages move one by one to the galaxy look (`data-galaxy`; Welcome, Start menu): `docs/web.md`.
 - Folders in `src/app`, mirrored by Storybook's sidebar: `pages/<page>/` (the page and what only it
   uses), `features/<name>/` (used by two or more pages), `ui/<name>/` (used by two or more
   features or pages; renders no other component), `core/` (services, stores, guards, helpers).

@@ -25,6 +25,8 @@ import { PlayerName } from '../../../../features/player-name/player-name';
 import { SeasonPicker } from '../../../../ui/season-picker/season-picker';
 import { type Tab, Tabs } from '../../../../ui/tabs/tabs';
 import { errorMessage } from '../../../../core/api/error-message';
+import { loaded } from '../../../../core/api/loaded';
+import { toastLoadErrors } from '../../../../core/api/toast-load-errors';
 import { formatResult } from '../../../../core/game/format-result';
 import { GameSettingsApiService } from '../../../../core/game/game-settings-api.service';
 import { GAME_MODE_NAMES } from '../../../../core/game/mode-names';
@@ -78,7 +80,7 @@ function resultOf(game: ProfileGame): string {
     <div [class]="styles.filters">
       <app-tabs label="Game mode" [tabs]="tabs" [pending]="loading()" [(selected)]="tab" />
       @if (tab() === 'sprint') {
-        @if (seasons.value(); as all) {
+        @if (allSeasons(); as all) {
           <app-season-picker
             [seasons]="all"
             [selected]="shownSeason()"
@@ -165,9 +167,10 @@ export class ProfileGames {
   protected readonly seasons = resource({
     loader: () => this.gameSettings.seasons('sprint'),
   });
+  protected readonly allSeasons = computed(() => loaded(this.seasons));
   protected readonly season = signal<number | null>(null);
   protected readonly shownSeason = computed(
-    () => this.season() ?? this.seasons.value()?.[0]?.id ?? null,
+    () => this.season() ?? this.allSeasons()?.[0]?.id ?? null,
   );
   private readonly filter = computed((): Filter | null => {
     const mode = modeOf(this.tab());
@@ -208,6 +211,7 @@ export class ProfileGames {
   };
 
   constructor() {
+    toastLoadErrors(this.seasons, 'The seasons');
     effect(() => {
       const username = this.username();
       const filter = this.filter();

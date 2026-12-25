@@ -1,2 +1,5 @@
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/nunito-sans';
+
 /* Panda's PostCSS plugin replaces these layers with the generated CSS (see panda.config.ts). */
 @layer reset, base, tokens, recipes, utilities;

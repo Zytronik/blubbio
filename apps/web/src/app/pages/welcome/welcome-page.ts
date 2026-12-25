@@ -1,212 +1,277 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
+  ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   input,
+  linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import {
-  ACCOUNT_FIELD_ERRORS,
-  EMAIL_MAX_LENGTH,
-  PASSWORD_MAX_LENGTH,
-  SUPPORT_EMAIL,
-  USERNAME_MAX_LENGTH,
-  isValidEmail,
-  isValidGuestName,
-  normalizeEmail,
-  normalizeUsername,
-  usernameError,
-} from '@blubbio/shared';
-import { AuthApiService } from '../../core/auth/auth-api.service';
+import { SUPPORT_EMAIL, normalizeUsername } from '@blubbio/shared';
+import { css, cx } from 'styled-system/css';
+import { link } from 'styled-system/recipes';
+import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
+import { GALAXY_PAGE_STYLES } from '../../core/galaxy/galaxy-page';
+import { Galaxy } from '../../core/galaxy/galaxy';
 import { FormButton } from '../../ui/form-button/form-button';
-import { FieldControl, FormField } from '../../ui/form-field/form-field';
-import { checkForm, required, rule, ruleWithMessage } from '../../core/forms/validators';
-import { ToastStore } from '../../core/toasts/toast.store';
-import { AUTH_STYLES, AuthPanel } from '../../ui/auth-panel/auth-panel';
-import { newPasswordControls } from '../../core/forms/new-password';
-import { flag } from '../../core/pending/pending';
-import {
-  passkeyAutofillWorks,
-  passkeySignInWorks,
-  stopPasskeyPrompt,
-} from '../../core/auth/passkey-prompt';
-import { waitingForBrowser } from '../../core/auth/browser-passkey';
+import { type Tab, Tabs } from '../../ui/tabs/tabs';
+import { LoginForm } from './features/login-form/login-form';
+import { RegisterForm } from './features/register-form/register-form';
 
-type Step = 'username' | 'login' | 'register' | 'forgot';
+type Way = 'login' | 'register';
+type View = 'forgot' | Way;
+
+const VIEWS: readonly View[] = ['forgot', 'login', 'register'];
+
+const SLIDE = { duration: 550, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+
+const away = css.raw({ pos: 'absolute', insetBlockStart: '0', pointerEvents: 'none' });
 
 @Component({
   selector: 'app-welcome-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, AuthPanel, FormField, FieldControl, FormButton],
-  templateUrl: './welcome-page.html',
+  imports: [FormButton, LoginForm, MenuSound, RegisterForm, Tabs],
+  host: { 'data-galaxy': '', '[class]': 'styles.page', '[animate.leave]': 'styles.leaving' },
+  template: `
+    <main [class]="styles.stage">
+      <h1 [class]="styles.wordmark" aria-label="blubb.io">blubb</h1>
+      <div [class]="styles.tagline">
+        <p [class]="styles.headline">A multiplayer bubble-shooter.</p>
+        <p [class]="styles.lead">
+          Race through Sprint, chase a Highscore, survive the push, or take on players in ranked.
+        </p>
+      </div>
+      <div [class]="styles.side">
+        <div data-paper [class]="styles.card">
+          <app-tabs
+            label="Log in or register"
+            [tabs]="tabs"
+            [selected]="tab()"
+            [disabled]="busy()"
+            (selectedChange)="show($event)"
+            (reselected)="show(tab())"
+          />
+          <div #panes tabindex="-1" [class]="styles.panes">
+            @switch (view()) {
+              @case ('forgot') {
+                <div [class]="styles.pane" [animate.enter]="entering()" [animate.leave]="leaving()">
+                  <h2 [class]="styles.titleSmall">Forgot your password?</h2>
+                  <p [class]="styles.text">
+                    Write to
+                    <a [href]="mailtoSupport()" appMenuSound [class]="styles.mail">{{
+                      supportEmail
+                    }}</a>
+                    from your account's email address. We'll send you a link to set a new password.
+                  </p>
+                  <p [class]="styles.text">
+                    No email on the account? Tell us anyway, with anything that shows it's yours.
+                  </p>
+                  <button
+                    type="button"
+                    appButton
+                    tone="secondary"
+                    sound="back"
+                    (click)="show('login')"
+                  >
+                    Back
+                  </button>
+                </div>
+              }
+              @case ('login') {
+                <app-login-form
+                  [class]="styles.pane"
+                  [animate.enter]="entering()"
+                  [animate.leave]="leaving()"
+                  [(username)]="username"
+                  (forgot)="show('forgot')"
+                  (entered)="enter()"
+                />
+              }
+              @case ('register') {
+                <app-register-form
+                  [class]="styles.pane"
+                  [animate.enter]="entering()"
+                  [animate.leave]="leaving()"
+                  [(username)]="username"
+                  (entered)="enter()"
+                />
+              }
+            }
+          </div>
+        </div>
+        <div [class]="styles.guest">
+          <button
+            type="button"
+            appButton
+            tone="secondary"
+            [block]="true"
+            [pending]="auth.signingIn() === 'guest'"
+            [disabled]="busy()"
+            (mousedown)="$event.preventDefault()"
+            (click)="playAsGuest()"
+          >
+            Play as guest
+          </button>
+        </div>
+      </div>
+    </main>
+  `,
 })
 export class WelcomePage {
   readonly returnUrl = input<string>();
+  readonly start = input<string>();
 
   protected readonly auth = inject(AuthStore);
-  private readonly api = inject(AuthApiService);
-  private readonly toasts = inject(ToastStore);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
-  private passkeyAttempt = new AbortController();
 
-  protected readonly step = signal<Step>('username');
-  protected readonly checking = signal(false);
-  protected readonly passkeys = passkeySignInWorks();
-  protected readonly waitingForBrowser = waitingForBrowser;
+  protected readonly tabs: readonly Tab<Way>[] = [
+    { id: 'login', label: 'Log in' },
+    { id: 'register', label: 'Register' },
+  ];
+  protected readonly view = linkedSignal<View>(() =>
+    this.start() === 'register' ? 'register' : 'login',
+  );
+  protected readonly tab = computed<Way>(() => (this.view() === 'register' ? 'register' : 'login'));
+  protected readonly username = signal('');
+  protected readonly busy = computed(() => this.auth.signingIn() !== null);
   protected readonly supportEmail = SUPPORT_EMAIL;
-  protected readonly limits = {
-    username: USERNAME_MAX_LENGTH,
-    password: PASSWORD_MAX_LENGTH,
-    email: EMAIL_MAX_LENGTH,
+
+  private readonly slide = signal<'forward' | 'back' | null>(null);
+  protected readonly entering = computed(() => {
+    const slide = this.slide();
+    return slide === null ? '' : this.styles.entering[slide];
+  });
+  protected readonly leaving = computed(() => this.styles.away[this.slide() ?? 'forward']);
+  private readonly panes = viewChild.required<ElementRef<HTMLElement>>('panes');
+  private growing: Animation | undefined;
+
+  protected readonly styles = {
+    ...GALAXY_PAGE_STYLES,
+    leaving: cx(GALAXY_PAGE_STYLES.leaving, css({ animation: 'flyPast' })),
+    wordmark: css({
+      textStyle: 'galaxy.wordmark',
+      textShadow: 'wordmark',
+      animationStyle: 'rise',
+      after: 200,
+      pos: { _wide: 'absolute' },
+      stageX: { _wide: 70 },
+      stageY: { _wide: 150 },
+      transformOrigin: 'top left',
+      transform: 'rotate(-8deg)',
+      stagePt: { base: 40, _wide: 0 },
+    }),
+    tagline: css({
+      display: { base: 'none', _wide: 'flex' },
+      flexDir: 'column',
+      gap: '12',
+      pos: 'absolute',
+      stageX: 90,
+      stageY: 560,
+      stageW: 520,
+      transform: 'rotate(-4deg)',
+      transformOrigin: 'top left',
+      animationStyle: 'rise',
+      after: 330,
+    }),
+    headline: css({ textStyle: 'galaxy.heading', textWrap: 'balance' }),
+    lead: css({ textStyle: 'galaxy.lead', layerStyle: 'muted' }),
+    side: css({
+      display: 'flex',
+      flexDir: 'column',
+      gap: '48',
+      stageW: { _wide: 520 },
+      minH: { _wide: 'stage' },
+      stagePt: { base: 40 },
+      paddingBlockStart: { _wide: 'cardTop' },
+      paddingBlockEnd: { _wide: '8' },
+      pos: { _wide: 'relative' },
+      stageX: { _wide: 820 },
+    }),
+    card: css({
+      display: 'flex',
+      flexDir: 'column',
+      gap: '16',
+      py: '32',
+      px: { base: '20', _wide: '48' },
+      rounded: 'card',
+      overflow: 'clip',
+      shadow: 'cardMultiplayer',
+      rotate: { _wide: '3deg' },
+      animationStyle: 'glideIn',
+      after: 270,
+    }),
+    titleSmall: css({ textStyle: 'galaxy.heading' }),
+    text: css({ textStyle: 'galaxy.lead' }),
+    panes: css({ pos: 'relative', _focusVisible: { ring: 'none' } }),
+    pane: css({ display: 'flex', flexDir: 'column', gap: '16', w: 'full' }),
+    entering: {
+      forward: css({ animation: 'fromRight' }),
+      back: css({ animation: 'fromLeft' }),
+    },
+    away: {
+      forward: css(away, { animation: 'toLeft' }),
+      back: css(away, { animation: 'toRight' }),
+    },
+    mail: link({ tone: 'inline' }),
+    guest: css({
+      px: { _wide: '48' },
+      rotate: { _wide: '3deg' },
+      animationStyle: 'glideIn',
+      after: 350,
+    }),
   };
 
-  protected readonly usernameForm = new FormGroup({
-    username: new FormControl('', {
-      nonNullable: true,
-      validators: [required('Enter a username.'), ruleWithMessage(usernameError)],
-    }),
-  });
-
-  protected readonly loginForm = new FormGroup({
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: required('Enter your password.'),
-    }),
-  });
-
-  protected readonly registerForm = new FormGroup({
-    email: new FormControl('', {
-      nonNullable: true,
-      validators: rule<string>(
-        (value) => value.trim() === '' || isValidEmail(value),
-        ACCOUNT_FIELD_ERRORS.email,
-      ),
-    }),
-    ...newPasswordControls(),
-  });
-
-  protected readonly styles = AUTH_STYLES;
-
   constructor() {
-    this.offerPasskeysOnRender();
-    inject(DestroyRef).onDestroy(() => this.stopPasskey());
+    inject(Galaxy).showWhileOpen('welcome');
   }
 
-  protected async signInWithPasskey(autofill: boolean): Promise<void> {
-    this.passkeyAttempt.abort();
-    const attempt = (this.passkeyAttempt = new AbortController());
-    const result = await this.auth.signInWithPasskey(autofill, attempt.signal);
-    if (result === 'signed-in') await this.welcomeBack();
-    else if (attempt.signal.aborted) return;
-    else if (!autofill || result === 'refused') this.offerPasskeysOnRender();
+  protected show(view: View): void {
+    if (view === this.view()) return;
+    this.letGoOfPanes();
+    this.growPanes();
+    this.slide.set(VIEWS.indexOf(view) > VIEWS.indexOf(this.view()) ? 'forward' : 'back');
+    this.view.set(view);
   }
 
-  protected username(): string {
-    return normalizeUsername(this.usernameForm.controls.username.value);
+  private letGoOfPanes(): void {
+    const panes = this.panes().nativeElement;
+    if (panes.contains(document.activeElement)) panes.focus({ preventScroll: true });
+    for (const pane of panes.children) pane.toggleAttribute('inert', true);
   }
 
-  protected mailtoSupport(): string {
-    const subject = encodeURIComponent(`Password reset for ${this.username()}`);
-    return `mailto:${SUPPORT_EMAIL}?subject=${subject}`;
-  }
-
-  protected async continue(): Promise<void> {
-    if (!checkForm(this.usernameForm)) return;
-    await this.toasts.attempt(
-      flag(this.checking),
-      async () => {
-        const { available } = await this.api.usernameAvailability({ username: this.username() });
-        this.go(available ? 'register' : 'login');
+  private growPanes(): void {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const panes = this.panes().nativeElement;
+    const from = panes.offsetHeight;
+    this.growing?.cancel();
+    afterNextRender(
+      () => {
+        const height = [from, panes.offsetHeight].map((px) => `${px}px`);
+        this.growing = panes.animate({ height }, SLIDE);
       },
-      "Your name couldn't be checked",
+      { injector: this.injector },
     );
   }
 
+  protected mailtoSupport(): string {
+    const name = normalizeUsername(this.username());
+    const subject = encodeURIComponent(`Password reset for ${name}`.trim());
+    return `mailto:${SUPPORT_EMAIL}?subject=${subject}`;
+  }
+
   protected async playAsGuest(): Promise<void> {
-    const name = this.usernameForm.controls.username.value.trim();
-    if (!isValidGuestName(name)) {
-      this.toasts.error({ title: "That name doesn't work", text: ACCOUNT_FIELD_ERRORS.guestName });
-      return;
-    }
-    if (await this.auth.playAsGuest({ name: name === '' ? null : name })) {
-      this.toasts.success({
-        icon: 'person',
-        title: `Playing as ${this.auth.user()?.username ?? 'guest'}`,
-        text: 'Make an account to be on the leaderboards.',
-      });
-      await this.enter();
-    }
+    const name = this.username().trim();
+    if (await this.auth.playAsGuest({ name: name === '' ? null : name })) await this.enter();
   }
 
-  protected async login(): Promise<void> {
-    if (!checkForm(this.loginForm)) return;
-    const loggedIn = await this.auth.login({
-      username: this.username(),
-      password: this.loginForm.controls.password.value,
-    });
-    if (loggedIn) await this.welcomeBack();
-  }
-
-  protected async register(): Promise<void> {
-    if (!checkForm(this.registerForm)) return;
-    const { email, password } = this.registerForm.getRawValue();
-    const registered = await this.auth.register({
-      username: this.username(),
-      password,
-      email: normalizeEmail(email),
-    });
-    if (registered) {
-      this.toasts.success({
-        icon: 'person',
-        title: `Welcome, ${this.username()}!`,
-        text: 'Your account is ready.',
-      });
-      await this.enter();
-    }
-  }
-
-  protected go(step: Step): void {
-    if (step === 'username') {
-      this.loginForm.reset();
-      this.registerForm.reset();
-      this.offerPasskeysOnRender();
-    } else {
-      this.stopPasskey();
-    }
-    this.step.set(step);
-  }
-
-  private stopPasskey(): void {
-    this.passkeyAttempt.abort();
-    stopPasskeyPrompt();
-  }
-
-  private offerPasskeysOnRender(): void {
-    afterNextRender(() => void this.offerPasskeys(), { injector: this.injector });
-  }
-
-  private async offerPasskeys(): Promise<void> {
-    if (this.step() !== 'username' || !(await passkeyAutofillWorks())) return;
-    await this.signInWithPasskey(true);
-  }
-
-  private async welcomeBack(): Promise<void> {
-    this.toasts.success({
-      icon: 'person',
-      title: `Welcome back, ${this.auth.user()?.username ?? this.username()}!`,
-      text: "You're logged in.",
-    });
-    await this.enter();
-  }
-
-  private async enter(): Promise<void> {
+  protected async enter(): Promise<void> {
     const target = this.returnUrl();
     const safe = target && target.startsWith('/') && !target.startsWith('//') ? target : '/';
     await this.router.navigateByUrl(safe);

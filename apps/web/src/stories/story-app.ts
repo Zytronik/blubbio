@@ -5,8 +5,13 @@ import {
   withInterceptors,
   type HttpInterceptorFn,
 } from '@angular/common/http';
-import { inject, provideAppInitializer } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { InjectionToken, inject, provideAppInitializer } from '@angular/core';
+import {
+  provideRouter,
+  withComponentInputBinding,
+  withNavigationErrorHandler,
+} from '@angular/router';
+import { recoverFromMissingPage } from '../app/core/navigation/page-not-loaded';
 import {
   DEFAULT_SETTINGS,
   type MatchClientEvents,
@@ -34,6 +39,8 @@ import {
 } from './sample-data';
 
 export const PENDING = Symbol('pending');
+
+const STORY_APPS = new InjectionToken<readonly true[]>('storyApp() decorators');
 
 export class ApiError {
   constructor(
@@ -132,10 +139,18 @@ export function storyApp({
   };
   return applicationConfig({
     providers: [
-      provideRouter([{ path: '**', children: [] }], withComponentInputBinding()),
+      provideRouter(
+        [{ path: '**', children: [] }],
+        withComponentInputBinding(),
+        withNavigationErrorHandler(recoverFromMissingPage),
+      ),
       provideHttpClient(withInterceptors([fakeApi(answers)])),
+      { provide: STORY_APPS, useValue: true, multi: true },
       { provide: SocketService, useFactory: () => fakeSocket(socket, events) },
       provideAppInitializer(async (): Promise<void> => {
+        if (inject(STORY_APPS).length > 1) {
+          throw new Error('Two storyApp() decorators: the one in meta wins. Keep one per story.');
+        }
         const auth = inject(AuthStore);
         await init?.();
         if (session !== null) await auth.login({ username: '', password: '' });

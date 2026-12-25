@@ -3,18 +3,67 @@ import { defineSemanticTokens } from '@pandacss/dev';
 export const semanticTokens = defineSemanticTokens({
   colors: {
     bg: {
-      canvas: { value: '{colors.gray.950}' },
-      surface: { value: '{colors.gray.900}' },
-      raised: { value: '{colors.gray.800}' },
+      canvas: {
+        value: {
+          base: '{colors.gray.950}',
+          _galaxy: '{colors.space.950}',
+          _paper: '{colors.paper.50}',
+        },
+      },
+      surface: {
+        value: {
+          base: '{colors.gray.900}',
+          _galaxy: '{colors.space.800}',
+          _paper: '{colors.paper.100}',
+        },
+      },
+      raised: {
+        value: {
+          base: '{colors.gray.800}',
+          _galaxy: '{colors.space.700}',
+          _paper: '{colors.paper.100}',
+        },
+      },
       overlay: { value: '{colors.blackAlpha.70}' },
-      input: { value: '{colors.gray.950}' },
+      input: {
+        value: {
+          base: '{colors.gray.950}',
+          _galaxy: '{colors.space.950}',
+          _paper: '{colors.gray.50}',
+        },
+      },
       clear: { value: '{colors.transparent}' },
     },
     fg: {
-      default: { value: '{colors.gray.50}' },
-      muted: { value: '{colors.gray.300}' },
-      subtle: { value: '{colors.gray.500}' },
-      inverted: { value: '{colors.gray.950}' },
+      default: {
+        value: {
+          base: '{colors.gray.50}',
+          _galaxy: '{colors.paper.50}',
+          _paper: '{colors.space.950}',
+        },
+      },
+      muted: {
+        value: {
+          base: '{colors.gray.300}',
+          _galaxy: '{colors.paper.300}',
+          _paper: '{colors.paper.600}',
+        },
+      },
+      subtle: {
+        value: {
+          base: '{colors.gray.500}',
+          _galaxy: '{colors.lavender.500}',
+          _paper: '{colors.paper.600}',
+        },
+      },
+      inverted: {
+        value: {
+          base: '{colors.gray.950}',
+          _galaxy: '{colors.space.950}',
+          _paper: '{colors.paper.50}',
+        },
+      },
+      onAccent: { value: { base: '{colors.gray.950}', _galaxy: '{colors.paper.50}' } },
     },
     mode: {
       multiplayer: { value: '{colors.magenta.500}' },
@@ -38,7 +87,34 @@ export const semanticTokens = defineSemanticTokens({
       p: { value: '{colors.tint.cyan}' },
     },
     accent: {
-      default: { value: '{colors.teal.500}' },
+      default: { value: { base: '{colors.teal.500}', _galaxy: '{colors.magenta.500}' } },
+      focus: {
+        value: {
+          base: '{colors.teal.500}',
+          _galaxy: '{colors.fg.default}',
+          _paper: '{colors.fg.default}',
+        },
+      },
+    },
+    sky: {
+      star: { value: '{colors.paper.50}' },
+      spark: { value: '{colors.yellow.400}' },
+      line: { value: '{colors.paperAlpha.25}' },
+      faint: { value: '{colors.paperAlpha.10}' },
+      name: { value: '{colors.paperAlpha.45}' },
+      horizon: { value: '{colors.space.800}' },
+      shine: { value: '{colors.whiteAlpha.60}' },
+      shade: { value: '{colors.blackAlpha.28}' },
+      mark: { value: '{colors.blackAlpha.15}' },
+      ink: { value: '{colors.space.950}' },
+    },
+    moon: {
+      channel: { value: '{colors.sky.500}' },
+      roadmap: { value: '{colors.orchid.500}' },
+      wiki: { value: '{colors.paper.50}' },
+      patchNotes: { value: '{colors.orange.500}' },
+      desktopApp: { value: '{colors.lavender.500}' },
+      admin: { value: '{colors.yellow.400}' },
     },
     graph: {
       shots: { value: '{colors.teal.500}' },
@@ -57,16 +133,49 @@ export const semanticTokens = defineSemanticTokens({
       burning: { value: '{colors.tint.burning}' },
     },
     border: {
-      subtle: { value: '{colors.gray.800}' },
-      strong: { value: '{colors.gray.500}' },
+      subtle: {
+        value: {
+          base: '{colors.gray.800}',
+          _galaxy: '{colors.paperAlpha.25}',
+          _paper: '{colors.paper.300}',
+        },
+      },
+      strong: {
+        value: {
+          base: '{colors.gray.500}',
+          _galaxy: '{colors.paper.300}',
+          _paper: '{colors.paper.600}',
+        },
+      },
       clear: { value: '{colors.transparent}' },
     },
     status: {
-      error: { value: '{colors.red.400}' },
-      errorBg: { value: '{colors.red.700}' },
+      error: {
+        value: {
+          base: '{colors.red.400}',
+          _galaxy: '{colors.red.400}',
+          _paper: '{colors.red.700}',
+        },
+      },
+      errorBg: { value: '{colors.red.400}' },
       success: { value: '{colors.green.500}' },
-      successBg: { value: '{colors.green.700}' },
+      successBg: { value: '{colors.green.500}' },
       warning: { value: '{colors.yellow.400}' },
+    },
+  },
+  shadows: {
+    wordmark: { value: 'calc(var(--stage) * 10) calc(var(--stage) * 10) 0 {colors.magenta.500}' },
+    cardMultiplayer: { value: '16px 16px 0 {colors.magenta.500}' },
+    cardSingleplayer: { value: '16px 16px 0 {colors.teal.500}' },
+    cardConfig: { value: '16px 16px 0 {colors.yellow.400}' },
+    toastSuccess: { value: '6px 6px 0 {colors.status.successBg}' },
+    toastError: { value: '6px 6px 0 {colors.status.errorBg}' },
+    pop: {
+      value: {
+        base: '6px 6px 0 {colors.gray.50}',
+        _galaxy: '6px 6px 0 {colors.paper.50}',
+        _paper: '6px 6px 0 {colors.space.950}',
+      },
     },
   },
   spacing: {
@@ -74,5 +183,10 @@ export const semanticTokens = defineSemanticTokens({
     field: { value: '{spacing.8}' },
     stack: { value: '{spacing.16}' },
     section: { value: '{spacing.32}' },
+    greetingTop: {
+      value: { base: 'max(96px, calc(var(--stage) * 92))', _wide: 'calc(var(--stage) * 66)' },
+    },
+    queueBottom: { value: { base: '{spacing.16}', _wide: 'calc(var(--stage) * 48 + 84px)' } },
+    queueStart: { value: { base: '{spacing.16}', _wide: 'calc(50vw - var(--stage) * 660)' } },
   },
 });

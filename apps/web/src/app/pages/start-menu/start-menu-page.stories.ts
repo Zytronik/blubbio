@@ -1,15 +1,29 @@
-import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular-vite';
+import {
+  applicationConfig,
+  componentWrapperDecorator,
+  moduleMetadata,
+  type Meta,
+  type StoryObj,
+} from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
+import { GALAXY_PAGE, ON_A_PHONE, ON_A_TABLET, inTheGalaxy } from '../../../stories/galaxy';
+import { IN_THE_QUEUE } from '../../../stories/ranked-queue';
+import { FRIENDS, PROFILE, STANDING } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { DESKTOP_SYSTEM } from '../../core/desktop/desktop-app';
 import { wait } from '../../core/time/timers';
+import { Dialog } from '../../features/dialog/dialog';
+import { RankedQueue } from '../../features/ranked-queue/ranked-queue';
 import { StartMenuPage } from './start-menu-page';
+
+const RANKED = { 'GET profiles/Zytronik': { ...PROFILE, ranked: STANDING } };
 
 const meta: Meta<StartMenuPage> = {
   title: 'Pages/Start menu/Page',
   component: StartMenuPage,
-  parameters: { layout: 'fullscreen' },
+  parameters: GALAXY_PAGE,
+  decorators: inTheGalaxy,
 };
 export default meta;
 
@@ -17,7 +31,7 @@ type Story = StoryObj<StartMenuPage>;
 
 export const Menu: Story = {
   decorators: [
-    storyApp(),
+    storyApp({ api: RANKED }),
     applicationConfig({ providers: [{ provide: DESKTOP_SYSTEM, useValue: 'mac' }] }),
   ],
   play: async ({ canvas, canvasElement }) => {
@@ -28,7 +42,78 @@ export const Menu: Story = {
     await expect(canvasElement.querySelector('[title]')).toBeNull();
   },
 };
-export const Admin: Story = { decorators: [storyApp({ session: 'admin' })] };
+export const SingleplayerPicked: Story = {
+  decorators: [storyApp({ api: RANKED })],
+  play: async ({ canvas }) => {
+    await userEvent.hover(await canvas.findByRole('link', { name: 'Singleplayer' }));
+    await canvas.findByRole('heading', { name: 'Singleplayer' });
+    await expect(canvas.getByRole('link', { name: 'Launch Singleplayer' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/solo$/),
+    );
+  },
+};
+export const ConfigurationPicked: Story = {
+  decorators: [storyApp({ api: RANKED })],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('heading', { name: 'Multiplayer' });
+    await userEvent.keyboard('{ArrowLeft}');
+    await canvas.findByRole('heading', { name: 'Configuration' });
+    await expect(canvas.getByRole('link', { name: 'Configuration' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await canvas.findByRole('heading', { name: 'Multiplayer' });
+    await userEvent.keyboard('{ArrowLeft}');
+  },
+};
+export const FriendRequests: Story = {
+  decorators: [storyApp({ api: { ...RANKED, 'GET friends': FRIENDS } })],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('link', { name: `Channel (${FRIENDS.incoming.length})` });
+  },
+};
+export const WaitingForARankedMatch: Story = {
+  decorators: [
+    componentWrapperDecorator((story) => `${story}<app-ranked-queue />`),
+    moduleMetadata({ imports: [RankedQueue] }),
+    storyApp({
+      api: RANKED,
+      ...IN_THE_QUEUE,
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await wait(1200);
+    const bar = (await canvas.findByRole('status')).getBoundingClientRect();
+    await expect(bar.top).toBeGreaterThan(0);
+    await expect(bar.bottom).toBeLessThanOrEqual(innerHeight);
+    scrollTo(0, document.documentElement.scrollHeight);
+    for (const name of ['Wiki', 'Patch notes', 'Configuration']) {
+      const link = canvas.getByRole('link', { name }).getBoundingClientRect();
+      await expect(bar.bottom <= link.top || bar.top >= link.bottom).toBe(true);
+    }
+  },
+};
+export const BehindADialog: Story = {
+  decorators: [storyApp({ api: RANKED })],
+  render: () => ({
+    moduleMetadata: { imports: [Dialog] },
+    template: '<app-start-menu-page /><app-dialog [open]="true" title="What\'s new" />',
+  }),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('dialog', { name: "What's new" });
+    const { href } = location;
+    await userEvent.keyboard('{Enter}{ArrowRight}');
+    await wait(100);
+    await expect(location.href).toBe(href);
+    await expect(document.body).toHaveFocus();
+  },
+};
+export const Guest: Story = { decorators: [storyApp({ session: 'guest' })] };
+export const Admin: Story = {
+  decorators: [storyApp({ session: 'admin', api: RANKED })],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('link', { name: 'Admin' });
+  },
+};
 export const WithoutDesktopApp: Story = {
   decorators: [
     storyApp(),
@@ -88,5 +173,31 @@ export const EscapeInTheDesktopApp: Story = {
     await userEvent.keyboard('{Escape}');
     await wait(50);
     await expect(canvas.queryByRole('dialog')).toBeNull();
+  },
+};
+
+export const OnAPhone: Story = {
+  globals: ON_A_PHONE,
+  decorators: [storyApp({ session: 'guest' })],
+};
+export const ConfigurationOnAPhone: Story = {
+  globals: ON_A_PHONE,
+  decorators: [storyApp({ api: RANKED })],
+  play: async ({ canvas }) => {
+    await userEvent.hover(await canvas.findByRole('link', { name: 'Configuration' }));
+    const title = await canvas.findByRole('heading', { name: 'Configuration' });
+    const text = document.createRange();
+    text.selectNodeContents(title);
+    const card = title.parentElement?.getBoundingClientRect() ?? new DOMRect();
+    await expect(text.getBoundingClientRect().right).toBeLessThan(card.right - 16);
+  },
+};
+export const OnATablet: Story = {
+  globals: ON_A_TABLET,
+  decorators: [storyApp({ api: RANKED })],
+  play: async ({ canvas }) => {
+    const moons = within(await canvas.findByRole('navigation', { name: 'More' }));
+    const rows = moons.getAllByRole('link').map(({ offsetTop }) => offsetTop);
+    await expect(new Set(rows).size).toBe(1);
   },
 };

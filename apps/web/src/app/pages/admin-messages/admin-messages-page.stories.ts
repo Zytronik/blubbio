@@ -1,18 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent } from 'storybook/test';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
-import { Toaster } from '../../features/toaster/toaster';
+import { withToaster } from '../../../stories/toaster';
 import { AdminMessagesPage } from './admin-messages-page';
 
 const meta: Meta<AdminMessagesPage> = {
   title: 'Pages/Admin messages/Page',
   component: AdminMessagesPage,
   parameters: { layout: 'fullscreen' },
-  render: (args) => ({
-    props: args,
-    moduleMetadata: { imports: [Toaster] },
-    template: '<app-admin-messages-page [to]="to" /><app-toaster />',
-  }),
+  decorators: withToaster,
 };
 export default meta;
 

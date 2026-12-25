@@ -1,5 +1,6 @@
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { inBothGalaxyLooks } from '../../../stories/galaxy';
 import { FieldControl, FormField } from './form-field';
 import { required } from '../../core/forms/validators';
 
@@ -45,3 +46,20 @@ export const Filled: Story = { args: { value: 'Zytronik' } };
 export const Invalid: Story = { args: { touched: true } };
 export const Disabled: Story = { args: { value: 'Zytronik', disabled: true } };
 export const Pending: Story = { args: { value: 'Zytronik', pending: true } };
+export const InTheGalaxy: Story = {
+  render: (args) => ({
+    props: {
+      empty: control(args),
+      filled: control({ ...args, value: 'Zytronik' }),
+      invalid: control({ ...args, touched: true }),
+      disabled: control({ ...args, value: 'Zytronik', disabled: true }),
+    },
+    template: inBothGalaxyLooks(`
+      <app-form-field label="Empty" hint="A hint."><input appFieldControl [formControl]="empty" /></app-form-field>
+      <app-form-field label="Filled"><input appFieldControl [formControl]="filled" /></app-form-field>
+      <app-form-field label="Invalid"><input appFieldControl [formControl]="invalid" /></app-form-field>
+      <app-form-field label="Pending" [pending]="true"><input appFieldControl [formControl]="filled" /></app-form-field>
+      <app-form-field label="Disabled"><input appFieldControl [formControl]="disabled" /></app-form-field>
+    `),
+  }),
+};

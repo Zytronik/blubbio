@@ -1,15 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect } from 'storybook/test';
+import { expect, userEvent } from 'storybook/test';
 import {
   HIGHSCORE_LEADERBOARD,
   HIGHSCORE_SEASONS,
   LEADERBOARD,
   NO_SPRINTS,
+  SESSIONS,
   SURVIVAL_LEADERBOARD,
   SURVIVAL_SEASONS,
 } from '../../../stories/sample-data';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
-import { Toaster } from '../toaster/toaster';
+import { withToaster } from '../../../stories/toaster';
 import { SoloLeaderboard } from './solo-leaderboard';
 
 const meta: Meta<SoloLeaderboard> = {
@@ -31,6 +32,38 @@ export const Global: Story = {
       api: { 'GET solo/sprint/leaderboard': LEADERBOARD, 'GET solo/sprint/mine': LEADERBOARD },
     }),
   ],
+};
+export const National: Story = {
+  decorators: [storyApp({ api: { 'GET solo/sprint/leaderboard': LEADERBOARD } })],
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('tab', { name: 'National (CH)' }));
+    await canvas.findByRole('table');
+  },
+};
+export const CountryUnknown: Story = {
+  decorators: [
+    storyApp({
+      api: {
+        'POST auth/login': { ...SESSIONS.user, user: { ...SESSIONS.user.user, country: null } },
+        'GET solo/sprint/leaderboard': LEADERBOARD,
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('tab', { name: 'National' }));
+    await canvas.findByText("We couldn't tell which country you're playing from.");
+  },
+};
+export const Me: Story = {
+  decorators: [
+    storyApp({
+      api: { 'GET solo/sprint/leaderboard': NO_SPRINTS, 'GET solo/sprint/mine': LEADERBOARD },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('tab', { name: 'Me' }));
+    await canvas.findByRole('table');
+  },
 };
 export const Highscore: Story = {
   args: { mode: 'highscore' },
@@ -79,15 +112,22 @@ export const Failed: Story = {
     storyApp({
       api: { 'GET solo/sprint/leaderboard': new ApiError(500, 'Something went wrong.') },
     }),
+    ...withToaster,
   ],
-  render: () => ({
-    moduleMetadata: { imports: [Toaster] },
-    template: '<app-solo-leaderboard mode="sprint" /><app-toaster />',
-  }),
   play: async ({ canvas }) => {
     const alert = await canvas.findByRole('alert');
     await expect(alert).toHaveTextContent("The leaderboard couldn't load");
     await expect(alert).toHaveTextContent('Something went wrong.');
     await expect(canvas.getAllByRole('alert')).toHaveLength(1);
+  },
+};
+export const SeasonsFailed: Story = {
+  decorators: [
+    storyApp({ api: { 'GET solo/sprint/seasons': new ApiError(500, 'Something went wrong.') } }),
+  ],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      "The leaderboard couldn't load. Something went wrong.",
+    );
   },
 };

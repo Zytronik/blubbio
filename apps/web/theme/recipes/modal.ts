@@ -23,6 +23,7 @@ export const modal = defineSlotRecipe({
       bg: 'bg.surface',
       rounded: 'md',
       shadow: 'raised',
+      _galaxy: { rounded: 'card' },
       animation: 'slideIn',
     },
     header: {
@@ -33,7 +34,7 @@ export const modal = defineSlotRecipe({
       pt: 'section',
       px: 'section',
     },
-    title: { textStyle: 'heading.sub' },
+    title: { textStyle: 'heading.sub', _galaxy: { textStyle: 'galaxy.heading' } },
     body: {
       display: 'flex',
       flexDir: 'column',

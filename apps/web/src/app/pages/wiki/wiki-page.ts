@@ -1,15 +1,6 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  afterRenderEffect,
-  computed,
-  inject,
-  input,
-} from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { css } from 'styled-system/css';
 import { AudioService } from '../../core/audio/audio.service';
 import { wikiPage } from '../../core/wiki/wiki-pages';
@@ -44,29 +35,19 @@ export class WikiPage {
   readonly page = input.required<string>();
 
   private readonly router = inject(Router);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly audio = inject(AudioService);
   private readonly settings = inject(WikiSettingsStore);
-  private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
 
   protected readonly entry = computed(() => wikiPage(this.page()) ?? null);
   protected readonly html = computed<SafeHtml | null>(() => {
     const entry = this.entry();
     return entry
-      ? this.sanitizer.bypassSecurityTrustHtml(renderWiki(this.settings.fill(entry.body)))
+      ? this.sanitizer.bypassSecurityTrustHtml(
+          renderWiki(this.settings.fill(entry.body), this.page()),
+        )
       : null;
   });
-
-  constructor() {
-    afterRenderEffect(() => {
-      this.page();
-      const id = this.fragment();
-      const target = id ? this.host.nativeElement.querySelector(`#${CSS.escape(id)}`) : null;
-      if (target) target.scrollIntoView();
-      else window.scrollTo(0, 0);
-    });
-  }
 
   protected hover(event: MouseEvent): void {
     const anchor = linkAt(event.target);

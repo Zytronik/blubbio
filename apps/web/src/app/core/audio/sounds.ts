@@ -1,7 +1,7 @@
 export const SFX = {
-  menuHover: { file: 'menu-hover.mp3', volume: 0.05 },
-  menuFront: { file: 'menu-front.mp3', volume: 0.3 },
-  menuBack: { file: 'menu-back.mp3', volume: 0.3 },
+  menuHover: { file: 'menu-hover.mp3', volume: 0.11 },
+  menuFront: { file: 'menu-front.mp3', volume: 0.52 },
+  menuBack: { file: 'menu-back.mp3', volume: 0.41 },
   play: { file: 'button-play.mp3', volume: 0.3 },
   shoot: { file: 'shoot.mp3', volume: 0.3 },
   clear: { file: 'clear.mp3', volume: 0.5 },

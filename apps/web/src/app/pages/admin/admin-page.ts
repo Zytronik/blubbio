@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  resource,
+  type ResourceRef,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SOLO_MODES } from '@blubbio/shared';
 import { css } from 'styled-system/css';
@@ -7,7 +14,10 @@ import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { Screen } from '../../ui/screen/screen';
 import { AdminApiService } from '../../core/admin/admin-api.service';
 import { liveResource } from '../../core/api/live';
+import { loaded } from '../../core/api/loaded';
 import { FormButton } from '../../ui/form-button/form-button';
+
+const unknown = (source: ResourceRef<unknown>): string => (source.error() ? "Couldn't load." : '…');
 
 @Component({
   selector: 'app-admin-page',
@@ -36,8 +46,9 @@ export class AdminPage {
   private readonly users = resource({ loader: () => this.api.users({ search: '', page: 1 }) });
 
   protected readonly modes = computed(() => {
-    const games = this.games.value();
-    const rooms = this.rooms.value();
+    const games = loaded(this.games);
+    const rooms = loaded(this.rooms);
+    const users = loaded(this.users);
     const players = rooms?.reduce((sum, room) => sum + room.players.length, 0) ?? 0;
     const playing = rooms?.filter((room) => room.status === 'playing').length ?? 0;
     return [
@@ -46,7 +57,7 @@ export class AdminPage {
         path: `/admin/${mode}`,
         summary:
           games === undefined
-            ? '…'
+            ? unknown(this.games)
             : `${games.filter((game) => game.mode === mode).length} running`,
       })),
       {
@@ -54,7 +65,7 @@ export class AdminPage {
         path: '/admin/ranked',
         summary:
           rooms === undefined
-            ? '…'
+            ? unknown(this.rooms)
             : `${rooms.filter((room) => room.ranked && room.status === 'playing').length} running`,
       },
       {
@@ -62,13 +73,13 @@ export class AdminPage {
         path: '/admin/rooms',
         summary:
           rooms === undefined
-            ? '…'
+            ? unknown(this.rooms)
             : `${rooms.length} rooms · ${players} players · ${playing} playing`,
       },
       {
         label: 'Users',
         path: '/admin/users',
-        summary: this.users.hasValue() ? `${this.users.value().total} accounts` : '…',
+        summary: users === undefined ? unknown(this.users) : `${users.total} accounts`,
       },
       { label: 'Messages', path: '/admin/messages', summary: 'To everyone or one player' },
       {

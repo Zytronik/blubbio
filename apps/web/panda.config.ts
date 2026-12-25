@@ -1,10 +1,15 @@
 import { defineConfig } from '@pandacss/dev';
 import { globalCss } from './theme/global-css';
+import { animationStyles } from './theme/animation-styles';
 import { layerStyles } from './theme/layer-styles';
 import { recipes, slotRecipes } from './theme/recipes';
 import { semanticTokens } from './theme/semantic-tokens';
 import { textStyles } from './theme/text-styles';
 import { tokens } from './theme/tokens';
+
+const onStage =
+  (property: string) =>
+  (units: number): Record<string, string> => ({ [property]: `calc(var(--stage) * ${units})` });
 
 export default defineConfig({
   preflight: true,
@@ -15,8 +20,35 @@ export default defineConfig({
   globalCss,
   conditions: {
     extend: {
+      galaxy: '[data-galaxy] &',
+      paper: '[data-paper] &',
+      wide: '@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape)',
+      touch: '@media (hover: none)',
       groupOpen: '.group:is([open]) &',
       groupSelected: '.group:is([data-selected=true]) &',
+    },
+  },
+  utilities: {
+    extend: {
+      stageX: { className: 'stage-x', values: { type: 'number' }, transform: onStage('left') },
+      stageY: { className: 'stage-y', values: { type: 'number' }, transform: onStage('top') },
+      stageW: { className: 'stage-w', values: { type: 'number' }, transform: onStage('width') },
+      stagePt: {
+        className: 'stage-pt',
+        values: { type: 'number' },
+        transform: onStage('paddingBlockStart'),
+      },
+      stagePs: {
+        className: 'stage-ps',
+        values: { type: 'number' },
+        transform: onStage('paddingInlineStart'),
+      },
+      after: {
+        className: 'after',
+        values: { type: 'number' },
+        transform: (ms: number): Record<string, string> => ({ '--after': `${ms}ms` }),
+      },
+      stageH: { className: 'stage-h', values: { type: 'number' }, transform: onStage('height') },
     },
   },
   theme: {
@@ -29,6 +61,7 @@ export default defineConfig({
     tokens,
     semanticTokens,
     textStyles,
+    animationStyles,
     layerStyles,
     recipes,
     slotRecipes,
@@ -44,6 +77,26 @@ export default defineConfig({
         from: { opacity: '0', transform: 'translateY(8px)' },
         to: { opacity: '1', transform: 'translateY(0)' },
       },
+      toastIn: { from: { opacity: '0', translate: '0 24px', scale: '0.9' } },
+      rise: { from: { opacity: '0', translate: '0 24px' } },
+      ascend: { from: { translate: '0 12%' } },
+      pop: { from: { opacity: '0', scale: '0.8' } },
+      glideIn: { from: { opacity: '0', translate: '48px 0' } },
+      ring: {
+        '20%': { rotate: '16deg' },
+        '45%': { rotate: '-12deg' },
+        '70%': { rotate: '7deg' },
+        '88%': { rotate: '-3deg' },
+      },
+      float: { '50%': { translate: 'var(--float-to)', rotate: 'var(--float-tilt)' } },
+      turn: { to: { rotate: '360deg' } },
+      twinkle: { '0%, 100%': { opacity: '1' }, '50%': { opacity: '0.35' } },
+      fadeOut: { to: { opacity: '0' } },
+      fromLeft: { from: { opacity: '0', translate: '-120% 0' } },
+      fromRight: { from: { opacity: '0', translate: '120% 0' } },
+      toLeft: { to: { opacity: '0', translate: '-120% 0' } },
+      toRight: { to: { opacity: '0', translate: '120% 0' } },
+      flyPast: { to: { opacity: '0', scale: '1.2' } },
     },
   },
   staticCss: {

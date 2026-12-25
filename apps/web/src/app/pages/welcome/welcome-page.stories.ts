@@ -1,24 +1,23 @@
-import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
-import { LINUX_APP, OLD_MAC_APP, WINDOWS_APP, visitWith } from '../../../stories/desktop-app';
-import { waitingForBrowser } from '../../core/auth/browser-passkey';
-import { wait } from '../../core/time/timers';
-import { ToastStore } from '../../core/toasts/toast.store';
+import { GALAXY_PAGE, ON_A_PHONE, ON_A_TABLET, inTheGalaxy } from '../../../stories/galaxy';
 import { WelcomePage } from './welcome-page';
 
 const meta: Meta<WelcomePage> = {
   title: 'Pages/Welcome/Page',
   component: WelcomePage,
-  parameters: { layout: 'fullscreen' },
+  parameters: GALAXY_PAGE,
+  decorators: inTheGalaxy,
 };
 export default meta;
 
 type Story = StoryObj<WelcomePage>;
 
-export const EnterUsername: Story = {
-  decorators: [storyApp({ session: null, api: { 'POST auth/passkeys/options': PENDING } })],
+const PASSKEYS_WAIT = { 'POST auth/passkeys/options': PENDING };
+
+export const LogIn: Story = {
+  decorators: [storyApp({ session: null, api: PASSKEYS_WAIT })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByLabelText('Username')).toHaveAttribute(
@@ -31,198 +30,199 @@ export const EnterUsername: Story = {
   },
 };
 
-const openedInBrowser: string[] = [];
+type Canvas = ReturnType<typeof within>;
 
-function sendLink(detail: string): void {
-  window.dispatchEvent(new CustomEvent('blubbio:link', { detail }));
+async function logIn(canvas: Canvas): Promise<void> {
+  await userEvent.type(await canvas.findByLabelText('Username'), 'Zytronik');
+  await userEvent.type(canvas.getByLabelText('Password'), 'not the password');
+  await userEvent.click(canvas.getByRole('button', { name: 'Log in' }));
 }
 
-function answerTo(challenge: string): string {
-  const clientDataJSON = btoa(JSON.stringify({ challenge }));
-  return `blubbio://passkey#${encodeURIComponent(JSON.stringify({ id: 'AQ', response: { clientDataJSON } }))}`;
+function placeOf(element: HTMLElement): { top: number; height: number } {
+  const card = element.closest<HTMLElement>('[data-paper]');
+  return { top: element.offsetTop, height: card?.offsetHeight ?? 0 };
 }
 
-export const MacDesktopApp: Story = {
-  tags: ['!autodocs'],
-  decorators: [
-    storyApp({
-      session: null,
-      api: {
-        'POST auth/passkeys/options': { token: 'token', options: { challenge: 'AQ-_' } },
-        'POST auth/passkeys/login': PENDING,
-      },
-    }),
-  ],
-  beforeEach: (): (() => void) => {
-    const { open } = window;
-    openedInBrowser.length = 0;
-    window.open = (url): null => {
-      openedInBrowser.push(String(url));
-      return null;
-    };
-    const leave = visitWith(`${OLD_MAC_APP} PasskeysInBrowser`);
-    return (): void => {
-      window.open = open;
-      leave();
-    };
-  },
-  play: async ({ canvas }) => {
-    const signIn = await canvas.findByRole('button', { name: 'Sign in with a passkey' });
-    signIn.click();
-    signIn.click();
-    await waitFor(() => expect(openedInBrowser).toEqual(['/app-passkey?challenge=AQ-_']));
-    await canvas.findByRole('status');
-    sendLink('blubbio://passkey#%7Bnonsense');
-    sendLink(answerTo('an-older-tab'));
-    await expect(waitingForBrowser()).toBe(true);
-    sendLink(answerTo('AQ-_'));
-    await waitFor(() => expect(signIn).toHaveAttribute('aria-busy', 'true'));
-    await expect(canvas.queryByRole('status')).toBeNull();
-  },
-};
+async function fillRegister(canvas: Canvas): Promise<void> {
+  await userEvent.type(await canvas.findByLabelText('Username'), 'NewPlayer');
+  await userEvent.type(canvas.getByLabelText('Password'), 'a long password');
+  await userEvent.type(canvas.getByLabelText('Repeat password'), 'a long password');
+}
 
-export const OldMacDesktopApp: Story = {
-  tags: ['!autodocs'],
-  decorators: [storyApp({ session: null })],
-  beforeEach: () => visitWith(OLD_MAC_APP),
+async function expectAllDisabledBut(canvas: Canvas, name: string): Promise<void> {
+  const pressed = canvas.getByRole('button', { name });
+  await expect(pressed).toHaveAttribute('aria-busy', 'true');
+  for (const control of [...canvas.getAllByRole('button'), ...canvas.getAllByRole('tab')]) {
+    await expect(control).toBeDisabled();
+    if (control !== pressed) await expect(control).not.toHaveAttribute('aria-busy');
+  }
+  await expect(canvas.getByLabelText('Username')).toHaveAttribute('readonly');
+}
+
+export const LoggingIn: Story = {
+  decorators: [storyApp({ session: null, api: { ...PASSKEYS_WAIT, 'POST auth/login': PENDING } })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('button', { name: 'Play as guest' });
-    await expect(canvas.queryByRole('button', { name: 'Sign in with a passkey' })).toBeNull();
+    await logIn(canvas);
+    await expectAllDisabledBut(canvas, 'Log in');
   },
 };
 
-export const LinuxDesktopApp: Story = {
-  ...OldMacDesktopApp,
-  beforeEach: () => visitWith(LINUX_APP),
-};
-
-const passkeyPrompts: CredentialRequestOptions[] = [];
-const conditionalMediation = PublicKeyCredential.isConditionalMediationAvailable;
-
-function pickAPasskeyOnce(): () => void {
-  passkeyPrompts.length = 0;
-  PublicKeyCredential.isConditionalMediationAvailable = (): Promise<boolean> =>
-    Promise.resolve(true);
-  const bytes = new Uint8Array([1]).buffer;
-  const chosen = {
-    id: 'AQ',
-    rawId: bytes,
-    type: 'public-key',
-    response: { authenticatorData: bytes, clientDataJSON: bytes, signature: bytes },
-    getClientExtensionResults: (): object => ({}),
-  };
-  navigator.credentials.get = (options): Promise<Credential | null> => {
-    passkeyPrompts.push(options ?? {});
-    return passkeyPrompts.length === 1
-      ? Promise.resolve(chosen as unknown as Credential)
-      : new Promise<never>(() => undefined);
-  };
-  return (): void => {
-    PublicKeyCredential.isConditionalMediationAvailable = conditionalMediation;
-    Reflect.deleteProperty(navigator.credentials, 'get');
-  };
-}
-
-export const WindowsDesktopApp: Story = {
-  tags: ['!autodocs'],
-  beforeEach: (): (() => void) => {
-    const restore = pickAPasskeyOnce();
-    const leave = visitWith(WINDOWS_APP);
-    return (): void => {
-      leave();
-      restore();
-    };
-  },
+export const LogInRefused: Story = {
   decorators: [
     storyApp({
       session: null,
       api: {
-        'POST auth/passkeys/options': { token: 'token', options: { challenge: 'AQ' } },
-        'POST auth/passkeys/login': PENDING,
+        ...PASSKEYS_WAIT,
+        'POST auth/login': new ApiError(401, 'Wrong username or password.'),
       },
     }),
   ],
-  play: async ({ canvas }) => {
-    const signIn = await canvas.findByRole('button', { name: 'Sign in with a passkey' });
-    await wait(100);
-    await expect(passkeyPrompts).toEqual([]);
-    await userEvent.click(signIn);
-    await waitFor(() => expect(passkeyPrompts).toHaveLength(1));
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const username = await canvas.findByLabelText('Username');
+    const before = placeOf(username);
+    await logIn(canvas);
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Wrong username or password.');
+    await expect(placeOf(username)).toEqual(before);
   },
 };
 
-export const PasskeyRefused: Story = {
-  beforeEach: pickAPasskeyOnce,
+export const ForgotPassword: Story = {
+  decorators: [storyApp({ session: null, api: PASSKEYS_WAIT })],
+  play: async ({ canvas }) => {
+    const forgot = await canvas.findByRole('button', { name: 'Forgot your password?' });
+    forgot.focus();
+    await userEvent.keyboard('{Enter}');
+    await canvas.findByRole('heading', { name: 'Forgot your password?' });
+    await expect(forgot.closest('[inert]')).not.toBeNull();
+    await userEvent.tab();
+    await expect(canvas.getByRole('link', { name: /@/ })).toHaveFocus();
+    await userEvent.click(canvas.getByRole('button', { name: 'Back' }));
+    await canvas.findByRole('button', { name: 'Log in' });
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Back' })).toBeNull());
+    await userEvent.click(canvas.getByRole('button', { name: 'Forgot your password?' }));
+    await canvas.findByRole('heading', { name: 'Forgot your password?' });
+    await userEvent.click(canvas.getByRole('tab', { name: 'Log in' }));
+    await canvas.findByRole('heading', { name: 'Welcome!' });
+    await userEvent.click(canvas.getByRole('button', { name: 'Forgot your password?' }));
+    await waitFor(() => expect(canvas.queryByLabelText('Username')).toBeNull());
+  },
+};
+
+const NAME_FREE = { 'GET users/username-available': { available: true } };
+
+export const Register: Story = {
+  args: { start: 'register' },
+  decorators: [storyApp({ session: null, api: { ...PASSKEYS_WAIT, ...NAME_FREE } })],
+  play: async ({ canvas }) => {
+    await userEvent.type(await canvas.findByLabelText('Username'), 'NewPlayer');
+    await canvas.findByText('NewPlayer is free.');
+  },
+};
+
+export const SwitchedWithAName: Story = {
+  decorators: [storyApp({ session: null, api: { ...PASSKEYS_WAIT, ...NAME_FREE } })],
+  play: async ({ canvas }) => {
+    const name = await canvas.findByLabelText('Username');
+    await userEvent.type(name, 'NewPlayer');
+    await userEvent.click(canvas.getByRole('tab', { name: 'Register' }));
+    await canvas.findByText('NewPlayer is free.');
+    await waitFor(() => expect(canvas.getAllByLabelText('Username')).toHaveLength(1));
+    const kept = canvas.getByLabelText('Username');
+    await expect(kept).toHaveValue('NewPlayer');
+    await expect(kept).not.toHaveAttribute('aria-busy');
+  },
+};
+
+export const SwitchedBeforeTheAnswer: Story = {
+  decorators: [
+    storyApp({ session: null, api: { ...PASSKEYS_WAIT, 'GET users/username-available': PENDING } }),
+  ],
+  play: async ({ canvas }) => {
+    const name = await canvas.findByLabelText('Username');
+    await userEvent.type(name, 'NewPlayer');
+    await userEvent.click(canvas.getByRole('tab', { name: 'Register' }));
+    await canvas.findByLabelText('Repeat password');
+    await waitFor(() => expect(canvas.getAllByLabelText('Username')).toHaveLength(1));
+    await expect(canvas.getByLabelText('Username')).not.toHaveAttribute('aria-busy');
+  },
+};
+
+export const Registering: Story = {
+  args: { start: 'register' },
   decorators: [
     storyApp({
       session: null,
       api: {
-        'POST auth/passkeys/options': { token: 'token', options: { challenge: 'AQ' } },
-        'POST auth/passkeys/login': new ApiError(
-          401,
-          "This passkey doesn't belong to an account here.",
-        ),
+        ...PASSKEYS_WAIT,
+        'GET users/username-available': PENDING,
+        'POST auth/register': PENDING,
       },
     }),
   ],
-  play: async () => {
-    await waitFor(() => expect(passkeyPrompts).toHaveLength(2));
-    await expect(passkeyPrompts.map(({ mediation }) => mediation)).toEqual([
-      'conditional',
-      'conditional',
-    ]);
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await fillRegister(canvas);
+    const button = canvas.getByRole('button', { name: 'Register' });
+    await userEvent.click(button);
+    await expect(button).toBeDisabled();
+    await expectAllDisabledBut(canvas, 'Register');
   },
 };
 
-let toasts: InstanceType<typeof ToastStore> | null = null;
-
-function closeThePrompt(): () => void {
-  const restore = pickAPasskeyOnce();
-  navigator.credentials.get = (options): Promise<never> => {
-    passkeyPrompts.push(options ?? {});
-    return Promise.reject(new DOMException('Closed.', 'NotAllowedError'));
-  };
-  return restore;
-}
-
-export const PasskeyPromptClosed: Story = {
-  beforeEach: closeThePrompt,
+export const RegisterRefused: Story = {
+  args: { start: 'register' },
   decorators: [
     storyApp({
       session: null,
-      api: { 'POST auth/passkeys/options': { token: 'token', options: { challenge: 'AQ' } } },
-      init: (): void => {
-        toasts = inject(ToastStore);
+      api: {
+        ...PASSKEYS_WAIT,
+        ...NAME_FREE,
+        'POST auth/register': new ApiError(429, 'Too many tries. Wait a minute.'),
       },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await fillRegister(canvas);
+    await userEvent.click(canvas.getByRole('button', { name: 'Register' }));
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Too many tries.');
+  },
+};
+
+export const EnteringAsGuest: Story = {
+  decorators: [storyApp({ session: null, api: { ...PASSKEYS_WAIT, 'POST auth/guest': PENDING } })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Play as guest' }));
+    await expectAllDisabledBut(canvas, 'Play as guest');
+    await expect(canvas.queryByText('Enter your username.')).toBeNull();
+  },
+};
+
+export const GuestRefused: Story = {
+  decorators: [
+    storyApp({
+      session: null,
+      api: { ...PASSKEYS_WAIT, 'POST auth/guest': new ApiError(503, 'The server is starting.') },
     }),
   ],
   play: async ({ canvas }) => {
-    await waitFor(() => expect(passkeyPrompts).toHaveLength(1));
-    await userEvent.click(canvas.getByRole('button', { name: 'Sign in with a passkey' }));
-    await waitFor(() => expect(passkeyPrompts).toHaveLength(3));
-    await wait(100);
-    await expect(toasts?.toasts()).toEqual([]);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Play as guest' }));
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('The server is starting.');
   },
 };
 
-export const PasskeysNotLoaded: Story = {
-  beforeEach: pickAPasskeyOnce,
-  decorators: [
-    storyApp({
-      session: null,
-      api: { 'POST auth/passkeys/options': new ApiError(503, 'Back in a minute.') },
-      init: (): void => {
-        toasts = inject(ToastStore);
-      },
-    }),
-  ],
-  play: async () => {
-    await waitFor(() =>
-      expect(toasts?.toasts()).toMatchObject([
-        { title: "Passkeys couldn't load", text: 'Back in a minute.' },
-      ]),
-    );
-    await expect(passkeyPrompts).toEqual([]);
+export const OnAPhone: Story = {
+  globals: ON_A_PHONE,
+  decorators: [storyApp({ session: null, api: PASSKEYS_WAIT })],
+  play: async ({ canvas }) => {
+    const heightOf = (name: string): number => canvas.getByRole('button', { name }).offsetHeight;
+    await expect(heightOf('Sign in with a passkey')).toBe(heightOf('Log in'));
   },
+};
+export const OnATablet: Story = {
+  globals: ON_A_TABLET,
+  decorators: [storyApp({ session: null, api: PASSKEYS_WAIT })],
 };

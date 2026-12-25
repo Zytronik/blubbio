@@ -9,6 +9,12 @@ export const link = defineRecipe({
       name: { textDecoration: 'none', color: 'inherit', _hover: { textDecoration: 'underline' } },
       inline: { color: 'accent.default', _hover: { opacity: 'muted' } },
     },
+    tapArea: {
+      true: {
+        pos: 'relative',
+        _before: { content: '""', pos: 'absolute', insetY: '-12', insetX: '0' },
+      },
+    },
   },
   defaultVariants: { tone: 'nav' },
 });
