@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { css, cx } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
+import type { BackTarget } from '../../core/navigation/back-key';
 import { wikiPage } from '../../core/wiki/wiki-pages';
 import { WikiSettingsStore } from '../../core/wiki/wiki-settings.store';
 import { type PageMode, Screen } from '../../ui/screen/screen';
@@ -11,18 +12,17 @@ interface MenuText {
   label: string;
   text?: string;
   wiki?: string;
+  back?: boolean;
 }
 
 export interface MenuLink extends MenuText {
   path: string;
-  back?: boolean;
   action?: never;
 }
 
 interface MenuAction extends MenuText {
   action: () => void;
   path?: never;
-  back?: never;
 }
 
 export type MenuEntry = MenuLink | MenuAction;
@@ -35,13 +35,18 @@ type ShownEntry = MenuEntry & { about: string | null };
   imports: [RouterLink, MenuSound, Screen],
   host: { '[attr.title]': 'null' },
   template: `
-    <app-screen [title]="title()" [mode]="mode()" [backKey]="backPath()">
+    <app-screen [title]="title()" [mode]="mode()" [backKey]="backTarget()">
       @if (shown().length > 0) {
         <nav [class]="styles.links" aria-label="Go to">
           @for (link of shown(); track link.path ?? link.label) {
             <div [class]="styles.entry">
               @if (link.action) {
-                <button type="button" appMenuSound [class]="styles.action" (click)="link.action()">
+                <button
+                  type="button"
+                  [appMenuSound]="link.back ? 'back' : 'front'"
+                  [class]="styles.action"
+                  (click)="link.action()"
+                >
                   {{ link.label }}
                 </button>
               } @else {
@@ -72,9 +77,10 @@ export class MenuScreen {
   protected readonly shown = computed((): ShownEntry[] =>
     this.links().map((entry) => ({ ...entry, about: this.aboutOf(entry) })),
   );
-  protected readonly backPath = computed(
-    () => this.links().find((item) => item.back)?.path ?? null,
-  );
+  protected readonly backTarget = computed((): BackTarget | null => {
+    const entry = this.links().find((item) => item.back);
+    return entry?.path ?? entry?.action ?? null;
+  });
 
   protected readonly styles = {
     links: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),

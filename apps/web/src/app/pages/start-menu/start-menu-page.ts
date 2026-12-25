@@ -78,7 +78,14 @@ export class StartMenuPage {
           ]
         : []),
       ...(isDesktopApp()
-        ? [{ label: 'Exit', text: 'Close the app.', action: (): void => this.exiting.set(true) }]
+        ? [
+            {
+              label: 'Exit',
+              text: 'Close the app.',
+              back: true,
+              action: (): void => this.exiting.set(true),
+            },
+          ]
         : []),
     ];
   });

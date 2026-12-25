@@ -233,8 +233,8 @@ src/database/migrations/<Name>`, then list it in `ALL_MIGRATIONS`), snake_case n
   `pending` wherever a control waits on the server or a load.
 - The loading screen (`index.html`) stays until the first page is ready
   (`showFirstPageOnceLoaded`); games wait for `GameLoader`. Leaving a running game asks first
-  (`ActiveGameService`, `leaveGameGuard`); watching isn't playing. The `back` control (Escape) goes
-  where Back links go (`BackKey`; `backKey` elsewhere); dialogs and key binding take it first.
+  (`ActiveGameService`, `leaveGameGuard`); watching isn't playing. The `back` control (Escape) does
+  what the Back link or a menu's `back` entry does (`BackKey`); dialogs and key binding go first.
 - Boards are drawn with `drawBoards` (`core/game/boards.ts`); `MountedBoards` owns the renderers
   and the loop and destroys them with the screen.
 
