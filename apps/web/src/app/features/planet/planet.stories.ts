@@ -25,7 +25,11 @@ type Story = StoryObj<Planet>;
 
 export const Multiplayer: Story = {};
 export const MultiplayerPicked: Story = { args: { picked: true } };
-export const Singleplayer: Story = { args: { name: 'singleplayer' } };
-export const SingleplayerPicked: Story = { args: { name: 'singleplayer', picked: true } };
 export const Configuration: Story = { args: { name: 'config' } };
 export const ConfigurationPicked: Story = { args: { name: 'config', picked: true } };
+export const Sprint: Story = { args: { name: 'sprint' } };
+export const SprintPicked: Story = { args: { name: 'sprint', picked: true } };
+export const Highscore: Story = { args: { name: 'highscore' } };
+export const HighscorePicked: Story = { args: { name: 'highscore', picked: true } };
+export const Survival: Story = { args: { name: 'survival' } };
+export const SurvivalPicked: Story = { args: { name: 'survival', picked: true } };

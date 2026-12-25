@@ -14,6 +14,7 @@ import {
 import { recoverFromMissingPage } from '../app/core/navigation/page-not-loaded';
 import {
   DEFAULT_SETTINGS,
+  type AuthSession,
   type MatchClientEvents,
   type MatchServerEvents,
   type Role,
@@ -74,7 +75,7 @@ export function serverSends<E extends keyof ServerEvents>(
 }
 
 interface StoryApp {
-  session?: Role | null;
+  session?: Role | AuthSession | null;
   api?: FakeApi;
   socket?: FakeSocket;
   events?: FakeEvents;
@@ -125,7 +126,7 @@ export function storyApp({
   init,
 }: StoryApp = {}): ReturnType<typeof applicationConfig> {
   const answers: FakeApi = {
-    'POST auth/login': session === null ? undefined : SESSIONS[session],
+    'POST auth/login': typeof session === 'string' ? SESSIONS[session] : (session ?? undefined),
     'POST auth/logout': {},
     'GET users/me/settings': DEFAULT_SETTINGS,
     'PUT users/me/settings': DEFAULT_SETTINGS,

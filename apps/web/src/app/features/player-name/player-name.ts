@@ -45,7 +45,7 @@ const HOVER_DELAY_MS = 300;
       }
       <span [class]="styles.lines">
         @if (guest()) {
-          <span>{{ username() }}</span>
+          <span [class]="styles.unlinked">{{ username() }}</span>
         } @else {
           <a appMenuSound [routerLink]="['/u', username()]" [class]="styles.link">{{
             username()
@@ -79,10 +79,11 @@ export class PlayerName {
 
   protected readonly styles = {
     root: css({ pos: 'relative', display: 'inline-block' }),
-    row: css({ display: 'inline-flex', alignItems: 'center', gap: 'field' }),
-    lines: css({ display: 'flex', flexDir: 'column' }),
+    row: css({ display: 'inline-flex', alignItems: 'center', gap: 'field', maxW: 'full' }),
+    lines: css({ display: 'flex', flexDir: 'column', minW: '0' }),
+    unlinked: css({ truncate: true }),
     link: link({ tone: 'name' }),
-    face: css({ display: 'flex' }),
+    face: css({ display: 'flex', flexShrink: '0' }),
   };
   private readonly cards = {
     start: css({ pos: 'absolute', start: '0', zIndex: 'overlay', w: 'panel' }),

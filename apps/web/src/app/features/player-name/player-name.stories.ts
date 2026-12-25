@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import { smallestGap } from '../../../stories/galaxy';
 import { PROFILE } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { PlayerName } from './player-name';
@@ -80,5 +81,19 @@ export const GuestWithPicture: Story = {
   args: { username: 'Guest-x7k2pq', picture: 'start' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).queryByRole('link')).toBeNull();
+  },
+};
+export const LongNameInANarrowList: Story = {
+  args: { username: 'WWWWWWWWWWWWWWW', picture: 'start', avatarUrl: PROFILE.avatarUrl },
+  render: (args) => ({
+    props: args,
+    template: `<div style="width: 96px">
+      <app-player-name [username]="username" [picture]="picture" [avatarUrl]="avatarUrl" />
+    </div>`,
+  }),
+  play: async ({ canvas, canvasElement }) => {
+    const name = await canvas.findByRole('link', { name: 'WWWWWWWWWWWWWWW' });
+    const picture = canvasElement.querySelector('app-avatar')!;
+    await expect(smallestGap([picture, name])).toBeCloseTo(8, 0);
   },
 };

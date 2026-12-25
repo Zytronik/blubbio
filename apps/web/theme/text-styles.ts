@@ -25,6 +25,15 @@ export const textStyles = defineTextStyles({
         letterSpacing: 'tighter',
       },
     },
+    page: {
+      value: {
+        fontFamily: 'display',
+        fontSize: { base: 'stagePageSm', _wide: 'stagePage' },
+        lineHeight: 'none',
+        fontWeight: 'extrabold',
+        letterSpacing: 'tighter',
+      },
+    },
     title: {
       value: {
         fontFamily: 'display',

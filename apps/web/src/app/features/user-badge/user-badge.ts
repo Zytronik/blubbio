@@ -10,6 +10,7 @@ import { ProfileService } from '../../core/profiles/profile.service';
 import { loaded } from '../../core/api/loaded';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { NoticesStore } from '../../core/channel/notices.store';
+import { Galaxy } from '../../core/galaxy/galaxy';
 import { ActiveGameService } from '../../core/game/active-game.service';
 import { PlayerName } from '../player-name/player-name';
 
@@ -53,14 +54,17 @@ export class UserBadge {
   protected readonly notices = inject(NoticesStore);
   private readonly profiles = inject(ProfileService);
   private readonly router = inject(Router);
+  private readonly galaxy = inject(Galaxy);
 
-  protected readonly hidden = toSignal(
+  private readonly hiddenByRoute = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
       map(() => hidesBadge(this.router.routerState.snapshot.root)),
     ),
     { initialValue: false },
   );
+
+  protected readonly hidden = computed(() => this.hiddenByRoute() || this.galaxy.view() !== null);
 
   private readonly profile = resource({
     params: () => {

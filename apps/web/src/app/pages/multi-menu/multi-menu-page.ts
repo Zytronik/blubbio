@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { MenuScreen, type MenuLink } from '../../features/menu-screen/menu-screen';
+import { MenuScreen, type MenuLink } from './features/menu-screen/menu-screen';
 
 @Component({
   selector: 'app-multi-menu-page',

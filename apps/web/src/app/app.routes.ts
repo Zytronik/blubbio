@@ -2,6 +2,7 @@ import type { Type } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
 import { leaveGameGuard } from './core/game/leave-game.guard';
+import { SoloMenuPage } from './pages/solo-menu/solo-menu-page';
 import { StartMenuPage } from './pages/start-menu/start-menu-page';
 import { WelcomePage } from './pages/welcome/welcome-page';
 
@@ -22,7 +23,6 @@ export const routes: Routes = [
     path: 'welcome',
     component: WelcomePage,
     canActivate: [welcomeGuard],
-    data: { hideBadge: true },
     title: 'Welcome · blubb.io',
   },
   {
@@ -66,7 +66,7 @@ export const routes: Routes = [
     path: '',
     canActivate: [sessionGuard],
     children: [
-      { path: '', component: StartMenuPage, data: { hideBadge: true }, title: 'blubb.io' },
+      { path: '', component: StartMenuPage, title: 'blubb.io' },
       {
         path: 'channel',
         loadComponent: () =>
@@ -90,8 +90,7 @@ export const routes: Routes = [
       { path: 'watch/:playerId', loadComponent: watchSoloPage, title: 'Watching · blubb.io' },
       {
         path: 'solo',
-        loadComponent: () =>
-          import('./pages/solo-menu/solo-menu-page').then((module) => module.SoloMenuPage),
+        component: SoloMenuPage,
         title: 'Singleplayer · blubb.io',
       },
       {

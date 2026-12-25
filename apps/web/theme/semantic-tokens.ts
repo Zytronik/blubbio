@@ -70,7 +70,7 @@ export const semanticTokens = defineSemanticTokens({
       singleplayer: { value: '{colors.teal.500}' },
       config: { value: '{colors.yellow.400}' },
       sprint: { value: '{colors.mint.500}' },
-      highscore: { value: '{colors.green.500}' },
+      highscore: { value: { base: '{colors.green.500}', _galaxy: '{colors.yellow.400}' } },
       survival: { value: '{colors.orange.500}' },
       ranked: { value: '{colors.crimson.700}' },
       rooms: { value: '{colors.plum.700}' },
@@ -107,6 +107,7 @@ export const semanticTokens = defineSemanticTokens({
       shade: { value: '{colors.blackAlpha.28}' },
       mark: { value: '{colors.blackAlpha.15}' },
       ink: { value: '{colors.space.950}' },
+      hole: { value: '{colors.gray.950}' },
     },
     moon: {
       channel: { value: '{colors.sky.500}' },
@@ -165,9 +166,6 @@ export const semanticTokens = defineSemanticTokens({
   },
   shadows: {
     wordmark: { value: 'calc(var(--stage) * 10) calc(var(--stage) * 10) 0 {colors.magenta.500}' },
-    cardMultiplayer: { value: '16px 16px 0 {colors.magenta.500}' },
-    cardSingleplayer: { value: '16px 16px 0 {colors.teal.500}' },
-    cardConfig: { value: '16px 16px 0 {colors.yellow.400}' },
     toastSuccess: { value: '6px 6px 0 {colors.status.successBg}' },
     toastError: { value: '6px 6px 0 {colors.status.errorBg}' },
     pop: {
@@ -186,6 +184,8 @@ export const semanticTokens = defineSemanticTokens({
     greetingTop: {
       value: { base: 'max(96px, calc(var(--stage) * 92))', _wide: 'calc(var(--stage) * 66)' },
     },
+    soloTitleTop: { value: 'calc(var(--stage) * 128)' },
+    pickedCardTop: { value: 'max(100px, calc(var(--stage) * 112))' },
     queueBottom: { value: { base: '{spacing.16}', _wide: 'calc(var(--stage) * 48 + 84px)' } },
     queueStart: { value: { base: '{spacing.16}', _wide: 'calc(50vw - var(--stage) * 660)' } },
   },

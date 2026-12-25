@@ -7,6 +7,7 @@ import { AuthStore } from './core/auth/auth.store';
 import { GalaxyLinks } from './features/galaxy-links/galaxy-links';
 import { GalaxySky } from './features/galaxy-sky/galaxy-sky';
 import { LeaveGameDialog } from './features/leave-game-dialog/leave-game-dialog';
+import { PlayerBadge } from './features/player-badge/player-badge';
 import { RankedQueue } from './features/ranked-queue/ranked-queue';
 import { ReplayDrop } from './ui/replay-drop/replay-drop';
 import { Toaster } from './features/toaster/toaster';
@@ -22,6 +23,7 @@ import { SettingsStore } from './core/settings/settings.store';
     GalaxyLinks,
     GalaxySky,
     LeaveGameDialog,
+    PlayerBadge,
     RankedQueue,
     ReplayDrop,
     Toaster,
@@ -34,6 +36,7 @@ import { SettingsStore } from './core/settings/settings.store';
     } @else {
       <app-galaxy-sky />
       <app-user-badge />
+      <app-player-badge />
       <router-outlet />
       <app-galaxy-links />
       <app-whats-new />

@@ -63,6 +63,11 @@ export const SESSIONS: Readonly<Record<Role, AuthSession>> = {
   },
 };
 
+export const LONG_NAMED_ADMIN = {
+  ...SESSIONS.admin,
+  user: { ...SESSIONS.admin.user, username: 'WWWWWWWWWWWWWWW' },
+};
+
 function minutesAgo(minutes: number): string {
   return new Date(Date.now() - minutes * 60_000).toISOString();
 }

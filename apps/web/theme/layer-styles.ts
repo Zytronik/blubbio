@@ -15,6 +15,18 @@ export const layerStyles = defineLayerStyles({
       outlineOffset: '2px',
     },
   },
+  planetCard: {
+    value: { boxShadow: '{sizes.hardShadow} {sizes.hardShadow} 0 var(--planet)' },
+  },
+  planetTitle: {
+    value: { textShadow: 'calc(var(--stage) * 8) calc(var(--stage) * 8) 0 var(--planet)' },
+  },
+  planetRing: {
+    value: {
+      boxShadow:
+        '0 0 0 calc({sizes.hardShadow} * 0.625) {colors.bg.canvas}, 0 0 0 {sizes.hardShadow} var(--planet)',
+    },
+  },
   farStars: {
     value: {
       backgroundImage:

@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { type NavigationError, RedirectCommand, Router } from '@angular/router';
 import { ToastStore } from '../toasts/toast.store';
 
-const BUNDLED_PAGE = /^\/(welcome\b.*)?$/;
+const BUNDLED_PAGE = /^\/(welcome\b.*|solo\/?)?$/;
 const LONGEST_WAIT_MS = 5000;
 
 async function siteAnswers(): Promise<boolean> {

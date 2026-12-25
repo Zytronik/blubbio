@@ -9,7 +9,6 @@ export type PageMode =
   | 'menu'
   | 'reading'
   | 'multiplayer'
-  | 'singleplayer'
   | 'config'
   | 'sprint'
   | 'highscore'
@@ -59,7 +58,6 @@ export class Screen {
     menu: css({ textStyle: 'heading.hero', color: 'fg.default' }),
     reading: css({ textStyle: 'heading.screen', color: 'fg.default' }),
     multiplayer: css({ textStyle: 'heading.hero', color: 'mode.multiplayer' }),
-    singleplayer: css({ textStyle: 'heading.hero', color: 'mode.singleplayer' }),
     config: css({ textStyle: 'heading.hero', color: 'mode.config' }),
     sprint: css({ textStyle: 'heading.hero', color: 'mode.sprint' }),
     highscore: css({ textStyle: 'heading.hero', color: 'mode.highscore' }),

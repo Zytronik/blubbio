@@ -33,15 +33,26 @@ export default defineConfig({
       stageX: { className: 'stage-x', values: { type: 'number' }, transform: onStage('left') },
       stageY: { className: 'stage-y', values: { type: 'number' }, transform: onStage('top') },
       stageW: { className: 'stage-w', values: { type: 'number' }, transform: onStage('width') },
+      stageGap: { className: 'stage-gap', values: { type: 'number' }, transform: onStage('gap') },
       stagePt: {
         className: 'stage-pt',
         values: { type: 'number' },
         transform: onStage('paddingBlockStart'),
       },
+      stagePb: {
+        className: 'stage-pb',
+        values: { type: 'number' },
+        transform: onStage('paddingBlockEnd'),
+      },
       stagePs: {
         className: 'stage-ps',
         values: { type: 'number' },
         transform: onStage('paddingInlineStart'),
+      },
+      stagePe: {
+        className: 'stage-pe',
+        values: { type: 'number' },
+        transform: onStage('paddingInlineEnd'),
       },
       after: {
         className: 'after',
@@ -80,7 +91,7 @@ export default defineConfig({
       toastIn: { from: { opacity: '0', translate: '0 24px', scale: '0.9' } },
       rise: { from: { opacity: '0', translate: '0 24px' } },
       ascend: { from: { translate: '0 12%' } },
-      pop: { from: { opacity: '0', scale: '0.8' } },
+      pop: { from: { opacity: '0', scale: '0.8', pointerEvents: 'none' } },
       glideIn: { from: { opacity: '0', translate: '48px 0' } },
       ring: {
         '20%': { rotate: '16deg' },
@@ -88,8 +99,8 @@ export default defineConfig({
         '70%': { rotate: '7deg' },
         '88%': { rotate: '-3deg' },
       },
-      float: { '50%': { translate: 'var(--float-to)', rotate: 'var(--float-tilt)' } },
-      turn: { to: { rotate: '360deg' } },
+      float: { '50%': { translate: 'var(--float-to)' } },
+      tilt: { '50%': { rotate: 'var(--float-tilt)' } },
       twinkle: { '0%, 100%': { opacity: '1' }, '50%': { opacity: '0.35' } },
       fadeOut: { to: { opacity: '0' } },
       fromLeft: { from: { opacity: '0', translate: '-120% 0' } },

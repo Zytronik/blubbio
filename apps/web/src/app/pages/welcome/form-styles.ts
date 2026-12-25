@@ -7,7 +7,7 @@ export const FORM_STYLES = {
     justifyContent: 'center',
     minH: 'notice',
   }),
-  title: css({ textStyle: 'galaxy.title' }),
+  title: css({ textStyle: 'galaxy.card' }),
   form: css({ display: 'flex', flexDir: 'column', gap: '24' }),
   fields: css({ display: 'flex', flexDir: 'column', gap: '12' }),
 };

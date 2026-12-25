@@ -1,0 +1,188 @@
+import { inject, provideAppInitializer } from '@angular/core';
+import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { expect, userEvent, waitFor } from 'storybook/test';
+import { css } from 'styled-system/css';
+import { ON_A_PHONE } from '../../../stories/galaxy';
+import {
+  LONG_NAMED_ADMIN,
+  NOTICES,
+  PROFILE,
+  STANDING,
+  UNRANKED_STANDING,
+} from '../../../stories/sample-data';
+import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
+import { wait } from '../../core/time/timers';
+import { Galaxy } from '../../core/galaxy/galaxy';
+import { PlayerBadge } from './player-badge';
+
+let galaxy: Galaxy | undefined;
+
+const RANKED = { ...PROFILE, ranked: STANDING };
+
+const meta: Meta<PlayerBadge> = {
+  title: 'Features/Player badge',
+  component: PlayerBadge,
+  decorators: [
+    applicationConfig({
+      providers: [
+        provideAppInitializer(() => {
+          galaxy = inject(Galaxy);
+          galaxy.show('start');
+        }),
+      ],
+    }),
+  ],
+  render: () => ({
+    props: { space: css({ pos: 'relative', minH: 'practiceBoard', bg: 'bg.canvas' }) },
+    template: `<div data-galaxy [class]="space"><app-player-badge /></div>`,
+  }),
+};
+export default meta;
+
+type Story = StoryObj<PlayerBadge>;
+
+export const Ranked: Story = {
+  decorators: [storyApp({ api: { 'GET profiles/Zytronik': RANKED } })],
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText(new RegExp(String(STANDING.rating)));
+    await expect(canvas.getByRole('link', { name: 'Notifications' })).toBeInTheDocument();
+    const profile = canvas.getByRole('link', { name: 'Your profile' });
+    await expect(profile).toHaveAttribute('href', expect.stringMatching(/\/u\/Zytronik$/));
+    const picture = canvasElement.querySelector('app-avatar')?.getBoundingClientRect();
+    const { x, y } = picture ?? new DOMRect();
+    await expect(document.elementFromPoint(x + 20, y + 20)).toBe(profile);
+    await userEvent.hover(profile);
+    await wait(400);
+    await expect(canvas.queryByText(/Joined/)).toBeNull();
+  },
+};
+export const Unranked: Story = {
+  decorators: [
+    storyApp({ api: { 'GET profiles/Zytronik': { ...PROFILE, ranked: UNRANKED_STANDING } } }),
+  ],
+  play: async ({ canvas }) => {
+    await canvas.findByText('Unranked');
+  },
+};
+export const Admin: Story = {
+  decorators: [storyApp({ session: 'admin', api: { 'GET profiles/Zytronik': RANKED } })],
+};
+export const LongNameOnAPhone: Story = {
+  globals: ON_A_PHONE,
+  parameters: { layout: 'fullscreen' },
+  decorators: [
+    storyApp({
+      session: LONG_NAMED_ADMIN,
+      api: { [`GET profiles/${LONG_NAMED_ADMIN.user.username}`]: RANKED },
+    }),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText(new RegExp(String(STANDING.rating)));
+    const picture = canvasElement.querySelector('app-avatar img')?.getBoundingClientRect();
+    await expect(picture?.width).toBeCloseTo(picture?.height ?? 0, 0);
+    const bell = canvas.getByRole('link', { name: 'Notifications' });
+    await waitFor(() => expect(bell.getBoundingClientRect().left).toBeGreaterThanOrEqual(0));
+    const profile = canvas.getByRole('link', { name: 'Your profile' });
+    await waitFor(() =>
+      expect(profile.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth),
+    );
+  },
+};
+export const Guest: Story = {
+  decorators: [storyApp({ session: 'guest' })],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'make an account' });
+    await expect(canvas.queryByRole('link')).toBeNull();
+  },
+};
+export const UnreadNotifications: Story = {
+  decorators: [
+    storyApp({ api: { 'GET profiles/Zytronik': RANKED, 'GET notifications': NOTICES } }),
+  ],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('link', { name: 'Notifications (1)' });
+  },
+};
+export const NotificationsNotLoaded: Story = {
+  decorators: [
+    storyApp({
+      api: {
+        'GET profiles/Zytronik': RANKED,
+        'GET notifications': new ApiError(503, 'Back soon.'),
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('link', { name: "Notifications (couldn't load)" });
+  },
+};
+export const Loading: Story = {
+  decorators: [storyApp({ api: { 'GET profiles/Zytronik': PENDING } })],
+  play: async ({ canvas }) => {
+    await canvas.findByText('Loading your rank');
+  },
+};
+
+let tries = 0;
+
+export const NotLoaded: Story = {
+  beforeEach: () => {
+    tries = 0;
+  },
+  decorators: [
+    storyApp({
+      api: {
+        'GET profiles/Zytronik': (): unknown =>
+          tries++ === 0 ? new ApiError(503, 'Back soon.') : RANKED,
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'try again' }));
+    await canvas.findByText(new RegExp(String(STANDING.rating)));
+  },
+};
+export const LoadedOnReturn: Story = {
+  beforeEach: () => {
+    tries = 0;
+  },
+  decorators: NotLoaded.decorators,
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'try again' });
+    galaxy?.show('welcome');
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'try again' })).toBeNull());
+    galaxy?.show('start');
+    await canvas.findByText(new RegExp(String(STANDING.rating)));
+  },
+};
+export const TryingAgain: Story = {
+  beforeEach: () => {
+    tries = 0;
+  },
+  decorators: [
+    storyApp({
+      api: {
+        'GET profiles/Zytronik': (): unknown =>
+          tries++ === 0 ? new ApiError(503, 'Back soon.') : PENDING,
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    const retry = await canvas.findByRole('button', { name: 'try again' });
+    await userEvent.click(retry);
+    await waitFor(() => expect(retry).toHaveAttribute('aria-busy', 'true'));
+    await expect(retry).toHaveFocus();
+  },
+};
+export const BesideBackOnAPhone: Story = {
+  globals: ON_A_PHONE,
+  parameters: { layout: 'fullscreen' },
+  decorators: [storyApp({ session: 'admin', api: { 'GET profiles/Zytronik': RANKED } })],
+  play: async ({ canvas }) => {
+    galaxy?.show('solo');
+    await canvas.findByText(new RegExp(String(STANDING.rating)));
+    await waitFor(() => expect(canvas.getByText('Admin')).toHaveStyle({ display: 'none' }));
+    const bell = canvas.getByRole('link', { name: 'Notifications' });
+    await waitFor(() => expect(bell).toBeVisible());
+  },
+};

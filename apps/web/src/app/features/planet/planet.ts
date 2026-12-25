@@ -1,8 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { css, cx } from 'styled-system/css';
-import type { PlanetName } from '../../core/galaxy/galaxy';
+import type { SoloMode } from '@blubbio/shared';
+import type { LonePlanet } from '../../core/galaxy/galaxy';
+import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import { Ball } from '../../ui/ball/ball';
 
+type SkyBody = LonePlanet | SoloMode;
+
+const LINES = [-20, -6, 8, 22, 36, 50, 64, 78, 92, 106];
+const CORONA = [
+  'M40.7 -14.3Q50 -9 59.3 -14.3Q68.6 -19.5 74.1 -10.3Q79.5 -1.1 90.2 -1Q100.9 -0.9 101 9.8Q101.1 20.5 110.3 25.9Q119.5 31.4 114.3 40.7Q109 50 114.3 59.3Q119.5 68.6 110.3 74.1Q101.1 79.5 101 90.2Q100.9 100.9 90.2 101Q79.5 101.1 74.1 110.3Q68.6 119.5 59.3 114.3Q50 109 40.7 114.3Q31.4 119.5 25.9 110.3Q20.5 101.1 9.8 101Q-0.9 100.9 -1 90.2Q-1.1 79.5 -10.3 74.1Q-19.5 68.6 -14.3 59.3Q-9 50 -14.3 40.7Q-19.5 31.4 -10.3 25.9Q-1.1 20.5 -1 9.8Q-0.9 -0.9 9.8 -1Q20.5 -1.1 25.9 -10.3Q31.4 -19.5 40.7 -14.3z',
+  'M41.7 -6.9Q50 -2 58.3 -6.9Q66.6 -11.8 71.3 -3.4Q76 5 85.6 4.9Q95.3 4.7 95.1 14.4Q95 24 103.4 28.7Q111.8 33.4 106.9 41.7Q102 50 106.9 58.3Q111.8 66.6 103.4 71.3Q95 76 95.1 85.6Q95.3 95.3 85.6 95.1Q76 95 71.3 103.4Q66.6 111.8 58.3 106.9Q50 102 41.7 106.9Q33.4 111.8 28.7 103.4Q24 95 14.4 95.1Q4.7 95.3 4.9 85.6Q5 76 -3.4 71.3Q-11.8 66.6 -6.9 58.3Q-2 50 -6.9 41.7Q-11.8 33.4 -3.4 28.7Q5 24 4.9 14.4Q4.7 4.7 14.4 4.9Q24 5 28.7 -3.4Q33.4 -11.8 41.7 -6.9z',
+];
 const STRIPES = [-6, 12, 30, 48, 66, 84, 102];
 
 @Component({
@@ -12,6 +21,11 @@ const STRIPES = [-6, 12, 30, 48, 66, 84, 102];
   host: { '[class]': 'root()', 'aria-hidden': 'true' },
   template: `
     <svg viewBox="0 0 100 100" [class]="styles.around">
+      @if (name() === 'highscore') {
+        @for (wave of corona; track wave) {
+          <path [attr.d]="wave" [class]="styles.corona" />
+        }
+      }
       <g [class]="picked() ? styles.shown : styles.hidden">
         <circle cx="50" cy="50" r="64" [class]="styles.glow" />
         <circle cx="50" cy="50" r="56" stroke-width="4" [class]="styles.halo" />
@@ -27,29 +41,47 @@ const STRIPES = [-6, 12, 30, 48, 66, 84, 102];
           [class]="styles.ringBehind"
         />
       }
+      @if (name() === 'survival') {
+        <g transform="rotate(-12 50 50)" stroke-width="2.5" [class]="styles.pull">
+          <ellipse cx="50" cy="50" rx="94" ry="43" [class]="styles.farPull" />
+          <ellipse cx="50" cy="50" rx="75" ry="34" />
+        </g>
+        <circle cx="50" cy="50" r="47.5" stroke-width="5" [class]="styles.hole" />
+        <circle cx="-24" cy="84" r="7" stroke-width="2.5" [class]="styles.bubble" />
+        <circle cx="128" cy="80" r="9" stroke-width="2.5" [class]="styles.bubble" />
+        <circle cx="112" cy="14" r="4.5" stroke-width="2.5" [class]="styles.bubble" />
+      }
     </svg>
-    <app-ball>
-      @switch (name()) {
-        @case ('multiplayer') {
-          @for (y of stripes; track y) {
-            <svg:rect
-              x="-20"
-              [attr.y]="y"
-              width="140"
-              height="8"
-              transform="rotate(-15 50 50)"
-              [class]="styles.mark"
-            />
+    @if (name() !== 'survival') {
+      <app-ball>
+        @switch (name()) {
+          @case ('multiplayer') {
+            @for (y of stripes; track y) {
+              <svg:rect
+                x="-20"
+                [attr.y]="y"
+                width="140"
+                height="8"
+                transform="rotate(-15 50 50)"
+                [class]="styles.mark"
+              />
+            }
+          }
+          @case ('sprint') {
+            @for (x of lines; track x) {
+              <svg:rect
+                [attr.x]="x"
+                y="-20"
+                width="5"
+                height="140"
+                transform="rotate(30 50 50)"
+                [class]="styles.mark"
+              />
+            }
           }
         }
-        @case ('singleplayer') {
-          <svg:circle cx="68" cy="65" r="13" [class]="styles.mark" />
-          <svg:circle cx="38" cy="74" r="7.5" [class]="styles.mark" />
-          <svg:circle cx="75" cy="33" r="6.5" [class]="styles.mark" />
-          <svg:circle cx="27" cy="47" r="4.5" [class]="styles.mark" />
-        }
-      }
-    </app-ball>
+      </app-ball>
+    }
     @if (name() === 'config') {
       <svg viewBox="0 0 100 100" [class]="styles.around">
         <path
@@ -60,27 +92,17 @@ const STRIPES = [-6, 12, 30, 48, 66, 84, 102];
         />
       </svg>
     }
-    @if (name() === 'singleplayer') {
-      <div [class]="styles.moon">
-        <svg viewBox="0 0 100 100" [class]="styles.around">
-          <circle cx="50" cy="-14" r="6" [class]="styles.star" />
-        </svg>
-      </div>
-    }
   `,
 })
 export class Planet {
-  readonly name = input.required<PlanetName>();
+  readonly name = input.required<SkyBody>();
   readonly picked = input(false);
 
-  private readonly colors: Readonly<Record<PlanetName, string>> = {
-    multiplayer: css({ color: 'mode.multiplayer' }),
-    singleplayer: css({ color: 'mode.singleplayer' }),
-    config: css({ color: 'mode.config' }),
-  };
+  protected readonly lines = LINES;
+  protected readonly corona = CORONA;
   protected readonly stripes = STRIPES;
   protected readonly styles = {
-    root: css({ display: 'block', pos: 'absolute', inset: '0' }),
+    root: css({ display: 'block', pos: 'absolute', inset: '0', color: '[var(--planet)]' }),
     around: css({ pos: 'absolute', inset: '0', w: 'full', h: 'full', overflow: 'visible' }),
     shown: css({ transitionProperty: 'opacity', transitionDuration: 'pick' }),
     hidden: css({
@@ -91,10 +113,13 @@ export class Planet {
     glow: css({ fill: 'currentColor', opacity: 'glow' }),
     halo: css({ fill: 'bg.canvas', stroke: 'currentColor' }),
     mark: css({ fill: 'sky.mark' }),
-    star: css({ fill: 'sky.star' }),
+    corona: css({ fill: 'currentColor', opacity: 'inactive' }),
+    pull: css({ fill: 'none', stroke: 'currentColor', opacity: 'inactive' }),
+    farPull: css({ opacity: 'inactive' }),
+    hole: css({ fill: 'sky.hole', stroke: 'currentColor' }),
+    bubble: css({ fill: 'none', stroke: 'sky.name' }),
     ringBehind: css({ fill: 'none', stroke: 'sky.line' }),
     ringInFront: css({ fill: 'none', stroke: 'sky.star' }),
-    moon: css({ pos: 'absolute', inset: '0', animation: 'moon' }),
   };
-  protected readonly root = computed(() => cx(this.styles.root, this.colors[this.name()]));
+  protected readonly root = computed(() => cx(this.styles.root, PLANET_COLORS[this.name()]));
 }

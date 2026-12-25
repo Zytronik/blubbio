@@ -1,8 +1,9 @@
 import { inject, provideAppInitializer } from '@angular/core';
+import { SOLO_MODES, type SoloMode } from '@blubbio/shared';
 import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular-vite';
 import { expect, waitFor } from 'storybook/test';
 import { css } from 'styled-system/css';
-import { GALAXY_PAGE } from '../../../stories/galaxy';
+import { GALAXY_PAGE, ON_A_PHONE } from '../../../stories/galaxy';
 import { Galaxy, type GalaxyView, type PlanetName } from '../../core/galaxy/galaxy';
 import { GalaxySky } from './galaxy-sky';
 
@@ -11,6 +12,7 @@ let galaxy: Galaxy | null = null;
 function showing(
   view: GalaxyView,
   picked: PlanetName = 'multiplayer',
+  mode: SoloMode = 'sprint',
 ): ReturnType<typeof applicationConfig> {
   return applicationConfig({
     providers: [
@@ -18,6 +20,7 @@ function showing(
         galaxy = inject(Galaxy);
         galaxy.showWhileOpen(view);
         galaxy.picked.set(picked);
+        galaxy.pickedMode.set(mode);
       }),
     ],
   });
@@ -40,6 +43,16 @@ export const Welcome: Story = { decorators: [showing('welcome')] };
 export const Start: Story = { decorators: [showing('start')] };
 export const SingleplayerPicked: Story = { decorators: [showing('start', 'singleplayer')] };
 export const ConfigurationPicked: Story = { decorators: [showing('start', 'config')] };
+export const Singleplayer: Story = { decorators: [showing('solo')] };
+export const HighscorePicked: Story = {
+  decorators: [showing('solo', 'singleplayer', 'highscore')],
+};
+export const SurvivalPicked: Story = {
+  decorators: [showing('solo', 'singleplayer', 'survival')],
+};
+export const WelcomeOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('welcome')] };
+export const StartOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('start')] };
+export const SingleplayerOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('solo')] };
 
 export const TheFlight: Story = {
   decorators: [showing('welcome')],
@@ -51,6 +64,22 @@ export const TheFlight: Story = {
       const after = planets.map((planet) => planet.getBoundingClientRect().x);
       return expect(after.every((x, i) => Math.abs(x - (before[i] ?? x)) > 1)).toBe(true);
     });
+    await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
+  },
+};
+export const ZoomIntoSingleplayer: Story = {
+  decorators: [showing('start', 'singleplayer')],
+  play: async ({ canvasElement }) => {
+    const planets = [...canvasElement.querySelectorAll('app-planet')];
+    const modes = planets.slice(-SOLO_MODES.length);
+    await expect(modes).toHaveLength(SOLO_MODES.length);
+    const widths = (): number[] => modes.map((mode) => mode.getBoundingClientRect().width);
+    await waitFor(() => expect(Math.min(...widths())).toBeGreaterThan(10));
+    const before = widths();
+    galaxy?.show('solo');
+    await waitFor(() =>
+      expect(widths().every((width, i) => width > 2 * (before[i] ?? width))).toBe(true),
+    );
     await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
   },
 };

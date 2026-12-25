@@ -17,7 +17,7 @@ import { css, cx } from 'styled-system/css';
 import { link } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
-import { GALAXY_PAGE_STYLES } from '../../core/galaxy/galaxy-page';
+import { GALAXY_PAGE_STYLES, PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import { Galaxy } from '../../core/galaxy/galaxy';
 import { FormButton } from '../../ui/form-button/form-button';
 import { type Tab, Tabs } from '../../ui/tabs/tabs';
@@ -37,7 +37,7 @@ const away = css.raw({ pos: 'absolute', insetBlockStart: '0', pointerEvents: 'no
   selector: 'app-welcome-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormButton, LoginForm, MenuSound, RegisterForm, Tabs],
-  host: { 'data-galaxy': '', '[class]': 'styles.page', '[animate.leave]': 'styles.leaving' },
+  host: { 'data-galaxy': '', '[class]': 'styles.page', '[animate.leave]': 'styles.flyingPast' },
   template: `
     <main [class]="styles.stage">
       <h1 [class]="styles.wordmark" aria-label="blubb.io">blubb</h1>
@@ -154,7 +154,6 @@ export class WelcomePage {
 
   protected readonly styles = {
     ...GALAXY_PAGE_STYLES,
-    leaving: cx(GALAXY_PAGE_STYLES.leaving, css({ animation: 'flyPast' })),
     wordmark: css({
       textStyle: 'galaxy.wordmark',
       textShadow: 'wordmark',
@@ -194,19 +193,22 @@ export class WelcomePage {
       pos: { _wide: 'relative' },
       stageX: { _wide: 820 },
     }),
-    card: css({
-      display: 'flex',
-      flexDir: 'column',
-      gap: '16',
-      py: '32',
-      px: { base: '20', _wide: '48' },
-      rounded: 'card',
-      overflow: 'clip',
-      shadow: 'cardMultiplayer',
-      rotate: { _wide: '3deg' },
-      animationStyle: 'glideIn',
-      after: 270,
-    }),
+    card: cx(
+      PLANET_COLORS.multiplayer,
+      css({
+        display: 'flex',
+        flexDir: 'column',
+        gap: '16',
+        py: '32',
+        px: { base: '20', _wide: '48' },
+        rounded: 'card',
+        overflow: 'clip',
+        layerStyle: 'planetCard',
+        rotate: { _wide: '3deg' },
+        animationStyle: 'glideIn',
+        after: 270,
+      }),
+    ),
     titleSmall: css({ textStyle: 'galaxy.heading' }),
     text: css({ textStyle: 'galaxy.lead' }),
     panes: css({ pos: 'relative', _focusVisible: { ring: 'none' } }),
