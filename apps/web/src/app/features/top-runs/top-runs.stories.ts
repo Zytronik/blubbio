@@ -1,22 +1,24 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { cx, css } from 'styled-system/css';
-import { failsOnce, startOver } from '../../../../../stories/fails-once';
-import { ON_A_PHONE } from '../../../../../stories/galaxy';
+import { failsOnce, startOver } from '../../../stories/fails-once';
+import { ON_A_PHONE, onPaper } from '../../../stories/galaxy';
 import {
   SESSIONS,
+  SPRINT_BELOW_THE_LIST,
+  SPRINT_FULL_LEADERBOARD,
+  SPRINT_SEASONS,
   SURVIVAL_BELOW_THE_LIST,
   SURVIVAL_FULL_LEADERBOARD,
   SURVIVAL_LEADERBOARD,
   SURVIVAL_SEASONS,
   SURVIVAL_TWO_SEASONS,
-} from '../../../../../stories/sample-data';
-import { PENDING, storyApp } from '../../../../../stories/story-app';
-import { withToaster } from '../../../../../stories/toaster';
-import { PLANET_COLORS } from '../../../../core/galaxy/galaxy-page';
-import { saveGuestBest } from '../../../../core/game/guest-bests';
-import { removeStored } from '../../../../core/storage/storage';
-import { DeepestRuns } from './deepest-runs';
+} from '../../../stories/sample-data';
+import { withGuestBest } from '../../../stories/solo-lobby';
+import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
+import { withToaster } from '../../../stories/toaster';
+import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
+import { TopRuns } from './top-runs';
 
 const SEASONS = 'GET solo/survival/seasons';
 const BOARD = 'GET solo/survival/leaderboard';
@@ -34,9 +36,9 @@ async function pick(
   await userEvent.click(canvas.getByRole('option', { name: option }));
 }
 
-const meta: Meta<DeepestRuns> = {
-  title: 'Pages/Survival/Features/Deepest runs',
-  component: DeepestRuns,
+const meta: Meta<TopRuns> = {
+  title: 'Features/Top runs',
+  component: TopRuns,
   decorators: withToaster,
   render: () => ({
     props: {
@@ -45,12 +47,12 @@ const meta: Meta<DeepestRuns> = {
         css({ display: 'flex', flexDir: 'column', maxW: 'panel', p: 'section', bg: 'bg.canvas' }),
       ),
     },
-    template: `<div data-galaxy [class]="space"><app-deepest-runs /></div>`,
+    template: `<div data-galaxy [class]="space"><app-top-runs mode="survival" heading="Deepest runs" /></div>`,
   }),
 };
 export default meta;
 
-type Story = StoryObj<DeepestRuns>;
+type Story = StoryObj<TopRuns>;
 
 export const YouAreInTheList: Story = {
   decorators: [showing(SURVIVAL_FULL_LEADERBOARD)],
@@ -145,17 +147,7 @@ export const CountryUnknown: Story = {
   },
 };
 export const GuestsOwnRuns: Story = {
-  beforeEach: () => {
-    removeStored('blubbio.survivals');
-    saveGuestBest('survival', {
-      result: 62_500,
-      shotsPerSecond: 1.4,
-      headStart: 0,
-      achievedAt: '2026-07-01T10:00:00.000Z',
-      seasonId: SURVIVAL_SEASONS[0]?.id ?? 1,
-    });
-    return (): void => removeStored('blubbio.survivals');
-  },
+  beforeEach: withGuestBest('survival', SURVIVAL_SEASONS),
   decorators: [
     storyApp({
       session: 'guest',
@@ -223,6 +215,90 @@ export const TryingAgain: Story = {
     const retry = await canvas.findByRole('button', { name: 'try again' });
     await userEvent.click(retry);
     await expect(retry).toHaveAttribute('aria-busy', 'true');
+  },
+};
+const onACard: Partial<Story> = {
+  render: () => ({
+    props: { color: PLANET_COLORS.sprint },
+    template: `
+      <app-top-runs mode="sprint" heading="Fastest sprints" look="podium" [class]="color" />
+    `,
+  }),
+};
+function sprints(board: unknown): Story['decorators'] {
+  return [
+    storyApp({
+      api: { 'GET solo/sprint/seasons': SPRINT_SEASONS, 'GET solo/sprint/leaderboard': board },
+    }),
+    ...onPaper,
+  ];
+}
+export const Podium: Story = {
+  ...onACard,
+  decorators: sprints(SPRINT_FULL_LEADERBOARD),
+  play: async ({ canvas }) => {
+    const you = (await canvas.findByText('Zytronik')).closest('[aria-current]');
+    await expect(you).toHaveTextContent(/^\s*6.* bps.* ago.*0:50\.162/);
+  },
+};
+export const PodiumFocusOnYourRow: Story = {
+  ...onACard,
+  decorators: sprints(SPRINT_FULL_LEADERBOARD),
+  play: async ({ canvas }) => {
+    const name = await canvas.findByRole('link', { name: 'Zytronik' });
+    const row = name.closest('[aria-current]')!;
+    for (const link of [name, within(row as HTMLElement).getByRole('link', { name: /^Watch / })]) {
+      link.focus();
+      const { outlineColor, outlineStyle } = getComputedStyle(link);
+      await expect(outlineStyle).toBe('solid');
+      await expect(outlineColor).not.toBe(getComputedStyle(row).backgroundColor);
+    }
+  },
+};
+export const PodiumYouAreFurtherDown: Story = {
+  ...onACard,
+  decorators: sprints(SPRINT_BELOW_THE_LIST),
+  play: async ({ canvas }) => {
+    await expect((await canvas.findByText('87')).closest('li')).toBeNull();
+  },
+};
+export const PodiumNoReplay: Story = {
+  ...onACard,
+  decorators: sprints({
+    entries: SPRINT_FULL_LEADERBOARD.entries
+      .slice(0, 3)
+      .map((entry) => ({ ...entry, replayGameId: null })),
+    you: null,
+  }),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findAllByText('no replay')).toHaveLength(3);
+  },
+};
+export const PodiumNobodyYet: Story = {
+  ...onACard,
+  decorators: sprints({ entries: [], you: null }),
+  play: async ({ canvas }) => {
+    await canvas.findByText('No times yet. Be the first!');
+  },
+};
+export const PodiumOnAPhone: Story = {
+  ...onACard,
+  globals: ON_A_PHONE,
+  decorators: sprints(SPRINT_FULL_LEADERBOARD),
+};
+export const PodiumLoading: Story = {
+  ...onACard,
+  decorators: sprints(PENDING),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('status', { name: 'Loading the leaderboard' });
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(10);
+  },
+};
+export const PodiumNotLoaded: Story = {
+  ...onACard,
+  decorators: sprints(new ApiError(503, 'Back soon.')),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'try again' });
   },
 };
 export const OnAPhone: Story = {

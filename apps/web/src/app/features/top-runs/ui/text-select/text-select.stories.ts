@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, fireEvent, userEvent } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent } from 'storybook/test';
 import { css, cx } from 'styled-system/css';
+import { inBothGalaxyLooks, onPaper } from '../../../../../stories/galaxy';
 import { PLANET_COLORS } from '../../../../core/galaxy/galaxy-page';
 import { TextSelect } from './text-select';
 
 const meta: Meta<TextSelect<string>> = {
-  title: 'Pages/Survival/UI/Text select',
+  title: 'Features/Top runs/UI/Text select',
   component: TextSelect,
   args: {
     label: 'Players',
@@ -81,6 +82,17 @@ export const ChoosingWithTheKeyboard: Story = {
     await expect(canvas.queryByRole('listbox')).toBeNull();
   },
 };
+export const EscapeOnlyClosesTheList: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Players' }));
+    const leavePage = fn();
+    document.addEventListener('keydown', leavePage);
+    await userEvent.keyboard('{Escape}');
+    document.removeEventListener('keydown', leavePage);
+    await expect(leavePage).not.toHaveBeenCalled();
+    await expect(canvas.queryByRole('listbox')).toBeNull();
+  },
+};
 export const ClosedByClickingElsewhere: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('combobox', { name: 'Players' }));
@@ -88,6 +100,37 @@ export const ClosedByClickingElsewhere: Story = {
     await expect(canvas.queryByRole('listbox')).toBeNull();
   },
 };
-export const OnlyOne: Story = { args: { options: [{ id: 'global', label: 'Alpha Stage' }] } };
+export const OnlyOneToChoose: Story = {
+  args: { label: 'Season', options: [{ id: 'alpha', label: 'Alpha Stage' }], selected: 'alpha' },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Season' }));
+    await expect(canvas.getAllByRole('option')).toHaveLength(1);
+  },
+};
+export const OpenOnACard: Story = {
+  decorators: onPaper,
+  render: (args) => ({
+    props: { ...args, space: cx(PLANET_COLORS.sprint, css({ minH: 'practiceBoard' })) },
+    template: `
+      <div [class]="space">
+        <app-text-select [label]="label" [options]="options" [(selected)]="selected" />
+      </div>
+    `,
+  }),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Players' }));
+    await expect(canvas.getAllByRole('option')).toHaveLength(3);
+  },
+};
+export const InTheGalaxy: Story = {
+  render: (args) => ({
+    props: args,
+    template: inBothGalaxyLooks(`
+      <app-text-select [label]="label" [options]="options" [selected]="selected" />
+      <app-text-select [label]="label" [options]="options" [selected]="selected" [disabled]="true" />
+      <app-text-select [label]="label" [options]="options" [selected]="selected" [pending]="true" />
+    `),
+  }),
+};
 export const Disabled: Story = { args: { disabled: true } };
 export const Pending: Story = { args: { pending: true } };

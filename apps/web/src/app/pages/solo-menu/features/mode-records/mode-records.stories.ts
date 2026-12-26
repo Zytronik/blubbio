@@ -10,9 +10,8 @@ import {
   NO_SPRINTS,
   SPRINT_SEASONS,
 } from '../../../../../stories/sample-data';
+import { withGuestBest } from '../../../../../stories/solo-lobby';
 import { ApiError, PENDING, storyApp } from '../../../../../stories/story-app';
-import { saveGuestBest } from '../../../../core/game/guest-bests';
-import { removeStored } from '../../../../core/storage/storage';
 import { ModeRecords } from './mode-records';
 
 const BOARD = 'GET solo/sprint/leaderboard';
@@ -62,17 +61,7 @@ export const NoGamesYet: Story = {
   },
 };
 export const Guest: Story = {
-  beforeEach: () => {
-    removeStored('blubbio.sprints');
-    saveGuestBest('sprint', {
-      result: 62_500,
-      shotsPerSecond: 1.4,
-      headStart: 0,
-      achievedAt: '2026-07-01T10:00:00.000Z',
-      seasonId: SPRINT_SEASONS[0]?.id ?? 1,
-    });
-    return (): void => removeStored('blubbio.sprints');
-  },
+  beforeEach: withGuestBest('sprint', SPRINT_SEASONS),
   decorators: [storyApp({ session: 'guest', api: { [BOARD]: LEADERBOARD } })],
   play: async ({ canvas }) => {
     await canvas.findByText('1:02.500');

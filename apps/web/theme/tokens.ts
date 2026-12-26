@@ -10,6 +10,7 @@ export const tokens = defineTokens({
       500: { value: '#11b287' },
     },
     orange: { 500: { value: '#f2711c' } },
+    bronze: { 500: { value: '#e08a4c' } },
     crimson: { 700: { value: '#a00018' } },
     plum: { 700: { value: '#812151' } },
     sky: { 500: { value: '#3a9be8' } },
@@ -108,7 +109,7 @@ export const tokens = defineTokens({
     avatarBadge: { value: '44px' },
     notice: { value: 'max(68px, calc(var(--stage) * 68))' },
     hardShadow: { value: 'min(16px, calc(var(--stage) * 16))' },
-    longest: { value: 'max(93px, calc(var(--stage) * 127))' },
+    yourBest: { value: 'max(93px, calc(var(--stage) * 127))' },
     run: { value: 'max(30px, calc(var(--stage) * 46))' },
     runOfTen: {
       value: 'max(20px, min(calc(var(--stage) * 46), calc((100cqh - var(--stage) * 54) / 10)))',

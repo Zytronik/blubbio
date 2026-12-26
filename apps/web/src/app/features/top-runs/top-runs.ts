@@ -4,23 +4,23 @@ import {
   Component,
   computed,
   inject,
+  input,
   linkedSignal,
-  signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Ms } from '@blubbio/game';
 import type { SoloLeaderboardEntry, SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { loaded } from '../../../../core/api/loaded';
-import { MenuSound } from '../../../../core/audio/menu-sound';
-import { AuthStore } from '../../../../core/auth/auth.store';
-import { timeAgo } from '../../../../core/dates/time-ago';
-import { formatResult } from '../../../../core/game/format-result';
-import { soloStandings } from '../../../../core/game/solo-standings';
-import type { PerformanceTime } from '../../../../core/time/performance-time';
-import { PlayerName } from '../../../../features/player-name/player-name';
-import { TryAgain } from '../../../../ui/try-again/try-again';
-import { TextSelect } from '../../ui/text-select/text-select';
+import { loaded } from '../../core/api/loaded';
+import { MenuSound } from '../../core/audio/menu-sound';
+import { AuthStore } from '../../core/auth/auth.store';
+import { timeAgo } from '../../core/dates/time-ago';
+import { formatResult } from '../../core/game/format-result';
+import { soloStandings } from '../../core/game/solo-standings';
+import type { PerformanceTime } from '../../core/time/performance-time';
+import { PlayerName } from '../player-name/player-name';
+import { TryAgain } from '../../ui/try-again/try-again';
+import { TextSelect } from './ui/text-select/text-select';
 
 const TOP = 10;
 const NOT_LOADED = Array.from({ length: TOP }, () => null);
@@ -28,6 +28,7 @@ const PAGE_ARRIVES_MS = 580;
 const BETWEEN_ROWS_MS = 45;
 
 const arriving = css.raw({ animationStyle: 'glideRight' });
+const LEVEL = css(arriving, { '--depth': '12%' });
 
 const DEPTHS = [
   css(arriving, { stagePs: 0, '--depth': '36%' }),
@@ -44,7 +45,7 @@ const DEEPEST = css(arriving, { stagePs: { base: 27, _wide: 54 }, '--depth': '7%
 
 const detail = css.raw({
   textStyle: 'galaxy.detail',
-  color: 'fg.muted',
+  color: '[var(--quiet)]',
   whiteSpace: 'nowrap',
   fontVariantNumeric: 'tabular-nums',
 });
@@ -70,16 +71,40 @@ const row = css.raw({
   px: { base: '12', _wide: '16' },
   rounded: 'full',
   textStyle: 'galaxy.row',
+  '--quiet': '{colors.fg.muted}',
 });
 
+const podiumRow = css.raw(row, { px: { base: '4', _wide: '16' } });
+
+const medal = css.raw({
+  display: 'grid',
+  placeItems: 'center',
+  w: 'iconLg',
+  maxW: { _wide: '[var(--run)]' },
+  h: 'iconLg',
+  maxH: { _wide: '[var(--run)]' },
+  rounded: 'full',
+});
+const MEDALS = [
+  css(medal, { bg: 'medal.gold' }),
+  css(medal, { bg: 'medal.silver' }),
+  css(medal, { bg: 'medal.bronze' }),
+];
+const NO_MEDAL = css(medal);
+
 @Component({
-  selector: 'app-deepest-runs',
+  selector: 'app-top-runs',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MenuSound, NgTemplateOutlet, PlayerName, RouterLink, TextSelect, TryAgain],
-  host: { '[class]': 'styles.root', '[style.--after]': 'arrival(0)' },
+  host: {
+    role: 'region',
+    'aria-labelledby': 'top-runs',
+    '[class]': 'styles.root',
+    '[style.--after]': 'arrival(0)',
+  },
   template: `
     <div [class]="styles.head">
-      <h2 id="deepest-runs" [class]="styles.heading">Deepest runs</h2>
+      <h2 id="top-runs" [class]="styles.heading">{{ heading() }}</h2>
       <div [class]="styles.choices">
         <app-text-select
           label="Players"
@@ -118,7 +143,7 @@ const row = css.raw({
       <div [class]="belowTheList() ? styles.topTenAndYou : styles.topTen">
         <ol
           role="list"
-          aria-labelledby="deepest-runs"
+          aria-labelledby="top-runs"
           [attr.aria-busy]="!entries() || null"
           [class]="styles.list"
         >
@@ -136,18 +161,15 @@ const row = css.raw({
           }
         </ol>
         @if (belowTheList(); as you) {
-          <div [class]="deepest" [style.--after]="arrival(rows().length)">
+          <div [class]="depthOf(rows().length)" [style.--after]="arrival(rows().length)">
             <ng-container [ngTemplateOutlet]="run" [ngTemplateOutletContext]="{ $implicit: you }" />
           </div>
         }
       </div>
     }
     <ng-template #run let-entry>
-      <div
-        [attr.aria-current]="isYou(entry) || null"
-        [class]="isYou(entry) ? styles.you : styles.run"
-      >
-        <span>{{ entry.rank }}</span>
+      <div [attr.aria-current]="isYou(entry) || null" [class]="styleOf(entry)">
+        <span [class]="placeOf(entry)">{{ entry.rank }}</span>
         <app-player-name [username]="entry.username" [class]="styles.name" />
         <span [class]="styles.detail">{{ entry.shotsPerSecond.toFixed(2) }} bps</span>
         <time [attr.datetime]="entry.achievedAt" [class]="styles.date">{{ ago(entry) }}</time>
@@ -171,10 +193,14 @@ const row = css.raw({
     </ng-template>
   `,
 })
-export class DeepestRuns {
+export class TopRuns {
+  readonly mode = input.required<SoloMode>();
+  readonly heading = input.required<string>();
+  readonly look = input<'sinking' | 'podium'>('sinking');
+
   private readonly auth = inject(AuthStore);
 
-  protected readonly standings = soloStandings(signal<SoloMode>('survival'));
+  protected readonly standings = soloStandings(this.mode);
   protected readonly seasons = computed(() =>
     (this.standings.allSeasons() ?? []).map(({ id, name }) => ({ id, label: name })),
   );
@@ -206,7 +232,6 @@ export class DeepestRuns {
     return Math.max(0, PAGE_ARRIVES_MS - (performance.now() - this.openedAt));
   });
 
-  protected readonly deepest = DEEPEST;
   protected readonly styles = {
     root: css({
       display: 'flex',
@@ -245,6 +270,13 @@ export class DeepestRuns {
     }),
     run: css(row, { layerStyle: 'run' }),
     you: css(row, { layerStyle: 'yourRun' }),
+    onPodium: css(podiumRow),
+    youOnPodium: css(podiumRow, {
+      bg: 'fg.default',
+      color: 'bg.canvas',
+      '--quiet': '{colors.bg.canvas}',
+      '--colors-accent-focus': '{colors.bg.canvas}',
+    }),
     name: css({ minW: '0' }),
     time: css({ textAlign: 'end', fontVariantNumeric: 'tabular-nums' }),
     detail: css(detail),
@@ -259,14 +291,14 @@ export class DeepestRuns {
       justifySelf: 'end',
       pos: 'relative',
       rounded: 'full',
-      color: 'fg.muted',
+      color: '[var(--quiet)]',
       _before: {
         content: '""',
         pos: 'absolute',
         insetX: '-8',
         insetY: { base: '-8', _wide: '0' },
       },
-      _hover: { color: 'fg.default' },
+      _hover: { color: 'inherit' },
     }),
     hidden: css({ srOnly: true }),
     icon: css({
@@ -287,7 +319,17 @@ export class DeepestRuns {
   }
 
   protected depthOf(index: number): string {
-    return DEPTHS[index] ?? DEEPEST;
+    return this.look() === 'podium' ? LEVEL : (DEPTHS[index] ?? DEEPEST);
+  }
+
+  protected styleOf(entry: SoloLeaderboardEntry): string {
+    const { run, you, onPodium, youOnPodium } = this.styles;
+    if (this.look() === 'podium') return this.isYou(entry) ? youOnPodium : onPodium;
+    return this.isYou(entry) ? you : run;
+  }
+
+  protected placeOf({ rank }: SoloLeaderboardEntry): string | null {
+    return this.look() === 'podium' ? (MEDALS[rank - 1] ?? NO_MEDAL) : null;
   }
 
   protected isYou({ username }: SoloLeaderboardEntry): boolean {
@@ -299,6 +341,6 @@ export class DeepestRuns {
   }
 
   protected time({ result }: SoloLeaderboardEntry): string {
-    return formatResult('survival', result);
+    return formatResult(this.mode(), result);
   }
 }

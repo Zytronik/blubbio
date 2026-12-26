@@ -11,7 +11,7 @@ import { css } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { isDesktopApp } from '../../core/desktop/desktop-app';
-import { GALAXY_PAGE_STYLES, PICKED_CARD, PLANET_COLORS } from '../../core/galaxy/galaxy-page';
+import { GALAXY_PAGE_STYLES, PAPER_CARD, PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import { Galaxy, PLANET_NAMES, type PlanetName } from '../../core/galaxy/galaxy';
 import {
   type LinkPlace,
@@ -159,7 +159,7 @@ export class StartMenuPage {
     hello: css({ textStyle: 'galaxy.overline', layerStyle: 'muted' }),
     title: css({ textStyle: 'galaxy.title' }),
     planets: css({ display: 'block', stageH: { base: 526, _wide: 0 } }),
-    card: css(PICKED_CARD),
+    card: css(PAPER_CARD),
     cardTitle: css({ textStyle: 'galaxy.card' }),
     text: css({ textStyle: 'galaxy.lead' }),
     inside: css({ display: 'flex', flexWrap: 'wrap', gap: '8' }),

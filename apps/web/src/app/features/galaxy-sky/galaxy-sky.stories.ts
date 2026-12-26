@@ -50,11 +50,16 @@ export const HighscorePicked: Story = {
 export const SurvivalPicked: Story = {
   decorators: [showing('solo', 'singleplayer', 'survival')],
 };
+export const Sprint: Story = { decorators: [showing('sprint', 'singleplayer', 'sprint')] };
 export const Survival: Story = { decorators: [showing('survival', 'singleplayer', 'survival')] };
 export const WelcomeOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('welcome')] };
 export const StartOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('start')] };
 export const SingleplayerOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('solo')] };
 
+export const SprintOnAPhone: Story = {
+  globals: ON_A_PHONE,
+  decorators: [showing('sprint', 'singleplayer', 'sprint')],
+};
 export const SurvivalOnAPhone: Story = {
   globals: ON_A_PHONE,
   decorators: [showing('survival', 'singleplayer', 'survival')],
@@ -101,6 +106,18 @@ export const ZoomIntoSurvival: Story = {
     await waitFor(() => expect(middle()).toBeGreaterThan(0.5));
     galaxy?.show('survival');
     await waitFor(() => expect(middle()).toBeLessThan(0.32), { timeout: 3000 });
+    await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
+  },
+};
+export const ZoomIntoSprint: Story = {
+  decorators: [showing('solo', 'singleplayer', 'sprint')],
+  play: async ({ canvasElement }) => {
+    const planets = [...canvasElement.querySelectorAll('app-planet')];
+    const widest = (): number =>
+      Math.max(...planets.map((planet) => planet.getBoundingClientRect().width)) / innerWidth;
+    await waitFor(() => expect(widest()).toBeLessThan(0.25));
+    galaxy?.show('sprint');
+    await waitFor(() => expect(widest()).toBeGreaterThan(0.38), { timeout: 3000 });
     await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
   },
 };

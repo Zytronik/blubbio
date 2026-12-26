@@ -208,7 +208,7 @@ src/database/migrations/<Name>`, then list it in `ALL_MIGRATIONS`), snake_case n
 
 - Standalone, `OnPush`, signals, `inject()`, `@if` / `@for`. Panda: styles in the class, bound with
   `[class]`; static style objects, recipe variants up front. Semantic color tokens only, no margins.
-- Pages move one by one to the galaxy look (`data-galaxy`; so far up to Survival): `docs/web.md`.
+- Pages move one by one to the galaxy look (`data-galaxy`; so far up to Sprint): `docs/web.md`.
 - Folders in `src/app`, mirrored by Storybook's sidebar: `pages/<page>/` (the page and what only it
   uses), `features/<name>/` (used by two or more pages), `ui/<name>/` (used by two or more
   features or pages; renders no other component), `core/` (services, stores, guards, helpers).

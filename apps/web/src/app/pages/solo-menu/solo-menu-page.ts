@@ -4,7 +4,12 @@ import { SOLO_MODES, type SoloMode } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { Galaxy } from '../../core/galaxy/galaxy';
-import { GALAXY_PAGE_STYLES, PICKED_CARD, PLANET_COLORS } from '../../core/galaxy/galaxy-page';
+import {
+  GALAXY_PAGE_STYLES,
+  PAPER_CARD,
+  PLANET_COLORS,
+  ROUND_BUTTON,
+} from '../../core/galaxy/galaxy-page';
 import { MODES, linkPlaceOf } from '../../core/galaxy/sky-map';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { BackKey } from '../../core/navigation/back-key';
@@ -110,7 +115,7 @@ export class SoloMenuPage {
       }),
     ),
     planets: css({ display: 'block', stageH: { base: 346, _wide: 0 }, flexShrink: '0' }),
-    card: css(PICKED_CARD, { stageX: { _wide: 930 }, stageW: { _wide: 450 } }),
+    card: css(PAPER_CARD, { stageX: { _wide: 930 }, stageW: { _wide: 450 } }),
     cardTop: css({
       display: 'flex',
       alignItems: 'center',
@@ -136,32 +141,19 @@ export class SoloMenuPage {
       stagePt: { base: 20, _wide: 0 },
       stagePb: { base: 32, _wide: 0 },
     }),
-    go: css({
-      display: 'grid',
-      placeItems: 'center',
+    go: css(ROUND_BUTTON, {
       flexShrink: '0',
       pos: { _wide: 'absolute' },
       stageX: { _wide: 1210 },
       stageY: { _wide: 626 },
       stageW: { base: 130, _wide: 150 },
       stageH: { base: 130, _wide: 150 },
-      rounded: 'full',
-      bg: '[var(--planet)]',
-      layerStyle: 'planetRing',
-      color: 'sky.ink',
-      textStyle: 'galaxy.title',
-      rotate: '-8deg',
-      animationStyle: 'pop',
-      after: 520,
-      transitionProperty: 'background-color, box-shadow, scale',
-      transitionDuration: 'normal',
-      _hover: { scale: '1.06' },
-      _active: { scale: '0.98' },
     }),
   };
 
   constructor() {
     this.galaxy.showWhileOpen('solo');
+    this.wiki.loadMissing();
   }
 
   protected onKey(event: KeyboardEvent): void {
