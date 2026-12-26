@@ -8,7 +8,6 @@ import { SoloScreen } from '../../features/solo-screen/solo-screen';
   template: `
     <app-solo-screen
       mode="highscore"
-      title="Highscore"
       about="Every bubble you clear brings the next level closer: faster, messier, more points."
     />
   `,

@@ -1,11 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn, userEvent } from 'storybook/test';
-import {
-  HIGHSCORE_RESULT,
-  SPRINT_RESULT,
-  SURVIVAL_HEAD_START_RESULT,
-  SURVIVAL_RESULT,
-} from '../../../stories/sample-data';
+import { HIGHSCORE_RESULT, SPRINT_RESULT, SURVIVAL_RESULT } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { SoloResults } from './solo-results';
 
@@ -33,9 +28,6 @@ export const Highscore: Story = {
 };
 export const Survival: Story = {
   args: { result: SURVIVAL_RESULT, note: "New personal best, 0:12.400 longer! You're #5." },
-};
-export const SurvivalHeadStart: Story = {
-  args: { result: SURVIVAL_HEAD_START_RESULT, note: "Your first survival! You're #3." },
 };
 export const ToppedOut: Story = {
   args: {

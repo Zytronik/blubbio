@@ -11,11 +11,6 @@ the pressure only grows. Your time goes on the leaderboard.
 - Your clears send no garbage anywhere: you only dig.
 - The run ends when you top out, and your time is how long you lasted.
 
-## Head start
-
-Survival can offer head starts: you pick where on the curve to start, and your time is then where
-on the curve you died, so experienced players can skip the slow first minutes.
-
 ## What's saved
 
 Every run that ends by topping out is saved with its replay.

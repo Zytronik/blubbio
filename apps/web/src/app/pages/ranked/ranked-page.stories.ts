@@ -11,6 +11,7 @@ import {
   RANKED_LEADERBOARD,
   STANDING,
 } from '../../../stories/sample-data';
+import { PHONE, deviceWith } from '../../../stories/play-device';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { withToaster } from '../../../stories/toaster';
 import { RankedPage } from './ranked-page';
@@ -33,6 +34,15 @@ type Story = StoryObj<RankedPage>;
 
 export const Lobby: Story = {
   decorators: [storyApp({ api: API, socket: { 'ranked:watch': OVERVIEW } })],
+};
+
+export const OnAPhone: Story = {
+  beforeEach: () => deviceWith(PHONE),
+  decorators: [storyApp({ api: API, socket: { 'ranked:watch': OVERVIEW } })],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/too small to play/)).toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: 'Find a match' })).toBeNull();
+  },
 };
 
 export const InTheQueue: Story = {

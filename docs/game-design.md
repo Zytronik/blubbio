@@ -80,7 +80,7 @@ Two rows at the start, no refill, and garbage only from the level timer: `pushEv
 speed, `pushRows` the amount and `messiness` the mess. It ends by dying and ranks by time survived.
 Two prototypes were played side by side: Classic (everyone starts at 0:00) and Head start (pick
 0:00, 1:00, 2:00 or 3:00 on the curve and rank by the curve time you died at). Classic is the one
-left; head starts stay a setting survival can offer (`headStarts`).
+left: head starts aren't offered to anyone any more. Runs that had one still play as replays.
 
 Every run that ends by dying is saved, with its replay, as in the other modes.
 
@@ -91,7 +91,7 @@ Every run that ends by dying is saved, with its replay, as in the other modes.
 - **Levels from curves.** The admin page generates the level table from a start, an end, the time
   to get there and a shape (linear, slow start, fast start) per lever, sampled every few seconds.
   The engine stays on whole-number levels.
-- **Newcomers and experts.** Head start is one answer. Still open: **breathing**, rows coming
+- **Newcomers and experts.** Head start was one answer, dropped. Still open: **breathing**, rows coming
   faster while the board is shallow and slower when it's deep, the same rule for everyone.
 
 ### Attack table v2

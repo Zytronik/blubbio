@@ -88,7 +88,7 @@ function levelLabel(state: GameState): string | null {
           }
         </div>
         <h2 [class]="styles.name">
-          <app-player-name [username]="player()" [plain]="own()" [cardAbove]="true" />
+          <app-player-name [username]="player()" [plain]="own()" />
         </h2>
       </div>
     </main>

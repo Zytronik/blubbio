@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { rankOf, type RankId } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 
-type RankBadgeSize = 'sm' | 'md' | 'lg';
+type RankBadgeSize = 'sm' | 'md' | 'lg' | 'inline';
 
 const TIERS: Readonly<Record<string, string>> = {
   e: css({ color: 'rank.e' }),
@@ -15,7 +15,7 @@ const TIERS: Readonly<Record<string, string>> = {
   p: css({ color: 'rank.p' }),
 };
 
-const GLYPHS: Readonly<Record<Exclude<RankBadgeSize, 'md'>, string>> = {
+const GLYPHS: Readonly<Record<'sm' | 'lg', string>> = {
   sm: css({ textStyle: 'heading.sub' }),
   lg: css({ textStyle: 'heading.hero' }),
 };
@@ -25,7 +25,7 @@ const GLYPHS: Readonly<Record<Exclude<RankBadgeSize, 'md'>, string>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'styles.root', '[attr.title]': 'size() === "sm" ? info().name : null' },
   template: `
-    @if (size() !== 'md') {
+    @if (size() === 'sm' || size() === 'lg') {
       <span [class]="glyphClass()" aria-hidden="true">{{ info().glyph }}</span>
     }
     <span [class]="nameClass()">{{ info().name }}</span>
@@ -41,7 +41,9 @@ export class RankBadge {
     cx(GLYPHS[this.size() === 'lg' ? 'lg' : 'sm'], this.tier()),
   );
   protected readonly nameClass = computed(() =>
-    this.size() === 'sm' ? this.styles.srName : cx(this.styles.name, this.tier()),
+    this.size() === 'sm'
+      ? this.styles.srName
+      : cx(this.size() !== 'inline' && this.styles.name, this.tier()),
   );
 
   protected readonly styles = {

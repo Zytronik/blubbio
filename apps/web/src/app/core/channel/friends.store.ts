@@ -7,7 +7,12 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { type FriendRelation, type FriendsOverview, relationTo } from '@blubbio/shared';
+import {
+  type FriendRelation,
+  type FriendsOverview,
+  relationTo,
+  usernameKey,
+} from '@blubbio/shared';
 import { AuthStore } from '../auth/auth.store';
 import { ToastStore, type ToastText } from '../toasts/toast.store';
 import { ChannelApiService } from './channel-api.service';
@@ -88,6 +93,8 @@ export const FriendsStore = signalStore(
 
     return {
       relation,
+      canAsk: (username: string): boolean =>
+        auth.hasAccount() && usernameKey(username) !== usernameKey(auth.user()?.username ?? ''),
       async load(): Promise<void> {
         if (!auth.hasAccount()) return;
         const playerId = auth.playerId();

@@ -18,6 +18,7 @@ import { Galaxy } from '../../core/galaxy/galaxy';
 import { GALAXY_PAGE_STYLES } from '../../core/galaxy/galaxy-page';
 import { NoticesStore } from '../../core/channel/notices.store';
 import { flag, whilePending } from '../../core/pending/pending';
+import { ProfileLink } from '../../core/profiles/profile-link';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { PlayerName } from '../player-name/player-name';
 import { RankBadge } from '../../ui/rank-badge/rank-badge';
@@ -33,7 +34,7 @@ const root = css.raw({
   maxW: 'full',
   pos: { _wide: 'absolute' },
   insetBlockStart: { _wide: '24' },
-  end: { _wide: '32' },
+  end: { _wide: 'contentEnd' },
   animationStyle: 'glideIn',
   after: 460,
 });
@@ -48,7 +49,7 @@ const admin = css.raw({
 @Component({
   selector: 'app-player-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuSound, PlayerName, RankBadge, RouterLink, TryAgain],
+  imports: [MenuSound, PlayerName, ProfileLink, RankBadge, RouterLink, TryAgain],
   template: `
     @if (shown()) {
       @if (auth.user(); as user) {
@@ -76,8 +77,7 @@ const admin = css.raw({
               <div [class]="styles.pill" [attr.aria-busy]="profile.isLoading() || null">
                 @if (auth.hasAccount()) {
                   <a
-                    [routerLink]="['/u', user.username]"
-                    appMenuSound
+                    [appProfileLink]="user.username"
                     aria-label="Your profile"
                     [class]="styles.profile"
                   ></a>
@@ -209,7 +209,11 @@ export class PlayerBadge {
       insetBlockStart: '0',
       end: '0',
       translate: '25% -25%',
+      display: 'grid',
+      placeItems: 'center',
       minW: 'icon',
+      h: 'icon',
+      lineHeight: 'none',
       px: '4',
       rounded: 'full',
       bg: 'accent.default',

@@ -1,46 +1,68 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { NO_OPTIONS, type SoloOptions } from '@blubbio/game';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  contentChild,
+  inject,
+  input,
+} from '@angular/core';
 import type { SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
+import { PlayDevice } from '../../core/game/play-device';
+import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { SoloRun } from '../../core/game/solo-run';
 import { FormButton } from '../../ui/form-button/form-button';
+import { PlayBlocked } from '../../ui/play-blocked/play-blocked';
 import { Screen } from '../../ui/screen/screen';
 import { GameView } from '../game-view/game-view';
-import type { LeaderboardExtra } from '../leaderboard-table/leaderboard-table';
 import { SoloLeaderboard } from '../solo-leaderboard/solo-leaderboard';
 import { SoloResults } from '../solo-results/solo-results';
 
 @Component({
   selector: 'app-solo-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, FormButton, GameView, SoloResults, SoloLeaderboard],
+  imports: [
+    NgTemplateOutlet,
+    Screen,
+    FormButton,
+    GameView,
+    PlayBlocked,
+    SoloResults,
+    SoloLeaderboard,
+  ],
   providers: [SoloRun],
-  host: { '[attr.title]': 'null' },
   template: `
     @let current = run.phase();
     @switch (current.name) {
       @case ('lobby') {
-        <app-screen [title]="title()" [mode]="mode()" back="/solo">
-          <div [class]="styles.panel">
-            @if (about(); as about) {
-              <p [class]="styles.about">{{ about }}</p>
-            }
-            <ng-content />
-            <div>
-              <button type="button" appButton [pending]="run.starting()" (click)="play()">
-                Play
-              </button>
+        @if (lobby(); as own) {
+          <ng-container [ngTemplateOutlet]="own" />
+        } @else {
+          <app-screen [title]="names[mode()]" [mode]="mode()" back="/solo">
+            <div [class]="styles.panel">
+              @if (about(); as about) {
+                <p [class]="styles.about">{{ about }}</p>
+              }
+              @if (device.blocker(); as blocker) {
+                <app-play-blocked [blocker]="blocker" />
+              } @else {
+                <div>
+                  <button type="button" appButton [pending]="run.starting()" (click)="play()">
+                    Play
+                  </button>
+                </div>
+              }
             </div>
-          </div>
-          <app-solo-leaderboard [mode]="mode()" [extras]="extras()" />
-        </app-screen>
+            <app-solo-leaderboard [mode]="mode()" />
+          </app-screen>
+        }
       }
       @case ('playing') {
         @if (current.name === 'playing') {
           <app-game-view
             [mode]="mode()"
             [settings]="current.settings"
-            [options]="current.options"
             (finished)="run.finish($event)"
             (left)="run.toLobby()"
           />
@@ -61,18 +83,19 @@ import { SoloResults } from '../solo-results/solo-results';
 })
 export class SoloScreen {
   readonly mode = input.required<SoloMode>();
-  readonly title = input.required<string>();
   readonly about = input<string>();
-  readonly options = input<SoloOptions>(NO_OPTIONS);
-  readonly extras = input<readonly LeaderboardExtra[]>([]);
+
+  protected readonly names = GAME_MODE_NAMES;
+  protected readonly lobby = contentChild(TemplateRef);
 
   protected readonly run = inject(SoloRun);
+  protected readonly device = inject(PlayDevice);
   protected readonly styles = {
     panel: css({ display: 'flex', flexDir: 'column', gap: 'stack' }),
     about: css({ textStyle: 'body.default', layerStyle: 'muted' }),
   };
 
   protected play(): void {
-    void this.run.play(this.mode(), this.options());
+    void this.run.play(this.mode());
   }
 }

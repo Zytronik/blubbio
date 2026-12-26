@@ -3,11 +3,13 @@ import { RouterOutlet } from '@angular/router';
 import { AudioService } from './core/audio/audio.service';
 import { DiscordStatus, canShowOnDiscord } from './core/desktop/discord-status';
 import { DevtoolsLink, inDevtoolsWindow } from './core/devtools/devtools-link';
+import { OpenProfile } from './core/profiles/open-profile';
 import { AuthStore } from './core/auth/auth.store';
 import { GalaxyLinks } from './features/galaxy-links/galaxy-links';
 import { GalaxySky } from './features/galaxy-sky/galaxy-sky';
 import { LeaveGameDialog } from './features/leave-game-dialog/leave-game-dialog';
 import { PlayerBadge } from './features/player-badge/player-badge';
+import { ProfilePreview } from './features/profile-preview/profile-preview';
 import { RankedQueue } from './features/ranked-queue/ranked-queue';
 import { ReplayDrop } from './ui/replay-drop/replay-drop';
 import { Toaster } from './features/toaster/toaster';
@@ -24,6 +26,7 @@ import { SettingsStore } from './core/settings/settings.store';
     GalaxySky,
     LeaveGameDialog,
     PlayerBadge,
+    ProfilePreview,
     RankedQueue,
     ReplayDrop,
     Toaster,
@@ -41,6 +44,9 @@ import { SettingsStore } from './core/settings/settings.store';
       <app-galaxy-links />
       <app-whats-new />
       <app-ranked-queue />
+      @if (openProfile.shown(); as username) {
+        <app-profile-preview [username]="username" />
+      }
       <app-leave-game-dialog />
       <app-replay-drop />
     }
@@ -49,6 +55,7 @@ import { SettingsStore } from './core/settings/settings.store';
 })
 export class App {
   protected readonly devtoolsWindow = inDevtoolsWindow();
+  protected readonly openProfile = inject(OpenProfile);
 
   constructor() {
     inject(SettingsStore);

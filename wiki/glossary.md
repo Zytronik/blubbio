@@ -110,11 +110,6 @@ See [garbage](garbage.md).
 
 How long garbage waits before it lands, in ms. Set per level.
 
-### Head start
-
-Where on survival's levels a player may start a run: `headStarts`, in ms. See
-[survival](survival.md#head-start).
-
 ### Hold
 
 Putting the current bubble aside for later, swapping it with the one held: `hold` allows it

@@ -7,6 +7,7 @@ import {
   SOLO_RANKING,
   type LeaderboardScope,
   type ModeSettings,
+  type ProfileBest,
   type SessionUser,
   type SoloBest,
   type SoloLeaderboard,
@@ -143,6 +144,16 @@ export class SoloBestsService {
       relations: { user: true, game: true },
     });
     return own ? bestEntry(own, await this.rank(mode, own, scope)) : null;
+  }
+
+  async places(userId: string, mode: SoloMode, seasonId: number): Promise<ProfileBest | null> {
+    const best = await this.soloBests.findOneBy({ userId, seasonId });
+    if (!best) return null;
+    const [globalPlace, nationalPlace] = await Promise.all([
+      this.rank(mode, best, 'global'),
+      best.country === null ? null : this.rank(mode, best, 'national'),
+    ]);
+    return { result: best.result, globalPlace, nationalPlace };
   }
 
   async top(mode: SoloMode, seasonId: number): Promise<SoloLeaderboardEntry[]> {

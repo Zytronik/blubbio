@@ -30,7 +30,6 @@ function hidesBadge(route: ActivatedRouteSnapshot | null): boolean {
           [username]="user.username"
           [avatarUrl]="avatarUrl()"
           picture="end"
-          align="end"
           [class]="styles.name"
         />
         <span [class]="styles.row">

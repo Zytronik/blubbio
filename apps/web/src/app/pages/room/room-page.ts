@@ -28,12 +28,14 @@ import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
+import { PlayBlocked } from '../../ui/play-blocked/play-blocked';
 import { PlayerName } from '../../features/player-name/player-name';
 import { ReconnectNotice } from '../../ui/reconnect-notice/reconnect-notice';
 import { Screen } from '../../ui/screen/screen';
 import { SliderField } from '../../features/slider-field/slider-field';
 import { VersusView } from '../../features/versus-view/versus-view';
 import { AuthStore } from '../../core/auth/auth.store';
+import { PlayDevice } from '../../core/game/play-device';
 import { ruleWithMessage } from '../../core/forms/validators';
 import { GAME_NOT_LOADED, GameLoader } from '../../core/game/game-loader';
 import { MatchService } from '../../core/rooms/match.service';
@@ -58,6 +60,7 @@ import { flag, keyed, whilePending } from '../../core/pending/pending';
     FormField,
     FieldControl,
     CheckboxField,
+    PlayBlocked,
     PlayerRow,
     PlayerName,
     SliderField,
@@ -111,6 +114,9 @@ import { flag, keyed, whilePending } from '../../core/pending/pending';
               {{ seats }} play a match, everyone else watches. The host starts once both players are
               ready.
             </p>
+            @if (device.blocker(); as blocker) {
+              <app-play-blocked [blocker]="blocker" />
+            }
             <ul [class]="styles.players">
               @for (player of room.players; track player.id) {
                 <li>
@@ -124,16 +130,18 @@ import { flag, keyed, whilePending } from '../../core/pending/pending';
                     <app-player-name name [username]="player.username" />
                     @if (player.id === me()) {
                       @if (player.playing) {
-                        <button
-                          type="button"
-                          appButton
-                          [tone]="player.ready ? 'secondary' : 'primary'"
-                          size="sm"
-                          [pending]="gettingReady()"
-                          (click)="ready(!player.ready)"
-                        >
-                          {{ player.ready ? 'Not ready' : 'Ready' }}
-                        </button>
+                        @if (device.canPlay()) {
+                          <button
+                            type="button"
+                            appButton
+                            [tone]="player.ready ? 'secondary' : 'primary'"
+                            size="sm"
+                            [pending]="gettingReady()"
+                            (click)="ready(!player.ready)"
+                          >
+                            {{ player.ready ? 'Not ready' : 'Ready' }}
+                          </button>
+                        }
                         <button
                           type="button"
                           appButton
@@ -143,7 +151,7 @@ import { flag, keyed, whilePending } from '../../core/pending/pending';
                         >
                           Watch instead
                         </button>
-                      } @else {
+                      } @else if (device.canPlay()) {
                         <button
                           type="button"
                           appButton
@@ -271,6 +279,7 @@ export class RoomPage implements OnInit {
   readonly roomId = input.required<string>();
 
   protected readonly rooms = inject(RoomsStore);
+  protected readonly device = inject(PlayDevice);
   protected readonly matches = inject(MatchService);
   private readonly auth = inject(AuthStore);
   private readonly loader = inject(GameLoader);

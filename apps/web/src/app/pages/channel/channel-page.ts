@@ -18,6 +18,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { ChannelApiService } from '../../core/channel/channel-api.service';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { formatResult } from '../../core/game/format-result';
+import { formatPlaytime } from '../../core/game/format-time';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { timeAgo } from '../../core/dates/time-ago';
 import { FriendRow } from './features/friend-row/friend-row';
@@ -27,10 +28,6 @@ import { FieldControl, FormField } from '../../ui/form-field/form-field';
 
 const SEARCH_DELAY_MS = 300;
 const COUNT = new Intl.NumberFormat('en');
-
-function hours(ms: number): string {
-  return `${COUNT.format(Math.floor(ms / 3_600_000))} h`;
-}
 
 function newsText({ mode, rank, result }: NewsItem): string {
   return `reached #${rank} in ${GAME_MODE_NAMES[mode]} with ${formatResult(mode, result)}`;
@@ -184,7 +181,7 @@ export class ChannelPage {
       { value: COUNT.format(now.playing), label: 'Playing' },
       { value: COUNT.format(now.registeredPlayers), label: 'Registered players' },
       { value: COUNT.format(now.gamesPlayed), label: 'Games played' },
-      { value: hours(now.playtimeMs), label: 'Played in all' },
+      { value: formatPlaytime(now.playtimeMs), label: 'Played in all' },
     ];
   });
   protected ago(iso: string): string {

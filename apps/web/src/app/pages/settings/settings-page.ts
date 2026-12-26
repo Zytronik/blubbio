@@ -12,6 +12,7 @@ import type { HandlingSettings } from '@blubbio/game';
 import { Router } from '@angular/router';
 import { css } from 'styled-system/css';
 import { AudioService } from '../../core/audio/audio.service';
+import { PlayDevice } from '../../core/game/play-device';
 import { DiscordStatus, canShowOnDiscord } from '../../core/desktop/discord-status';
 import { AuthStore } from '../../core/auth/auth.store';
 import { KeyBindingField } from './features/key-binding-field/key-binding-field';
@@ -47,6 +48,16 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
   },
 };
 
+const PLAY_TABS: Tab[] = [
+  { id: 'controls', label: 'Controls' },
+  { id: 'handling', label: 'Handling' },
+];
+const TABS: Tab[] = [
+  { id: 'audio', label: 'Audio' },
+  { id: 'bubbles', label: 'Bubbles' },
+  { id: 'profile', label: 'Profile' },
+];
+
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,7 +75,12 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
   ],
   template: `
     <app-screen title="Configuration" mode="config" back="/">
-      <app-tabs label="Settings" [tabs]="tabs" [(selected)]="tab" />
+      <app-tabs
+        label="Settings"
+        [tabs]="tabs()"
+        [selected]="tab()"
+        (selectedChange)="chosen.set($event)"
+      />
 
       @let settings = store.settings();
       <div [class]="styles.layout">
@@ -194,7 +210,7 @@ const CONTROLS: Readonly<Record<ControlAction, { label: string; hint: string }>>
             }
           }
         </section>
-        @if (tab() !== 'profile') {
+        @if (tab() !== 'profile' && device.canPlay()) {
           <app-practice-board [class]="styles.practice" />
         }
       </div>
@@ -206,17 +222,17 @@ export class SettingsPage {
   protected readonly audio = inject(AudioService);
 
   protected readonly auth = inject(AuthStore);
+  protected readonly device = inject(PlayDevice);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastStore);
 
-  protected readonly tabs: Tab[] = [
-    { id: 'controls', label: 'Controls' },
-    { id: 'handling', label: 'Handling' },
-    { id: 'audio', label: 'Audio' },
-    { id: 'bubbles', label: 'Bubbles' },
-    { id: 'profile', label: 'Profile' },
-  ];
-  protected readonly tab = signal('controls');
+  protected readonly tabs = computed<Tab[]>(() =>
+    this.device.canPlay() ? [...PLAY_TABS, ...TABS] : TABS,
+  );
+  protected readonly chosen = signal(this.device.canPlay() ? 'controls' : 'audio');
+  protected readonly tab = computed(
+    () => this.tabs().find(({ id }) => id === this.chosen())?.id ?? 'audio',
+  );
   protected readonly actions = computed(() =>
     this.auth.isAdmin()
       ? CONTROL_ACTIONS

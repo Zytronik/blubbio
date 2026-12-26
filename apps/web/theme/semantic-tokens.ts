@@ -175,6 +175,13 @@ export const semanticTokens = defineSemanticTokens({
         _paper: '6px 6px 0 {colors.space.950}',
       },
     },
+    popIn: {
+      value: {
+        base: '3px 3px 0 {colors.gray.50}',
+        _galaxy: '3px 3px 0 {colors.paper.50}',
+        _paper: '3px 3px 0 {colors.space.950}',
+      },
+    },
   },
   spacing: {
     gutter: { value: '{spacing.20}' },
@@ -185,7 +192,10 @@ export const semanticTokens = defineSemanticTokens({
       value: { base: 'max(96px, calc(var(--stage) * 92))', _wide: 'calc(var(--stage) * 66)' },
     },
     soloTitleTop: { value: 'calc(var(--stage) * 128)' },
-    pickedCardTop: { value: 'max(100px, calc(var(--stage) * 112))' },
+    modeTitleTop: { value: 'calc(var(--stage) * 56)' },
+    aboveKeyHints: { value: 'calc(var(--stage) * 44 + 48px)' },
+    contentEnd: { value: 'calc(var(--stage) * 60)' },
+    pickedCardTop: { value: 'max(104px, calc(var(--stage) * 112))' },
     queueBottom: { value: { base: '{spacing.16}', _wide: 'calc(var(--stage) * 48 + 84px)' } },
     queueStart: { value: { base: '{spacing.16}', _wide: 'calc(50vw - var(--stage) * 660)' } },
   },

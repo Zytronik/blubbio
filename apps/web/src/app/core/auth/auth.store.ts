@@ -142,7 +142,7 @@ export const AuthStore = signalStore(
             if (response === null) return 'no-answer';
             answer = { token, response };
           } catch (error: unknown) {
-            toasts.error({ title: failed, text: errorMessage(error) });
+            if (!autofill) toasts.error({ title: failed, text: errorMessage(error) });
             return 'no-answer';
           }
           return (await start('passkey', () => api.passkeyLogin(answer), PASSKEY_FAILED))

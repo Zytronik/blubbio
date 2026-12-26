@@ -191,7 +191,9 @@ export class WelcomePage {
       paddingBlockStart: { _wide: 'cardTop' },
       paddingBlockEnd: { _wide: '8' },
       pos: { _wide: 'relative' },
-      stageX: { _wide: 820 },
+      stageX: { _wide: 860 },
+      rotate: { _wide: '3deg' },
+      transformOrigin: 'right token(spacing.cardTop)',
     }),
     card: cx(
       PLANET_COLORS.multiplayer,
@@ -204,7 +206,6 @@ export class WelcomePage {
         rounded: 'card',
         overflow: 'clip',
         layerStyle: 'planetCard',
-        rotate: { _wide: '3deg' },
         animationStyle: 'glideIn',
         after: 270,
       }),
@@ -224,7 +225,6 @@ export class WelcomePage {
     mail: link({ tone: 'inline' }),
     guest: css({
       px: { _wide: '48' },
-      rotate: { _wide: '3deg' },
       animationStyle: 'glideIn',
       after: 350,
     }),

@@ -53,7 +53,7 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
   functions engines may round differently. The tests run in Node, Chromium, Firefox and WebKit.
 - Tunables live in `GameSettings` as data, never in code: every replay carries its settings.
   What each does: `docs/game-settings.md`. `levels` change a game as it goes; a player's options
-  (a head start) only ever become settings (`applyOptions`).
+  (`SoloOptions`, none offered today) only ever become settings (`applyOptions`).
 - Each mode plays its latest `mode_settings` row (in a `seasons` row; `GameSettingsService`);
   versus' are ranked's, which rooms play as `standard`. A setting's `SettingField.scope` is
   `global`, `mode`, `lobby` (a room's host changes it) or `fixed`; admins edit them at
@@ -208,7 +208,7 @@ src/database/migrations/<Name>`, then list it in `ALL_MIGRATIONS`), snake_case n
 
 - Standalone, `OnPush`, signals, `inject()`, `@if` / `@for`. Panda: styles in the class, bound with
   `[class]`; static style objects, recipe variants up front. Semantic color tokens only, no margins.
-- Pages move one by one to the galaxy look (`data-galaxy`; so far up to Singleplayer): `docs/web.md`.
+- Pages move one by one to the galaxy look (`data-galaxy`; so far up to Survival): `docs/web.md`.
 - Folders in `src/app`, mirrored by Storybook's sidebar: `pages/<page>/` (the page and what only it
   uses), `features/<name>/` (used by two or more pages), `ui/<name>/` (used by two or more
   features or pages; renders no other component), `core/` (services, stores, guards, helpers).
@@ -224,7 +224,7 @@ src/database/migrations/<Name>`, then list it in `ALL_MIGRATIONS`), snake_case n
   `/api/users/me/settings` (guests: `localStorage`); Settings has `<app-practice-board>`. Profile
   pictures and banners: `/api/users/me/avatar|banner` in Vercel Blob, defaults in
   `core/profiles/default-images.ts`, always through `<app-avatar>`. Names through
-  `<app-player-name>` (registered ones link to `/u/:username`; a picture beside it is part of it).
+  `<app-player-name>` (a click opens `<app-profile-preview>` through `OpenProfile`, not in a game).
 - Audio through `AudioService` (files listed in `audio/sounds.ts`). `appButton` plays its own
   sounds (`sound="back"` for the way back); everything else clickable gets `appMenuSound`. The
   structure check refuses a silent one. A toast with `high` priority also alerts players away.

@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { usernameKey, type PublicProfile } from '@blubbio/shared';
+import { usernameKey, type ProfileRecords, type PublicProfile } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../api/api-url';
 
@@ -14,7 +14,7 @@ export class ProfileService {
     const key = usernameKey(username);
     let profile = this.cache.get(key);
     if (!profile) {
-      profile = this.fetch(username);
+      profile = this.fetch<PublicProfile>(username);
       this.cache.set(key, profile);
       void profile.catch(() => this.cache.delete(key));
     }
@@ -26,10 +26,14 @@ export class ProfileService {
     this.version.update((version) => version + 1);
   }
 
-  private async fetch(username: string): Promise<PublicProfile | null> {
+  records(username: string): Promise<ProfileRecords | null> {
+    return this.fetch<ProfileRecords>(username, '/records');
+  }
+
+  private async fetch<T>(username: string, part = ''): Promise<T | null> {
     try {
       return await firstValueFrom(
-        this.http.get<PublicProfile>(apiUrl(`profiles/${encodeURIComponent(username)}`)),
+        this.http.get<T>(apiUrl(`profiles/${encodeURIComponent(username)}${part}`)),
       );
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse && error.status === 404) return null;

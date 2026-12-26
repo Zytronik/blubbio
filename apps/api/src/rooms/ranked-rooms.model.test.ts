@@ -141,7 +141,7 @@ class World {
         const room = this.rooms.roomFor(step.host);
         if (!room) return;
         this.switchRoom(step.player, () => {
-          this.rooms.join(roomPlayer(step.player), room.id);
+          this.rooms.join(roomPlayer(step.player), room.id, false);
         });
         return;
       }

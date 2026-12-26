@@ -1,20 +1,13 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  resource,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, resource } from '@angular/core';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { errorMessage } from '../../core/api/error-message';
 import { FriendButton } from '../../features/friend-button/friend-button';
 import { RankedStanding } from '../../features/ranked-standing/ranked-standing';
 import { Screen } from '../../ui/screen/screen';
-import { AuthStore } from '../../core/auth/auth.store';
+import { FriendsStore } from '../../core/channel/friends.store';
 import { ProfileService } from '../../core/profiles/profile.service';
-import { ProfileCard } from '../../features/profile-card/profile-card';
+import { ProfileCard } from './features/profile-card/profile-card';
 import { ProfileGames } from './features/profile-games/profile-games';
 
 @Component({
@@ -29,7 +22,7 @@ import { ProfileGames } from './features/profile-games/profile-games';
         <p [class]="message">{{ errorText(error) }}</p>
       } @else if (profile.value(); as found) {
         <app-profile-card [profile]="found" />
-        @if (canBefriend(found.username)) {
+        @if (friends.canAsk(found.username)) {
           <div><app-friend-button [username]="found.username" /></div>
         }
         <section [class]="section" aria-labelledby="profile-ranked">
@@ -51,8 +44,7 @@ export class ProfilePage {
   readonly username = input.required<string>();
 
   private readonly profiles = inject(ProfileService);
-  private readonly auth = inject(AuthStore);
-  private readonly me = computed(() => this.auth.user()?.username.toLowerCase() ?? null);
+  protected readonly friends = inject(FriendsStore);
   protected readonly profile = resource({
     params: () => this.username(),
     loader: ({ params }) => this.profiles.get(params),
@@ -62,8 +54,4 @@ export class ProfilePage {
   protected readonly section = css({ display: 'flex', flexDir: 'column', gap: 'stack' });
   protected readonly heading = css({ textStyle: 'heading.sub' });
   protected readonly errorText = errorMessage;
-
-  protected canBefriend(username: string): boolean {
-    return this.auth.hasAccount() && username.toLowerCase() !== this.me();
-  }
 }

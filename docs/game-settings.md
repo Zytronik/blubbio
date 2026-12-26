@@ -92,11 +92,9 @@ Survival is all levels: rows pushed ever faster are what ends a run, so its last
   - `attackMultiplier`: % of what each clear sends, rounded down, before it cancels incoming
     garbage. Versus levels by time escalate a match with it (150 from minute 3, 200 from 4).
 
-- `headStarts` (survival): where on the levels a player may start a run, in ms, each where a
-  level starts (levels by time only); empty offers none. `applyHeadStart`
-  (`packages/game/src/head-start.ts`) makes the level there the first, at 0, and moves the later
-  ones as much earlier. The engine never sees a head start, only the settings it makes;
-  a run ranks by the time it reached: its head start plus how long it lasted.
+- `headStarts`: where on the levels a run could start, in ms. Nobody can offer them any more (the
+  scope is `fixed`, so the list stays empty); the field, `applyHeadStart` and `games.head_start_ms`
+  stay so that recorded runs that had one still play and rank as they did.
 
 When several things fall due at once, they happen in this order: the time limit, a row landing, a
 new level, a push.

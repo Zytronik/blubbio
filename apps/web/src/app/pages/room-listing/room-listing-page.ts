@@ -9,19 +9,33 @@ import { FormButton } from '../../ui/form-button/form-button';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
 import { checkForm, required, rule } from '../../core/forms/validators';
 import { Screen } from '../../ui/screen/screen';
+import { PlayBlocked } from '../../ui/play-blocked/play-blocked';
+import { PlayDevice } from '../../core/game/play-device';
 import { PlayerName } from '../../features/player-name/player-name';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 
 @Component({
   selector: 'app-room-listing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Screen, FormButton, FormField, FieldControl, PlayerName],
+  imports: [
+    ReactiveFormsModule,
+    Screen,
+    FormButton,
+    FormField,
+    FieldControl,
+    PlayBlocked,
+    PlayerName,
+  ],
   template: `
     <app-screen title="Rooms" mode="rooms" back="/multi">
       <div [class]="styles.actions">
-        <button type="button" appButton [pending]="creating()" (click)="create()">
-          Create room
-        </button>
+        @if (device.blocker(); as blocker) {
+          <app-play-blocked [blocker]="blocker" />
+        } @else {
+          <button type="button" appButton [pending]="creating()" (click)="create()">
+            Create room
+          </button>
+        }
         <form [class]="styles.code" (submit)="$event.preventDefault(); joinByCode()">
           <app-form-field label="Room code">
             <input
@@ -69,7 +83,11 @@ import { RoomsStore } from '../../core/rooms/rooms.store';
             </li>
           } @empty {
             <li [class]="styles.empty">
-              No open rooms. Create one, or join a private one by its code.
+              @if (device.canPlay()) {
+                No open rooms. Create one, or join a private one by its code.
+              } @else {
+                No open rooms. You can join a private one by its code.
+              }
             </li>
           }
         </ul>
@@ -79,6 +97,7 @@ import { RoomsStore } from '../../core/rooms/rooms.store';
 })
 export class RoomListingPage {
   protected readonly rooms = inject(RoomsStore);
+  protected readonly device = inject(PlayDevice);
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
 

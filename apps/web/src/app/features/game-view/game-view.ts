@@ -7,13 +7,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import {
-  type GameEvent,
-  NO_OPTIONS,
-  type SoloOptions,
-  applyOptions,
-  summarizeReplay,
-} from '@blubbio/game';
+import { type GameEvent, NO_OPTIONS, summarizeReplay } from '@blubbio/game';
 import type { ModeSettings, SoloMode } from '@blubbio/shared';
 import { AudioService } from '../../core/audio/audio.service';
 import { ActiveGameService } from '../../core/game/active-game.service';
@@ -41,7 +35,6 @@ const REPORT_MS = 250;
 export class GameView {
   readonly mode = input.required<SoloMode>();
   readonly settings = input.required<ModeSettings>();
-  readonly options = input<SoloOptions>(NO_OPTIONS);
   readonly finished = output<GameResult>();
   readonly left = output();
 
@@ -117,7 +110,7 @@ export class GameView {
         summary: summarizeReplay(replay),
         settingsId: this.settings().id,
         seasonId: this.settings().seasonId,
-        options: this.options(),
+        options: NO_OPTIONS,
       };
       this.endDelay.run(END_PAUSE_MS, () => this.finished.emit(result));
     }
@@ -127,7 +120,7 @@ export class GameView {
 
   private begin(now: number): GameSession {
     const { handling } = this.settingsStore.settings();
-    const settings = applyOptions(this.settings().settings, this.options());
+    const { settings } = this.settings();
     const session = new GameSession(settings, handling, SOLO_COUNTDOWN_MS, now);
     this.session = session;
     this.announce(session);
@@ -144,7 +137,7 @@ export class GameView {
     this.socket.emit('solo:start', {
       mode: this.mode(),
       settingsId: this.settings().id,
-      ...this.options(),
+      ...NO_OPTIONS,
       seed,
       handling,
     });

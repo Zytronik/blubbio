@@ -16,10 +16,10 @@ import { SoloLeaderboard } from './solo-leaderboard';
 const meta: Meta<SoloLeaderboard> = {
   title: 'Features/Solo leaderboard',
   component: SoloLeaderboard,
-  args: { mode: 'sprint', extras: [] },
+  args: { mode: 'sprint' },
   render: (args) => ({
     props: args,
-    template: `<app-solo-leaderboard [mode]="mode" [extras]="extras" />`,
+    template: `<app-solo-leaderboard [mode]="mode" />`,
   }),
 };
 export default meta;
@@ -76,8 +76,8 @@ export const Highscore: Story = {
     }),
   ],
 };
-export const SurvivalHeadStart: Story = {
-  args: { mode: 'survival', extras: ['headStart'] },
+export const Survival: Story = {
+  args: { mode: 'survival' },
   decorators: [
     storyApp({
       api: {

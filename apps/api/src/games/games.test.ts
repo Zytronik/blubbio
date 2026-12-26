@@ -9,6 +9,7 @@ import {
   type ModeSettings,
   type NewsItem,
   type ProfileGamesPage,
+  type ProfileRecords,
   type Season,
   type SoloLeaderboard,
   type SoloMode,
@@ -354,6 +355,62 @@ describe.skipIf(!hasTestDatabase)('games', () => {
         token: kim.accessToken,
       });
       expect(reply.status).toBe(400);
+    });
+  });
+
+  describe('GET /profiles/:username/records', () => {
+    it('adds up the playtime and gives the best run of each mode with its place', async () => {
+      const ann = await register(api(), 'Ann');
+      const first = await submit(api(), ann, await survivalRun(api(), ann, 1));
+      const second = await submit(api(), ann, await survivalRun(api(), ann, 2));
+      const kim = await guest(api());
+      const reply = await call<ProfileRecords>(api(), 'GET', '/profiles/ann/records', {
+        token: kim.accessToken,
+      });
+      expect(reply.status).toBe(200);
+      expect(reply.body).toEqual({
+        bests: {
+          sprint: null,
+          highscore: null,
+          survival: {
+            result: Math.max(first.duration, second.duration),
+            globalPlace: 1,
+            nationalPlace: null,
+          },
+        },
+        playtimeMs: first.duration + second.duration,
+        country: null,
+      });
+    });
+
+    it("counts only the country's own runs for the national place", async () => {
+      const ann = await register(api(), 'Ann');
+      const ben = await register(api(), 'Ben');
+      const cat = await register(api(), 'Cat');
+      for (const account of [ann, ben, cat]) {
+        await submit(api(), account, await survivalRun(api(), account));
+      }
+      const { dataSource } = api();
+      await dataSource.query(
+        `UPDATE "users" SET "country" = CASE "username" WHEN 'Ann' THEN 'DE' ELSE 'CH' END`,
+      );
+      await dataSource.query(
+        `UPDATE "solo_bests" SET "country" = "users"."country" FROM "users" WHERE "users"."id" = "user_id"`,
+      );
+      const reply = await call<ProfileRecords>(api(), 'GET', '/profiles/cat/records', {
+        token: ann.token,
+      });
+      expect(reply.body).toMatchObject({
+        country: 'CH',
+        bests: { survival: { globalPlace: 3, nationalPlace: 2 } },
+      });
+    });
+
+    it('says when there is no such player', async () => {
+      const kim = await guest(api());
+      expect(
+        (await call(api(), 'GET', '/profiles/Nobody/records', { token: kim.accessToken })).status,
+      ).toBe(404);
     });
   });
 

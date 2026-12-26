@@ -1,5 +1,7 @@
+import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, within } from 'storybook/test';
+import { ActiveGameService } from '../../core/game/active-game.service';
 import { smallestGap } from '../../../stories/galaxy';
 import { PROFILE } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
@@ -8,11 +10,8 @@ import { PlayerName } from './player-name';
 const meta: Meta<PlayerName> = {
   title: 'Features/Player name',
   component: PlayerName,
-  decorators: [storyApp({ session: null, api: { 'GET profiles/Zytronik': PROFILE } })],
   args: {
     username: 'Zytronik',
-    align: 'start',
-    cardAbove: false,
     picture: 'none',
     pictureSize: 'sm',
     avatarUrl: null,
@@ -20,7 +19,7 @@ const meta: Meta<PlayerName> = {
   },
   render: (args) => ({
     props: args,
-    template: `<app-player-name [username]="username" [align]="align" [cardAbove]="cardAbove" [picture]="picture" [pictureSize]="pictureSize" [avatarUrl]="avatarUrl" [plain]="plain" />`,
+    template: `<app-player-name [username]="username" [picture]="picture" [pictureSize]="pictureSize" [avatarUrl]="avatarUrl" [plain]="plain" />`,
   }),
 };
 export default meta;
@@ -28,21 +27,11 @@ export default meta;
 type Story = StoryObj<PlayerName>;
 
 export const Registered: Story = {};
-export const CardAbove: Story = {
-  args: { cardAbove: true, picture: 'start', avatarUrl: PROFILE.avatarUrl },
-  render: (args) => ({
-    props: args,
-    template: `<div style="height: 100vh; display: flex; align-items: flex-end">
-      <app-player-name [username]="username" [cardAbove]="cardAbove" [picture]="picture" [avatarUrl]="avatarUrl" />
-    </div>`,
-  }),
-  play: async ({ canvasElement }) => {
-    const name = await within(canvasElement).findByRole('link', { name: 'Zytronik' });
-    await userEvent.hover(name);
-    await expect(await within(canvasElement).findByText(/Joined/)).toBeInTheDocument();
-    const card = canvasElement.querySelector('app-profile-card')?.getBoundingClientRect();
-    const host = canvasElement.querySelector('app-player-name')?.getBoundingClientRect();
-    await expect(card?.bottom).toBeCloseTo(host?.top ?? Infinity, 0);
+export const DuringAGame: Story = {
+  decorators: [storyApp({ init: () => inject(ActiveGameService).start('sprint') })],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Zytronik')).toBeVisible();
+    await expect(canvas.queryByRole('link')).toBeNull();
   },
 };
 export const NotALink: Story = {
@@ -72,10 +61,10 @@ export const WithLineBelow: Story = {
   }),
 };
 export const PictureAtTheEnd: Story = {
-  args: { picture: 'end', avatarUrl: PROFILE.avatarUrl, align: 'end' },
+  args: { picture: 'end', avatarUrl: PROFILE.avatarUrl },
 };
 export const BadgePicture: Story = {
-  args: { picture: 'end', pictureSize: 'badge', avatarUrl: PROFILE.avatarUrl, align: 'end' },
+  args: { picture: 'end', pictureSize: 'badge', avatarUrl: PROFILE.avatarUrl },
 };
 export const GuestWithPicture: Story = {
   args: { username: 'Guest-x7k2pq', picture: 'start' },

@@ -14,12 +14,25 @@ const CORONA = [
 ];
 const STRIPES = [-6, 12, 30, 48, 66, 84, 102];
 
+const light = css.raw({
+  pos: 'absolute',
+  inset: '0',
+  rounded: 'full',
+  layerStyle: 'holeLight',
+  opacity: 'glow',
+  transitionProperty: 'opacity',
+  transitionDuration: 'pick',
+});
+
 @Component({
   selector: 'app-planet',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Ball],
   host: { '[class]': 'root()', 'aria-hidden': 'true' },
   template: `
+    @if (name() === 'survival') {
+      <div [class]="closeUp() ? styles.halfLight : styles.dark"></div>
+    }
     <svg viewBox="0 0 100 100" [class]="styles.around">
       @if (name() === 'highscore') {
         @for (wave of corona; track wave) {
@@ -42,14 +55,19 @@ const STRIPES = [-6, 12, 30, 48, 66, 84, 102];
         />
       }
       @if (name() === 'survival') {
-        <g transform="rotate(-12 50 50)" stroke-width="2.5" [class]="styles.pull">
-          <ellipse cx="50" cy="50" rx="94" ry="43" [class]="styles.farPull" />
-          <ellipse cx="50" cy="50" rx="75" ry="34" />
+        <g [class]="closeUp() ? styles.hidden : styles.shown">
+          <g transform="rotate(-12 50 50)" stroke-width="2.5" [class]="styles.pull">
+            <ellipse cx="50" cy="50" rx="94" ry="43" [class]="styles.farPull" />
+            <ellipse cx="50" cy="50" rx="75" ry="34" />
+          </g>
+          <circle cx="-24" cy="84" r="7" stroke-width="2.5" [class]="styles.bubble" />
+          <circle cx="128" cy="80" r="9" stroke-width="2.5" [class]="styles.bubble" />
+          <circle cx="112" cy="14" r="4.5" stroke-width="2.5" [class]="styles.bubble" />
+        </g>
+        <g [class]="closeUp() ? styles.shown : styles.hidden">
+          <circle cx="50" cy="50" r="57" [class]="styles.glow" />
         </g>
         <circle cx="50" cy="50" r="47.5" stroke-width="5" [class]="styles.hole" />
-        <circle cx="-24" cy="84" r="7" stroke-width="2.5" [class]="styles.bubble" />
-        <circle cx="128" cy="80" r="9" stroke-width="2.5" [class]="styles.bubble" />
-        <circle cx="112" cy="14" r="4.5" stroke-width="2.5" [class]="styles.bubble" />
       }
     </svg>
     @if (name() !== 'survival') {
@@ -97,6 +115,7 @@ const STRIPES = [-6, 12, 30, 48, 66, 84, 102];
 export class Planet {
   readonly name = input.required<SkyBody>();
   readonly picked = input(false);
+  readonly closeUp = input(false);
 
   protected readonly lines = LINES;
   protected readonly corona = CORONA;
@@ -110,6 +129,8 @@ export class Planet {
       transitionProperty: 'opacity',
       transitionDuration: 'pick',
     }),
+    halfLight: css(light),
+    dark: css(light, { opacity: 'hidden' }),
     glow: css({ fill: 'currentColor', opacity: 'glow' }),
     halo: css({ fill: 'bg.canvas', stroke: 'currentColor' }),
     mark: css({ fill: 'sky.mark' }),

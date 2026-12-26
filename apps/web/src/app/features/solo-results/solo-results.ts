@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { SOLO_FINISH, isRegistered, replayFile, soloResult } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
+import { dialogOpen } from '../../core/navigation/back-key';
 import { SettingsStore } from '../../core/settings/settings.store';
 import { formatResult } from '../../core/game/format-result';
-import { formatClock } from '../../core/game/format-time';
 import type { GameResult } from '../../core/game/game-result';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
 import { statRows } from '../../core/game/stat-rows';
@@ -18,12 +18,7 @@ import { FormButton } from '../../ui/form-button/form-button';
   host: { '(window:keydown)': 'onKey($event)' },
   template: `
     <main [class]="styles.main">
-      <div [class]="styles.heading">
-        <h1 [class]="titleClass()">{{ headline() }}</h1>
-        @if (headStart(); as start) {
-          <p [class]="styles.from">From {{ start }}</p>
-        }
-      </div>
+      <h1 [class]="titleClass()">{{ headline() }}</h1>
       @if (note(); as text) {
         <p [class]="styles.note">{{ text }}</p>
       }
@@ -60,7 +55,7 @@ export class SoloResults {
 
   protected onKey(event: KeyboardEvent): void {
     const combined = event.ctrlKey || event.metaKey || event.altKey;
-    if (event.defaultPrevented || event.repeat || combined) return;
+    if (event.defaultPrevented || event.repeat || combined || dialogOpen()) return;
     if (!this.settings.settings().controls.restart.includes(event.code)) return;
     event.preventDefault();
     this.again.emit();
@@ -73,10 +68,6 @@ export class SoloResults {
     const { mode, summary, options } = this.result();
     return this.finished() ? formatResult(mode, soloResult(mode, summary, options)) : 'Topped out';
   });
-  protected readonly headStart = computed(() => {
-    const { headStart } = this.result().options;
-    return headStart > 0 ? formatClock(headStart) : null;
-  });
   protected readonly titleClass = computed(() =>
     cx(this.styles.title, MODE_TEXT_COLORS[this.result().mode]),
   );
@@ -88,9 +79,7 @@ export class SoloResults {
 
   protected readonly styles = {
     main: css({ display: 'flex', flexDir: 'column', gap: 'section', minH: 'screen', p: 'section' }),
-    heading: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
     title: css({ textStyle: 'heading.hero', fontVariantNumeric: 'tabular-nums' }),
-    from: css({ textStyle: 'body.label', layerStyle: 'muted', fontVariantNumeric: 'tabular-nums' }),
     note: css({ textStyle: 'body.default' }),
     stats: css({ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 'field' }),
     label: css({ textStyle: 'body.default', layerStyle: 'muted' }),

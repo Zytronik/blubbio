@@ -50,9 +50,15 @@ export const HighscorePicked: Story = {
 export const SurvivalPicked: Story = {
   decorators: [showing('solo', 'singleplayer', 'survival')],
 };
+export const Survival: Story = { decorators: [showing('survival', 'singleplayer', 'survival')] };
 export const WelcomeOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('welcome')] };
 export const StartOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('start')] };
 export const SingleplayerOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('solo')] };
+
+export const SurvivalOnAPhone: Story = {
+  globals: ON_A_PHONE,
+  decorators: [showing('survival', 'singleplayer', 'survival')],
+};
 
 export const TheFlight: Story = {
   decorators: [showing('welcome')],
@@ -80,6 +86,21 @@ export const ZoomIntoSingleplayer: Story = {
     await waitFor(() =>
       expect(widths().every((width, i) => width > 2 * (before[i] ?? width))).toBe(true),
     );
+    await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
+  },
+};
+export const ZoomIntoSurvival: Story = {
+  decorators: [showing('solo', 'singleplayer', 'survival')],
+  play: async ({ canvasElement }) => {
+    const planets = [...canvasElement.querySelectorAll('app-planet')];
+    const hole = planets.at(-1)!;
+    const middle = (): number => {
+      const { x, width } = hole.getBoundingClientRect();
+      return (x + width / 2) / innerWidth;
+    };
+    await waitFor(() => expect(middle()).toBeGreaterThan(0.5));
+    galaxy?.show('survival');
+    await waitFor(() => expect(middle()).toBeLessThan(0.32), { timeout: 3000 });
     await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
   },
 };

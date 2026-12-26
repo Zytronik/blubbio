@@ -5,6 +5,6 @@ import { SoloScreen } from '../../features/solo-screen/solo-screen';
   selector: 'app-sprint-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SoloScreen],
-  template: `<app-solo-screen mode="sprint" title="Sprint" />`,
+  template: `<app-solo-screen mode="sprint" />`,
 })
 export class SprintPage {}

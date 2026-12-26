@@ -73,10 +73,3 @@ export const LevelsOutOfOrder: Story = {
   args: shown('levels', [SPRINT_SETTINGS.levels[0], { ...SPRINT_SETTINGS.levels[0], from: 0 }]),
 };
 export const ScoreTable: Story = { args: shown('score', DEFAULT_SCORE) };
-export const HeadStarts: Story = {
-  args: shown('headStarts', [60_000, 120_000, 180_000]),
-};
-export const NoHeadStarts: Story = { args: shown('headStarts', []) };
-export const HeadStartsOutOfOrder: Story = {
-  args: shown('headStarts', [120_000, 60_000]),
-};

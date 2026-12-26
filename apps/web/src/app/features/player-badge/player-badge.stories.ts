@@ -1,7 +1,8 @@
 import { inject, provideAppInitializer } from '@angular/core';
 import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular-vite';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { css } from 'styled-system/css';
+import { failsOnce, startOver } from '../../../stories/fails-once';
 import { ON_A_PHONE } from '../../../stories/galaxy';
 import {
   LONG_NAMED_ADMIN,
@@ -11,8 +12,8 @@ import {
   UNRANKED_STANDING,
 } from '../../../stories/sample-data';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
-import { wait } from '../../core/time/timers';
 import { Galaxy } from '../../core/galaxy/galaxy';
+import { OpenProfile } from '../../core/profiles/open-profile';
 import { PlayerBadge } from './player-badge';
 
 let galaxy: Galaxy | undefined;
@@ -41,8 +42,17 @@ export default meta;
 
 type Story = StoryObj<PlayerBadge>;
 
+let openProfile: OpenProfile;
+
 export const Ranked: Story = {
-  decorators: [storyApp({ api: { 'GET profiles/Zytronik': RANKED } })],
+  decorators: [
+    storyApp({
+      api: { 'GET profiles/Zytronik': RANKED },
+      init: () => {
+        openProfile = inject(OpenProfile);
+      },
+    }),
+  ],
   play: async ({ canvas, canvasElement }) => {
     await canvas.findByText(new RegExp(String(STANDING.rating)));
     await expect(canvas.getByRole('link', { name: 'Notifications' })).toBeInTheDocument();
@@ -51,9 +61,10 @@ export const Ranked: Story = {
     const picture = canvasElement.querySelector('app-avatar')?.getBoundingClientRect();
     const { x, y } = picture ?? new DOMRect();
     await expect(document.elementFromPoint(x + 20, y + 20)).toBe(profile);
-    await userEvent.hover(profile);
-    await wait(400);
-    await expect(canvas.queryByText(/Joined/)).toBeNull();
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    profile.dispatchEvent(click);
+    await expect(click.defaultPrevented).toBe(true);
+    await expect(openProfile.shown()).toBe('Zytronik');
   },
 };
 export const Unranked: Story = {
@@ -95,12 +106,19 @@ export const Guest: Story = {
     await expect(canvas.queryByRole('link')).toBeNull();
   },
 };
+const isRound = async (mark: HTMLElement): Promise<void> => {
+  const { width, height } = mark.getBoundingClientRect();
+  await expect(width).toBeCloseTo(height, 0);
+};
+
 export const UnreadNotifications: Story = {
   decorators: [
     storyApp({ api: { 'GET profiles/Zytronik': RANKED, 'GET notifications': NOTICES } }),
   ],
   play: async ({ canvas }) => {
-    await canvas.findByRole('link', { name: 'Notifications (1)' });
+    await isRound(
+      within(await canvas.findByRole('link', { name: 'Notifications (1)' })).getByText('1'),
+    );
   },
 };
 export const NotificationsNotLoaded: Story = {
@@ -113,7 +131,11 @@ export const NotificationsNotLoaded: Story = {
     }),
   ],
   play: async ({ canvas }) => {
-    await canvas.findByRole('link', { name: "Notifications (couldn't load)" });
+    await isRound(
+      within(await canvas.findByRole('link', { name: "Notifications (couldn't load)" })).getByText(
+        '!',
+      ),
+    );
   },
 };
 export const Loading: Story = {
@@ -123,17 +145,12 @@ export const Loading: Story = {
   },
 };
 
-let tries = 0;
-
 export const NotLoaded: Story = {
-  beforeEach: () => {
-    tries = 0;
-  },
+  beforeEach: startOver,
   decorators: [
     storyApp({
       api: {
-        'GET profiles/Zytronik': (): unknown =>
-          tries++ === 0 ? new ApiError(503, 'Back soon.') : RANKED,
+        'GET profiles/Zytronik': failsOnce(RANKED),
       },
     }),
   ],
@@ -143,9 +160,7 @@ export const NotLoaded: Story = {
   },
 };
 export const LoadedOnReturn: Story = {
-  beforeEach: () => {
-    tries = 0;
-  },
+  beforeEach: startOver,
   decorators: NotLoaded.decorators,
   play: async ({ canvas }) => {
     await canvas.findByRole('button', { name: 'try again' });
@@ -156,14 +171,11 @@ export const LoadedOnReturn: Story = {
   },
 };
 export const TryingAgain: Story = {
-  beforeEach: () => {
-    tries = 0;
-  },
+  beforeEach: startOver,
   decorators: [
     storyApp({
       api: {
-        'GET profiles/Zytronik': (): unknown =>
-          tries++ === 0 ? new ApiError(503, 'Back soon.') : PENDING,
+        'GET profiles/Zytronik': failsOnce(PENDING),
       },
     }),
   ],

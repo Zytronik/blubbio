@@ -151,7 +151,7 @@ export class StartMenuPage {
       pos: 'absolute',
       stageX: { base: 20, _wide: 60 },
       insetBlockStart: 'greetingTop',
-      transform: 'rotate(-6deg)',
+      transform: { base: 'rotate(-3deg)', _wide: 'rotate(-6deg)' },
       transformOrigin: 'top left',
       animationStyle: 'rise',
       after: 320,

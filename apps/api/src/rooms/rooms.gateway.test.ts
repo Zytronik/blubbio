@@ -205,6 +205,28 @@ describe('rooms gateway', () => {
     expect(playing.series).toEqual({ playerIds: ['ann', 'ben'], wins: [0, 0], round: 1 });
   });
 
+  it('leaves the seat free for others when a player joins to watch', async () => {
+    const ann = await signIn(ANN);
+    const ben = await signIn(BEN);
+    const handling = DEFAULT_SETTINGS.handling;
+    const { id: roomId } = roomOf(
+      await ann.emitWithAck('room:create', { settings: SETTINGS, handling }),
+    );
+    const room = roomOf(await ben.emitWithAck('room:join', { roomId, handling, watching: true }));
+    expect(room.players.map((player) => player.playing)).toEqual([true, false]);
+  });
+
+  it('keeps the seat of a player who opens their room again on a device that only watches', async () => {
+    const ann = await signIn(ANN);
+    const handling = DEFAULT_SETTINGS.handling;
+    const { id: roomId } = roomOf(
+      await ann.emitWithAck('room:create', { settings: SETTINGS, handling }),
+    );
+    const phone = await signIn(ANN);
+    const room = roomOf(await phone.emitWithAck('room:join', { roomId, handling, watching: true }));
+    expect(room.players.map((player) => player.playing)).toEqual([true]);
+  });
+
   it('gives the match to the other player when one leaves mid-round', async () => {
     const { ann, ben } = await startMatch();
     const ended = nextEnd(ann);

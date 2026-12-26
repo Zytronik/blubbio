@@ -13,7 +13,6 @@ import {
   ATTACK_LIMITS,
   BURNING_LIMITS,
   RAINBOW_LIMITS,
-  HEAD_START_LIMITS,
   SCORE_LIMITS,
   type SettingEntry,
   type SettingField,
@@ -127,44 +126,8 @@ const BURNING_PARTS: readonly { key: keyof BurningSettings; label: string }[] = 
           [labelledBy]="labelId()"
           (changed)="changed.emit($event)"
         />
-      } @else if (starts(); as starts) {
-        <div [class]="styles.starts" role="group" [attr.aria-labelledby]="labelId()">
-          @for (start of starts; track $index) {
-            <span [class]="styles.check">
-              <input
-                #at
-                type="number"
-                [class]="styles.number"
-                [attr.aria-label]="'Head start ' + ($index + 1)"
-                [min]="startLimits.at.min"
-                [max]="startLimits.at.max"
-                step="1000"
-                [value]="start"
-                (input)="setStart(starts, $index, at.value)"
-              />
-              <button
-                type="button"
-                appButton
-                size="sm"
-                tone="ghost"
-                (click)="removeStart(starts, $index)"
-              >
-                Remove
-              </button>
-            </span>
-          } @empty {
-            <span [class]="styles.check">None: every run starts at 0</span>
-          }
-          @if (starts.length < startLimits.starts.max) {
-            <div>
-              <button type="button" appButton size="sm" tone="secondary" (click)="addStart(starts)">
-                Add a head start
-              </button>
-            </div>
-          }
-        </div>
       } @else if (field().kind === 'rainbow') {
-        <div [class]="styles.starts" role="group" [attr.aria-labelledby]="labelId()">
+        <div [class]="styles.list" role="group" [attr.aria-labelledby]="labelId()">
           <label [class]="styles.check">
             <input
               appMenuSound
@@ -343,10 +306,6 @@ export class SettingEditor {
     const entry = this.entry();
     return entry.kind === 'score' ? (entry.value ?? DEFAULT_SCORE) : null;
   });
-  protected readonly starts = computed(() => {
-    const entry = this.entry();
-    return entry.kind === 'startList' ? entry.value : null;
-  });
   protected readonly weights = computed(() => {
     const entry = this.entry();
     return entry.kind === 'weights' ? entry.value : null;
@@ -358,7 +317,6 @@ export class SettingEditor {
   });
   protected readonly attackLimits = ATTACK_LIMITS;
   protected readonly points = SCORE_LIMITS.points;
-  protected readonly startLimits = HEAD_START_LIMITS;
   protected readonly burningLimits = BURNING_LIMITS;
   protected readonly rainbow = computed(() => {
     const entry = this.entry();
@@ -393,20 +351,8 @@ export class SettingEditor {
       justifyContent: 'end',
       gap: 'stack',
     }),
-    starts: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
+    list: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
   };
-
-  protected setStart(starts: readonly number[], index: number, text: string): void {
-    this.changed.emit(starts.map((start, at) => (at === index ? numberOf(text) : start)));
-  }
-
-  protected removeStart(starts: readonly number[], index: number): void {
-    this.changed.emit(starts.filter((_, at) => at !== index));
-  }
-
-  protected addStart(starts: readonly number[]): void {
-    this.changed.emit([...starts, (starts.at(-1) ?? 0) + 60_000]);
-  }
 
   protected setScore(table: ScoreTable, key: ScoreExtra, text: string): void {
     this.changed.emit({ ...table, [key]: numberOf(text) });

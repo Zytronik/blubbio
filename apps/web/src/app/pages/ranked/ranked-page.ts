@@ -12,12 +12,14 @@ import {
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { FormButton } from '../../ui/form-button/form-button';
+import { PlayBlocked } from '../../ui/play-blocked/play-blocked';
 import { ReconnectNotice } from '../../ui/reconnect-notice/reconnect-notice';
 import { RankedStanding } from '../../features/ranked-standing/ranked-standing';
 import { Screen } from '../../ui/screen/screen';
 import { VersusView } from '../../features/versus-view/versus-view';
 import { AuthStore } from '../../core/auth/auth.store';
 import { toastLoadErrors } from '../../core/api/toast-load-errors';
+import { PlayDevice } from '../../core/game/play-device';
 import { RankedApiService } from '../../core/ranked/ranked-api.service';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import { MatchService } from '../../core/rooms/match.service';
@@ -35,6 +37,7 @@ import { VsScreen } from './features/vs-screen/vs-screen';
   imports: [
     Screen,
     FormButton,
+    PlayBlocked,
     RankedStanding,
     RankedGames,
     RankedLeaderboard,
@@ -80,6 +83,8 @@ import { VsScreen } from './features/vs-screen/vs-screen';
               <span [class]="styles.muted">
                 Play something else while you wait: the match finds you anywhere.
               </span>
+            } @else if (device.blocker(); as blocker) {
+              <app-play-blocked [blocker]="blocker" />
             } @else {
               <button type="button" appButton [pending]="ranked.joining()" (click)="queue()">
                 {{ ranked.result() ? 'Play again' : 'Find a match' }}
@@ -114,6 +119,7 @@ import { VsScreen } from './features/vs-screen/vs-screen';
 })
 export class RankedPage {
   protected readonly auth = inject(AuthStore);
+  protected readonly device = inject(PlayDevice);
   protected readonly ranked = inject(RankedStore);
   protected readonly matches = inject(MatchService);
   private readonly rooms = inject(RoomsStore);

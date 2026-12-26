@@ -49,6 +49,7 @@ export const inBothGalaxyLooks = (template: string): string => `
 `;
 
 export const ON_A_PHONE = { viewport: { value: 'mobile1' } } as const;
+export const ON_A_PHONE_SIDEWAYS = { viewport: { value: 'phoneSideways' } } as const;
 export const ON_A_TABLET = { viewport: { value: 'tablet' } } as const;
 export const IN_A_LOW_WINDOW = { viewport: { value: 'lowWindow' } } as const;
 export const ON_A_TABLET_SIDEWAYS = { viewport: { value: 'tabletSideways' } } as const;

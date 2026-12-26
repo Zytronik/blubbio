@@ -9,8 +9,11 @@ interface Spot {
   size: number;
 }
 
-type Spots = Readonly<Record<GalaxyView, Readonly<Record<Shape, Spot>> & { gone?: true }>>;
+type Stop = Readonly<Record<Shape, Spot>> & { gone?: true };
+type MenuView = Exclude<GalaxyView, SoloMode>;
+type Spots = Readonly<Record<MenuView, Stop> & Partial<Record<GalaxyView, Stop>>>;
 
+export const CLOSE_UP: Spot = { x: 420, y: 500, size: 196 };
 export const PLANET_SIZE = 200;
 export const HOME_SIZE = 260;
 
@@ -61,6 +64,11 @@ export const MODES: Readonly<Record<SoloMode, Spots>> = {
       wide: { x: 190, y: 445, size: 220 },
       narrow: { x: 84, y: 253, size: 96 },
     },
+    survival: {
+      wide: { x: -500, y: 260, size: 420 },
+      narrow: { x: -220, y: 220, size: 180 },
+      gone: true,
+    },
   },
   highscore: {
     welcome: {
@@ -75,6 +83,11 @@ export const MODES: Readonly<Record<SoloMode, Spots>> = {
       wide: { x: 480, y: 495, size: 190 },
       narrow: { x: 205, y: 280, size: 84 },
     },
+    survival: {
+      wide: { x: -420, y: 760, size: 380 },
+      narrow: { x: -160, y: 420, size: 160 },
+      gone: true,
+    },
   },
   survival: {
     welcome: {
@@ -88,6 +101,10 @@ export const MODES: Readonly<Record<SoloMode, Spots>> = {
     solo: {
       wide: { x: 762, y: 550, size: 160 },
       narrow: { x: 318, y: 268, size: 72 },
+    },
+    survival: {
+      wide: CLOSE_UP,
+      narrow: { x: 195, y: 270, size: 104 },
     },
   },
 };
@@ -154,7 +171,7 @@ function move({ x, y, size }: Spot, drawn: number): string {
 type Place = Readonly<Record<'--wide' | '--narrow' | 'opacity', string>>;
 
 export function placeOf(spots: Spots, drawn: number): Readonly<Record<GalaxyView, Place>> {
-  const place = ({ wide, narrow, gone }: Spots[GalaxyView]): Place => ({
+  const place = ({ wide, narrow, gone }: Stop): Place => ({
     '--wide': move(wide, drawn),
     '--narrow': move(narrow, drawn),
     opacity: gone ? '0' : '1',
@@ -163,6 +180,47 @@ export function placeOf(spots: Spots, drawn: number): Readonly<Record<GalaxyView
     welcome: place(spots.welcome),
     start: place(spots.start),
     solo: place(spots.solo),
+    survival: place(spots.survival ?? spots.solo),
+  };
+}
+
+const FAR_OFF = 0.3;
+
+export const PULL_RINGS = [
+  { rx: 135, ry: 62, strength: 0.3 },
+  { rx: 220, ry: 101, strength: 0.2 },
+  { rx: 320, ry: 147, strength: 0.14 },
+  { rx: 430, ry: 197, strength: 0.1 },
+  { rx: 550, ry: 253, strength: 0.07 },
+] as const;
+
+export const PULLED_BUBBLES = [
+  { x: 140, y: 300, size: 34, time: 18 },
+  { x: 640, y: 330, size: 26, time: 15 },
+  { x: 210, y: 640, size: 22, time: 21 },
+  { x: 600, y: 640, size: 40, time: 17 },
+  { x: 720, y: 500, size: 18, time: 13 },
+  { x: 90, y: 480, size: 16, time: 19 },
+].map(({ x, y, size, time }) => ({
+  left: units(x),
+  top: units(y),
+  width: units(size),
+  height: units(size),
+  '--float-time': `${time}s`,
+}));
+
+export function pullOf(view: GalaxyView): Place & { transformOrigin: string } {
+  const open = view === 'survival';
+  const around = ({ x, y, size }: Spot): string => {
+    const scale = (size / CLOSE_UP.size) * (open ? 1 : FAR_OFF);
+    return `translate(${units(x - CLOSE_UP.x)}, ${units(y - CLOSE_UP.y)}) scale(${scale})`;
+  };
+  const { wide, narrow } = MODES.survival[view] ?? MODES.survival.solo;
+  return {
+    '--wide': around(wide),
+    '--narrow': around(narrow),
+    opacity: open ? '1' : '0',
+    transformOrigin: `${units(CLOSE_UP.x)} ${units(CLOSE_UP.y)}`,
   };
 }
 
@@ -170,7 +228,7 @@ export type LinkPlace = Readonly<
   Record<'--wide' | '--narrow' | '--wide-size' | '--narrow-size', string>
 >;
 
-export function linkPlaceOf({ wide, narrow }: Spots[GalaxyView]): LinkPlace {
+export function linkPlaceOf({ wide, narrow }: Stop): LinkPlace {
   const corner = ({ x, y, size }: Spot): string => `${units(x - size / 2)} ${units(y - size / 2)}`;
   return {
     '--wide': corner(wide),

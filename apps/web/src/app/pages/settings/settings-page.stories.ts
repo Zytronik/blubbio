@@ -3,6 +3,7 @@ import type { DiscordActivity } from '@blubbio/shared';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { ACCOUNT, PASSKEYS } from '../../../stories/sample-data';
+import { PHONE, TABLET, deviceWith } from '../../../stories/play-device';
 import { storyApp } from '../../../stories/story-app';
 import { DiscordStatus } from '../../core/desktop/discord-status';
 import { ActiveGameService } from '../../core/game/active-game.service';
@@ -26,6 +27,28 @@ export const Registered: Story = {
   },
 };
 export const Guest: Story = { decorators: [storyApp({ session: 'guest' })] };
+export const OnAPhone: Story = {
+  decorators: [storyApp({ session: 'guest' })],
+  beforeEach: () => deviceWith(PHONE),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('tab', { name: 'Audio' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(canvas.queryByRole('tab', { name: 'Controls' })).toBeNull();
+    await expect(canvas.queryByRole('application', { name: 'Practice board' })).toBeNull();
+  },
+};
+export const TabletThatGetsAKeyboard: Story = {
+  decorators: [storyApp({ session: 'guest' })],
+  beforeEach: () => deviceWith(TABLET),
+  play: async ({ canvas }) => {
+    const audio = await canvas.findByRole('tab', { name: 'Audio' });
+    await userEvent.keyboard('a');
+    await canvas.findByRole('tab', { name: 'Controls' });
+    await expect(audio).toHaveAttribute('aria-selected', 'true');
+  },
+};
 export const Admin: Story = {
   decorators: [storyApp({ session: 'admin', api: { 'GET users/me': ACCOUNT } })],
   play: async ({ canvasElement }) => {

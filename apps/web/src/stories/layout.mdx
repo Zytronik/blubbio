@@ -65,45 +65,51 @@ Inside components (button padding, toast offsets) the raw scale is used: `0 2 4 
 
 ## Sizes
 
-| Token                   | Value           | For                                                |
-| ----------------------- | --------------- | -------------------------------------------------- |
-| `control` / `controlSm` | 44 / 32 px      | height of inputs and buttons, small buttons        |
-| `spinner`               | 16 px           | the loading ring                                   |
-| `dot`                   | 10 px           | an online dot                                      |
-| `icon` / `iconLg`       | 20 / 28 px      | icons in buttons, the icon of a toast              |
-| `toastPlanet`           | 52 px           | the planet behind a toast's icon                   |
-| `avatar`                | 96 px           | profile pictures                                   |
-| `avatarSm`              | 32 px           | profile pictures in lists and the badge            |
-| `avatarBadge`           | 44 px           | the profile picture in the galaxy's badge          |
-| `keySlot`               | 112 px          | a key binding's button                             |
-| `slider`                | 200 px          | a settings slider                                  |
-| `colorWheel`            | 240 px          | the bubble color picker's wheel                    |
-| `practiceBoard`         | 340 px          | the practice board's width on Settings             |
-| `practiceBoardHeight`   | 400 px          | the practice board's height on Settings            |
-| `numberInput`           | 96 px           | a number in the admin's game settings              |
-| `seekBar`               | 80 px           | the replay's seek bar with its graph               |
-| `sidebar`               | 300 px          | the side columns of the replay screen              |
-| `panel`                 | 420 px          | the reset form, profile previews                   |
-| `toast` / `toastSm`     | 480 / 320 px    | toasts, toasts in windows under 1280 px            |
-| `dialog` / `dialogMax`  | 520 px / 85 dvh | dialogs; their content scrolls past the height     |
-| `notice`                | 68 px or more   | Welcome's title, and the passkey hint in its place |
-| `records`               | 88 to 104 px    | the records in a game mode's card                  |
-| `pill`                  | 44 px or more   | the galaxy's buttons, fields and badge controls    |
-| `stage`                 | 900 units       | the height the galaxy pages are drawn for          |
-| `page`                  | 1080 px         | every page's content                               |
-| `full` / `screen`       | 100 % / 100 dvh |                                                    |
+| Token                     | Value           | For                                                  |
+| ------------------------- | --------------- | ---------------------------------------------------- |
+| `control` / `controlSm`   | 44 / 32 px      | height of inputs and buttons, small buttons          |
+| `spinner`                 | 16 px           | the loading ring                                     |
+| `dot`                     | 10 px           | an online dot                                        |
+| `icon` / `iconLg`         | 20 / 28 px      | icons in buttons, the icon of a toast                |
+| `toastPlanet`             | 52 px           | the planet behind a toast's icon                     |
+| `avatar`                  | 96 px           | profile pictures                                     |
+| `avatarSm`                | 32 px           | profile pictures in lists and the badge              |
+| `avatarBadge`             | 44 px           | the profile picture in the galaxy's badge            |
+| `keySlot`                 | 112 px          | a key binding's button                               |
+| `slider`                  | 200 px          | a settings slider                                    |
+| `colorWheel`              | 240 px          | the bubble color picker's wheel                      |
+| `practiceBoard`           | 340 px          | the practice board's width on Settings               |
+| `practiceBoardHeight`     | 400 px          | the practice board's height on Settings              |
+| `numberInput`             | 96 px           | a number in the admin's game settings                |
+| `seekBar`                 | 80 px           | the replay's seek bar with its graph                 |
+| `sidebar`                 | 300 px          | the side columns of the replay screen                |
+| `panel`                   | 420 px          | the reset form                                       |
+| `toast` / `toastSm`       | 480 / 320 px    | toasts, toasts in windows under 1280 px              |
+| `dialog` / `dialogMax`    | 520 px / 85 dvh | dialogs; their content scrolls past the height       |
+| `notice`                  | 68 px or more   | Welcome's title, and the passkey hint in its place   |
+| `records`                 | 88 to 104 px    | the records in a game mode's card                    |
+| `longest`                 | 93 px or more   | Survival's card with your longest run                |
+| `run`                     | 30 px or more   | a run in Survival's leaderboard on phones            |
+| `runOfTen`, `runOfEleven` | 20 px or more   | the same on wide screens: ten, or ten and yours, fit |
+| `pill`                    | 44 px or more   | the galaxy's buttons, fields and badge controls      |
+| `stage`                   | 900 units       | the height the galaxy pages are drawn for            |
+| `page`                    | 1080 px         | every page's content                                 |
+| `full` / `screen`         | 100 % / 100 dvh |                                                      |
 
 The spacing `cardTop` puts Welcome's card in the middle of a tall window and near the top of a low one.
 `greetingTop` keeps the Start menu's greeting and Singleplayer's title under the badge on phones, and
 `soloTitleTop` leaves room above Singleplayer's tilted title. `pickedCardTop` keeps the picked planet's card
-under the badge on wide screens. `queueBottom` and `queueStart`
+under the badge on wide screens, `modeTitleTop` a mode's page title above its planet, `aboveKeyHints`
+ends a tall list over the key hints, and `contentEnd` is the right edge that badge, cards and key hints share. `queueBottom` and `queueStart`
 put the ranked queue above the galaxy's moons.
 
 The galaxy's sizes are in `--stage`, a unit of the drawing on this screen. It goes by the window's
 width on phones, by its height on upright tablets, and by both on wide screens (`_wide`). `_touch` is
-for devices that can't hover: they see no key hints.
+for devices that can't hover: they see no key hints. The profile preview goes by its own three:
+`_sideways` lays it out in width, `_low` tightens it for a phone held sideways, `_tall` is everything higher.
+`_roomyList` asks the list, not the window, whether a leaderboard row has room for its date.
 
-Aspect ratio `banner`: 1920 / 170, the profile banner.
+Aspect ratios: `banner` (1920 / 170) is the profile banner, `preview` and `previewSm` the profile preview's panel on wide screens and phones.
 
 ## Corners and shadows
 
@@ -116,6 +122,9 @@ Aspect ratio `banner`: 1920 / 170, the profile banner.
 <Row name="radii.toast">
   <Box radius="var(--radii-toast)" /> toasts
 </Row>
+<Row name="radii.mode">
+  <Box radius="var(--radii-mode)" /> the cards on a mode's page
+</Row>
 <Row name="radii.card">
   <Box radius="var(--radii-card)" /> the galaxy's cards
 </Row>
@@ -126,16 +135,16 @@ Aspect ratio `banner`: 1920 / 170, the profile banner.
   <Box radius="var(--radii-md)" shadow="var(--shadows-raised)" /> panels and dialogs above the page
 </Row>
 
-The galaxy's hard shadows: `pop` under buttons, `wordmark`,
+The galaxy's hard shadows: `pop` under buttons (`popIn` on hover, pressed halfway), `wordmark`,
 `toastSuccess` and `toastError`. The layer styles `planetCard` (a card's shadow), `planetTitle`
-(a tilted title's) and `planetRing` (around the go button) take the picked planet's color, `--planet`, and the size `hardShadow`.
+(a tilted title's), `planetPop` (a smaller one in the color `--pop`), `planetPopIn` (pressed halfway into it, on hover) and `planetRing` (around the go button) take the picked planet's color, `--planet`, and the size `hardShadow`.
 
 Borders `thin` 1 px, `thick` 2 px (focus ring, selected tab) and `heavy` 3 px (the galaxy's buttons
 and fields). Opacity `inactive` 0.4 for disabled controls, `muted` 0.75 on hover, `glow` 0.25 for a
 picked planet's halo, `hidden` 0.
 
 Layer styles (`theme/layer-styles.ts`): `muted` for secondary text, `backdrop` behind dialogs,
-`focusRing` on whatever has keyboard focus, `farStars`, `nearStars` and `sparks` for the galaxy's sky.
+`focusRing` on whatever has keyboard focus, `farStars`, `nearStars` and `sparks` for the galaxy's sky, `run` and `yourRun` for its leaderboard's rows, `holeLight` and `bubble` for Survival's black hole and what it pulls in.
 
 ## Layers
 
@@ -149,8 +158,8 @@ focus changes take `fast` (0.15 s).
 
 In the galaxy a page's parts arrive shortly after one another, 40 to 80 ms apart, with small moves:
 `ascend` (the horizon), `pop` (planets, moons), `rise` (texts) and `glideIn` (cards, buttons, the
-badge). `after` says when, in ms: `css({ animationStyle: 'pop', after: 120 })`. `fromLeft`,
+badge). `glideRight` brings a leaderboard's rows in from the left, one after another. `after` says when, in ms: `css({ animationStyle: 'pop', after: 120 })`. `fromLeft`,
 `fromRight`, `toLeft` and `toRight` slide the Welcome card's views past each other. `flyPast` and
-`fadeOut` take the old page away, and `drift`, `planet` and `twinkle` keep the sky alive. `ring` swings the bell once on hover. The flight
+`fadeOut` take the old page away, and `drift`, `planet` and `twinkle` keep the sky alive; `adrift` lets the profile preview's planets and picture sway, by a share of their own size (`--float-to`, `--float-tilt`, `--float-time`); its panel comes with `panelIn` and leaves with `fadeOutSlow`; `pulse` beats the open black hole. `ring` swings the bell once on hover. The flight
 takes `flight` (1.25 s), picking a planet `pick` (0.55 s). Arrivals ease with
 `glide`, picking and hovering with `spring` (a small bounce). Players who ask for less motion get none.

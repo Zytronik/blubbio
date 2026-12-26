@@ -52,9 +52,9 @@ describe('wiki', () => {
     }
   });
 
-  it('has one glossary entry for every game setting', () => {
+  it('has one glossary entry for every game setting but head starts, which nobody is offered', () => {
     const missing = SETTING_FIELDS.filter(({ key }) => glossaryEntry(glossary, key) === null);
-    expect(missing.map(({ key }) => key)).toEqual([]);
+    expect(missing.map(({ key }) => key)).toEqual(['headStarts']);
   });
 
   it('links only to pages and headings that exist', () => {
@@ -71,14 +71,10 @@ describe('wiki', () => {
   });
 
   it('fills in settings as they are now', () => {
-    const settings = {
-      ...SPRINT_SETTINGS,
-      timeLimit: 120_000,
-      headStarts: [60_000, 90_000, 180_000],
-    };
-    const page = 'Clear {sprint.clearTarget} in {highscore.timeLimit}, from {survival.headStarts}.';
-    expect(fillWiki(page, () => settings)).toBe('Clear 100 in 2 minutes, from 1:00, 1:30 or 3:00.');
-    expect(fillWiki(page, () => null)).toBe('Clear … in …, from ….');
+    const settings = { ...SPRINT_SETTINGS, timeLimit: 120_000 };
+    const page = 'Clear {sprint.clearTarget} in {highscore.timeLimit}.';
+    expect(fillWiki(page, () => settings)).toBe('Clear 100 in 2 minutes.');
+    expect(fillWiki(page, () => null)).toBe('Clear … in ….');
     expect(fillWiki('{sprint.nothing} and {chess.clearTarget}', () => settings)).toBe(
       '{sprint.nothing} and {chess.clearTarget}',
     );
