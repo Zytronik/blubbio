@@ -49,63 +49,55 @@ const option = css.raw({
   imports: [MenuSound],
   host: { '[class]': 'styles.root' },
   template: `
-    @if (options().length > 1) {
-      <button
-        #toggle
-        type="button"
-        role="combobox"
-        appMenuSound
-        aria-haspopup="listbox"
-        [attr.aria-label]="label()"
-        [attr.aria-expanded]="open()"
-        [attr.aria-controls]="open() ? listId : null"
-        [attr.aria-activedescendant]="open() ? listId + '-' + active() : null"
-        [attr.aria-busy]="pending() || null"
-        [disabled]="disabled()"
-        [class]="styles.toggle"
-        (mousedown)="$event.preventDefault()"
-        (click)="open() ? close() : show()"
-        (keydown)="onKey($event)"
-        (blur)="close()"
-      >
-        {{ chosen()?.label }}
-        @if (pending()) {
-          <span [class]="spinnerStyles" aria-hidden="true"></span>
-        } @else {
-          <svg
-            viewBox="0 0 12 8"
-            aria-hidden="true"
-            [class]="open() ? styles.arrowUp : styles.arrow"
-          >
-            <path d="M2 2l4 4 4-4" />
-          </svg>
-        }
-      </button>
-      @if (open()) {
-        <ul role="listbox" [id]="listId" [attr.aria-label]="label()" [class]="styles.list">
-          @for (option of options(); track option.id; let index = $index) {
-            <li
-              appMenuSound
-              role="option"
-              [id]="listId + '-' + index"
-              [attr.aria-selected]="option.id === selected()"
-              [class]="index === active() ? styles.active : styles.option"
-              (pointerenter)="active.set(index)"
-              (pointerdown)="$event.preventDefault()"
-              (click)="choose(index)"
-            >
-              {{ option.label }}
-              @if (option.id === selected()) {
-                <svg viewBox="0 0 12 10" aria-hidden="true" [class]="styles.check">
-                  <path d="M1.5 5.5l3 3 6-7" />
-                </svg>
-              }
-            </li>
-          }
-        </ul>
+    <button
+      #toggle
+      type="button"
+      role="combobox"
+      appMenuSound
+      aria-haspopup="listbox"
+      [attr.aria-label]="label()"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="open() ? listId : null"
+      [attr.aria-activedescendant]="open() ? listId + '-' + active() : null"
+      [attr.aria-busy]="pending() || null"
+      [disabled]="disabled()"
+      [class]="styles.toggle"
+      (mousedown)="$event.preventDefault()"
+      (click)="open() ? close() : show()"
+      (keydown)="onKey($event)"
+      (blur)="close()"
+    >
+      {{ chosen()?.label }}
+      @if (pending()) {
+        <span [class]="spinnerStyles" aria-hidden="true"></span>
+      } @else {
+        <svg viewBox="0 0 12 8" aria-hidden="true" [class]="open() ? styles.arrowUp : styles.arrow">
+          <path d="M2 2l4 4 4-4" />
+        </svg>
       }
-    } @else if (options()[0]; as only) {
-      {{ only.label }}
+    </button>
+    @if (open()) {
+      <ul role="listbox" [id]="listId" [attr.aria-label]="label()" [class]="styles.list">
+        @for (option of options(); track option.id; let index = $index) {
+          <li
+            appMenuSound
+            role="option"
+            [id]="listId + '-' + index"
+            [attr.aria-selected]="option.id === selected()"
+            [class]="index === active() ? styles.active : styles.option"
+            (pointerenter)="active.set(index)"
+            (pointerdown)="$event.preventDefault()"
+            (click)="choose(index)"
+          >
+            {{ option.label }}
+            @if (option.id === selected()) {
+              <svg viewBox="0 0 12 10" aria-hidden="true" [class]="styles.check">
+                <path d="M1.5 5.5l3 3 6-7" />
+              </svg>
+            }
+          </li>
+        }
+      </ul>
     }
   `,
 })
@@ -161,13 +153,13 @@ export class TextSelect<Id extends string | number> {
       color: 'fg.default',
       borderWidth: 'thick',
       borderStyle: 'solid',
-      borderColor: 'sky.name',
+      borderColor: 'border.strong',
       rounded: 'toast',
       animation: 'slideIn',
     }),
     option: css(option),
     active: css(option, { layerStyle: 'run', '--depth': '45%' }),
-    check: css(stroke, { color: '[var(--planet)]' }),
+    check: css(stroke, { color: { base: '[var(--planet)]', _paper: 'fg.default' } }),
   };
 
   protected show(): void {

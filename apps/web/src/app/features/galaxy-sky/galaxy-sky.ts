@@ -4,18 +4,19 @@ import { css, cx } from 'styled-system/css';
 import { Galaxy, type LonePlanet } from '../../core/galaxy/galaxy';
 import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import {
-  CLOSE_UP,
+  CLOSE_UPS,
   CONSTELLATIONS,
   HOME,
   HOME_SIZE,
   MODES,
   ORBITS,
+  PASSED_BUBBLES,
   PLANETS,
   PLANET_SIZE,
   PULLED_BUBBLES,
   PULL_RINGS,
   placeOf,
-  pullOf,
+  sceneOf,
 } from '../../core/galaxy/sky-map';
 import { Ball } from '../../ui/ball/ball';
 import { Planet } from '../planet/planet';
@@ -44,6 +45,7 @@ const placed = css.raw(flight, {
   insetBlockStart: '0',
   transform: { base: 'var(--narrow)', _wide: 'var(--wide)' },
 });
+const sceneAround = css.raw(placed, { stageW: 1440, stageH: 900 });
 const planet = css.raw(placed, { stageW: 200, stageH: 200, animationStyle: 'drift' });
 const MULTIPLAYER = css.raw({
   '--float-time': '6.5s',
@@ -142,6 +144,22 @@ const pick = css.raw({
               />
             </svg>
           </div>
+          <div [class]="styles.sceneAround" [style]="sprintAt[view]">
+            <svg viewBox="0 0 1440 900" [class]="styles.scene">
+              <ellipse
+                [attr.cx]="sprintPlanet.x"
+                [attr.cy]="sprintPlanet.y"
+                rx="450"
+                ry="150"
+                [attr.transform]="sprintTilt"
+                stroke-width="2"
+                [class]="styles.orbit"
+              />
+            </svg>
+            @for (bubble of passedBubbles; track bubble) {
+              <div [class]="styles.driftingBubble" [style]="bubble"></div>
+            }
+          </div>
           <div [class]="styles.pull" [style]="pullAt[view]">
             <svg viewBox="0 0 1440 900" [class]="styles.scene">
               @for (ring of rings; track ring) {
@@ -158,7 +176,7 @@ const pick = css.raw({
               }
             </svg>
             @for (bubble of pulledBubbles; track bubble) {
-              <div [class]="styles.pulledBubble" [style]="bubble"></div>
+              <div [class]="styles.driftingBubble" [style]="bubble"></div>
             }
           </div>
           @for (group of constellations; track group.name) {
@@ -216,7 +234,7 @@ const pick = css.raw({
                 : view === 'start' && galaxy.picked() === 'singleplayer';
             <div [class]="styles.modes[mode]" [style]="modeAt[mode][view]">
               <div [class]="picked ? styles.pickedMode : styles.resting">
-                <div [class]="view === mode ? styles.pulsing : styles.still">
+                <div [class]="view === 'survival' && mode === view ? styles.pulsing : styles.still">
                   <div [class]="styles.floating[mode]">
                     <app-planet [name]="mode" [picked]="picked" [closeUp]="view === mode" />
                   </div>
@@ -240,16 +258,15 @@ export class GalaxySky {
     { x: 735, y: 345, r: 14 },
     { x: 251, y: 261, r: 10 },
   ];
-  protected readonly blackHole = CLOSE_UP;
-  protected readonly pullTilt = `rotate(-12 ${CLOSE_UP.x} ${CLOSE_UP.y})`;
+  protected readonly sprintPlanet = CLOSE_UPS.sprint;
+  protected readonly sprintTilt = `rotate(-8 ${CLOSE_UPS.sprint.x} ${CLOSE_UPS.sprint.y})`;
+  protected readonly passedBubbles = PASSED_BUBBLES;
+  protected readonly blackHole = CLOSE_UPS.survival;
+  protected readonly pullTilt = `rotate(-12 ${CLOSE_UPS.survival.x} ${CLOSE_UPS.survival.y})`;
   protected readonly rings = PULL_RINGS;
   protected readonly pulledBubbles = PULLED_BUBBLES;
-  protected readonly pullAt = {
-    welcome: pullOf('welcome'),
-    start: pullOf('start'),
-    solo: pullOf('solo'),
-    survival: pullOf('survival'),
-  };
+  protected readonly sprintAt = sceneOf('sprint');
+  protected readonly pullAt = sceneOf('survival');
   protected readonly homeAt = placeOf(HOME, HOME_SIZE);
   protected readonly planetAt = {
     multiplayer: placeOf(PLANETS.multiplayer, PLANET_SIZE),
@@ -278,12 +295,14 @@ export class GalaxySky {
       welcome: css(farStars, { transform: 'scale(1.1)' }),
       start: css(farStars, { transform: 'translate(-2%, -3%) scale(1.16)' }),
       solo: css(farStars, { transform: 'translate(-4%, -6%) scale(1.4)' }),
+      sprint: css(farStars, { transform: 'translate(-2%, -10%) scale(1.7)' }),
       survival: css(farStars, { transform: 'translate(4%, -8%) scale(1.7)' }),
     },
     nearStars: {
       welcome: css(nearStars, { transform: 'scale(1.2)' }),
       start: css(nearStars, { transform: 'translate(-6%, -9%) scale(1.45)' }),
       solo: css(nearStars, { transform: 'translate(-10%, -20%) scale(2.2)' }),
+      sprint: css(nearStars, { transform: 'translate(-6%, -30%) scale(3)' }),
       survival: css(nearStars, { transform: 'translate(10%, -25%) scale(3)' }),
     },
     sparks: css({ layerStyle: 'sparks', w: 'full', h: 'full', animation: 'twinkle' }),
@@ -297,18 +316,21 @@ export class GalaxySky {
       welcome: css(horizon),
       start: css(horizon, { transform: 'translateY(25%)' }),
       solo: css(horizon, { transform: 'translateY(60%)' }),
+      sprint: css(horizon, { transform: 'translateY(100%)' }),
       survival: css(horizon, { transform: 'translateY(100%)' }),
     },
     whileWelcome: {
       welcome: css(layer),
       start: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
       solo: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
+      sprint: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
       survival: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
     },
     whileStart: {
       welcome: css(layer, { opacity: 'hidden', transform: 'scale(0.4)' }),
       start: css(layer),
       solo: css(layer, { opacity: 'hidden', transform: 'scale(4)', transformOrigin: '57% 58%' }),
+      sprint: css(layer, { opacity: 'hidden', transform: 'scale(4)', transformOrigin: '57% 58%' }),
       survival: css(layer, {
         opacity: 'hidden',
         transform: 'scale(4)',
@@ -323,22 +345,22 @@ export class GalaxySky {
       }),
       start: css(layer, { opacity: 'hidden', transform: 'scale(0.2)', transformOrigin: '57% 58%' }),
       solo: css(layer, { transformOrigin: '57% 58%' }),
+      sprint: css(layer, {
+        opacity: 'hidden',
+        transform: 'translate(20%, 20%) scale(2)',
+        transformOrigin: '57% 58%',
+      }),
       survival: css(layer, {
         opacity: 'hidden',
         transform: 'translateX(-24%) scale(2)',
         transformOrigin: '57% 58%',
       }),
     },
-    pull: cx(
-      PLANET_COLORS.survival,
-      css(placed, {
-        stageW: 1440,
-        stageH: 900,
-      }),
-    ),
+    sceneAround: css(sceneAround),
+    pull: cx(PLANET_COLORS.survival, css(sceneAround)),
     scene: css({ w: 'full', h: 'full', overflow: 'visible' }),
     pullRing: css({ fill: 'none', stroke: '[var(--planet)]' }),
-    pulledBubble: css({
+    driftingBubble: css({
       '--float-to': '0 calc(var(--stage) * -60)',
       pos: 'absolute',
       layerStyle: 'bubble',

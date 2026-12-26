@@ -40,7 +40,24 @@ export const PLANET_COLORS: Readonly<Record<PickablePlanet, string>> = {
   survival: css({ '--planet': '{colors.mode.survival}' }),
 };
 
-export const PICKED_CARD = css.raw({
+export const ROUND_BUTTON = css.raw({
+  display: 'grid',
+  placeItems: 'center',
+  rounded: 'full',
+  bg: '[var(--planet)]',
+  layerStyle: 'planetRing',
+  color: 'sky.ink',
+  textStyle: 'galaxy.title',
+  rotate: '-8deg',
+  animationStyle: 'pop',
+  after: 520,
+  transitionProperty: 'background-color, box-shadow, scale',
+  transitionDuration: 'normal',
+  _hover: { scale: '1.06' },
+  _active: { scale: '0.98' },
+});
+
+export const PAPER_CARD = css.raw({
   display: 'flex',
   flexDir: 'column',
   alignItems: 'flex-start',

@@ -1,7 +1,8 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import type { SoloMode } from '@blubbio/shared';
 
-export type GalaxyView = 'welcome' | 'start' | 'solo' | 'survival';
+export type GalaxyView = 'welcome' | 'start' | 'solo' | 'sprint' | 'survival';
+export type ModeView = Extract<GalaxyView, SoloMode>;
 export const PLANET_NAMES = ['multiplayer', 'singleplayer', 'config'] as const;
 export type PlanetName = (typeof PLANET_NAMES)[number];
 export type LonePlanet = Exclude<PlanetName, 'singleplayer'>;
@@ -24,5 +25,10 @@ export class Galaxy {
       this.shown.set(null);
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     });
+  }
+
+  showModeWhileOpen(mode: ModeView): void {
+    this.showWhileOpen(mode);
+    this.pickedMode.set(mode);
   }
 }

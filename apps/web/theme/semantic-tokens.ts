@@ -96,6 +96,11 @@ export const semanticTokens = defineSemanticTokens({
         },
       },
     },
+    medal: {
+      gold: { value: '{colors.yellow.400}' },
+      silver: { value: '{colors.paper.300}' },
+      bronze: { value: '{colors.bronze.500}' },
+    },
     sky: {
       star: { value: '{colors.paper.50}' },
       spark: { value: '{colors.yellow.400}' },
@@ -194,6 +199,7 @@ export const semanticTokens = defineSemanticTokens({
     soloTitleTop: { value: 'calc(var(--stage) * 128)' },
     modeTitleTop: { value: 'calc(var(--stage) * 56)' },
     aboveKeyHints: { value: 'calc(var(--stage) * 44 + 48px)' },
+    leaderboardEnd: { value: 'max({spacing.aboveKeyHints}, calc(var(--stage) * 170))' },
     contentEnd: { value: 'calc(var(--stage) * 60)' },
     pickedCardTop: { value: 'max(104px, calc(var(--stage) * 112))' },
     queueBottom: { value: { base: '{spacing.16}', _wide: 'calc(var(--stage) * 48 + 84px)' } },

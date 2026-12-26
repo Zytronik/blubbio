@@ -112,7 +112,7 @@ function sprint(
     username,
     avatarUrl,
     result: time,
-    shotsPerSecond: Math.round(200_000 / time) / 100,
+    shotsPerSecond: Math.round(10_000_000 / time) / 100,
     headStart: 0,
     achievedAt: '2026-12-02T18:00:00Z',
     replayGameId,
@@ -706,10 +706,23 @@ export const SURVIVAL_FULL_LEADERBOARD: SoloLeaderboard = {
   you: null,
 };
 
-export const SURVIVAL_BELOW_THE_LIST: SoloLeaderboard = {
-  entries: SURVIVAL_FULL_LEADERBOARD.entries
+const withoutYou = ({ entries }: SoloLeaderboard): SoloLeaderboardEntry[] =>
+  entries
     .filter(({ username }) => username !== 'Zytronik')
-    .map((entry, index) => ({ ...entry, rank: index + 1 })),
+    .map((entry, index) => ({ ...entry, rank: index + 1 }));
+
+export const SPRINT_FULL_LEADERBOARD: SoloLeaderboard = {
+  entries: DEEP_RUNS.map(([username], index) => sprint(index + 1, username, 38_412 + index * 2350)),
+  you: null,
+};
+
+export const SPRINT_BELOW_THE_LIST: SoloLeaderboard = {
+  entries: withoutYou(SPRINT_FULL_LEADERBOARD),
+  you: sprint(87, 'Zytronik', 71_560),
+};
+
+export const SURVIVAL_BELOW_THE_LIST: SoloLeaderboard = {
+  entries: withoutYou(SURVIVAL_FULL_LEADERBOARD),
   you: survival(73, 'Zytronik', 48_300),
 };
 

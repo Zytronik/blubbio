@@ -8,12 +8,16 @@ import { WIKI_PAGES } from './wiki-pages';
 export class WikiSettingsStore {
   private readonly api = inject(GameSettingsApiService);
   private readonly loaded = signal<ReadonlyMap<GameMode, GameSettings>>(new Map());
+  private readonly missing = new Set(
+    WIKI_PAGES.flatMap(({ markdown }) => wikiSettings(markdown)).map(({ mode }) => mode),
+  );
 
   constructor() {
-    const named = new Set(
-      WIKI_PAGES.flatMap(({ markdown }) => wikiSettings(markdown)).map(({ mode }) => mode),
-    );
-    for (const mode of named) void this.load(mode);
+    this.loadMissing();
+  }
+
+  loadMissing(): void {
+    for (const mode of this.missing) void this.load(mode);
   }
 
   fill(markdown: string): string {
@@ -22,9 +26,12 @@ export class WikiSettingsStore {
   }
 
   private async load(mode: GameMode): Promise<void> {
+    this.missing.delete(mode);
     try {
       const { settings } = await this.api.current(mode);
       this.loaded.update((loaded) => new Map(loaded).set(mode, settings));
-    } catch {}
+    } catch {
+      this.missing.add(mode);
+    }
   }
 }

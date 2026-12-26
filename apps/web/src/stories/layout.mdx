@@ -88,8 +88,8 @@ Inside components (button padding, toast offsets) the raw scale is used: `0 2 4 
 | `dialog` / `dialogMax`    | 520 px / 85 dvh | dialogs; their content scrolls past the height       |
 | `notice`                  | 68 px or more   | Welcome's title, and the passkey hint in its place   |
 | `records`                 | 88 to 104 px    | the records in a game mode's card                    |
-| `longest`                 | 93 px or more   | Survival's card with your longest run                |
-| `run`                     | 30 px or more   | a run in Survival's leaderboard on phones            |
+| `yourBest`                | 93 px or more   | the box with your best run on a mode's page          |
+| `run`                     | 30 px or more   | a run in a mode's leaderboard on phones              |
 | `runOfTen`, `runOfEleven` | 20 px or more   | the same on wide screens: ten, or ten and yours, fit |
 | `pill`                    | 44 px or more   | the galaxy's buttons, fields and badge controls      |
 | `stage`                   | 900 units       | the height the galaxy pages are drawn for            |
@@ -100,7 +100,7 @@ The spacing `cardTop` puts Welcome's card in the middle of a tall window and nea
 `greetingTop` keeps the Start menu's greeting and Singleplayer's title under the badge on phones, and
 `soloTitleTop` leaves room above Singleplayer's tilted title. `pickedCardTop` keeps the picked planet's card
 under the badge on wide screens, `modeTitleTop` a mode's page title above its planet, `aboveKeyHints`
-ends a tall list over the key hints, and `contentEnd` is the right edge that badge, cards and key hints share. `queueBottom` and `queueStart`
+ends a tall list over the key hints, `leaderboardEnd` ends Sprint's card, and `contentEnd` is the right edge that badge, cards and key hints share. `queueBottom` and `queueStart`
 put the ranked queue above the galaxy's moons.
 
 The galaxy's sizes are in `--stage`, a unit of the drawing on this screen. It goes by the window's
@@ -137,14 +137,14 @@ Aspect ratios: `banner` (1920 / 170) is the profile banner, `preview` and `previ
 
 The galaxy's hard shadows: `pop` under buttons (`popIn` on hover, pressed halfway), `wordmark`,
 `toastSuccess` and `toastError`. The layer styles `planetCard` (a card's shadow), `planetTitle`
-(a tilted title's), `planetPop` (a smaller one in the color `--pop`), `planetPopIn` (pressed halfway into it, on hover) and `planetRing` (around the go button) take the picked planet's color, `--planet`, and the size `hardShadow`.
+(a tilted title's), `planetPop` (a smaller one in the color `--pop`), `planetPopIn` (pressed halfway into it, on hover) and `planetRing` (around the go and round play buttons) take the picked planet's color, `--planet`, and the size `hardShadow`.
 
 Borders `thin` 1 px, `thick` 2 px (focus ring, selected tab) and `heavy` 3 px (the galaxy's buttons
 and fields). Opacity `inactive` 0.4 for disabled controls, `muted` 0.75 on hover, `glow` 0.25 for a
 picked planet's halo, `hidden` 0.
 
 Layer styles (`theme/layer-styles.ts`): `muted` for secondary text, `backdrop` behind dialogs,
-`focusRing` on whatever has keyboard focus, `farStars`, `nearStars` and `sparks` for the galaxy's sky, `run` and `yourRun` for its leaderboard's rows, `holeLight` and `bubble` for Survival's black hole and what it pulls in.
+`focusRing` on whatever has keyboard focus, `farStars`, `nearStars` and `sparks` for the galaxy's sky, `run` and `yourRun` for its leaderboard's rows, `holeLight` for Survival's black hole and `bubble` for what drifts around it and past Sprint's planet.
 
 ## Layers
 
