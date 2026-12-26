@@ -108,7 +108,7 @@ export const ATTACK_LIMITS = {
   perCombo: { min: 0, max: 1000 },
   perfectClear: { min: 0, max: 30 },
 } as const;
-export const HEAD_START_LIMITS = {
+const HEAD_START_LIMITS = {
   starts: { min: 0, max: 10 },
   at: { min: 1, max: LEVEL_FIELDS.from.range.max },
 } as const;
@@ -258,9 +258,8 @@ const FIELDS: { readonly [K in SettingKey]-?: FieldSpec & { kind: KindsFor<Setti
     headStarts: {
       label: 'Head starts (ms)',
       group: 'Levels',
-      scope: 'mode',
+      scope: 'fixed',
       kind: 'startList',
-      modes: ['survival'],
     },
     maxGarbageAtOnce: {
       label: 'Rows landing at once',
@@ -611,15 +610,9 @@ function consistencyError(settings: GameSettings): string | null {
   const { rules } = settings;
   if (settings.prefillRows >= rules.rows) return 'Rows at the start must leave a row empty.';
   if (settings.refillRows > rules.rows) return 'Rows kept filled can be at most the rows.';
-  if (settings.burning.perBag > rules.bagSize) {
-    return 'Burning bubbles per bag can be at most the bag size.';
-  }
-  if (settings.headStarts.length > 0 && settings.levelBy !== 'time') {
-    return 'Head starts need levels by time.';
-  }
-  const starts = settings.levels.map((level) => level.from);
-  const between = settings.headStarts.find((at) => !starts.includes(at));
-  return between === undefined ? null : `The head start at ${between} ms doesn't begin a level.`;
+  return settings.burning.perBag > rules.bagSize
+    ? 'Burning bubbles per bag can be at most the bag size.'
+    : null;
 }
 
 function scopeError(settings: GameSettings, place: SettingsPlace): string | null {

@@ -49,7 +49,7 @@ type GraphReading = 'cleared' | 'shots';
 
 const READINGS: Readonly<Record<GraphReading, { label: string; unit: string }>> = {
   cleared: { label: 'Bubbles cleared per second', unit: 'bubbles/s' },
-  shots: { label: 'Shots per second', unit: 'shots/s' },
+  shots: { label: 'Bubbles per second', unit: 'bps' },
 };
 
 const READING_KEY = 'blubbio.replayGraph';

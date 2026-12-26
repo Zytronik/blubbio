@@ -7,6 +7,7 @@ import {
   type ModeSettings,
   gameSettingsError,
   parseGameSettings,
+  parsePlayedSettings,
   sameSettings,
   settingValue,
   withGlobalEverywhere,
@@ -29,7 +30,6 @@ const SURVIVAL = {
     { ...FIRST, pushEvery: 8000 },
     { ...FIRST, from: 60_000, pushEvery: 4000 },
   ],
-  headStarts: [60_000],
 };
 
 function burning(change: object): object {
@@ -202,26 +202,27 @@ describe('game settings', () => {
     expect(gameSettingsError({ ...HIGHSCORE, score: null }, 'highscore')).toMatch('points');
   });
 
-  it('keeps survival ending by dying, with head starts where levels begin', () => {
+  it('keeps survival ending by dying', () => {
     expect(gameSettingsError(SURVIVAL, 'survival')).toBeNull();
     expect(gameSettingsError({ ...SURVIVAL, timeLimit: 120_000 }, 'survival')).toMatch('dying');
     expect(gameSettingsError({ ...SURVIVAL, clearTarget: 50 }, 'survival')).toMatch('dying');
-    const calm = { ...SURVIVAL, levels: [FIRST], headStarts: [] };
+    const calm = { ...SURVIVAL, levels: [FIRST] };
     expect(gameSettingsError(calm, 'survival')).toMatch('never ends');
-    const between = { ...SURVIVAL, headStarts: [30_000] };
-    expect(gameSettingsError(between, 'survival')).toMatch("doesn't begin a level");
-    const byBubbles = { ...SURVIVAL, levelBy: 'cleared' };
-    expect(gameSettingsError(byBubbles, 'survival')).toMatch('by time');
-    const backwards = { ...SURVIVAL, headStarts: [60_000, 60_000] };
-    expect(gameSettingsError(backwards, 'survival')).toMatch('after the one before');
-    expect(gameSettingsError({ ...SURVIVAL, headStarts: [0] }, 'survival')).toMatch('head start');
+  });
+
+  it('offers no head starts, neither from admins nor in lobbies', () => {
+    const offering = { ...SURVIVAL, headStarts: [60_000] };
+    expect(gameSettingsError(offering, 'survival')).toMatch("can't be changed");
+    expect(gameSettingsError(offering, 'survival', 'lobby')).toMatch("can't be changed");
+    expect(parsePlayedSettings(offering).ok).toBe(true);
   });
 
   it('lets players start only where a head start is offered', () => {
+    const offering = { ...SURVIVAL, headStarts: [60_000] };
     expect(chosenOptionsError(SURVIVAL, { headStart: 0 })).toBeNull();
-    expect(chosenOptionsError(SURVIVAL, { headStart: 60_000 })).toBeNull();
-    expect(chosenOptionsError(SURVIVAL, { headStart: 30_000 })).toMatch('offered');
-    expect(chosenOptionsError(SPRINT_SETTINGS, { headStart: 60_000 })).toMatch('offered');
+    expect(chosenOptionsError(offering, { headStart: 60_000 })).toBeNull();
+    expect(chosenOptionsError(offering, { headStart: 30_000 })).toMatch('offered');
+    expect(chosenOptionsError(SURVIVAL, { headStart: 60_000 })).toMatch('offered');
   });
 
   it('compares settings whatever the key order', () => {

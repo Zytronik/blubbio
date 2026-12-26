@@ -195,6 +195,14 @@ export const EscapeInTheDesktopApp: Story = {
 export const OnAPhone: Story = {
   globals: ON_A_PHONE,
   decorators: [storyApp({ session: 'guest' })],
+  play: async ({ canvas }) => {
+    const hello = await canvas.findByText(/^Good /);
+    const account = canvas.getByRole('button', { name: 'make an account' });
+    await Promise.all(
+      (hello.parentElement ?? hello).getAnimations().map(({ finished }) => finished),
+    );
+    await expect(smallestGap([hello, account])).toBeGreaterThanOrEqual(12);
+  },
 };
 export const AdminOnAPhone: Story = {
   globals: ON_A_PHONE,

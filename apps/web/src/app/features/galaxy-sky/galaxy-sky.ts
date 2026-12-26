@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { SOLO_MODES } from '@blubbio/shared';
-import { css } from 'styled-system/css';
+import { css, cx } from 'styled-system/css';
 import { Galaxy, type LonePlanet } from '../../core/galaxy/galaxy';
+import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import {
+  CLOSE_UP,
   CONSTELLATIONS,
   HOME,
   HOME_SIZE,
@@ -10,7 +12,10 @@ import {
   ORBITS,
   PLANETS,
   PLANET_SIZE,
+  PULLED_BUBBLES,
+  PULL_RINGS,
   placeOf,
+  pullOf,
 } from '../../core/galaxy/sky-map';
 import { Ball } from '../../ui/ball/ball';
 import { Planet } from '../planet/planet';
@@ -137,6 +142,25 @@ const pick = css.raw({
               />
             </svg>
           </div>
+          <div [class]="styles.pull" [style]="pullAt[view]">
+            <svg viewBox="0 0 1440 900" [class]="styles.scene">
+              @for (ring of rings; track ring) {
+                <ellipse
+                  [attr.cx]="blackHole.x"
+                  [attr.cy]="blackHole.y"
+                  [attr.rx]="ring.rx"
+                  [attr.ry]="ring.ry"
+                  [attr.stroke-opacity]="ring.strength"
+                  [attr.transform]="pullTilt"
+                  stroke-width="3"
+                  [class]="styles.pullRing"
+                />
+              }
+            </svg>
+            @for (bubble of pulledBubbles; track bubble) {
+              <div [class]="styles.pulledBubble" [style]="bubble"></div>
+            }
+          </div>
           @for (group of constellations; track group.name) {
             <div [class]="group.view === view ? styles.shown : styles.hidden">
               <svg viewBox="0 0 1440 900" [class]="styles.wide">
@@ -192,8 +216,10 @@ const pick = css.raw({
                 : view === 'start' && galaxy.picked() === 'singleplayer';
             <div [class]="styles.modes[mode]" [style]="modeAt[mode][view]">
               <div [class]="picked ? styles.pickedMode : styles.resting">
-                <div [class]="styles.floating[mode]">
-                  <app-planet [name]="mode" [picked]="picked" />
+                <div [class]="view === mode ? styles.pulsing : styles.still">
+                  <div [class]="styles.floating[mode]">
+                    <app-planet [name]="mode" [picked]="picked" [closeUp]="view === mode" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -214,6 +240,16 @@ export class GalaxySky {
     { x: 735, y: 345, r: 14 },
     { x: 251, y: 261, r: 10 },
   ];
+  protected readonly blackHole = CLOSE_UP;
+  protected readonly pullTilt = `rotate(-12 ${CLOSE_UP.x} ${CLOSE_UP.y})`;
+  protected readonly rings = PULL_RINGS;
+  protected readonly pulledBubbles = PULLED_BUBBLES;
+  protected readonly pullAt = {
+    welcome: pullOf('welcome'),
+    start: pullOf('start'),
+    solo: pullOf('solo'),
+    survival: pullOf('survival'),
+  };
   protected readonly homeAt = placeOf(HOME, HOME_SIZE);
   protected readonly planetAt = {
     multiplayer: placeOf(PLANETS.multiplayer, PLANET_SIZE),
@@ -242,11 +278,13 @@ export class GalaxySky {
       welcome: css(farStars, { transform: 'scale(1.1)' }),
       start: css(farStars, { transform: 'translate(-2%, -3%) scale(1.16)' }),
       solo: css(farStars, { transform: 'translate(-4%, -6%) scale(1.4)' }),
+      survival: css(farStars, { transform: 'translate(4%, -8%) scale(1.7)' }),
     },
     nearStars: {
       welcome: css(nearStars, { transform: 'scale(1.2)' }),
       start: css(nearStars, { transform: 'translate(-6%, -9%) scale(1.45)' }),
       solo: css(nearStars, { transform: 'translate(-10%, -20%) scale(2.2)' }),
+      survival: css(nearStars, { transform: 'translate(10%, -25%) scale(3)' }),
     },
     sparks: css({ layerStyle: 'sparks', w: 'full', h: 'full', animation: 'twinkle' }),
     stage: css({
@@ -259,16 +297,23 @@ export class GalaxySky {
       welcome: css(horizon),
       start: css(horizon, { transform: 'translateY(25%)' }),
       solo: css(horizon, { transform: 'translateY(60%)' }),
+      survival: css(horizon, { transform: 'translateY(100%)' }),
     },
     whileWelcome: {
       welcome: css(layer),
       start: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
       solo: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
+      survival: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
     },
     whileStart: {
       welcome: css(layer, { opacity: 'hidden', transform: 'scale(0.4)' }),
       start: css(layer),
       solo: css(layer, { opacity: 'hidden', transform: 'scale(4)', transformOrigin: '57% 58%' }),
+      survival: css(layer, {
+        opacity: 'hidden',
+        transform: 'scale(4)',
+        transformOrigin: '57% 58%',
+      }),
     },
     whileSolo: {
       welcome: css(layer, {
@@ -278,7 +323,31 @@ export class GalaxySky {
       }),
       start: css(layer, { opacity: 'hidden', transform: 'scale(0.2)', transformOrigin: '57% 58%' }),
       solo: css(layer, { transformOrigin: '57% 58%' }),
+      survival: css(layer, {
+        opacity: 'hidden',
+        transform: 'translateX(-24%) scale(2)',
+        transformOrigin: '57% 58%',
+      }),
     },
+    pull: cx(
+      PLANET_COLORS.survival,
+      css(placed, {
+        stageW: 1440,
+        stageH: 900,
+      }),
+    ),
+    scene: css({ w: 'full', h: 'full', overflow: 'visible' }),
+    pullRing: css({ fill: 'none', stroke: '[var(--planet)]' }),
+    pulledBubble: css({
+      '--float-to': '0 calc(var(--stage) * -60)',
+      pos: 'absolute',
+      layerStyle: 'bubble',
+      borderWidth: 'heavy',
+      borderStyle: 'solid',
+      borderColor: 'sky.name',
+      rounded: 'full',
+      animationStyle: 'drift',
+    }),
     shown: css(layer),
     hidden: css(layer, { opacity: 'hidden' }),
     wide: css({
@@ -313,6 +382,8 @@ export class GalaxySky {
     resting: css(pick),
     picked: css(pick, { transform: 'scale(1.4)' }),
     pickedMode: css(pick, { transform: 'scale(1.2)' }),
+    still: css({ w: 'full', h: 'full' }),
+    pulsing: css({ w: 'full', h: 'full', animationStyle: 'pulse' }),
     homeBall: css({ pos: 'relative', w: 'full', h: 'full', animationStyle: 'pop', after: 160 }),
     floating: {
       multiplayer: css(floating, { after: 280 }),

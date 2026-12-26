@@ -15,6 +15,11 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 - **Downloads:** some browsers start the download only after the current task, so the object URL
   is revoked a moment later, not at once.
 - **The clipboard** may refuse, so copying says whether it worked.
+- **Who can play** (`PlayDevice`): no phone, turned or with a keyboard or mouse: a touch screen
+  whose shorter side is under 600 px. A computer never counts as small, since Firefox divides the
+  screen's size by the zoom. It also needs a keyboard, which no browser reports: a mouse or
+  trackpad (`any-hover`; a pen counts as `any-pointer: fine`) stands for one, or a first real key
+  press. Others look around and watch: they join a room without taking a seat.
 - **Injection context:** after an `await` there is none, so the guards inject everything first.
 
 ## Loading
@@ -59,7 +64,7 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 
 ## The galaxy look
 
-Pages move to it one at a time. Welcome, the Start menu, Singleplayer and the toasts have it;
+Pages move to it one at a time. Welcome, the Start menu, Singleplayer, Survival and the toasts have it;
 the rest keep the old look.
 
 - **Switching a page over:** `data-galaxy` on its host gives everything inside it the galaxy's
@@ -77,7 +82,9 @@ the rest keep the old look.
 - **Zooming in:** a page inside a planet is a flight too. Singleplayer has no planet of its own: it is
   the cluster of Sprint, Highscore and Survival (`MODES` in `sky-map.ts`), on Welcome and in the
   Start menu. Opening it grows those three, while the rest flies out past the edges. Back is the same
-  flight in reverse. `Galaxy.pickedMode` remembers the mode while the app is open.
+  flight in reverse. `Galaxy.pickedMode` remembers the mode while the app is open. Survival's page
+  (view `survival`) goes on into the black hole: the hole flies to the left, and its rings and bubbles
+  (`pullOf`) burst out of it.
 - **Every planet looks like no other** (`planet.ts`): stripes for Multiplayer, a ring for
   Configuration, thin steep lines for Sprint, a sun for Highscore, a black hole for Survival.
 - **On every galaxy page but Welcome:** the player's badge (`<app-player-badge>`, in the shell) is at the top right
@@ -85,8 +92,15 @@ the rest keep the old look.
   planets' links: mouse, arrow keys and a first tap pick, Enter and a second tap open, and nothing
   opens before the planet has landed. The page passes it the keys after its own back key.
   `PICKED_CARD` is the picked planet's card, and `PLANET_COLORS` sets `--planet`, the
-  color that planets, cards, titles and rings read; on `<main>` it is the picked planet's. Every card has the same top and right edge; one with more in it
-  grows to the left.
+  color that planets, cards, titles and rings read; on `<main>` it is the picked planet's. Every card has the same top; one with more in it grows to the left.
+- **One container:** on every galaxy page the header, the content and the footer start and end 60 stage
+  units from the stage's edges (`contentEnd` on the right). Tilted cards turn around their top right
+  corner, so it stays on that edge.
+- **A mode's own page:** `<app-solo-screen>` runs the lobby, the game and the results. A page with its own
+  lobby passes it as an `ng-template`; the others get the plain one. `survival-lobby` is the first.
+  Enter starts a run. `soloStandings` and `SoloRecordsService` load what the lobbies, menus and
+  leaderboards show. Survival's list shows the top ten, and your own run below it when you are further down. On wide screens its rows shrink
+  so all of them fit, and the date only shows where the list is wide enough.
 - **The moons at the bottom** (`<app-galaxy-links>`) live in the shell too, so Wiki, Desktop app
   and Patch notes stay put while the pages change. The Start menu's own moons join after them: Roadmap
   (what's next, beside what's new), Channel, Admin. All are the same size. Singleplayer has none.
@@ -144,4 +158,4 @@ current.file)`, so another replay gets a new view: a view plays the one it start
 A guest's finished runs stay in the browser and never reach the leaderboards. Older entries are
 read as they were saved: entries from before seasons were rows of their own have no `seasonId` and belong
 to the first season; sprints from before highscore kept their time as `time` and had no mods; runs from before
-survival had no head start.
+survival had no head start. Head starts aren't offered any more, so new entries keep `headStart: 0`.

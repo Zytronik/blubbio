@@ -1,3 +1,4 @@
+import type { SoloLeaderboardEntry, SoloMode } from './games';
 import type { RankedStanding } from './ranked';
 
 export type ProfileImageKind = 'avatar' | 'banner';
@@ -17,4 +18,15 @@ export interface PublicProfile {
   bannerUrl: string | null;
   joinedAt: string;
   ranked: RankedStanding | null;
+}
+
+export interface ProfileBest extends Pick<SoloLeaderboardEntry, 'result'> {
+  globalPlace: number;
+  nationalPlace: number | null;
+}
+
+export interface ProfileRecords {
+  bests: Record<SoloMode, ProfileBest | null>;
+  playtimeMs: number;
+  country: string | null;
 }

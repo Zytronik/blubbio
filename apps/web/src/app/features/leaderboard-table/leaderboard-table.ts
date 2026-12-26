@@ -2,23 +2,21 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type SoloLeaderboard, type SoloMode } from '@blubbio/shared';
-import { css } from 'styled-system/css';
+import { css, cx } from 'styled-system/css';
 import { table as tableRecipe } from 'styled-system/recipes';
 import { formatResult } from '../../core/game/format-result';
-import { formatClock } from '../../core/game/format-time';
 import { FormButton } from '../../ui/form-button/form-button';
 import { PlayerName } from '../player-name/player-name';
 import { timeAgo } from '../../core/dates/time-ago';
 
 const TABLE = tableRecipe();
+const ROOMY = css({ display: { base: 'none', sm: 'table-cell' } });
 
 const RESULT_HEADS: Readonly<Record<SoloMode, string>> = {
   sprint: 'Time',
   highscore: 'Points',
   survival: 'Survived',
 };
-
-export type LeaderboardExtra = 'headStart';
 
 @Component({
   selector: 'app-leaderboard-table',
@@ -34,11 +32,8 @@ export type LeaderboardExtra = 'headStart';
             <th scope="col" [class]="styles.head">#</th>
             <th scope="col" [class]="styles.head">Player</th>
             <th scope="col" [class]="styles.numberHead">{{ resultHead() }}</th>
-            <th scope="col" [class]="styles.numberHead">Shots/s</th>
-            @if (withStart()) {
-              <th scope="col" [class]="styles.numberHead">Start</th>
-            }
-            <th scope="col" [class]="styles.numberHead">When</th>
+            <th scope="col" [class]="styles.detailHead">BPS</th>
+            <th scope="col" [class]="styles.detailHead">When</th>
             <th scope="col"><span [class]="styles.hidden">Replay</span></th>
           </tr>
         </thead>
@@ -56,10 +51,7 @@ export type LeaderboardExtra = 'headStart';
                 </span>
               </td>
               <td [class]="styles.number">{{ result(entry.result) }}</td>
-              <td [class]="styles.number">{{ entry.shotsPerSecond.toFixed(2) }}</td>
-              @if (withStart()) {
-                <td [class]="styles.number">{{ start(entry.headStart) }}</td>
-              }
+              <td [class]="styles.detail">{{ entry.shotsPerSecond.toFixed(2) }}</td>
               <td [class]="styles.when" [title]="entry.achievedAt | date: 'medium'">
                 {{ ago(entry.achievedAt) }}
               </td>
@@ -81,12 +73,8 @@ export class LeaderboardTable {
   readonly mode = input.required<SoloMode>();
   readonly board = input.required<SoloLeaderboard>();
   readonly empty = input.required<string>();
-  readonly extras = input<readonly LeaderboardExtra[]>([]);
 
-  protected readonly withStart = computed(() => this.extras().includes('headStart'));
-  protected readonly resultHead = computed(() =>
-    this.withStart() ? 'Reached' : RESULT_HEADS[this.mode()],
-  );
+  protected readonly resultHead = computed(() => RESULT_HEADS[this.mode()]);
   protected readonly rows = computed(() => {
     const { entries, you } = this.board();
     return you ? [...entries, you] : entries;
@@ -99,9 +87,14 @@ export class LeaderboardTable {
     numberHead: TABLE.numberHead,
     cell: TABLE.cell,
     player: css({ display: 'flex', alignItems: 'center', gap: 'field' }),
-    when: css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
+    detailHead: cx(TABLE.numberHead, ROOMY),
+    detail: cx(TABLE.number, ROOMY),
+    when: cx(
+      css({ py: '8', textAlign: 'end', textStyle: 'body.small', layerStyle: 'muted' }),
+      ROOMY,
+    ),
     hidden: css({ srOnly: true }),
-    replay: css({ py: '8', ps: 'stack', textAlign: 'end' }),
+    replay: css({ py: '8', ps: { sm: 'stack' }, textAlign: 'end' }),
     noReplay: css({ textStyle: 'body.small', layerStyle: 'muted', whiteSpace: 'nowrap' }),
     number: TABLE.number,
     you: css({
@@ -113,10 +106,6 @@ export class LeaderboardTable {
 
   protected result(result: number): string {
     return formatResult(this.mode(), result);
-  }
-
-  protected start(headStart: number): string {
-    return formatClock(headStart);
   }
 
   protected ago(iso: string): string {

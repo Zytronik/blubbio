@@ -10,7 +10,7 @@ export const button = defineRecipe({
     border: 'none',
     textStyle: 'body.label',
     cursor: 'pointer',
-    transitionProperty: 'opacity, transform, background-color, color',
+    transitionProperty: 'opacity, transform, box-shadow, background-color, color',
     transitionDuration: 'fast',
     _hover: { opacity: 'muted' },
     _active: { transform: 'scale(0.98)' },
@@ -31,8 +31,13 @@ export const button = defineRecipe({
         color: 'fg.onAccent',
         _galaxy: {
           shadow: 'pop',
-          _hover: { transform: 'translate(-2px, -2px)' },
-          _disabled: { _hover: { transform: 'none' } },
+          pos: 'relative',
+          _hover: {
+            transform: 'translate(3px, 3px)',
+            shadow: 'popIn',
+            _before: { content: '""', pos: 'absolute', inset: '-4', rounded: 'full' },
+          },
+          _disabled: { _hover: { transform: 'none', shadow: 'pop' } },
         },
       },
       secondary: {

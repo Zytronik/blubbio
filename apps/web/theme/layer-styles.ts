@@ -21,6 +21,37 @@ export const layerStyles = defineLayerStyles({
   planetTitle: {
     value: { textShadow: 'calc(var(--stage) * 8) calc(var(--stage) * 8) 0 var(--planet)' },
   },
+  planetPop: {
+    value: {
+      boxShadow: 'calc(var(--stage) * 8) calc(var(--stage) * 8) 0 var(--pop)',
+    },
+  },
+  planetPopIn: {
+    value: {
+      transform: 'translate(calc(var(--stage) * 4), calc(var(--stage) * 4))',
+      boxShadow: 'calc(var(--stage) * 4) calc(var(--stage) * 4) 0 var(--pop)',
+    },
+  },
+  run: {
+    value: { background: 'color-mix(in srgb, var(--planet) var(--depth), transparent)' },
+  },
+  yourRun: {
+    value: {
+      background: 'color-mix(in srgb, var(--planet) var(--depth), transparent)',
+      boxShadow: 'inset 0 0 0 2px var(--planet)',
+    },
+  },
+  holeLight: {
+    value: {
+      boxShadow: '0 0 calc(var(--stage) * 60) calc(var(--stage) * 30) currentColor',
+    },
+  },
+  bubble: {
+    value: {
+      backgroundImage:
+        'radial-gradient(circle at 30% 28%, {colors.sky.name} 0 9%, transparent 12%)',
+    },
+  },
   planetRing: {
     value: {
       boxShadow:

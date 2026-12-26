@@ -253,7 +253,8 @@ export class RoomsGateway
     if (current?.id === roomId.toUpperCase()) {
       return { ok: true, room: this.rooms.setHandling(player.id, player.handling) ?? current };
     }
-    return this.switchRoom(player, () => this.rooms.join(player, roomId));
+    const watching = request['watching'] === true;
+    return this.switchRoom(player, () => this.rooms.join(player, roomId, watching));
   }
 
   @SubscribeMessage('room:leave')

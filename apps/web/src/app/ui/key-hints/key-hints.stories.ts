@@ -17,7 +17,9 @@ const meta: Meta<KeyHints> = {
   render: (args) => ({
     props: { ...args, space },
     template: `
-      <div data-galaxy [class]="space"><app-key-hints [picks]="picks" [enter]="enter" /></div>
+      <div data-galaxy [class]="space">
+        <app-key-hints [picks]="picks" [enter]="enter" />
+      </div>
     `,
   }),
 };
@@ -38,4 +40,11 @@ const withBack: Story['render'] = (args) => ({
 
 export const Hints: Story = {};
 export const WithABackButton: Story = { args: { picks: 'mode', enter: 'go' }, render: withBack };
+export const NothingToPick: Story = {
+  args: { picks: undefined, enter: 'play' },
+};
+export const NothingToEnter: Story = {
+  args: { picks: undefined, enter: null },
+  render: withBack,
+};
 export const OnAPhone: Story = { globals: ON_A_PHONE, render: withBack };

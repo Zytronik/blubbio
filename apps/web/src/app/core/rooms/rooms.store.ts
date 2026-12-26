@@ -10,6 +10,7 @@ import type {
 } from '@blubbio/shared';
 import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
 import { AuthStore } from '../auth/auth.store';
+import { PlayDevice } from '../game/play-device';
 import { SettingsStore } from '../settings/settings.store';
 import { ToastStore } from '../toasts/toast.store';
 import { NO_ANSWER, SocketService } from './socket.service';
@@ -32,6 +33,7 @@ export const RoomsStore = signalStore(
       { socket } = sockets,
       toasts = inject(ToastStore),
       playerSettings = inject(SettingsStore),
+      device = inject(PlayDevice),
     ) => {
       let watching = false;
 
@@ -84,6 +86,7 @@ export const RoomsStore = signalStore(
             sockets.ask('room:join', {
               roomId,
               handling: playerSettings.settings().handling,
+              watching: !device.canPlay(),
             }),
           ),
         leave(): void {

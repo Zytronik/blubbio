@@ -34,6 +34,15 @@ export const textStyles = defineTextStyles({
         letterSpacing: 'tighter',
       },
     },
+    mode: {
+      value: {
+        fontFamily: 'display',
+        fontSize: { base: 'stagePageSm', _wide: 'stageMode' },
+        lineHeight: 'squeezed',
+        fontWeight: 'extrabold',
+        letterSpacing: 'tighter',
+      },
+    },
     title: {
       value: {
         fontFamily: 'display',
@@ -56,6 +65,15 @@ export const textStyles = defineTextStyles({
       value: {
         fontFamily: 'display',
         fontSize: 'stageHeading',
+        lineHeight: 'none',
+        fontWeight: 'extrabold',
+        letterSpacing: 'tight',
+      },
+    },
+    section: {
+      value: {
+        fontFamily: 'display',
+        fontSize: 'stageSection',
         lineHeight: 'none',
         fontWeight: 'extrabold',
         letterSpacing: 'tight',
@@ -91,6 +109,14 @@ export const textStyles = defineTextStyles({
         textTransform: 'uppercase',
       },
     },
+    intro: {
+      value: {
+        fontFamily: 'galaxy',
+        fontSize: 'stageAction',
+        lineHeight: 'normal',
+        fontWeight: 'bold',
+      },
+    },
     lead: { value: { fontFamily: 'galaxy', fontSize: 'stageLead', lineHeight: 'normal' } },
     label: {
       value: {
@@ -100,6 +126,22 @@ export const textStyles = defineTextStyles({
         fontWeight: 'extrabold',
         letterSpacing: 'normal',
         textTransform: 'none',
+      },
+    },
+    row: {
+      value: {
+        fontFamily: 'galaxy',
+        fontSize: 'stageRow',
+        lineHeight: 'tight',
+        fontWeight: 'extrabold',
+      },
+    },
+    detail: {
+      value: {
+        fontFamily: 'galaxy',
+        fontSize: 'stageDetail',
+        lineHeight: 'tight',
+        fontWeight: 'bold',
       },
     },
     overline: {

@@ -82,11 +82,6 @@ export function fillWiki(
   });
 }
 
-function clock(ms: number): string {
-  const seconds = Math.round(ms / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
 function duration(ms: number): string {
   const seconds = Math.round(ms / 1000);
   if (seconds % 60 !== 0) return `${seconds} seconds`;
@@ -95,11 +90,5 @@ function duration(ms: number): string {
 
 function settingText(key: SettingKey, value: unknown): string {
   if (key === 'timeLimit' && typeof value === 'number') return duration(value);
-  if (key === 'headStarts' && Array.isArray(value)) {
-    const times = value.map((at: number) => clock(at));
-    return times.length > 1
-      ? `${times.slice(0, -1).join(', ')} or ${times.at(-1)}`
-      : (times[0] ?? '');
-  }
   return String(value);
 }

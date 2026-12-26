@@ -6,19 +6,23 @@ import { css } from 'styled-system/css';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'styles.root' },
   template: `
-    <span [class]="styles.key">
-      <svg viewBox="0 0 32 14" role="img" aria-label="Arrow keys" [class]="styles.arrows">
-        <path d="M10.5 2.5v9L3 7zM21.5 2.5v9L29 7z" />
-      </svg>
-      {{ picks() }}
-    </span>
-    <span [class]="styles.key">enter {{ enter() }}</span>
+    @if (picks(); as picked) {
+      <span [class]="styles.key">
+        <svg viewBox="0 0 32 14" role="img" aria-label="Arrow keys" [class]="styles.arrows">
+          <path d="M10.5 2.5v9L3 7zM21.5 2.5v9L29 7z" />
+        </svg>
+        {{ picked }}
+      </span>
+    }
+    @if (enter(); as does) {
+      <span [class]="styles.key">enter {{ does }}</span>
+    }
     <ng-content />
   `,
 })
 export class KeyHints {
-  readonly picks = input.required<string>();
-  readonly enter = input.required<string>();
+  readonly picks = input<string>();
+  readonly enter = input.required<string | null>();
 
   protected readonly styles = {
     root: css({
@@ -27,7 +31,7 @@ export class KeyHints {
       gap: '8',
       pos: 'absolute',
       start: { base: '20', _wide: 'auto' },
-      end: { _wide: '32' },
+      end: { _wide: 'contentEnd' },
       insetBlockStart: { base: '20', _wide: 'auto' },
       insetBlockEnd: { _wide: '32' },
       h: { base: 'pill', _wide: 'auto' },

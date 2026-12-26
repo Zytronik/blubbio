@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { css } from 'styled-system/css';
 import { DEFAULT_AVATAR } from '../../core/profiles/default-images';
 
-export type AvatarSize = 'sm' | 'badge' | 'md';
+export type AvatarSize = 'sm' | 'badge' | 'md' | 'planet';
 
 const round = css.raw({ rounded: 'full', objectFit: 'cover' });
 
@@ -22,5 +22,6 @@ export class Avatar {
     sm: css(round, { w: 'avatarSm', h: 'avatarSm' }),
     badge: css(round, { w: 'avatarBadge', h: 'avatarBadge' }),
     md: css(round, { w: 'avatar', h: 'avatar' }),
+    planet: css(round, { w: 'full', h: 'full' }),
   };
 }

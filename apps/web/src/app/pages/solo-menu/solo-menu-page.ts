@@ -10,8 +10,8 @@ import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { BackKey } from '../../core/navigation/back-key';
 import { wikiPage } from '../../core/wiki/wiki-pages';
 import { WikiSettingsStore } from '../../core/wiki/wiki-settings.store';
+import { BackLink } from '../../features/back-link/back-link';
 import { KeyHints } from '../../ui/key-hints/key-hints';
-import { FormButton } from '../../ui/form-button/form-button';
 import { PlanetNav } from '../../ui/planet-nav/planet-nav';
 import { ModeRecords } from './features/mode-records/mode-records';
 
@@ -26,7 +26,7 @@ const START_MENU = '/';
 @Component({
   selector: 'app-solo-menu-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, KeyHints, MenuSound, ModeRecords, PlanetNav, RouterLink],
+  imports: [BackLink, KeyHints, MenuSound, ModeRecords, PlanetNav, RouterLink],
   host: {
     'data-galaxy': '',
     '[class]': 'styles.page',
@@ -67,16 +67,7 @@ const START_MENU = '/';
         >
       </div>
       <app-key-hints picks="mode" enter="go">
-        <a
-          appButton
-          tone="secondary"
-          size="sm"
-          sound="back"
-          aria-label="Back"
-          [routerLink]="startMenu"
-        >
-          <span [class]="styles.escape">esc</span> back
-        </a>
+        <app-back-link [path]="startMenu" />
       </app-key-hints>
     </main>
   `,
@@ -167,7 +158,6 @@ export class SoloMenuPage {
       _hover: { scale: '1.06' },
       _active: { scale: '0.98' },
     }),
-    escape: css({ display: { base: 'none', _wide: { base: 'inline', _touch: 'none' } } }),
   };
 
   constructor() {

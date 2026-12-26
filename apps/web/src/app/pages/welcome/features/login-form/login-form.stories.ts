@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test';
 import { LINUX_APP, OLD_MAC_APP, WINDOWS_APP, visitWith } from '../../../../../stories/desktop-app';
 import { onPaper } from '../../../../../stories/galaxy';
 import { ApiError, PENDING, storyApp } from '../../../../../stories/story-app';
@@ -110,6 +110,30 @@ export const MacDesktopApp: Story = {
     sendLink(answerTo('AQ-_'));
     await waitFor(() => expect(signIn).toHaveAttribute('aria-busy', 'true'));
     await expect(canvas.queryByRole('status')).toBeNull();
+  },
+};
+
+export const PasskeyAutofillNotSupported: Story = {
+  tags: ['!autodocs'],
+  decorators: [
+    storyApp({
+      session: null,
+      api: { 'POST auth/passkeys/options': { token: 'token', options: { challenge: 'AQ-_' } } },
+    }),
+  ],
+  beforeEach: (): void => {
+    spyOn(PublicKeyCredential, 'isConditionalMediationAvailable').mockResolvedValue(true);
+    spyOn(navigator.credentials, 'get').mockRejectedValue(
+      new DOMException('Not supported at this time.', 'NotSupportedError'),
+    );
+  },
+  play: async ({ canvas }) => {
+    const { get } = navigator.credentials;
+    await waitFor(() => expect(get).toHaveBeenCalledOnce());
+    await wait(100);
+    await expect(canvas.queryByText("The passkey didn't work")).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: 'Sign in with a passkey' }));
+    await canvas.findByText("The passkey didn't work");
   },
 };
 
@@ -245,6 +269,10 @@ export const PasskeysNotLoaded: Story = {
     }),
   ],
   play: async ({ canvas }) => {
+    const signIn = await canvas.findByRole('button', { name: 'Sign in with a passkey' });
+    await wait(100);
+    await expect(canvas.queryByRole('alert')).toBeNull();
+    await userEvent.click(signIn);
     const problem = await canvas.findByRole('alert');
     await expect(problem).toHaveTextContent("Passkeys couldn't load");
     await expect(problem).toHaveTextContent('Back in a minute.');

@@ -20,6 +20,11 @@ const preview: Preview = {
           type: 'desktop',
           styles: { width: '1024px', height: '600px' },
         },
+        phoneSideways: {
+          name: 'Phone, sideways',
+          type: 'mobile',
+          styles: { width: '740px', height: '340px' },
+        },
         tabletSideways: {
           name: 'Tablet, sideways',
           type: 'tablet',

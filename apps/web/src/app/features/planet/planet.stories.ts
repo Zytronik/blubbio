@@ -5,7 +5,7 @@ import { Planet } from './planet';
 const meta: Meta<Planet> = {
   title: 'Features/Planet',
   component: Planet,
-  args: { name: 'multiplayer', picked: false },
+  args: { name: 'multiplayer', picked: false, closeUp: false },
   render: (args) => ({
     props: {
       ...args,
@@ -14,7 +14,7 @@ const meta: Meta<Planet> = {
     },
     template: `
       <div data-galaxy [class]="space">
-        <div [class]="size"><app-planet [name]="name" [picked]="picked" /></div>
+        <div [class]="size"><app-planet [name]="name" [picked]="picked" [closeUp]="closeUp" /></div>
       </div>
     `,
   }),
@@ -33,3 +33,4 @@ export const Highscore: Story = { args: { name: 'highscore' } };
 export const HighscorePicked: Story = { args: { name: 'highscore', picked: true } };
 export const Survival: Story = { args: { name: 'survival' } };
 export const SurvivalPicked: Story = { args: { name: 'survival', picked: true } };
+export const SurvivalCloseUp: Story = { args: { name: 'survival', closeUp: true } };

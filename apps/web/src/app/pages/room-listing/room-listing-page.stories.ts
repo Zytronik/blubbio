@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
+import { PHONE, deviceWith } from '../../../stories/play-device';
 import { ROOMS } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { RoomListingPage } from './room-listing-page';
@@ -20,6 +21,24 @@ let router: Router | null = null;
 export const Rooms: Story = { decorators: [storyApp({ socket: { 'rooms:watch': ROOMS } })] };
 export const NoRooms: Story = { decorators: [storyApp({ socket: { 'rooms:watch': [] } })] };
 export const Loading: Story = { decorators: [storyApp()] };
+export const OnAPhone: Story = {
+  decorators: [storyApp({ socket: { 'rooms:watch': ROOMS } })],
+  beforeEach: () => deviceWith(PHONE),
+  play: async ({ canvas }) => {
+    await canvas.findByText(/too small to play/);
+    await expect(canvas.queryByRole('button', { name: 'Create room' })).toBeNull();
+    await expect((await canvas.findAllByRole('button', { name: 'Join' })).length).toBeGreaterThan(
+      1,
+    );
+  },
+};
+export const NoRoomsOnAPhone: Story = {
+  decorators: [storyApp({ socket: { 'rooms:watch': [] } })],
+  beforeEach: () => deviceWith(PHONE),
+  play: async ({ canvas }) => {
+    await canvas.findByText('No open rooms. You can join a private one by its code.');
+  },
+};
 export const Creating: Story = {
   decorators: [storyApp({ socket: { 'rooms:watch': ROOMS } })],
   play: async ({ canvas }) => {

@@ -1,0 +1,30 @@
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect } from 'storybook/test';
+import { css } from 'styled-system/css';
+import { ON_A_PHONE } from '../../../stories/galaxy';
+import { storyApp } from '../../../stories/story-app';
+import { BackLink } from './back-link';
+
+const meta: Meta<BackLink> = {
+  title: 'Features/Back link',
+  component: BackLink,
+  decorators: [storyApp()],
+  args: { path: '/solo' },
+  render: (args) => ({
+    props: { ...args, space: css({ bg: 'bg.canvas', p: 'section' }) },
+    template: `<div data-galaxy [class]="space"><app-back-link [path]="path" /></div>`,
+  }),
+};
+export default meta;
+
+type Story = StoryObj<BackLink>;
+
+export const Back: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/solo$/),
+    );
+  },
+};
+export const OnAPhone: Story = { globals: ON_A_PHONE };

@@ -6,6 +6,8 @@ import { GameEntity } from './game.entity';
 import { GamesController } from './games.controller';
 import { GamesService } from './games.service';
 import { NewsEntity } from './news.entity';
+import { ProfileRecordsController } from './profile-records.controller';
+import { ProfileRecordsService } from './profile-records.service';
 import { ReplayEntity } from './replay.entity';
 import { ReplaysController } from './replays.controller';
 import { ReplaysService } from './replays.service';
@@ -19,8 +21,8 @@ import { SoloController } from './solo.controller';
     GameSettingsModule,
     UsersModule,
   ],
-  controllers: [GamesController, SoloController, ReplaysController],
-  providers: [GamesService, SoloBestsService, ReplaysService],
+  controllers: [GamesController, SoloController, ReplaysController, ProfileRecordsController],
+  providers: [GamesService, SoloBestsService, ReplaysService, ProfileRecordsService],
   exports: [GamesService, ReplaysService, SoloBestsService],
 })
 export class GamesModule {}

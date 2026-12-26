@@ -18,7 +18,7 @@ export function statRows(stats: PlayStats, mode: GameMode): StatRow[] {
     ...(mode === 'highscore' || mode === 'survival'
       ? [{ label: 'Level reached', value: stats.level }]
       : []),
-    { label: 'Shots per second', value: stats.shotsPerSecond.toFixed(2) },
+    { label: 'Bubbles per second', value: stats.shotsPerSecond.toFixed(2) },
     ...(mode === 'versus'
       ? [
           { label: 'Attack', value: stats.attack },

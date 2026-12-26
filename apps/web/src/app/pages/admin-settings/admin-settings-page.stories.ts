@@ -53,8 +53,8 @@ export const Survival: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('tab', { name: 'Survival' }));
-    await expect(await canvas.findByText('Head starts (ms)')).toBeVisible();
-    await expect(canvas.getByRole('button', { name: 'Save survival' })).toBeDisabled();
+    await expect(await canvas.findByRole('button', { name: 'Save survival' })).toBeDisabled();
+    await expect(canvas.queryByText(/head start/i)).toBeNull();
   },
 };
 

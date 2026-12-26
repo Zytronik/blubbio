@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { NO_OPTIONS, type SoloOptions, hasEdits } from '@blubbio/game';
+import { hasEdits } from '@blubbio/game';
 import {
   SOLO_FINISH,
   type ModeSettings,
@@ -25,7 +25,7 @@ const REGISTER = 'Register to get on the leaderboards.';
 
 type SoloPhase =
   | { name: 'lobby' }
-  | { name: 'playing'; settings: ModeSettings; options: SoloOptions }
+  | { name: 'playing'; settings: ModeSettings }
   | { name: 'results'; result: GameResult };
 
 const FIRST: Readonly<Record<SoloMode, string>> = {
@@ -72,12 +72,12 @@ export class SoloRun {
   readonly note = signal<string | null>(null);
   readonly starting = signal(false);
 
-  async play(mode: SoloMode, options = NO_OPTIONS): Promise<void> {
+  async play(mode: SoloMode): Promise<void> {
     const started = await this.toasts.attempt(
       flag(this.starting),
       async () => {
         const settings = await this.gameSettings.current(mode);
-        this.phase.set({ name: 'playing', settings, options });
+        this.phase.set({ name: 'playing', settings });
       },
       "The game couldn't start",
     );

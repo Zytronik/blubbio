@@ -1,7 +1,10 @@
+import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { type MockInstance, expect, spyOn, userEvent, within } from 'storybook/test';
 import { MATCH_SNAPSHOT, ROOM } from '../../../stories/sample-data';
+import { PHONE, deviceWith } from '../../../stories/play-device';
 import { storyApp } from '../../../stories/story-app';
+import { SocketService } from '../../core/rooms/socket.service';
 import { RoomPage } from './room-page';
 
 const meta: Meta<RoomPage> = {
@@ -18,8 +21,50 @@ export default meta;
 
 type Story = StoryObj<RoomPage>;
 
+let asked: MockInstance<SocketService['ask']>;
+
 export const Host: Story = {
   decorators: [storyApp({ socket: { 'room:join': { ok: true, room: ROOM } } })],
+};
+export const OnAPhone: Story = {
+  decorators: [
+    storyApp({
+      socket: {
+        'room:join': {
+          ok: true,
+          room: { ...ROOM, players: ROOM.players.map((player) => ({ ...player, playing: false })) },
+        },
+      },
+      init: () => {
+        asked = spyOn(inject(SocketService), 'ask');
+      },
+    }),
+  ],
+  beforeEach: () => deviceWith(PHONE),
+  play: async ({ canvas }) => {
+    await canvas.findByText(/too small to play/);
+    await expect(canvas.queryByRole('button', { name: 'Play' })).toBeNull();
+    await expect(asked).toHaveBeenCalledWith(
+      'room:join',
+      expect.objectContaining({ watching: true }),
+    );
+  },
+};
+export const ReadyOnAnotherDevice: Story = {
+  decorators: [
+    storyApp({
+      socket: { 'room:join': { ok: true, room: ROOM } },
+      init: () => {
+        asked = spyOn(inject(SocketService), 'ask');
+      },
+    }),
+  ],
+  beforeEach: () => deviceWith(PHONE),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'Watch instead' });
+    await expect(canvas.queryByRole('button', { name: 'Not ready' })).toBeNull();
+    await expect(asked).not.toHaveBeenCalledWith('room:play', false);
+  },
 };
 export const AllReady: Story = {
   decorators: [

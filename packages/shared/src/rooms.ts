@@ -125,6 +125,7 @@ export interface RoomCreateRequest {
 export interface RoomJoinRequest {
   roomId: string;
   handling: HandlingSettings;
+  watching?: boolean;
 }
 
 export type RoomResult = { ok: true; room: Room } | { ok: false; error: string };
@@ -197,8 +198,7 @@ export function seriesWinner(wins: readonly number[], firstTo: number): number |
 }
 
 export type SeriesNext =
-  | { over: false; series: RoomSeries }
-  | { over: true; series: RoomSeries; winner: number | null };
+  { over: false; series: RoomSeries } | { over: true; series: RoomSeries; winner: number | null };
 
 export function afterRound(
   series: RoomSeries,

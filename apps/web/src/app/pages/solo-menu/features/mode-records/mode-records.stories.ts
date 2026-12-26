@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
+import { failsOnce, startOver } from '../../../../../stories/fails-once';
 import { onPaper } from '../../../../../stories/galaxy';
 import {
   HIGHSCORE_LEADERBOARD,
@@ -85,16 +86,12 @@ export const Loading: Story = {
   },
 };
 
-let tries = 0;
-
 export const LoadedOnTheSecondTry: Story = {
-  beforeEach: () => {
-    tries = 0;
-  },
+  beforeEach: startOver,
   decorators: [
     storyApp({
       api: {
-        [BOARD]: (): unknown => (tries++ === 0 ? new ApiError(503, 'Back soon.') : LEADERBOARD),
+        [BOARD]: failsOnce(LEADERBOARD),
       },
     }),
   ],
@@ -105,13 +102,11 @@ export const LoadedOnTheSecondTry: Story = {
   },
 };
 export const TryingAgain: Story = {
-  beforeEach: () => {
-    tries = 0;
-  },
+  beforeEach: startOver,
   decorators: [
     storyApp({
       api: {
-        [BOARD]: (): unknown => (tries++ === 0 ? new ApiError(503, 'Back soon.') : PENDING),
+        [BOARD]: failsOnce(PENDING),
       },
     }),
   ],

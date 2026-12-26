@@ -13,15 +13,8 @@ import { spinner } from 'styled-system/recipes';
 import { loaded } from '../../../../core/api/loaded';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { formatResult } from '../../../../core/game/format-result';
-import { GameSettingsApiService } from '../../../../core/game/game-settings-api.service';
-import { GamesApiService } from '../../../../core/game/games-api.service';
-import { loadGuestBests } from '../../../../core/game/guest-bests';
+import { type SoloRecords, SoloRecordsService } from '../../../../core/game/solo-records';
 import { TryAgain } from '../../../../ui/try-again/try-again';
-
-interface Records {
-  world: { result: number; username: string } | null;
-  yours: number | null;
-}
 
 const box = css.raw({
   display: 'flex',
@@ -62,7 +55,7 @@ const box = css.raw({
       <div [class]="styles.yours">
         <span [class]="styles.label">Your best</span>
         @if (records(); as records) {
-          <span [class]="styles.result">{{ shown(records.yours) }}</span>
+          <span [class]="styles.result">{{ shown(records.yours?.result) }}</span>
           <span [class]="styles.name">{{ note() }}</span>
         } @else {
           <span [class]="spinnerStyles" aria-hidden="true"></span>
@@ -75,10 +68,9 @@ export class ModeRecords {
   readonly mode = input.required<SoloMode>();
 
   private readonly auth = inject(AuthStore);
-  private readonly games = inject(GamesApiService);
-  private readonly settings = inject(GameSettingsApiService);
+  private readonly api = inject(SoloRecordsService);
 
-  private readonly all: Readonly<Record<SoloMode, ResourceRef<Records | undefined>>> = {
+  private readonly all: Readonly<Record<SoloMode, ResourceRef<SoloRecords | undefined>>> = {
     sprint: this.recordsOf('sprint'),
     highscore: this.recordsOf('highscore'),
     survival: this.recordsOf('survival'),
@@ -101,23 +93,14 @@ export class ModeRecords {
     failed: css({ alignSelf: 'center', textStyle: 'galaxy.label' }),
   };
 
-  protected shown(result: number | null | undefined): string {
-    return result === null || result === undefined ? '–' : formatResult(this.mode(), result);
+  protected shown(result: number | undefined): string {
+    return result === undefined ? '–' : formatResult(this.mode(), result);
   }
 
-  private recordsOf(mode: SoloMode): ResourceRef<Records | undefined> {
+  private recordsOf(mode: SoloMode): ResourceRef<SoloRecords | undefined> {
     return resource({
       params: () => this.auth.user()?.username,
-      loader: async ({ params: username }): Promise<Records> => {
-        const seasons = await this.settings.seasons(mode);
-        const season = seasons[0]?.id;
-        if (season === undefined) return { world: null, yours: null };
-        const { entries, you } = await this.games.leaderboard(mode, 'global', season);
-        const best = this.auth.isGuest()
-          ? loadGuestBests(mode, season, seasons.at(-1)?.id ?? null)[0]
-          : (entries.find((entry) => entry.username === username) ?? you);
-        return { world: entries[0] ?? null, yours: best?.result ?? null };
-      },
+      loader: ({ params: username }) => this.api.load(mode, username),
     });
   }
 }

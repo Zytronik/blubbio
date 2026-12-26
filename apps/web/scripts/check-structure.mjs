@@ -118,7 +118,7 @@ for (const [file, text] of source) {
   for (const match of text.matchAll(/<[a-z][\w-]*\b[^>]*>/g)) {
     const tag = match[0];
     if (!CLICKABLE.some((clickable) => clickable.test(tag))) continue;
-    if (/\b(appButton|appMenuSound)\b/.test(tag)) continue;
+    if (/\b(appButton|appMenuSound|appProfileLink)\b/.test(tag)) continue;
     const line = text.slice(0, match.index).split('\n').length;
     const element = tag.match(/^<[a-z][\w-]*/)[0];
     problems.push(

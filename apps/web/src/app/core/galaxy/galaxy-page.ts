@@ -52,6 +52,7 @@ export const PICKED_CARD = css.raw({
   layerStyle: 'planetCard',
   rounded: 'card',
   rotate: { _wide: '3deg' },
+  transformOrigin: 'top right',
   pos: { _wide: 'absolute' },
   stageX: { _wide: 1000 },
   insetBlockStart: { _wide: 'pickedCardTop' },

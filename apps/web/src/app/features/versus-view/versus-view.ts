@@ -200,12 +200,7 @@ function seatsOf(session: MatchPlayback): number[] {
               }
             </div>
             <h2 [class]="styles.name">
-              <app-player-name
-                [username]="nameOf(seat)"
-                [plain]="seat === session().seat"
-                [align]="$first ? 'start' : 'end'"
-                [cardAbove]="true"
-              />
+              <app-player-name [username]="nameOf(seat)" [plain]="seat === session().seat" />
             </h2>
           </section>
         }

@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
 import { MenuSound } from '../../core/audio/menu-sound';
+import { hasLanded } from '../../core/galaxy/has-landed';
 import type { LinkPlace } from '../../core/galaxy/sky-map';
 import { dialogOpen, isTextField } from '../../core/navigation/back-key';
 
@@ -41,10 +42,6 @@ const label = css.raw({
 });
 const far = css.raw(label, { stagePt: 28 });
 const near = css.raw(label, { stagePt: { base: 12, _wide: 26 } });
-
-function hasLanded(link: Element): boolean {
-  return getComputedStyle(link).pointerEvents !== 'none';
-}
 
 @Component({
   selector: 'app-planet-nav',

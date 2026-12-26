@@ -30,6 +30,7 @@ import type {
   AdminUserPage,
   AuthSession,
   LiveSolo,
+  ProfileRecords,
   PublicProfile,
   RankedGame,
   RankedLeaderboardEntry,
@@ -80,6 +81,16 @@ export const PROFILE: PublicProfile = {
   ranked: null,
 };
 
+export const PROFILE_RECORDS: ProfileRecords = {
+  bests: {
+    sprint: { result: 31_420, globalPlace: 4, nationalPlace: 1 },
+    highscore: { result: 128_400, globalPlace: 1_217, nationalPlace: 103 },
+    survival: { result: 754_000, globalPlace: 2, nationalPlace: 1 },
+  },
+  playtimeMs: 151_200_000,
+  country: 'CH',
+};
+
 export const ACCOUNT: Account = {
   id: 'user-1',
   username: 'Zytronik',
@@ -112,13 +123,8 @@ function highscore(rank: number, username: string, points: number): SoloLeaderbo
   return { ...sprint(rank, username, 40_000), result: points, shotsPerSecond: 2.1 };
 }
 
-function survival(
-  rank: number,
-  username: string,
-  reached: number,
-  headStart: number,
-): SoloLeaderboardEntry {
-  return { ...sprint(rank, username, 40_000), result: reached, shotsPerSecond: 1.6, headStart };
+function survival(rank: number, username: string, survived: number): SoloLeaderboardEntry {
+  return { ...sprint(rank, username, 40_000), result: survived, shotsPerSecond: 1.6 };
 }
 
 export const LEADERBOARD: SoloLeaderboard = {
@@ -551,7 +557,7 @@ export const PROFILE_GAMES: ProfileGamesPage = {
       status: 'lost',
       duration: 75_000,
       stats: SPRINT_RESULT.summary.stats,
-      headStart: 120_000,
+      headStart: 0,
       playedAt: minutesAgo(50),
       opponents: [],
       score: [0],
@@ -660,12 +666,6 @@ export const SURVIVAL_MODE_SETTINGS: ModeSettings = {
   savedBy: null,
 };
 
-export const SURVIVAL_HEAD_START_SETTINGS: ModeSettings = {
-  ...SURVIVAL_MODE_SETTINGS,
-  id: 9,
-  settings: { ...SURVIVAL_SETTINGS, headStarts: [60_000, 120_000, 180_000] },
-};
-
 export const SURVIVAL_SEASONS: Season[] = [
   {
     id: SURVIVAL_MODE_SETTINGS.seasonId,
@@ -677,12 +677,51 @@ export const SURVIVAL_SEASONS: Season[] = [
 
 export const SURVIVAL_LEADERBOARD: SoloLeaderboard = {
   entries: [
-    survival(1, 'simitomorrow', 412_350, 180_000),
-    survival(2, 'Zytronik', 301_870, 120_000),
-    survival(3, 'bubblequeen', 254_020, 0),
+    survival(1, 'simitomorrow', 412_350),
+    survival(2, 'Zytronik', 301_870),
+    survival(3, 'bubblequeen', 254_020),
   ],
   you: null,
 };
+
+const DEEP_RUNS: readonly [string, number][] = [
+  ['simitomorrow', 412_350],
+  ['bubblequeen', 361_870],
+  ['gainz', 318_020],
+  ['popcorn', 284_440],
+  ['TheLongestNameInTheGalaxy', 251_910],
+  ['Zytronik', 228_045],
+  ['nova', 214_300],
+  ['pixel', 201_120],
+  ['comet', 187_660],
+  ['luna', 171_005],
+  ['orbit', 160_480],
+  ['quark', 149_990],
+  ['dusty', 133_210],
+  ['ziggy', 121_075],
+];
+
+export const SURVIVAL_FULL_LEADERBOARD: SoloLeaderboard = {
+  entries: DEEP_RUNS.map(([username, survived], index) => survival(index + 1, username, survived)),
+  you: null,
+};
+
+export const SURVIVAL_BELOW_THE_LIST: SoloLeaderboard = {
+  entries: SURVIVAL_FULL_LEADERBOARD.entries
+    .filter(({ username }) => username !== 'Zytronik')
+    .map((entry, index) => ({ ...entry, rank: index + 1 })),
+  you: survival(73, 'Zytronik', 48_300),
+};
+
+export const SURVIVAL_TWO_SEASONS: Season[] = [
+  ...SURVIVAL_SEASONS,
+  {
+    id: 2,
+    name: 'Preseason',
+    since: minutesAgo(60 * 24 * 60),
+    until: SURVIVAL_MODE_SETTINGS.since,
+  },
+];
 
 export const SURVIVAL_RESULT: GameResult = {
   mode: 'survival',
@@ -695,17 +734,6 @@ export const SURVIVAL_RESULT: GameResult = {
     status: 'lost',
     duration: 154_320,
     stats: { ...SPRINT_RESULT.summary.stats, level: 6 },
-  },
-};
-
-export const SURVIVAL_HEAD_START_RESULT: GameResult = {
-  ...SURVIVAL_RESULT,
-  settingsId: SURVIVAL_HEAD_START_SETTINGS.id,
-  options: { headStart: 120_000 },
-  summary: {
-    ...SURVIVAL_RESULT.summary,
-    duration: 75_000,
-    stats: { ...SPRINT_RESULT.summary.stats, level: 3 },
   },
 };
 
@@ -944,7 +972,7 @@ export const RANKED_LEADERBOARD: RankedLeaderboardEntry[] = [
 
 export const WIKI_SETTINGS = {
   'GET game-settings/highscore': HIGHSCORE_MODE_SETTINGS,
-  'GET game-settings/survival': SURVIVAL_HEAD_START_SETTINGS,
+  'GET game-settings/survival': SURVIVAL_MODE_SETTINGS,
 };
 
 function featureRequest(

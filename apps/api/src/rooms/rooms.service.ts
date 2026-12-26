@@ -120,7 +120,7 @@ export class RoomsService {
     return room;
   }
 
-  join(player: RoomPlayer, roomId: string): RoomResult {
+  join(player: RoomPlayer, roomId: string, watching: boolean): RoomResult {
     const entry = this.entries.get(roomId.toUpperCase());
     if (!entry) return fail("This room doesn't exist anymore.");
     const { room } = entry;
@@ -128,7 +128,10 @@ export class RoomsService {
     if (entry.kicked.has(player.id)) return fail('You were kicked from this room.');
     if (room.players.length >= room.settings.maxPlayers) return fail('This room is full.');
     const seatFree = seatedPlayers(room).length < ROOM_LIMITS.seats;
-    room.players.push({ ...player, playing: room.status === 'waiting' && seatFree });
+    room.players.push({
+      ...player,
+      playing: !watching && room.status === 'waiting' && seatFree,
+    });
     this.roomOf.set(player.id, room.id);
     return succeed(room);
   }
