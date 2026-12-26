@@ -116,7 +116,9 @@ Multiplayer menu, its Rooms page and the toasts have it; the rest keep the old l
   is the player's rank, a hollow one is a guest or unranked; big moons play, small ones watch.
   Pointing at a room says all of it in words, so there is no legend. A full or playing room is dimmed
   and can't be opened. `placesFor` (`room-places.ts`) packs up to 20 rooms (8 in a small window, so their names stay readable) around the middle without
-  touching each other or the title; more make pages, rooms to join first,
+  touching each other or the title. On the way in, on a wide screen, every room flies out of the small planet of its game mode in the
+  Rooms cluster (`SMALL_ROOMS`), so the flight fits any list; its name and moons unfold on arrival (`unfold`). Back to the menu
+  is the same flight in reverse once they have all arrived; before that, on phones and to anywhere else the page just fades. A room that opens later just appears. More make pages, rooms to join first,
   with an arrow on each side that has more: turning flies the rooms off to one side and the next ones
   in from the other. The arrow keys start in
   the middle and go to the closest room in their direction (`nextToward`); at

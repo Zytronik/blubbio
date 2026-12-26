@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { LOBBY_MODES, RANKS, type RoomSummary } from '@blubbio/shared';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
@@ -18,6 +18,7 @@ import { failsOnce, startOver } from '../../../stories/fails-once';
 import { PHONE, TABLET, deviceWith } from '../../../stories/play-device';
 import { ROOMS } from '../../../stories/sample-rooms';
 import { ApiError, PENDING, serverSends, storyApp } from '../../../stories/story-app';
+import { Galaxy } from '../../core/galaxy/galaxy';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { RoomListingPage } from './room-listing-page';
 
@@ -46,6 +47,7 @@ const listed = (rooms: readonly RoomSummary[]): ReturnType<typeof storyApp> =>
   storyApp({ socket: { 'rooms:watch': rooms } });
 
 let router: Router | null = null;
+let galaxy: Galaxy | null = null;
 let toasts: InstanceType<typeof ToastStore> | null = null;
 
 const listedWithRouter = (rooms: readonly RoomSummary[]): ReturnType<typeof storyApp> =>
@@ -53,6 +55,7 @@ const listedWithRouter = (rooms: readonly RoomSummary[]): ReturnType<typeof stor
     socket: { 'rooms:watch': rooms },
     init: (): void => {
       router = inject(Router);
+      galaxy = inject(Galaxy);
     },
   });
 
@@ -96,6 +99,111 @@ export const Rooms: Story = {
       'href',
       expect.stringMatching(/\/multi$/),
     );
+  },
+};
+const isUnfolding = (animation: Animation): boolean =>
+  animation instanceof CSSAnimation && animation.animationName === 'fadeIn';
+
+export const FlyingOutOfTheirMode: Story = {
+  decorators: [listed(manyRooms(20))],
+  play: async ({ canvas, canvasElement }) => {
+    const links = await canvas.findAllByRole('link', { name: /Player \d+-0/ });
+    const flights = links.map((link) => {
+      const flight = link.getAnimations()[0]!;
+      flight.pause();
+      flight.currentTime = 0;
+      return flight;
+    });
+    const starts = links.map((link) => {
+      const { left, top, width, height } = link.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    });
+    for (const [index, start] of starts.entries()) {
+      const mode = index % LOBBY_MODES.length;
+      for (const [other, { x, y }] of starts.entries()) {
+        const apart = Math.hypot(x - start.x, y - start.y);
+        if (other % LOBBY_MODES.length === mode) await expect(apart).toBeLessThan(2);
+        else await expect(apart).toBeGreaterThan(20);
+      }
+    }
+    for (const link of links) {
+      const [unfolding] = link.getAnimations({ subtree: true }).filter(isUnfolding);
+      await expect(Number(unfolding!.effect!.getComputedTiming().delay)).toBeGreaterThanOrEqual(
+        750,
+      );
+    }
+    for (const flight of flights) flight.finish();
+    await expect(closest(planetsOf(canvasElement))).toBeGreaterThan(-1);
+  },
+};
+const pageShown = signal(true);
+async function everyRoomArrived(canvas: ReturnType<typeof within>): Promise<void> {
+  const list: HTMLElement = canvas.getByRole('list', { name: 'Open rooms' });
+  const arriving = list
+    .getAnimations({ subtree: true })
+    .filter((animation) => animation.effect!.getComputedTiming().endTime !== Infinity);
+  await Promise.all(arriving.map(({ finished }) => finished));
+}
+
+interface Leaving {
+  path: string;
+  arrived: boolean;
+  flies: boolean;
+}
+
+const leavingFor = ({ path, arrived, flies }: Leaving): Story => ({
+  decorators: [listedWithRouter(manyRooms(20))],
+  render: (): { template: string; props: object } => ({
+    template: '@if (pageShown()) { <app-room-listing-page /> }',
+    props: { pageShown },
+  }),
+  play: async ({ canvas }): Promise<void> => {
+    pageShown.set(true);
+    const room = await canvas.findByRole('link', { name: /Player 0-0/ });
+    if (arrived) await everyRoomArrived(canvas);
+    await router!.navigateByUrl(path);
+    pageShown.set(false);
+    await waitFor(() => expect(router!.url).toBe(path));
+    await waitFor(() =>
+      expect(getComputedStyle(room.closest('[data-galaxy]')!).animationName).toMatch(/^fadeOut/),
+    );
+    await expect(getComputedStyle(room).animationName === 'flyBack').toBe(flies);
+    await expect(room.closest('[inert]')).not.toBeNull();
+    await expect(galaxy!.pickedPlace()).toBe('rooms');
+    await waitFor(() => expect(room).not.toBeInTheDocument(), { timeout: 3000 });
+  },
+});
+export const FlyingBackToTheMenu: Story = leavingFor({
+  path: '/multi',
+  arrived: true,
+  flies: true,
+});
+export const FadingOutWhileTheyArrive: Story = leavingFor({
+  path: '/multi',
+  arrived: false,
+  flies: false,
+});
+export const FadingOutToAnotherPage: Story = leavingFor({
+  path: '/wiki',
+  arrived: true,
+  flies: false,
+});
+export const ANewRoomStaysOutOfTheWay: Story = {
+  decorators: [listed(manyRooms(3))],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('link', { name: /Player 2-0/ });
+    serverSends('rooms:list', manyRooms(4));
+    const opened = await canvas.findByRole('link', { name: /Player 3-0/ });
+    await expect(getComputedStyle(opened).animationName).toBe('sweepIn');
+  },
+};
+export const TheFirstRoomOfAnEmptyList: Story = {
+  decorators: [listed([])],
+  play: async ({ canvas }) => {
+    await canvas.findByText('No open rooms');
+    serverSends('rooms:list', manyRooms(1));
+    const opened = await canvas.findByRole('link', { name: /Player 0-0/ });
+    await expect(getComputedStyle(opened).animationName).toBe('sweepIn');
   },
 };
 export const PointedAt: Story = {

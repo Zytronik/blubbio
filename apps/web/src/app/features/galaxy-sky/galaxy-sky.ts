@@ -15,6 +15,7 @@ import {
   MENU_ORBITS,
   ORBITS,
   PASSED_BUBBLES,
+  PICKED_IN_A_GROUP,
   PLANET_SIZE,
   PULLED_BUBBLES,
   PULL_RINGS,
@@ -44,6 +45,7 @@ const RANKED = css.raw({
   '--float-tilt': '6deg',
 });
 const ROOMS = css.raw({
+  transitionDuration: '{durations.flight}, {durations.pick}',
   '--float-time': '8.5s',
   '--float-to': '6px 5px',
   '--float-tilt': '-6deg',
@@ -69,13 +71,6 @@ const SURVIVAL = css.raw({
   '--float-tilt': '10deg',
 });
 const floating = css.raw({ pos: 'relative', w: 'full', h: 'full', animationStyle: 'planet' });
-const pick = css.raw({
-  w: 'full',
-  h: 'full',
-  transitionProperty: 'transform',
-  transitionDuration: 'pick',
-  transitionTimingFunction: 'spring',
-});
 
 const INSIDE: Readonly<Record<PlanetName, readonly SkyBody[]>> = {
   multiplayer: MULTI_PLACES,
@@ -245,11 +240,15 @@ function around(mode: SoloMode, degrees: number): Scene {
           </div>
           @for (body of bodies; track body) {
             @let picked = pickedBodies().includes(body);
-            <div [class]="styles.bodies[body]" [style]="bodyAt[body][view]">
+            <div
+              [class]="
+                body === 'rooms' && view === 'multi' ? styles.roomsBack : styles.bodies[body]
+              "
+              [style]="bodyAt[body][view]"
+            >
               <div
-                [class]="
-                  picked ? styles.picked[body === 'config' ? 'alone' : 'grouped'] : styles.resting
-                "
+                [class]="styles.pick"
+                [style.scale]="picked ? (body === 'config' ? pickedAlone : pickedInAGroup) : null"
               >
                 <div [class]="view === 'survival' && body === view ? styles.pulsing : styles.still">
                   <div [class]="styles.floating[body]">
@@ -279,6 +278,8 @@ export class GalaxySky {
         return [];
     }
   });
+  protected readonly pickedAlone = 1.4;
+  protected readonly pickedInAGroup = PICKED_IN_A_GROUP;
   protected readonly backdrops = BACKDROPS;
   protected readonly layers = LAYERS;
   protected readonly menuOrbits = MENU_ORBITS;
@@ -390,11 +391,14 @@ export class GalaxySky {
       highscore: css(planet, HIGHSCORE),
       survival: css(planet, SURVIVAL),
     },
-    resting: css(pick),
-    picked: {
-      alone: css(pick, { transform: 'scale(1.4)' }),
-      grouped: css(pick, { transform: 'scale(1.2)' }),
-    },
+    pick: css({
+      w: 'full',
+      h: 'full',
+      transitionProperty: 'scale',
+      transitionDuration: 'pick',
+      transitionTimingFunction: 'spring',
+    }),
+    roomsBack: css(planet, ROOMS, { transitionDelay: { _wide: '0s, {durations.pick}' } }),
     still: css({ w: 'full', h: 'full' }),
     pulsing: css({ w: 'full', h: 'full', animationStyle: 'pulse' }),
     homeBall: css({ pos: 'relative', w: 'full', h: 'full', animationStyle: 'pop', after: 160 }),

@@ -26,6 +26,7 @@ type Bodies = Readonly<
     Record<SoloMode, Readonly<Record<Exclude<GalaxyView, 'rooms'>, Stop>>>
 >;
 
+const ROOMS_CLUSTER: Spot = { x: 670, y: 540, size: 220 };
 export const BODIES: Bodies = {
   ranked: {
     welcome: {
@@ -66,11 +67,11 @@ export const BODIES: Bodies = {
       gone: true,
     },
     multi: {
-      wide: { x: 670, y: 540, size: 220 },
+      wide: ROOMS_CLUSTER,
       narrow: { x: 290, y: 268, size: 92 },
     },
     rooms: {
-      wide: { x: 510, y: 470, size: 700 },
+      wide: ROOMS_CLUSTER,
       narrow: { x: 195, y: 420, size: 500 },
       gone: true,
     },
@@ -376,6 +377,22 @@ export function placeOf(spots: Spots, drawn: number): Readonly<Record<GalaxyView
 }
 
 const FAR_OFF = 0.3;
+
+type RoomKind = SoloMode | 'ranked';
+
+export const SMALL_ROOMS: Readonly<Record<RoomKind, Record<'resting' | 'picked', Spot>>> = {
+  ranked: { resting: { x: -18, y: -17, size: 36 }, picked: { x: -23, y: -22, size: 40 } },
+  sprint: { resting: { x: 24, y: -20, size: 25 }, picked: { x: 31, y: -26, size: 28 } },
+  survival: { resting: { x: 20, y: 23, size: 28 }, picked: { x: 26, y: 29, size: 31 } },
+  highscore: { resting: { x: -21, y: 27, size: 21 }, picked: { x: -27, y: 35, size: 24 } },
+};
+export const PICKED_IN_A_GROUP = 1.2;
+
+export function smallRoomInTheMenu(kind: RoomKind): Spot {
+  const unit = (ROOMS_CLUSTER.size * PICKED_IN_A_GROUP) / 100;
+  const { x, y, size } = SMALL_ROOMS[kind].picked;
+  return { x: ROOMS_CLUSTER.x + x * unit, y: ROOMS_CLUSTER.y + y * unit, size: size * unit };
+}
 
 export const PULL_RINGS = [
   { rx: 135, ry: 62, strength: 0.3 },

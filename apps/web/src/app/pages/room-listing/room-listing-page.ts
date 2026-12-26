@@ -17,7 +17,7 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { type RoomSummary, defaultRoomSettings, roomJoinable } from '@blubbio/shared';
-import { css } from 'styled-system/css';
+import { css, cx } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
@@ -26,10 +26,11 @@ import { Galaxy } from '../../core/galaxy/galaxy';
 import {
   CORNER_BUTTON,
   GALAXY_PAGE_STYLES,
+  LEAVING,
   PAPER,
   PLANET_COLORS,
 } from '../../core/galaxy/galaxy-page';
-import { units } from '../../core/galaxy/sky-map';
+import { smallRoomInTheMenu, units } from '../../core/galaxy/sky-map';
 import { PlayDevice } from '../../core/game/play-device';
 import { mediaMatches } from '../../core/media/media-matches';
 import { BackKey, dialogOpen, isTextField } from '../../core/navigation/back-key';
@@ -54,6 +55,7 @@ import {
   placesAround,
   placesFor,
 } from './room-places';
+import { PLANET_OF, lookOf } from './room-look';
 
 const MULTIPLAYER = '/multi';
 const ROOMS_PER_PAGE = 20;
@@ -61,6 +63,7 @@ const ROOMS_PER_SMALL_PAGE = 8;
 const SMALL_WINDOW = '(max-width: 1199px), (max-height: 700px)';
 const PAGE_TURNS: Readonly<Record<string, Way>> = { ArrowRight: 1, ArrowLeft: -1 };
 
+const goesFirst = css.raw({ _flyingBack: { animation: 'fadeOut' } });
 const link = css.raw({
   display: { base: 'flex', _wide: 'block' },
   alignItems: 'center',
@@ -68,18 +71,27 @@ const link = css.raw({
   w: 'full',
   h: 'full',
   rounded: { _wide: 'full' },
-  animationStyle: { base: 'pop', _wide: 'sweepIn' },
+  _flyingBack: { animationStyle: 'flyBack' },
 });
 
-type ShownPlace = Readonly<Record<'--place' | '--size' | '--grown' | '--across', string>>;
+type ShownPlace = Readonly<
+  Record<'--place' | '--size' | '--grown' | '--across' | '--from' | '--from-scale', string>
+>;
 
-type Arrival = Readonly<Record<'--way' | '--after', string>>;
+interface Arrival {
+  flies: boolean;
+  style: Readonly<Partial<Record<'--way' | '--after', string>>>;
+}
 
-function shownAt({ x, y, radius }: RoomPlace, shownRadius: number): ShownPlace {
+function shownAt({ x, y, radius }: RoomPlace, shownRadius: number, room: RoomSummary): ShownPlace {
+  const from = smallRoomInTheMenu(PLANET_OF[room.mode]);
+  const grown = radius / shownRadius;
   return {
+    '--from': `${units((from.x - x) / grown)} ${units((from.y - y) / grown)}`,
+    '--from-scale': `${from.size / (2 * radius * lookOf(room).planetShare)}`,
     '--place': `${units(x - shownRadius)} ${units(y - shownRadius)}`,
     '--size': units(2 * shownRadius),
-    '--grown': `${radius / shownRadius}`,
+    '--grown': `${grown}`,
     '--across': `${acrossTheField(x)}`,
   };
 }
@@ -107,12 +119,12 @@ function shownAt({ x, y, radius }: RoomPlace, shownRadius: number): ShownPlace {
   host: {
     'data-galaxy': '',
     '[class]': 'styles.page',
-    '[animate.leave]': 'styles.fadingOut',
+    '[animate.leave]': 'leaving()',
     '(document:keydown)': 'onKey($event)',
   },
   template: `
     <main [class]="styles.stage + ' ' + color">
-      <app-mode-title menu="Multiplayer" name="rooms" />
+      <app-mode-title menu="Multiplayer" name="rooms" [class]="styles.goesFirst" />
       <div [class]="styles.side">
         @if (device.blocker(); as blocker) {
           <app-play-blocked [blocker]="blocker" [class]="styles.blocked" />
@@ -126,6 +138,7 @@ function shownAt({ x, y, radius }: RoomPlace, shownRadius: number): ShownPlace {
                 autocomplete="off"
                 spellcheck="false"
                 maxlength="6"
+                placeholder="K47HQ2"
                 [class]="styles.codeInput"
               />
               <button type="submit" appButton tone="secondary">Join</button>
@@ -177,8 +190,13 @@ function shownAt({ x, y, radius }: RoomPlace, shownRadius: number): ShownPlace {
                 tabindex="0"
                 [routerLink]="joinable(room) ? ['/rooms', room.id] : null"
                 [attr.aria-disabled]="!joinable(room) || null"
-                [class]="'group ' + (joinable(room) ? styles.link : styles.closed)"
-                [style]="arrivals().get(room.id)"
+                [class]="
+                  'group ' +
+                  (joinable(room) ? styles.link : styles.closed) +
+                  ' ' +
+                  (arrivals().get(room.id)?.flies ? styles.flyingOut : styles.sweepingIn)
+                "
+                [style]="arrivals().get(room.id)?.style"
                 [appFirstTapPicks]="!isWide() || pickedId() === room.id"
                 (firstTap)="pickedId.set(room.id)"
                 (pointerenter)="point(room.id, $event, roomLink)"
@@ -205,7 +223,12 @@ function shownAt({ x, y, radius }: RoomPlace, shownRadius: number): ShownPlace {
           </div>
         }
         @if (pages() > 1) {
-          <app-room-pages [page]="page()" [pages]="pages()" (turned)="turn($event)" />
+          <app-room-pages
+            [page]="page()"
+            [pages]="pages()"
+            [style.--after]="way() ? null : '700ms'"
+            (turned)="turn($event)"
+          />
         }
       } @else if (failed()) {
         <p role="alert" [class]="styles.message">
@@ -218,6 +241,7 @@ function shownAt({ x, y, radius }: RoomPlace, shownRadius: number): ShownPlace {
         <p role="status" [class]="styles.message + ' ' + styles.looking">Looking for rooms…</p>
       }
       <app-key-hints
+        [class]="styles.goesFirst"
         [picks]="shown().length ? 'room' : undefined"
         arrows="all"
         [enter]="canEnter() ? 'join' : null"
@@ -244,9 +268,9 @@ export class RoomListingPage {
   protected readonly pickedId = signal<string | null>(null);
   protected readonly focusedId = signal<string | null>(null);
   private readonly turnedTo = signal(0);
-  protected readonly way = linkedSignal<readonly RoomSummary[] | null, Way | 0>({
+  protected readonly way = linkedSignal<readonly RoomSummary[] | null, Way | 0 | null>({
     source: this.listing,
-    computation: () => 0,
+    computation: (_listing, before) => (before?.source ? 0 : null),
   });
   protected readonly creating = signal(false);
   protected readonly isWide = mediaMatches(WIDE_SCREEN);
@@ -277,7 +301,7 @@ export class RoomListingPage {
   protected readonly places = computed(() => {
     const resting = this.resting();
     return placesAround(resting, this.pickedAt()).map((place, index) =>
-      shownAt(place, resting[index]!.radius),
+      shownAt(place, resting[index]!.radius, this.shown()[index]!),
     );
   });
   protected readonly arrivals = linkedSignal<readonly RoomSummary[], ReadonlyMap<string, Arrival>>({
@@ -311,7 +335,9 @@ export class RoomListingPage {
   protected readonly spinnerStyles = spinner();
   protected readonly styles = {
     ...GALAXY_PAGE_STYLES,
-    side: css({
+    flyingBack: cx('flying-back', css(LEAVING, { animation: 'fadeOutLast' })),
+    goesFirst: css(goesFirst),
+    side: css(goesFirst, {
       display: 'flex',
       flexDir: 'column',
       stageGap: { base: 24, _wide: 22 },
@@ -325,7 +351,7 @@ export class RoomListingPage {
       after: 400,
     }),
     blocked: css({ stagePb: { _wide: 12 } }),
-    openPlace: css({ alignSelf: 'center' }),
+    openPlace: css(goesFirst, { alignSelf: 'center' }),
     open: css(CORNER_BUTTON, { textStyle: 'galaxy.section' }),
     opening: css({ pos: 'absolute', insetBlockEnd: '12' }),
     code: css(PAPER),
@@ -354,9 +380,14 @@ export class RoomListingPage {
     }),
     link: css(link),
     closed: css(link, { cursor: 'not-allowed' }),
+    flyingOut: css({
+      '--unfolds': 'calc(var(--after) + {durations.flight} * 0.6)',
+      animationStyle: { base: 'pop', _wide: 'flyOut' },
+    }),
+    sweepingIn: css({ animationStyle: { base: 'pop', _wide: 'sweepIn' } }),
     planet: css({ stageW: { base: 104 }, w: { _wide: 'full' }, flexShrink: '0' }),
     rowDetails: css({ srOnly: { _wide: true }, flex: '1' }),
-    message: css({
+    message: css(goesFirst, {
       display: 'flex',
       flexDir: 'column',
       alignItems: 'center',
@@ -377,8 +408,14 @@ export class RoomListingPage {
 
   constructor() {
     effect(() => this.letGoOfLeavingRoom());
-    inject(Galaxy).showWhileOpen('rooms');
-    inject(DestroyRef).onDestroy(() => this.rooms.unwatch());
+    const galaxy = inject(Galaxy);
+    galaxy.showWhileOpen('rooms');
+    galaxy.pickedPlace.set('rooms');
+    const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    inject(DestroyRef).onDestroy(() => {
+      page.inert = true;
+      this.rooms.unwatch();
+    });
   }
 
   protected onKey(event: KeyboardEvent): void {
@@ -428,11 +465,28 @@ export class RoomListingPage {
   }
 
   private arrivalOf(index: number): Arrival {
-    const way = this.way();
+    if (this.way() === null && this.isWide())
+      return { flies: true, style: { '--after': `${index * 12}ms` } };
+    const way = this.way() ?? 0;
     const across = acrossTheField(this.resting()[index]!.x);
     const after =
       way === 0 ? 400 + Math.min(index, 12) * 40 : 280 + (0.5 + way * (across - 0.5)) * 200;
-    return { '--way': `${way}`, '--after': `${after}ms` };
+    return { flies: false, style: { '--way': `${way}`, '--after': `${after}ms` } };
+  }
+
+  private stillArriving(): boolean {
+    const running = this.list()?.nativeElement.getAnimations({ subtree: true }) ?? [];
+    return running.some(
+      (animation) =>
+        animation instanceof CSSAnimation &&
+        animation.playState === 'running' &&
+        animation.effect?.getComputedTiming().endTime !== Infinity,
+    );
+  }
+
+  protected leaving(): string {
+    const flies = this.isWide() && this.router.url === MULTIPLAYER && !this.stillArriving();
+    return flies ? this.styles.flyingBack : this.styles.fadingOut;
   }
 
   protected async create(): Promise<void> {

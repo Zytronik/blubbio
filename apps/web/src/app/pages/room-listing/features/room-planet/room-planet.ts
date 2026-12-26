@@ -14,7 +14,11 @@ const turning = css.raw(spinning, { pos: 'absolute', inset: '0' });
 const upright = css.raw(spinning, { w: 'full', h: 'full' });
 const backwards = css.raw({ animationDirection: 'reverse' });
 const all = css.raw({ pos: 'absolute', inset: '0' });
-const label = css.raw({
+const unfolding = css.raw({
+  animationStyle: 'unfold',
+  _flyingBack: { animation: 'fadeOut' },
+});
+const label = css.raw(unfolding, {
   pos: 'absolute',
   inset: '0',
   display: { base: 'none', _wide: 'flex' },
@@ -35,7 +39,7 @@ const onDark = css.raw(label, { color: 'sky.star' });
   host: { '[class]': 'styles.root', 'aria-hidden': 'true' },
   template: `
     <div [class]="styles.middle">
-      <div [class]="styles.planet" [style.width]="look().planetWidth">
+      <div [class]="styles.planet" [style.width.%]="100 * look().planetShare">
         <div [class]="open() ? styles.look : styles.closedLook">
           <app-planet [name]="planet()" [closeUp]="true" [underText]="true" />
         </div>
@@ -113,8 +117,8 @@ export class RoomPlanet {
 
   protected readonly styles = {
     root: css({ display: 'block', pos: 'relative', w: 'full', aspectRatio: 'round' }),
-    orbit: css(all),
-    closedOrbit: css(all, { opacity: 'inactive' }),
+    orbit: css(all, unfolding),
+    closedOrbit: css(all, unfolding, { opacity: 'inactive' }),
     look: css(all),
     closedLook: css(all, { opacity: 'inactive' }),
     closedLabel: css(onDark),

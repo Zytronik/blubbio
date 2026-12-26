@@ -1,7 +1,7 @@
 import { css } from 'styled-system/css';
 import type { PickablePlanet } from './galaxy';
 
-const leaving = css.raw({
+export const LEAVING = css.raw({
   pos: 'absolute',
   insetX: '0',
   insetBlockStart: '0',
@@ -17,8 +17,8 @@ export const GALAXY_PAGE_STYLES = {
     minH: { _wide: 'screen' },
     overflowX: 'clip',
   }),
-  flyingPast: css(leaving, { animation: 'flyPast' }),
-  fadingOut: css(leaving, { animation: 'fadeOut' }),
+  flyingPast: css(LEAVING, { animation: 'flyPast' }),
+  fadingOut: css(LEAVING, { animation: 'fadeOut' }),
   stage: css({
     pos: 'relative',
     display: 'flex',

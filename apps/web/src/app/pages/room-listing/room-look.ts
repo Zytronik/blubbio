@@ -28,7 +28,7 @@ export const PLANET_OF: Readonly<Record<LobbyMode, SoloMode | 'ranked'>> = {
 };
 
 export interface RoomLook {
-  planetWidth: string;
+  planetShare: number;
   tilt: number;
   flat: number;
   firstMoon: number;
@@ -46,7 +46,7 @@ export function lookOf({ id, mode }: Pick<RoomSummary, 'id' | 'mode'>): RoomLook
   const size = sizes[seed % sizes.length] ?? 1;
   const flattest = Math.min(1, (PLANET_RADIUS * size * REACH[mode] + CLEARANCE) / ORBIT_RADIUS);
   return {
-    planetWidth: `${2 * PLANET_RADIUS * size}%`,
+    planetShare: (PLANET_RADIUS * size) / CELL_RADIUS,
     tilt: TILTS[seed % TILTS.length] ?? 0,
     flat: seed % 4 === 3 ? 1 : flattest,
     firstMoon: seed % 360,

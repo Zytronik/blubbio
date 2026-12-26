@@ -25,6 +25,7 @@ export const tokens = defineTokens({
       50: { value: '#f4f1ea' },
       100: { value: '#e4dfd3' },
       300: { value: '#c9c6d6' },
+      400: { value: '#b0afc2' },
       600: { value: '#4a4a5e' },
     },
     paperAlpha: {
@@ -226,6 +227,7 @@ export const tokens = defineTokens({
     panelIn: { value: 'panelIn {durations.pick} {easings.glide}' },
     fadeOutSlow: { value: 'fadeOut {durations.pick} {easings.default} both' },
     fadeOut: { value: 'fadeOut {durations.normal} {easings.default} both' },
+    fadeOutLast: { value: 'fadeOutLast {durations.flight} {easings.default} both' },
     fromLeft: { value: 'fromLeft {durations.pick} {easings.glide} both' },
     fromRight: { value: 'fromRight {durations.pick} {easings.glide} both' },
     toLeft: { value: 'toLeft {durations.pick} {easings.glide} both' },

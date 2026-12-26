@@ -53,7 +53,7 @@ export const semanticTokens = defineSemanticTokens({
         value: {
           base: '{colors.gray.500}',
           _galaxy: '{colors.lavender.500}',
-          _paper: '{colors.paper.600}',
+          _paper: '{colors.paper.400}',
         },
       },
       inverted: {

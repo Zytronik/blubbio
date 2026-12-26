@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { css, cx } from 'styled-system/css';
 import type { SkyBody } from '../../core/galaxy/galaxy';
 import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
+import { SMALL_ROOMS } from '../../core/galaxy/sky-map';
 import { Ball } from '../../ui/ball/ball';
 
 const LINES = [-20, -6, 8, 22, 36, 50, 64, 78, 92, 106];
@@ -11,7 +12,7 @@ const CORONA = [
 ];
 const PLAYS = 13;
 const WATCHES = 7;
-const room = css.raw({
+const room = css({
   pos: 'absolute',
   inset: '0',
   transitionProperty: 'transform',
@@ -29,8 +30,6 @@ const P = css(moon, { fill: 'rank.p' });
 const ROOMS = [
   {
     name: 'ranked',
-    place: css(room, { transform: 'translate(-18%, -17%) scale(0.36)' }),
-    spread: css(room, { transform: 'translate(-23%, -22%) scale(0.4)' }),
     orbit: css(orbit),
     moons: [
       { x: 50, y: -20, r: PLAYS, rank: B },
@@ -40,15 +39,11 @@ const ROOMS = [
   },
   {
     name: 'sprint',
-    place: css(room, { transform: 'translate(24%, -20%) scale(0.25)' }),
-    spread: css(room, { transform: 'translate(31%, -26%) scale(0.28)' }),
     orbit: css(backwards),
     moons: [{ x: 99.5, y: 0.5, r: PLAYS, rank: A }],
   },
   {
     name: 'survival',
-    place: css(room, { transform: 'translate(20%, 23%) scale(0.28)' }),
-    spread: css(room, { transform: 'translate(26%, 29%) scale(0.31)' }),
     orbit: css(orbit),
     moons: [
       { x: 0.5, y: 0.5, r: PLAYS, rank: W },
@@ -58,12 +53,11 @@ const ROOMS = [
   },
   {
     name: 'highscore',
-    place: css(room, { transform: 'translate(-21%, 27%) scale(0.21)' }),
-    spread: css(room, { transform: 'translate(-27%, 35%) scale(0.24)' }),
     orbit: css(backwards),
     moons: [{ x: -20, y: 50, r: PLAYS, rank: P }],
   },
 ] as const;
+
 const swing = css.raw({
   pos: 'absolute',
   inset: '0',
@@ -133,7 +127,7 @@ const light = css.raw({
     </svg>
     @if (name() === 'rooms') {
       @for (room of rooms; track room.name) {
-        <div [class]="picked() ? room.spread : room.place">
+        <div [class]="styles.room" [style.transform]="placed(room.name)">
           <app-planet [name]="room.name" [closeUp]="true" />
           <div [class]="picked() ? styles.swung : styles.swing">
             <div [class]="room.orbit">
@@ -227,6 +221,7 @@ export class Planet {
     mark: css({ fill: 'sky.mark' }),
     corona: css({ fill: 'currentColor', opacity: 'inactive' }),
     orbit: css({ fill: 'none', stroke: 'sky.name' }),
+    room,
     swing: css(swing),
     swung: css(swing, { rotate: '220deg' }),
     pull: css({ fill: 'none', stroke: 'currentColor', opacity: 'inactive' }),
@@ -237,4 +232,9 @@ export class Planet {
     ringInFront: css({ fill: 'none', stroke: 'sky.star' }),
   };
   protected readonly root = computed(() => cx(this.styles.root, PLANET_COLORS[this.name()]));
+
+  protected placed(name: keyof typeof SMALL_ROOMS): string {
+    const { x, y, size } = SMALL_ROOMS[name][this.picked() ? 'picked' : 'resting'];
+    return `translate(${x}%, ${y}%) scale(${size / 100})`;
+  }
 }

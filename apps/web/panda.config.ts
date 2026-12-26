@@ -22,6 +22,7 @@ export default defineConfig({
   conditions: {
     extend: {
       galaxy: '[data-galaxy] &',
+      flyingBack: '.flying-back &',
       paper: '[data-paper] &',
       wide: `@media ${WIDE_SCREEN}`,
       short: `@media ${WIDE_SCREEN} and (max-height: ${SCREEN_LIMITS.shortHeight}px)`,
@@ -83,10 +84,7 @@ export default defineConfig({
     recipes,
     slotRecipes,
     keyframes: {
-      fadeIn: {
-        from: { opacity: '0' },
-        to: { opacity: '1' },
-      },
+      fadeIn: { from: { opacity: '0' } },
       spin: {
         to: { transform: 'rotate(360deg)' },
       },
@@ -116,6 +114,18 @@ export default defineConfig({
       fromRight: { from: { opacity: '0', translate: '120% 0' } },
       toLeft: { to: { opacity: '0', translate: '-120% 0' } },
       toRight: { to: { opacity: '0', translate: '120% 0' } },
+      flyOut: {
+        from: {
+          opacity: '0',
+          translate: 'var(--from)',
+          scale: 'var(--from-scale)',
+          pointerEvents: 'none',
+        },
+        '30%': { opacity: '1' },
+        '99%': { pointerEvents: 'none' },
+      },
+      flyBack: { to: { translate: 'var(--from)', scale: 'var(--from-scale)' } },
+      fadeOutLast: { '75%': { opacity: '1' }, to: { opacity: '0' } },
       sweepIn: {
         from: {
           opacity: '0',

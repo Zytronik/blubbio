@@ -194,6 +194,11 @@ Point at a box, or tap it, to play it.
   <Playing {...plays('fromLeft')} note="Welcome’s card" />
   <Playing {...plays('fromRight')} note="Welcome’s card" />
   <Playing {...arrives('sweepIn', { '--way': 1 })} note="next page of rooms" />
+  <Playing {...arrives('unfold')} note="a room’s name and moons" />
+  <Playing
+    {...arrives('flyOut', { '--from': '-60px 20px', '--from-scale': 0.3 })}
+    note="rooms, out of the menu’s small ones"
+  />
 </Panel>
 
 ## Leaving
@@ -201,9 +206,15 @@ Point at a box, or tap it, to play it.
 <Panel>
   <Playing leaves {...plays('fadeOut')} note="the old page" />
   <Playing leaves {...plays('fadeOutSlow')} note="profile preview" />
+  <Playing leaves {...plays('fadeOutLast')} note="the Rooms page, once its rooms are back" />
   <Playing leaves {...plays('flyPast')} note="the old page" />
   <Playing leaves {...plays('toLeft')} note="Welcome’s card" />
   <Playing leaves {...plays('toRight')} note="Welcome’s card" />
+  <Playing
+    leaves
+    {...arrives('flyBack', { '--from': '-60px 20px', '--from-scale': 0.3 })}
+    note="rooms, back into the menu’s small ones"
+  />
   <Playing
     leaves
     {...arrives('sweepOut', { '--way': 1, '--across': 0.5 })}

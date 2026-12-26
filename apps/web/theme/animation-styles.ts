@@ -9,6 +9,13 @@ export const animationStyles = defineAnimationStyles({
     value: { animation: 'ascend {durations.flight} {easings.glide} var(--after, 0s) backwards' },
   },
   pop: { value: { animation: 'pop {durations.pick} {easings.glide} var(--after, 0s) backwards' } },
+  unfold: {
+    value: { animation: 'fadeIn {durations.pick} {easings.default} var(--unfolds, 0s) backwards' },
+  },
+  flyOut: {
+    value: { animation: 'flyOut {durations.flight} {easings.flight} var(--after, 0s) backwards' },
+  },
+  flyBack: { value: { animation: 'flyBack {durations.flight} {easings.flight} both' } },
   sweepIn: {
     value: { animation: 'sweepIn {durations.pick} {easings.glide} var(--after, 0s) backwards' },
   },
