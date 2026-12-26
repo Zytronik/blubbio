@@ -27,7 +27,7 @@ export interface PlanetLink<T> {
 const label = css.raw({
   pos: 'absolute',
   insetX: '0',
-  insetBlockStart: 'token(sizes.full)',
+  insetBlockStart: 'calc(token(sizes.full) * var(--reach))',
   display: 'flex',
   flexDir: 'column',
   alignItems: 'center',
@@ -42,6 +42,12 @@ const label = css.raw({
 });
 const far = css.raw(label, { stagePt: 28 });
 const near = css.raw(label, { stagePt: { base: 12, _wide: 26 } });
+const belowTheGlow = css.raw({
+  transform: {
+    base: 'translateY(calc(var(--narrow-size) * (1.25 - var(--reach))))',
+    _wide: 'translateY(calc(var(--wide-size) * (1.25 - var(--reach))))',
+  },
+});
 
 @Component({
   selector: 'app-planet-nav',
@@ -96,7 +102,7 @@ export class PlanetNav<T extends string> {
     }),
     labels: {
       far: { resting: css(far), picked: css(far, { transform: 'translateY(12%)' }) },
-      near: { resting: css(near), picked: css(near, { transform: 'translateY(20%)' }) },
+      near: { resting: css(near), picked: css(near, belowTheGlow) },
     },
     tag: css({
       display: { base: 'none', _wide: 'block' },

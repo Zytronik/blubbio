@@ -64,8 +64,8 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 
 ## The galaxy look
 
-Pages move to it one at a time. Welcome, the Start menu, Singleplayer, Survival, Sprint and
-the toasts have it; the rest keep the old look.
+Pages move to it one at a time. Welcome, the Start menu, Singleplayer, Survival, Sprint,
+Highscore and the toasts have it; the rest keep the old look.
 
 - **Switching a page over:** `data-galaxy` on its host gives everything inside it the galaxy's
   colors, buttons, fields, tabs and dialogs. `data-paper` inside it is a light card. The values are
@@ -85,6 +85,7 @@ the toasts have it; the rest keep the old look.
   flight in reverse. `Galaxy.pickedMode` remembers the mode while the app is open. Survival's page
   (view `survival`) goes on into the black hole: the hole flies to the left, and its rings and bubbles
   (`sceneOf`) burst out of it. Sprint's page (view `sprint`) flies in until its planet fills the corner.
+  Highscore's (view `highscore`) flies up to the sun, which carries the time limit.
 - **Every planet looks like no other** (`planet.ts`): stripes for Multiplayer, a ring for
   Configuration, thin steep lines for Sprint, a sun for Highscore, a black hole for Survival.
 - **On every galaxy page but Welcome:** the player's badge (`<app-player-badge>`, in the shell) is at the top right
@@ -96,14 +97,14 @@ the toasts have it; the rest keep the old look.
 - **One container:** on every galaxy page the header, the content and the footer start and end 60 stage
   units from the stage's edges (`contentEnd` on the right). Tilted cards turn around their top right
   corner, so it stays on that edge.
-- **A mode's own page:** `<app-solo-screen>` runs the lobby, the game and the results. A page with its own
-  lobby passes it as an `ng-template`; the others get the plain one. `survival-lobby` and
-  `sprint-lobby` only lay out shared parts: `<app-mode-lobby>` (the title, Enter, Escape, the key hints),
+- **A mode's own page:** `<app-solo-screen>` runs the lobby, the game and the results. The page
+  passes its lobby as an `ng-template`. `survival-lobby`, `sprint-lobby` and
+  `highscore-lobby` only lay out shared parts: `<app-mode-lobby>` (the title, Enter, Escape, the key hints),
   `<app-play-button>`, `<app-your-best>` and `<app-top-runs>`. Enter starts a run; nothing else does,
   there is no restart key before a game. `soloStandings` and `SoloRecordsService` load what the lobbies, menus and
   leaderboards show. `<app-top-runs>` shows the top ten, and your own run below it when you are further down. On wide screens its rows shrink
-  so all of them fit, and the date only shows where the list is wide enough. Its look is `sinking` on Survival and `podium` on
-  Sprint's light card, with medals for the first three.
+  so all of them fit, and the date only shows where the list is wide enough. Its look (`LOOKS`) is `sinking` on Survival, `podium` on
+  Sprint's light card, with medals for the first three, and `planets` on Highscore, where the first three are planets.
 - **The moons at the bottom** (`<app-galaxy-links>`) live in the shell too, so Wiki, Desktop app
   and Patch notes stay put while the pages change. The Start menu's own moons join after them: Roadmap
   (what's next, beside what's new), Channel, Admin. All are the same size. Singleplayer has none.

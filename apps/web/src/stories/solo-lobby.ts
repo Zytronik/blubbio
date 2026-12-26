@@ -1,7 +1,7 @@
 import type { Season, SoloMode } from '@blubbio/shared';
 import type { StoryObj } from '@storybook/angular-vite';
 import { expect, waitFor, within } from 'storybook/test';
-import { saveGuestBest } from '../app/core/game/guest-bests';
+import { GUEST_BEST_KEYS, saveGuestBest } from '../app/core/game/guest-bests';
 import { removeStored } from '../app/core/storage/storage';
 import { smallestGap } from './galaxy';
 
@@ -35,12 +35,14 @@ export const cannotPlay: Play = async ({ canvas }) => {
 };
 
 export function withGuestBest(mode: SoloMode, seasons: readonly Season[]): () => () => void {
-  const forget = (): void => removeStored(`blubbio.${mode}s`);
+  const forget = (): void => removeStored(GUEST_BEST_KEYS[mode]);
   return () => {
     forget();
     saveGuestBest(mode, {
       result: 62_500,
       shotsPerSecond: 1.4,
+      maxCombo: 7,
+      bubblesCleared: 180,
       headStart: 0,
       achievedAt: '2026-07-01T10:00:00.000Z',
       seasonId: seasons[0]?.id ?? 1,

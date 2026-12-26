@@ -97,12 +97,18 @@ export interface GameRecord {
   best: SoloBest | null;
 }
 
+export function countCleared({ cleared, dropped }: Pick<PlayStats, 'cleared' | 'dropped'>): number {
+  return cleared + dropped;
+}
+
 export interface SoloLeaderboardEntry {
   rank: number;
   username: string;
   avatarUrl: string | null;
   result: number;
   shotsPerSecond: number;
+  maxCombo: number;
+  bubblesCleared: number;
   headStart: number;
   achievedAt: string;
   replayGameId: string | null;

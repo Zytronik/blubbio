@@ -65,36 +65,38 @@ Inside components (button padding, toast offsets) the raw scale is used: `0 2 4 
 
 ## Sizes
 
-| Token                     | Value           | For                                                  |
-| ------------------------- | --------------- | ---------------------------------------------------- |
-| `control` / `controlSm`   | 44 / 32 px      | height of inputs and buttons, small buttons          |
-| `spinner`                 | 16 px           | the loading ring                                     |
-| `dot`                     | 10 px           | an online dot                                        |
-| `icon` / `iconLg`         | 20 / 28 px      | icons in buttons, the icon of a toast                |
-| `toastPlanet`             | 52 px           | the planet behind a toast's icon                     |
-| `avatar`                  | 96 px           | profile pictures                                     |
-| `avatarSm`                | 32 px           | profile pictures in lists and the badge              |
-| `avatarBadge`             | 44 px           | the profile picture in the galaxy's badge            |
-| `keySlot`                 | 112 px          | a key binding's button                               |
-| `slider`                  | 200 px          | a settings slider                                    |
-| `colorWheel`              | 240 px          | the bubble color picker's wheel                      |
-| `practiceBoard`           | 340 px          | the practice board's width on Settings               |
-| `practiceBoardHeight`     | 400 px          | the practice board's height on Settings              |
-| `numberInput`             | 96 px           | a number in the admin's game settings                |
-| `seekBar`                 | 80 px           | the replay's seek bar with its graph                 |
-| `sidebar`                 | 300 px          | the side columns of the replay screen                |
-| `panel`                   | 420 px          | the reset form                                       |
-| `toast` / `toastSm`       | 480 / 320 px    | toasts, toasts in windows under 1280 px              |
-| `dialog` / `dialogMax`    | 520 px / 85 dvh | dialogs; their content scrolls past the height       |
-| `notice`                  | 68 px or more   | Welcome's title, and the passkey hint in its place   |
-| `records`                 | 88 to 104 px    | the records in a game mode's card                    |
-| `yourBest`                | 93 px or more   | the box with your best run on a mode's page          |
-| `run`                     | 30 px or more   | a run in a mode's leaderboard on phones              |
-| `runOfTen`, `runOfEleven` | 20 px or more   | the same on wide screens: ten, or ten and yours, fit |
-| `pill`                    | 44 px or more   | the galaxy's buttons, fields and badge controls      |
-| `stage`                   | 900 units       | the height the galaxy pages are drawn for            |
-| `page`                    | 1080 px         | every page's content                                 |
-| `full` / `screen`         | 100 % / 100 dvh |                                                      |
+| Token                      | Value           | For                                                  |
+| -------------------------- | --------------- | ---------------------------------------------------- |
+| `control` / `controlSm`    | 44 / 32 px      | height of inputs and buttons, small buttons          |
+| `spinner`                  | 16 px           | the loading ring                                     |
+| `dot`                      | 10 px           | an online dot                                        |
+| `icon` / `iconLg`          | 20 / 28 px      | icons in buttons, the icon of a toast                |
+| `toastPlanet`              | 52 px           | the planet behind a toast's icon                     |
+| `avatar`                   | 96 px           | profile pictures                                     |
+| `avatarSm`                 | 32 px           | profile pictures in lists and the badge              |
+| `avatarBadge`              | 44 px           | the profile picture in the galaxy's badge            |
+| `keySlot`                  | 112 px          | a key binding's button                               |
+| `slider`                   | 200 px          | a settings slider                                    |
+| `colorWheel`               | 240 px          | the bubble color picker's wheel                      |
+| `practiceBoard`            | 340 px          | the practice board's width on Settings               |
+| `practiceBoardHeight`      | 400 px          | the practice board's height on Settings              |
+| `numberInput`              | 96 px           | a number in the admin's game settings                |
+| `seekBar`                  | 80 px           | the replay's seek bar with its graph                 |
+| `sidebar`                  | 300 px          | the side columns of the replay screen                |
+| `panel`                    | 420 px          | the reset form                                       |
+| `toast` / `toastSm`        | 480 / 320 px    | toasts, toasts in windows under 1280 px              |
+| `dialog` / `dialogMax`     | 520 px / 85 dvh | dialogs; their content scrolls past the height       |
+| `notice`                   | 68 px or more   | Welcome's title, and the passkey hint in its place   |
+| `records`                  | 88 to 104 px    | the records in a game mode's card                    |
+| `yourBest`                 | 93 px or more   | the box with your best run on a mode's page          |
+| `run`                      | 30 px or more   | a run in a mode's leaderboard on phones              |
+| `runOfTen`, `runOfEleven`  | 20 px or more   | the same on wide screens: ten, or ten and yours, fit |
+| `topPlanets`               | 214 units       | the row of Highscore's three planets                 |
+| `runOfSeven`, `runOfEight` | 20 px or more   | the same below Highscore's three planets             |
+| `pill`                     | 44 px or more   | the galaxy's buttons, fields and badge controls      |
+| `stage`                    | 900 units       | the height the galaxy pages are drawn for            |
+| `page`                     | 1080 px         | every page's content                                 |
+| `full` / `screen`          | 100 % / 100 dvh |                                                      |
 
 The spacing `cardTop` puts Welcome's card in the middle of a tall window and near the top of a low one.
 `greetingTop` keeps the Start menu's greeting and Singleplayer's title under the badge on phones, and
@@ -137,7 +139,7 @@ Aspect ratios: `banner` (1920 / 170) is the profile banner, `preview` and `previ
 
 The galaxy's hard shadows: `pop` under buttons (`popIn` on hover, pressed halfway), `wordmark`,
 `toastSuccess` and `toastError`. The layer styles `planetCard` (a card's shadow), `planetTitle`
-(a tilted title's), `planetPop` (a smaller one in the color `--pop`), `planetPopIn` (pressed halfway into it, on hover) and `planetRing` (around the go and round play buttons) take the picked planet's color, `--planet`, and the size `hardShadow`.
+(a tilted title's, half as deep on phones), `planetPop` (a smaller one in the color `--pop`), `planetPopIn` (pressed halfway into it, on hover) and `planetRing` (around the go and round play buttons) take the picked planet's color, `--planet`, and the size `hardShadow`.
 
 Borders `thin` 1 px, `thick` 2 px (focus ring, selected tab) and `heavy` 3 px (the galaxy's buttons
 and fields). Opacity `inactive` 0.4 for disabled controls, `muted` 0.75 on hover, `glow` 0.25 for a

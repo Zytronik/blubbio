@@ -8,6 +8,7 @@ import {
   RAINBOW,
   editFits,
 } from '@blubbio/game';
+import { countCleared } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { MenuSound } from '../../../../core/audio/menu-sound';
 import type { DevtoolsBoard } from '../../../../core/devtools/devtools-link';
@@ -194,7 +195,7 @@ export class BoardInspector {
       { label: 'Time', value: formatGameTime(state.endedAt ?? state.t) },
       { label: 'Score', value: String(state.stats.score) },
       { label: 'Shots', value: String(state.stats.shots) },
-      { label: 'Cleared', value: String(state.stats.cleared + state.stats.dropped) },
+      { label: 'Cleared', value: String(countCleared(state.stats)) },
     ];
   });
 
