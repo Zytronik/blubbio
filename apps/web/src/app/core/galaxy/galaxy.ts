@@ -1,11 +1,13 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import type { SoloMode } from '@blubbio/shared';
 
-export type GalaxyView = 'welcome' | 'start' | 'solo' | SoloMode;
+export type GalaxyView = 'welcome' | 'start' | 'solo' | 'multi' | 'rooms' | SoloMode;
 export const PLANET_NAMES = ['multiplayer', 'singleplayer', 'config'] as const;
 export type PlanetName = (typeof PLANET_NAMES)[number];
-export type LonePlanet = Exclude<PlanetName, 'singleplayer'>;
-export type PickablePlanet = PlanetName | SoloMode;
+export const MULTI_PLACES = ['ranked', 'rooms'] as const;
+export type MultiPlace = (typeof MULTI_PLACES)[number];
+export type SkyBody = 'config' | SoloMode | MultiPlace;
+export type PickablePlanet = PlanetName | SkyBody;
 
 @Injectable({ providedIn: 'root' })
 export class Galaxy {
@@ -13,6 +15,7 @@ export class Galaxy {
   readonly view = this.shown.asReadonly();
   readonly picked = signal<PlanetName>('multiplayer');
   readonly pickedMode = signal<SoloMode>('sprint');
+  readonly pickedPlace = signal<MultiPlace>('ranked');
 
   show(view: GalaxyView): void {
     this.shown.set(view);

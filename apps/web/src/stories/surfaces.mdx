@@ -1,0 +1,281 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { css } from 'styled-system/css';
+import { token } from 'styled-system/tokens';
+import { layerStyles } from '../../theme/layer-styles';
+import { INK, Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawing';
+
+<Meta title="Foundations/Surfaces" />
+
+# Surfaces
+
+## Shadows
+
+<Panel columns="repeat(auto-fit, minmax(180px, 1fr))">
+  {[
+    ['pop', 'a button'],
+    ['popIn', 'pointed at'],
+    ['toastSuccess', 'good news'],
+    ['toastError', 'bad news'],
+    ['raised', 'panels, dialogs'],
+  ].map(([name, use]) => (
+    <Item key={name} name={name} note={use}>
+      <Shape
+        style={{
+          width: '130px',
+          height: '56px',
+          borderRadius: name === 'raised' ? '8px' : '24px',
+          background: name.startsWith('pop') ? TEAL : 'var(--colors-bg-raised)',
+          boxShadow: token.var(`shadows.${name}`),
+        }}
+      />
+    </Item>
+  ))}
+  {[
+    ['planetCard', 'a card'],
+    ['planetPop', 'the play button'],
+  ].map(([name, use]) => (
+    <Item key={name} name={name} note={use}>
+      <Shape
+        className={css({ layerStyle: name })}
+        style={{ width: '120px', height: '80px', marginBottom: '14px', borderRadius: '24px' }}
+      />
+    </Item>
+  ))}
+  <Item name="planetPopIn" note="pointed at">
+    <Shape
+      style={{
+        width: '120px',
+        height: '80px',
+        marginBottom: '14px',
+        borderRadius: '24px',
+        ...layerStyles.planetPopIn.value,
+      }}
+    />
+  </Item>
+  <Item name="planetRing" note="round buttons">
+    <Shape
+      className={css({ layerStyle: 'planetRing' })}
+      style={{
+        width: '84px',
+        height: '84px',
+        margin: '16px',
+        borderRadius: '50%',
+        background: PINK,
+        color: STAR,
+        fontSize: '26px',
+        fontWeight: 800,
+      }}
+    >
+      go
+    </Shape>
+  </Item>
+  <Item name="planetTitle" note="a page’s title">
+    <span
+      className={css({ layerStyle: 'planetTitle' })}
+      style={{
+        fontFamily: 'var(--fonts-display)',
+        fontSize: '56px',
+        fontWeight: 800,
+        lineHeight: 1,
+      }}
+    >
+      rooms
+    </span>
+  </Item>
+  <Item name="wordmark" note="the logo">
+    <span
+      style={{
+        fontFamily: 'var(--fonts-display)',
+        fontSize: '56px',
+        fontWeight: 800,
+        lineHeight: 1,
+        textShadow: 'var(--shadows-wordmark)',
+      }}
+    >
+      blubb
+    </span>
+  </Item>
+  <Item name="hardShadow" note="how far a card’s and ring’s shadow reaches">
+    <div
+      style={{
+        width: 'var(--sizes-hard-shadow)',
+        height: 'var(--sizes-hard-shadow)',
+        background: YELLOW,
+      }}
+    />
+  </Item>
+</Panel>
+
+## Lines and opacity
+
+<Panel columns="repeat(auto-fit, minmax(210px, 1fr))">
+  {[
+    ['thin', 'panels'],
+    ['thick', 'focus, selected tab'],
+    ['heavy', 'galaxy buttons, fields'],
+  ].map(([name, use]) => (
+    <Item key={name} name={`${name} · ${token(`borderWidths.${name}`)}`} note={use}>
+      <div
+        style={{
+          width: '120px',
+          height: '56px',
+          borderRadius: '99px',
+          border: `var(--border-widths-${name}) solid ${STAR}`,
+        }}
+      />
+    </Item>
+  ))}
+  {[
+    ['muted', 'pointed at'],
+    ['inactive', 'disabled'],
+    ['glow', 'around a picked planet'],
+    ['hidden', 'gone'],
+  ].map(([name, use]) => (
+    <Item key={name} name={`${name} · ${token(`opacity.${name}`)}`} note={use}>
+      <div style={{ borderRadius: '99px', outline: `1px dashed ${LINE}` }}>
+        <Shape
+          style={{
+            width: '120px',
+            height: '56px',
+            borderRadius: '99px',
+            background: PINK,
+            opacity: token(`opacity.${name}`),
+          }}
+        />
+      </div>
+    </Item>
+  ))}
+</Panel>
+
+## Fills
+
+<Panel columns="repeat(3, 1fr)">
+  {['farStars', 'nearStars', 'sparks'].map((name) => (
+    <Item key={name} name={name} note="the sky">
+      <div
+        className={css({ layerStyle: name })}
+        style={{
+          width: '100%',
+          height: '290px',
+          borderRadius: '16px',
+          outline: `1px solid ${LINE}`,
+        }}
+      />
+    </Item>
+  ))}
+</Panel>
+
+<Panel>
+  <Item name="holeLight" note="Survival’s black hole">
+    <div
+      style={{
+        display: 'grid',
+        placeItems: 'center',
+        width: '100%',
+        height: '190px',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        className={css({ layerStyle: 'holeLight' })}
+        style={{
+          width: '50px',
+          height: '50px',
+          borderRadius: '50%',
+          background: 'black',
+          color: 'var(--colors-mode-survival)',
+        }}
+      />
+    </div>
+  </Item>
+  <Item name="bubble" note="drifts past planets">
+    <div
+      className={css({ layerStyle: 'bubble' })}
+      style={{ width: '80px', height: '80px', borderRadius: '50%', border: `2px solid ${LINE}` }}
+    />
+  </Item>
+  <Item name="focusRing" note="keyboard focus">
+    <Shape
+      style={{
+        outline: 'var(--border-widths-thick) solid var(--colors-accent-focus)',
+        outlineOffset: 'var(--spacing-2)',
+        width: '120px',
+        height: '44px',
+        borderRadius: '99px',
+      }}
+    >
+      button
+    </Shape>
+  </Item>
+  <Item name="muted" note="less important text">
+    <span className={css({ layerStyle: 'muted' })}>2 weeks ago</span>
+  </Item>
+  <Item name="backdrop" note="behind dialogs">
+    <div
+      style={{
+        position: 'relative',
+        width: '130px',
+        height: '80px',
+        overflow: 'hidden',
+        borderRadius: '8px',
+        background: `linear-gradient(90deg, ${PINK}, ${YELLOW})`,
+      }}
+    >
+      <div
+        className={css({ layerStyle: 'backdrop' })}
+        style={{ position: 'absolute', inset: '0 0 0 50%' }}
+      />
+    </div>
+  </Item>
+  {['run', 'yourRun'].map((name) => (
+    <Item key={name} name={name} note={name === 'run' ? 'a leaderboard row' : 'your row'}>
+      <div
+        className={css({ layerStyle: name })}
+        style={{ '--depth': '45%', width: '100%', height: '36px', borderRadius: '99px' }}
+      />
+    </Item>
+  ))}
+</Panel>
+
+## What lies on top
+
+<Panel columns="1fr">
+  <div style={{ position: 'relative', height: '330px', perspective: '1200px' }}>
+    {[
+      ['behind', 'the sky', INK],
+      ['raised', 'the player’s badge', TEAL],
+      ['overlay', 'dialogs', PINK],
+      ['toast', 'toasts', YELLOW],
+    ].map(([name, use, color], at) => (
+      <div
+        key={name}
+        style={{
+          position: 'absolute',
+          left: '8%',
+          bottom: `${at * 66}px`,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '28px',
+        }}
+      >
+        <div
+          style={{
+            width: '260px',
+            height: '120px',
+            borderRadius: '12px',
+            border: `2px solid ${STAR}`,
+            background: color,
+            opacity: 0.9,
+            transform: 'rotateX(62deg) rotateZ(-28deg)',
+          }}
+        />
+        <span style={{ fontSize: '13px' }}>
+          <b>
+            {name} · {token(`zIndex.${name}`)}
+          </b>{' '}
+          {use}
+        </span>
+      </div>
+    ))}
+  </div>
+</Panel>

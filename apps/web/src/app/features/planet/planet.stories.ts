@@ -5,7 +5,7 @@ import { Planet } from './planet';
 const meta: Meta<Planet> = {
   title: 'Features/Planet',
   component: Planet,
-  args: { name: 'multiplayer', picked: false, closeUp: false },
+  args: { name: 'ranked', picked: false, closeUp: false, underText: false },
   render: (args) => ({
     props: {
       ...args,
@@ -14,7 +14,7 @@ const meta: Meta<Planet> = {
     },
     template: `
       <div data-galaxy [class]="space">
-        <div [class]="size"><app-planet [name]="name" [picked]="picked" [closeUp]="closeUp" /></div>
+        <div [class]="size"><app-planet [name]="name" [picked]="picked" [closeUp]="closeUp" [underText]="underText" /></div>
       </div>
     `,
   }),
@@ -23,8 +23,11 @@ export default meta;
 
 type Story = StoryObj<Planet>;
 
-export const Multiplayer: Story = {};
-export const MultiplayerPicked: Story = { args: { picked: true } };
+export const Ranked: Story = {};
+export const RankedPicked: Story = { args: { picked: true } };
+export const UnderText: Story = { args: { underText: true } };
+export const Rooms: Story = { args: { name: 'rooms' } };
+export const RoomsPicked: Story = { args: { name: 'rooms', picked: true } };
 export const Configuration: Story = { args: { name: 'config' } };
 export const ConfigurationPicked: Story = { args: { name: 'config', picked: true } };
 export const Sprint: Story = { args: { name: 'sprint' } };

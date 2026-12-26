@@ -2,6 +2,7 @@ import type { Type } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
 import { leaveGameGuard } from './core/game/leave-game.guard';
+import { MultiMenuPage } from './pages/multi-menu/multi-menu-page';
 import { SoloMenuPage } from './pages/solo-menu/solo-menu-page';
 import { StartMenuPage } from './pages/start-menu/start-menu-page';
 import { WelcomePage } from './pages/welcome/welcome-page';
@@ -116,8 +117,7 @@ export const routes: Routes = [
       },
       {
         path: 'multi',
-        loadComponent: () =>
-          import('./pages/multi-menu/multi-menu-page').then((module) => module.MultiMenuPage),
+        component: MultiMenuPage,
         title: 'Multiplayer · blubb.io',
       },
       {

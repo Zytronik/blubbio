@@ -69,6 +69,22 @@ export const ConfigurationPicked: Story = {
     await canvas.findByRole('heading', { name: 'Configuration' });
   },
 };
+export const NamesClearOfTheGlow: Story = {
+  decorators: [storyApp({ api: RANKED })],
+  play: async ({ canvas, canvasElement }) => {
+    for (const name of ['Configuration', 'Singleplayer']) {
+      const link = await canvas.findByRole('link', { name });
+      await pointAt(link);
+      await wait(900);
+      const glows = [...canvasElement.querySelectorAll('circle[r="64"]')]
+        .filter((glow) => getComputedStyle(glow.parentElement!).opacity === '1')
+        .map((glow) => glow.getBoundingClientRect().bottom);
+      const { top } = link.firstElementChild!.getBoundingClientRect();
+      await expect(glows).not.toHaveLength(0);
+      await expect(Math.max(...glows)).toBeLessThan(top + 14);
+    }
+  },
+};
 const open = signal(true);
 
 export const WhileLeaving: Story = {

@@ -5,7 +5,7 @@ import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { css } from 'styled-system/css';
 import { GALAXY_PAGE, pointAt } from '../../../stories/galaxy';
 import { storyApp } from '../../../stories/story-app';
-import { MODES, MODE_REACH, linkPlaceOf } from '../../core/galaxy/sky-map';
+import { BODIES, REACH, linkPlaceOf } from '../../core/galaxy/sky-map';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { PlanetNav, type PlanetLink } from './planet-nav';
 
@@ -13,7 +13,7 @@ const PLANETS: readonly PlanetLink<SoloMode>[] = SOLO_MODES.map((name) => ({
   name,
   label: GAME_MODE_NAMES[name],
   path: `/solo/${name}`,
-  place: linkPlaceOf(MODES[name].solo, MODE_REACH[name]),
+  place: linkPlaceOf(BODIES[name].solo, REACH[name]),
 }));
 const TAGS = ['100 bubbles', '2 minutes on the clock', 'No refills'];
 
@@ -25,7 +25,7 @@ const meta: Meta<PlanetNav<SoloMode>> = {
   component: PlanetNav,
   parameters: GALAXY_PAGE,
   decorators: [storyApp()],
-  args: { label: 'Game modes', planets: PLANETS, labels: 'far' },
+  args: { label: 'Game modes', planets: PLANETS },
   beforeEach: () => {
     picked = signal<SoloMode>('sprint');
     opened = [];
@@ -42,7 +42,7 @@ const meta: Meta<PlanetNav<SoloMode>> = {
     },
     template: `
       <div data-galaxy [class]="stage" (click)="open($event)" (document:keydown)="nav.onKey($event)">
-        <app-planet-nav #nav [label]="label" [labels]="labels" [planets]="planets" [(picked)]="picked" />
+        <app-planet-nav #nav [label]="label" [planets]="planets" [(picked)]="picked" />
       </div>
     `,
   }),
@@ -55,21 +55,20 @@ async function landed(link: HTMLElement): Promise<void> {
   await waitFor(() => expect(getComputedStyle(link).pointerEvents).not.toBe('none'));
 }
 
-export const NamesFarBelow: Story = {};
-const namesClose: Story['args'] = {
-  labels: 'near',
+export const Names: Story = {};
+const withTags: Story['args'] = {
   planets: PLANETS.map((planet, index) => ({ ...planet, tag: TAGS[index] })),
 };
-export const NamesCloseWithTags: Story = { args: namesClose };
+export const NamesWithTags: Story = { args: withTags };
 export const PickedNameClearsTheGlow: Story = {
-  args: namesClose,
+  args: withTags,
   play: async ({ canvas }) => {
     const highscore = await canvas.findByRole('link', { name: /^Highscore/ });
     await pointAt(highscore);
     const { top, height } = highscore.getBoundingClientRect();
     await waitFor(() =>
       expect(highscore.firstElementChild!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-        top + height * 1.25,
+        top + height * 1.35,
       ),
     );
   },
@@ -99,6 +98,14 @@ export const EnterOpensThePickedOne: Story = {
     await expect(opened).toEqual([expect.stringMatching(/\/solo\/survival$/)]);
   },
 };
+export const TabWalksThroughThePlanets: Story = {
+  play: async ({ canvas }) => {
+    const highscore = await canvas.findByRole('link', { name: 'Highscore' });
+    canvas.getByRole('link', { name: 'Sprint' }).focus();
+    await userEvent.tab();
+    await expect(highscore).toHaveFocus();
+  },
+};
 export const NothingOpensBeforeItLands: Story = {
   play: async ({ canvasElement }) => {
     const nav = within(canvasElement);
@@ -123,6 +130,7 @@ export const FirstTapPicks: Story = {
     await tap();
     await expect(picked()).toBe('highscore');
     await expect(opened).toEqual([]);
+    await new Promise(requestAnimationFrame);
     await tap();
     await expect(opened).toEqual([expect.stringMatching(/\/solo\/highscore$/)]);
   },

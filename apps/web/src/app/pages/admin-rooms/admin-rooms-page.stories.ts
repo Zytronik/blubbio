@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { ADMIN_ROOMS } from '../../../stories/sample-data';
+import { ADMIN_ROOMS } from '../../../stories/sample-rooms';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { AdminRoomsPage } from './admin-rooms-page';
 

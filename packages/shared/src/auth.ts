@@ -9,12 +9,12 @@ export const EMAIL_MAX_LENGTH = 254;
 export const SUPPORT_EMAIL = 'support@blubb.io';
 
 export const ACCOUNT_FIELD_ERRORS = {
-  username: `Usernames are ${USERNAME_MIN_LENGTH}–${USERNAME_MAX_LENGTH} characters: letters, digits, "_" and "-".`,
-  usernameReserved: `Usernames can't start with "${GUEST_PREFIX}".`,
+  username: `${USERNAME_MIN_LENGTH}–${USERNAME_MAX_LENGTH} letters, digits, _ or -`,
+  usernameReserved: `Can't start with ${GUEST_PREFIX}`,
   guestName: `Guest names are up to ${USERNAME_MAX_LENGTH} characters: letters, digits, "_" and "-".`,
-  password: `Passwords are ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters long.`,
-  passwordRepeat: "The passwords don't match.",
-  email: 'That is not a valid email address.',
+  password: `Use ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters.`,
+  passwordRepeat: 'Passwords differ.',
+  email: 'Not a valid email.',
 } as const;
 
 export const ACCOUNT_ROLES = ['user', 'admin'] as const;

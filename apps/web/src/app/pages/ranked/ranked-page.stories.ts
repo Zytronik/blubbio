@@ -5,12 +5,12 @@ import { RankedStore } from '../../core/ranked/ranked.store';
 import {
   MATCH_FOUND,
   MATCH_SNAPSHOT,
-  ROOM,
   UNRANKED_STANDING,
   RANKED_GAMES,
   RANKED_LEADERBOARD,
   STANDING,
 } from '../../../stories/sample-data';
+import { ROOM } from '../../../stories/sample-rooms';
 import { PHONE, deviceWith } from '../../../stories/play-device';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { withToaster } from '../../../stories/toaster';

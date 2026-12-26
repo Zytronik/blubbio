@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal, type Signal } from '@angular/core';
+import { mediaMatches } from '../media/media-matches';
 import { isTextField } from '../navigation/back-key';
 
 export type PlayBlocker = 'small screen' | 'no keyboard';
@@ -7,15 +8,6 @@ const TABLET_OR_LARGER = '(min-device-width: 600px) and (min-device-height: 600p
 const TOUCH_FIRST = '(pointer: coarse)';
 const MOUSE_OR_TRACKPAD = '(any-hover: hover)';
 const PHONE_OR_TABLET_BROWSER = /Android|iPhone|iPod/;
-
-function mediaMatches(query: string): Signal<boolean> {
-  const media = matchMedia(query);
-  const matches = signal(media.matches);
-  const update = (): void => matches.set(media.matches);
-  media.addEventListener('change', update);
-  inject(DestroyRef).onDestroy(() => media.removeEventListener('change', update));
-  return matches.asReadonly();
-}
 
 function realKeyPressed(): Signal<boolean> {
   const pressed = signal(false);

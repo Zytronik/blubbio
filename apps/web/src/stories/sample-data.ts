@@ -26,7 +26,6 @@ import type {
   MatchRecord,
   MatchSnapshot,
   ProfileGamesPage,
-  AdminRoom,
   AdminUserPage,
   AuthSession,
   LiveSolo,
@@ -38,8 +37,6 @@ import type {
   RankedPlayer,
   RankedStanding,
   Role,
-  Room,
-  RoomSummary,
   RunningGame,
   SoloLeaderboard,
   SoloLeaderboardEntry,
@@ -69,7 +66,7 @@ export const LONG_NAMED_ADMIN = {
   user: { ...SESSIONS.admin.user, username: 'WWWWWWWWWWWWWWW' },
 };
 
-function minutesAgo(minutes: number): string {
+export function minutesAgo(minutes: number): string {
   return new Date(Date.now() - minutes * 60_000).toISOString();
 }
 
@@ -161,76 +158,6 @@ export const HIGHSCORE_LEADERBOARD: SoloLeaderboard = {
   you: null,
 };
 
-export const ROOMS: RoomSummary[] = [
-  {
-    id: 'K4T9QZ',
-    name: "simitomorrow's room",
-    hostName: 'simitomorrow',
-    players: 1,
-    maxPlayers: 2,
-    status: 'waiting',
-  },
-  {
-    id: 'P2M7XA',
-    name: 'Sprint practice',
-    hostName: 'Guest-a8b3cd',
-    players: 2,
-    maxPlayers: 2,
-    status: 'waiting',
-  },
-  {
-    id: 'Z9R4WE',
-    name: 'Finals',
-    hostName: 'bubblequeen',
-    players: 2,
-    maxPlayers: 2,
-    status: 'playing',
-  },
-];
-
-export const ROOM: Room = {
-  id: 'K4T9QZ',
-  settings: { name: "Zytronik's room", maxPlayers: 8, isPrivate: false, firstTo: 3 },
-  game: { mode: 'standard', settings: VERSUS_SETTINGS },
-  hostId: SESSIONS.user.user.id,
-  players: [
-    {
-      id: SESSIONS.user.user.id,
-      username: 'Zytronik',
-      isGuest: false,
-      connected: true,
-      reconnectBy: null,
-      handling: DEFAULT_HANDLING,
-      playing: true,
-      ready: true,
-    },
-    {
-      id: 'guest-2',
-      username: 'Guest-a8b3cd',
-      isGuest: true,
-      connected: false,
-      reconnectBy: null,
-      handling: DEFAULT_HANDLING,
-      playing: true,
-      ready: false,
-    },
-    {
-      id: 'user-5',
-      username: 'popcorn',
-      isGuest: false,
-      connected: true,
-      reconnectBy: null,
-      handling: DEFAULT_HANDLING,
-      playing: false,
-      ready: false,
-    },
-  ],
-  status: 'waiting',
-  ranked: false,
-  season: null,
-  series: null,
-};
-
 export const MATCH_SNAPSHOT: MatchSnapshot = {
   start: {
     rulesVersion: GAME_RULES_VERSION,
@@ -314,80 +241,6 @@ export const RUNNING_GAMES: RunningGame[] = [
     player: { id: 'user-3', username: 'bubblequeen', isGuest: false },
     mode: 'survival',
     startedAt: minutesAgo(2.5),
-  },
-];
-
-export const ADMIN_ROOMS: AdminRoom[] = [
-  { ...ROOM, createdAt: minutesAgo(12), gameStartedAt: null, kicked: 0 },
-  {
-    id: 'X8V2LM',
-    settings: { name: 'Secret finals', maxPlayers: 4, isPrivate: true, firstTo: 3 },
-    game: { mode: 'sprint', settings: SPRINT_SETTINGS },
-    hostId: 'user-3',
-    players: [
-      {
-        id: 'user-3',
-        username: 'bubblequeen',
-        isGuest: false,
-        connected: true,
-        reconnectBy: null,
-        handling: DEFAULT_HANDLING,
-        playing: true,
-        ready: false,
-      },
-      {
-        id: 'user-4',
-        username: 'popcorn',
-        isGuest: false,
-        connected: true,
-        reconnectBy: null,
-        handling: DEFAULT_HANDLING,
-        playing: true,
-        ready: false,
-      },
-    ],
-    status: 'playing',
-    ranked: false,
-    season: null,
-    series: { playerIds: ['user-3', 'user-4'], wins: [1, 2], round: 4 },
-    createdAt: minutesAgo(25),
-    gameStartedAt: minutesAgo(3),
-    kicked: 1,
-  },
-  {
-    id: 'R4NK3D',
-    settings: { name: 'Ranked match', maxPlayers: 2, isPrivate: true, firstTo: 3 },
-    game: { mode: 'standard', settings: VERSUS_SETTINGS },
-    hostId: 'user-1',
-    players: [
-      {
-        id: 'user-1',
-        username: 'Zytronik',
-        isGuest: false,
-        connected: true,
-        reconnectBy: null,
-        handling: DEFAULT_HANDLING,
-        playing: true,
-        ready: true,
-      },
-      {
-        id: 'user-3',
-        username: 'bubblequeen',
-        isGuest: false,
-        connected: true,
-        reconnectBy: null,
-        handling: DEFAULT_HANDLING,
-        playing: true,
-        ready: true,
-      },
-    ],
-    status: 'playing',
-    ranked: true,
-    season: 75,
-    series: { playerIds: ['user-1', 'user-3'], wins: [2, 1], round: 4 },
-    createdAt: minutesAgo(6),
-    gameStartedAt: minutesAgo(1),
-    kicked: 0,
   },
 ];
 

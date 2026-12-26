@@ -45,6 +45,8 @@ const MOONS_FOR: Readonly<Record<GalaxyView, 'everyone' | 'players' | 'nobody'>>
   welcome: 'everyone',
   start: 'players',
   solo: 'nobody',
+  multi: 'nobody',
+  rooms: 'nobody',
   sprint: 'nobody',
   highscore: 'nobody',
   survival: 'nobody',

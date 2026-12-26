@@ -1,167 +1,842 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import { token } from 'styled-system/tokens';
+import { SCREEN_LIMITS } from '../../theme/screens';
+import { semanticTokens } from '../../theme/semantic-tokens';
+import { INK, Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawing';
 
 <Meta title="Foundations/Layout" />
 
-export const Row = ({ name, children }) => (
+export const greetingTop = semanticTokens.spacing.greetingTop.value;
+export const queueBottom = semanticTokens.spacing.queueBottom.value;
+
+export const valueOf = (path) => {
+  const value = token(path);
+  return /^[\d.]+(px|s|%)?$/.test(value) ? value : 'grows with the window';
+};
+
+export const Measure = ({ edge, size, at, name, before, small }) => {
+  const upright = edge === 'top' || edge === 'bottom';
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        [edge]: 0,
+        [upright ? 'left' : 'top']: at,
+        [upright ? 'height' : 'width']: size,
+        [upright ? 'width' : 'height']: '10px',
+        background: YELLOW,
+      }}
+    >
+      <b
+        style={{
+          position: 'absolute',
+          whiteSpace: 'nowrap',
+          fontSize: small ? '28px' : '38px',
+          lineHeight: 1,
+          padding: '8px 14px',
+          borderRadius: '12px',
+          background: YELLOW,
+          color: INK,
+          ...(upright
+            ? { [before ? 'right' : 'left']: '24px', top: '50%', translate: '0 -50%' }
+            : {
+                [edge]: edge === 'left' ? 'calc(100% + 14px)' : 0,
+                top: edge === 'left' ? '-22px' : '24px',
+              }),
+        }}
+      >
+        {name}
+      </b>
+    </div>
+  );
+};
+
+export const Part = ({ style, children }) => (
   <div
     style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: 'var(--spacing-stack)',
-      padding: 'var(--spacing-field) 0',
+      position: 'absolute',
+      display: 'grid',
+      placeItems: 'center',
+      borderRadius: '40px',
+      background: 'var(--colors-bg-raised)',
+      fontSize: '44px',
+      fontWeight: 800,
+      ...style,
     }}
   >
-    <code style={{ minWidth: '9rem' }}>{name}</code>
     {children}
   </div>
 );
 
-export const Bar = ({ width }) => (
-  <div
-    style={{
-      width,
-      height: 'var(--spacing-16)',
-      background: 'var(--colors-accent-default)',
-      borderRadius: 'var(--radii-sm)',
-    }}
-  />
+export const Screen = ({ name, width = 1440, height = 900, footer = true, children }) => (
+  <Item name={name}>
+    <div
+      style={{
+        '--stage': '1px',
+        '--spacing-above-key-hints': token('spacing.aboveKeyHints'),
+        zoom: 0.29,
+        position: 'relative',
+        width: `${width}px`,
+        height: `${height}px`,
+        borderRadius: '40px',
+        outline: `6px solid ${LINE}`,
+        overflow: 'hidden',
+      }}
+    >
+      {footer && (
+        <>
+          <Part
+            style={{
+              right: token('spacing.contentEnd'),
+              top: '22px',
+              width: '260px',
+              height: '64px',
+            }}
+          >
+            you
+          </Part>
+          <Part
+            style={{
+              right: token('spacing.contentEnd'),
+              bottom: '44px',
+              width: '300px',
+              height: '40px',
+              fontSize: '30px',
+            }}
+          >
+            keys
+          </Part>
+        </>
+      )}
+      {children}
+    </div>
+  </Item>
 );
 
-export const Box = ({ radius, shadow }) => (
+export const Title = ({ top, children }) => (
   <div
     style={{
-      width: '4rem',
-      height: '4rem',
-      background: 'var(--colors-bg-raised)',
-      borderRadius: radius,
-      boxShadow: shadow,
+      position: 'absolute',
+      left: '60px',
+      top,
+      fontFamily: 'var(--fonts-display)',
+      fontSize: '110px',
+      fontWeight: 800,
+      lineHeight: 1,
     }}
-  />
+  >
+    {children}
+  </div>
+);
+
+export const WINDOWS = [
+  { name: 'Phone', width: 390, height: 844, touch: true },
+  { name: 'Phone, sideways', width: 740, height: 340, touch: true },
+  { name: 'Tablet', width: 768, height: 1024, touch: true },
+  { name: 'Tablet, sideways', width: 1024, height: 768, touch: true },
+  { name: 'Laptop', width: 1280, height: 800 },
+  { name: 'Desktop', width: 1920, height: 1080 },
+];
+
+export const conditionsOf = ({ width, height, touch }) => {
+  const lying = width > height;
+  const wide = lying && width >= SCREEN_LIMITS.wideWidth && height >= SCREEN_LIMITS.wideHeight;
+  return [
+    wide && '_wide',
+    wide && height <= SCREEN_LIMITS.shortHeight && '_short',
+    lying && width >= SCREEN_LIMITS.sidewaysWidth && '_sideways',
+    height <= SCREEN_LIMITS.lowHeight ? '_low' : '_tall',
+    touch && '_touch',
+  ].filter(Boolean);
+};
+
+export const stageOf = (size) => {
+  const { width, height } = size;
+  if (conditionsOf(size).includes('_wide')) return Math.min(width / 1440, height / 900);
+  if (width >= 640) return Math.min(1.5, Math.max(0.82, height / 1000));
+  return Math.min(width / 390, 1.3);
+};
+
+export const WindowShape = (size) => (
+  <Item name={size.name} note={`${size.width} × ${size.height}`}>
+    <div
+      style={{
+        display: 'grid',
+        placeItems: 'center',
+        width: `${size.width / 14}px`,
+        height: `${size.height / 14}px`,
+        border: `2px solid ${STAR}`,
+        borderRadius: '6px',
+      }}
+    >
+      <div
+        style={{
+          width: `${(260 * stageOf(size)) / 14}px`,
+          aspectRatio: 1,
+          borderRadius: '50%',
+          background: PINK,
+        }}
+      />
+    </div>
+    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px' }}>
+      {conditionsOf(size).map((condition) => (
+        <code
+          key={condition}
+          style={{
+            padding: '2px 6px',
+            borderRadius: '6px',
+            background: 'var(--colors-bg-raised)',
+            fontSize: '11px',
+          }}
+        >
+          {condition}
+        </code>
+      ))}
+    </div>
+  </Item>
+);
+
+export const Gap = ({ name, sideways }) => (
+  <div
+    style={{
+      [sideways ? 'width' : 'height']: `var(--spacing-${name})`,
+      position: 'relative',
+      flexShrink: 0,
+      background: YELLOW,
+    }}
+  >
+    <b
+      style={{
+        position: 'absolute',
+        left: '100%',
+        top: '50%',
+        translate: '10px -50%',
+        whiteSpace: 'nowrap',
+        fontSize: '13px',
+        color: YELLOW,
+      }}
+    >
+      {!sideways &&
+        `${name} · ${token(token(`spacing.${name}`).replace('var(--spacing-', 'spacing.').replace(')', ''))}`}
+    </b>
+  </div>
+);
+
+export const Block = ({ height, children }) => (
+  <div
+    style={{
+      display: 'grid',
+      alignItems: 'center',
+      height: `${height}px`,
+      paddingInline: '12px',
+      background: 'var(--colors-bg-raised)',
+      fontSize: '13px',
+    }}
+  >
+    {children}
+  </div>
+);
+
+export const List = ({ name, rows, planets }) => (
+  <Item name={name} note={`${rows} rows${planets ? ' under the planets' : ''}`}>
+    <div
+      style={{
+        '--stage': '1px',
+        '--sizes-top-planets': token('sizes.topPlanets'),
+        zoom: 0.4,
+        containerType: 'size',
+        width: '300px',
+        height: '560px',
+        outline: `4px solid ${LINE}`,
+      }}
+    >
+      {planets && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            height: token('sizes.topPlanets'),
+          }}
+        >
+          {[80, 104, 72].map((width) => (
+            <Shape
+              key={width}
+              style={{
+                width: `${width}px`,
+                height: `${width}px`,
+                borderRadius: '50%',
+                background: YELLOW,
+              }}
+            />
+          ))}
+        </div>
+      )}
+      {Array.from({ length: rows }, (_, row) => (
+        <div
+          key={row}
+          style={{
+            height: token(`sizes.${name}`),
+            marginBottom: '6px',
+            borderRadius: '99px',
+            background: PINK,
+          }}
+        />
+      ))}
+    </div>
+  </Item>
 );
 
 # Layout
 
-Spacing, sizes, corners and shadows (`theme/tokens.ts`, `theme/semantic-tokens.ts`). Nothing
-uses margins: space comes from `gap` and padding.
+## Where things go
 
-## Spacing
+Yellow is the distance to the edge of the screen.
 
-Four semantic steps, the only ones between things:
+<Panel columns="repeat(auto-fit, minmax(420px, 1fr))">
+  <Screen name="A menu">
+    <Title top={token('spacing.menuTitleTop')}>multiplayer</Title>
+    <Part
+      style={{
+        left: '930px',
+        width: '450px',
+        top: token('spacing.pickedCardTop'),
+        height: '330px',
+        background: STAR,
+        color: INK,
+      }}
+    >
+      card
+    </Part>
+    <Part
+      style={{
+        left: '1210px',
+        top: '626px',
+        width: '150px',
+        height: '150px',
+        borderRadius: '50%',
+        background: PINK,
+      }}
+    >
+      go
+    </Part>
+    <Measure edge="top" at="60px" size={token('spacing.menuTitleTop')} name="menuTitleTop" />
+    <Measure
+      edge="top"
+      at="1020px"
+      size={token('spacing.pickedCardTop')}
+      name="pickedCardTop"
+      before
+    />
+    <Measure edge="right" at="500px" size={token('spacing.contentEnd')} name="contentEnd" />
+  </Screen>
+  <Screen name="A game mode">
+    <Title top={token('spacing.modeTitleTop')}>survival</Title>
+    <Part
+      style={{
+        left: '860px',
+        width: '520px',
+        top: token('spacing.pickedCardTop'),
+        bottom: token('spacing.aboveKeyHints'),
+      }}
+    >
+      leaderboard
+    </Part>
+    <Measure edge="top" at="60px" size={token('spacing.modeTitleTop')} name="modeTitleTop" />
+    <Measure
+      edge="bottom"
+      at="880px"
+      size={token('spacing.aboveKeyHints')}
+      name="aboveKeyHints"
+      before
+    />
+  </Screen>
+  <Screen name="Sprint">
+    <Title top={token('spacing.modeTitleTop')}>sprint</Title>
+    <Part
+      style={{
+        left: '760px',
+        width: '620px',
+        top: token('spacing.pickedCardTop'),
+        bottom: token('spacing.leaderboardEnd'),
+        background: STAR,
+        color: INK,
+      }}
+    >
+      leaderboard
+    </Part>
+    <Measure
+      edge="bottom"
+      at="800px"
+      size={token('spacing.leaderboardEnd')}
+      name="leaderboardEnd"
+      before
+    />
+  </Screen>
+  <Screen name="Start menu">
+    <Title top={greetingTop._wide}>where to?</Title>
+    <Part
+      style={{
+        left: '60px',
+        bottom: queueBottom._wide,
+        width: '420px',
+        height: '70px',
+        background: PINK,
+      }}
+    >
+      ranked queue
+    </Part>
+    <Measure edge="top" at="60px" size={greetingTop._wide} name="greetingTop" />
+    <Measure edge="bottom" at="500px" size={queueBottom._wide} name="queueBottom" />
+    <Measure edge="left" at="620px" size="60px" name="queueStart" />
+  </Screen>
+  <Screen name="Welcome" footer={false}>
+    <Title top="250px">blubb</Title>
+    <Part
+      style={{
+        left: '860px',
+        width: '520px',
+        top: token('spacing.cardTop'),
+        height: '700px',
+        background: STAR,
+        color: INK,
+      }}
+    >
+      log in
+    </Part>
+    <Measure edge="top" at="1000px" size={token('spacing.cardTop')} name="cardTop" />
+  </Screen>
+  <Screen name="On a phone" width={390} height={844} footer={false}>
+    <Part style={{ right: '20px', top: '16px', width: '90px', height: '56px' }}>you</Part>
+    <div
+      style={{
+        position: 'absolute',
+        left: '20px',
+        top: greetingTop.base,
+        fontSize: '56px',
+        fontWeight: 800,
+        rotate: '-3deg',
+      }}
+    >
+      where to?
+    </div>
+    <Part
+      style={{ insetInline: '20px', top: '430px', height: '330px', background: STAR, color: INK }}
+    >
+      card
+    </Part>
+    <Measure edge="top" at="24px" size={greetingTop.base} name="greetingTop" small />
+    <Measure edge="left" at="350px" size={token('spacing.20')} name="gutter" small />
+  </Screen>
+</Panel>
 
-<Row name="field">
-  <Bar width="var(--spacing-field)" /> a label to its control; list entries
-</Row>
-<Row name="stack">
-  <Bar width="var(--spacing-stack)" /> one control or field to the next
-</Row>
-<Row name="gutter">
-  <Bar width="var(--spacing-gutter)" /> page padding at the sides
-</Row>
-<Row name="section">
-  <Bar width="var(--spacing-section)" /> the parts of a screen
-</Row>
+## Which layout a window gets
 
-Inside components (button padding, toast offsets) the raw scale is used: `0 2 4 8 12 16 20 24 32 48 64` px.
+The same planet in every window. It grows with `--stage`.
+
+<Panel columns="repeat(auto-fit, minmax(125px, 1fr))">
+  {WINDOWS.map((size) => (
+    <WindowShape key={size.name} {...size} />
+  ))}
+</Panel>
+
+`_roomyList` looks at the list, not the window:
+
+<Panel columns="1fr 2fr">
+  <Item name="narrow list">
+    <Block height={40}>nova · 0:23.418</Block>
+  </Item>
+  <Item name="_roomyList" note="480 px and more: the date fits">
+    <Block height={40}>nova · 17 hours ago · 0:23.418</Block>
+  </Item>
+</Panel>
+
+## Space between things
+
+Never margins, only `gap` and padding.
+
+<Panel columns="1fr">
+  <div style={{ display: 'flex', width: 'min(420px, 60%)', outline: `1px solid ${LINE}` }}>
+    <Gap name="gutter" sideways />
+    <div style={{ flex: 1 }}>
+      <Block height={24}>Username</Block>
+      <Gap name="field" />
+      <Block height={44}>text field</Block>
+      <Gap name="stack" />
+      <Block height={44}>next text field</Block>
+      <Gap name="section" />
+      <Block height={70}>next part of the screen</Block>
+    </div>
+  </div>
+  <div style={{ fontSize: '13px', color: YELLOW }}>
+    <b>← gutter · {token('spacing.20')}</b> at the side of the page
+  </div>
+</Panel>
+
+Inside components:
+
+<Panel columns="repeat(auto-fit, minmax(56px, 1fr))">
+  {[2, 4, 8, 12, 16, 20, 24, 32, 48, 64].map((size) => (
+    <Item key={size} name={size}>
+      <Shape
+        style={{
+          width: `var(--spacing-${size})`,
+          height: `var(--spacing-${size})`,
+          background: YELLOW,
+        }}
+      />
+    </Item>
+  ))}
+  <Item name="onPlanet" note="7% of the planet">
+    <Shape
+      style={{
+        width: '90px',
+        height: '90px',
+        borderRadius: '50%',
+        containerType: 'inline-size',
+        background: PINK,
+        color: STAR,
+        fontSize: '11px',
+      }}
+    >
+      <div
+        style={{
+          width: '100%',
+          boxSizing: 'border-box',
+          borderInline: `${token('spacing.onPlanet')} solid ${YELLOW}`,
+          textAlign: 'center',
+        }}
+      >
+        room
+      </div>
+    </Shape>
+  </Item>
+</Panel>
 
 ## Sizes
 
-| Token                      | Value           | For                                                  |
-| -------------------------- | --------------- | ---------------------------------------------------- |
-| `control` / `controlSm`    | 44 / 32 px      | height of inputs and buttons, small buttons          |
-| `spinner`                  | 16 px           | the loading ring                                     |
-| `dot`                      | 10 px           | an online dot                                        |
-| `icon` / `iconLg`          | 20 / 28 px      | icons in buttons, the icon of a toast                |
-| `toastPlanet`              | 52 px           | the planet behind a toast's icon                     |
-| `avatar`                   | 96 px           | profile pictures                                     |
-| `avatarSm`                 | 32 px           | profile pictures in lists and the badge              |
-| `avatarBadge`              | 44 px           | the profile picture in the galaxy's badge            |
-| `keySlot`                  | 112 px          | a key binding's button                               |
-| `slider`                   | 200 px          | a settings slider                                    |
-| `colorWheel`               | 240 px          | the bubble color picker's wheel                      |
-| `practiceBoard`            | 340 px          | the practice board's width on Settings               |
-| `practiceBoardHeight`      | 400 px          | the practice board's height on Settings              |
-| `numberInput`              | 96 px           | a number in the admin's game settings                |
-| `seekBar`                  | 80 px           | the replay's seek bar with its graph                 |
-| `sidebar`                  | 300 px          | the side columns of the replay screen                |
-| `panel`                    | 420 px          | the reset form                                       |
-| `toast` / `toastSm`        | 480 / 320 px    | toasts, toasts in windows under 1280 px              |
-| `dialog` / `dialogMax`     | 520 px / 85 dvh | dialogs; their content scrolls past the height       |
-| `notice`                   | 68 px or more   | Welcome's title, and the passkey hint in its place   |
-| `records`                  | 88 to 104 px    | the records in a game mode's card                    |
-| `yourBest`                 | 93 px or more   | the box with your best run on a mode's page          |
-| `run`                      | 30 px or more   | a run in a mode's leaderboard on phones              |
-| `runOfTen`, `runOfEleven`  | 20 px or more   | the same on wide screens: ten, or ten and yours, fit |
-| `topPlanets`               | 214 units       | the row of Highscore's three planets                 |
-| `runOfSeven`, `runOfEight` | 20 px or more   | the same below Highscore's three planets             |
-| `pill`                     | 44 px or more   | the galaxy's buttons, fields and badge controls      |
-| `stage`                    | 900 units       | the height the galaxy pages are drawn for            |
-| `page`                     | 1080 px         | every page's content                                 |
-| `full` / `screen`          | 100 % / 100 dvh |                                                      |
+Real size:
 
-The spacing `cardTop` puts Welcome's card in the middle of a tall window and near the top of a low one.
-`greetingTop` keeps the Start menu's greeting and Singleplayer's title under the badge on phones, and
-`soloTitleTop` leaves room above Singleplayer's tilted title. `pickedCardTop` keeps the picked planet's card
-under the badge on wide screens, `modeTitleTop` a mode's page title above its planet, `aboveKeyHints`
-ends a tall list over the key hints, `leaderboardEnd` ends Sprint's card, and `contentEnd` is the right edge that badge, cards and key hints share. `queueBottom` and `queueStart`
-put the ranked queue above the galaxy's moons.
+<Panel columns="repeat(auto-fit, minmax(120px, 1fr))">
+  {['dot', 'spinner', 'icon', 'iconLg', 'toastPlanet'].map((name) => (
+    <Item key={name} name={name} note={valueOf(`sizes.${name}`)}>
+      <Shape
+        style={{
+          width: token.var(`sizes.${name}`),
+          height: token.var(`sizes.${name}`),
+          borderRadius: '50%',
+          background: name === 'spinner' ? 'none' : TEAL,
+          border: name === 'spinner' ? `2px dashed ${STAR}` : undefined,
+        }}
+      />
+    </Item>
+  ))}
+  {['avatarSm', 'avatarBadge', 'avatar'].map((name) => (
+    <Item key={name} name={name} note={valueOf(`sizes.${name}`)}>
+      <Shape
+        style={{
+          width: token(`sizes.${name}`),
+          height: token(`sizes.${name}`),
+          borderRadius: '50%',
+          overflow: 'hidden',
+          background: LINE,
+        }}
+      >
+        <svg viewBox="0 0 40 40" width="100%" fill={STAR}>
+          <circle cx="20" cy="15" r="7" />
+          <circle cx="20" cy="38" r="14" />
+        </svg>
+      </Shape>
+    </Item>
+  ))}
+  {[
+    ['controlSm', 'small button'],
+    ['control', 'button'],
+    ['pill', 'galaxy button'],
+  ].map(([name, text]) => (
+    <Item key={name} name={name} note={valueOf(`sizes.${name}`)}>
+      <Shape
+        style={{
+          height: token.var(`sizes.${name}`),
+          paddingInline: '16px',
+          borderRadius: '99px',
+          fontSize: '13px',
+          fontWeight: 800,
+        }}
+      >
+        {text}
+      </Shape>
+    </Item>
+  ))}
+</Panel>
 
-The galaxy's sizes are in `--stage`, a unit of the drawing on this screen. It goes by the window's
-width on phones, by its height on upright tablets, and by both on wide screens (`_wide`). `_touch` is
-for devices that can't hover: they see no key hints. The profile preview goes by its own three:
-`_sideways` lays it out in width, `_low` tightens it for a phone held sideways, `_tall` is everything higher.
-`_roomyList` asks the list, not the window, whether a leaderboard row has room for its date.
+Smaller than real:
 
-Aspect ratios: `banner` (1920 / 170) is the profile banner, `preview` and `previewSm` the profile preview's panel on wide screens and phones.
+<Panel columns="repeat(auto-fit, minmax(130px, 1fr))">
+  <Item name="slider" note={valueOf('sizes.slider')}>
+    <div
+      style={{
+        zoom: 0.4,
+        display: 'grid',
+        alignContent: 'center',
+        width: token('sizes.slider'),
+        height: '12px',
+        borderRadius: '9px',
+        background: LINE,
+      }}
+    >
+      <Shape
+        style={{
+          width: '32px',
+          height: '32px',
+          marginLeft: '60%',
+          borderRadius: '50%',
+          background: PINK,
+        }}
+      />
+    </div>
+  </Item>
+  <Item name="keySlot" note={valueOf('sizes.keySlot')}>
+    <Shape
+      style={{
+        zoom: 0.4,
+        width: token('sizes.keySlot'),
+        height: '44px',
+        borderRadius: '8px',
+        fontSize: '24px',
+      }}
+    >
+      Space
+    </Shape>
+  </Item>
+  <Item name="numberInput" note={valueOf('sizes.numberInput')}>
+    <Shape
+      style={{
+        zoom: 0.4,
+        width: token('sizes.numberInput'),
+        height: '44px',
+        borderRadius: '8px',
+        fontSize: '24px',
+      }}
+    >
+      100
+    </Shape>
+  </Item>
+  <Item name="colorWheel" note={valueOf('sizes.colorWheel')}>
+    <Shape
+      style={{
+        zoom: 0.4,
+        width: token('sizes.colorWheel'),
+        height: token('sizes.colorWheel'),
+        borderRadius: '50%',
+        background: 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
+      }}
+    />
+  </Item>
+  <Item
+    name="practiceBoard × practiceBoardHeight"
+    note={`${token('sizes.practiceBoard')} × ${token('sizes.practiceBoardHeight')}`}
+  >
+    <Shape
+      style={{
+        zoom: 0.4,
+        width: token('sizes.practiceBoard'),
+        height: token('sizes.practiceBoardHeight'),
+        alignContent: 'start',
+        background: 'var(--colors-bg-raised)',
+      }}
+    >
+      {[8, 7, 8].map((bubbles, row) => (
+        <div key={row} style={{ display: 'flex' }}>
+          {Array.from({ length: bubbles }, (_, at) => (
+            <Shape
+              key={at}
+              style={{
+                width: '42px',
+                height: '40px',
+                borderRadius: '50%',
+                background: [PINK, TEAL, YELLOW][(at + row) % 3],
+              }}
+            />
+          ))}
+        </div>
+      ))}
+    </Shape>
+  </Item>
+  <Item name="seekBar" note={`${token('sizes.seekBar')} high`}>
+    <svg
+      viewBox="0 0 300 80"
+      width="150"
+      height="40"
+      style={{ background: 'var(--colors-bg-raised)' }}
+    >
+      <path
+        d="M0 70L40 40L80 55L130 20L180 45L230 10L300 35"
+        fill="none"
+        stroke={TEAL}
+        strokeWidth="5"
+      />
+      <path d="M150 0V80" stroke={STAR} strokeWidth="5" />
+    </svg>
+  </Item>
+</Panel>
 
-## Corners and shadows
+Widths, to scale:
 
-<Row name="radii.sm">
-  <Box radius="var(--radii-sm)" />
-</Row>
-<Row name="radii.md">
-  <Box radius="var(--radii-md)" /> panels, dialogs
-</Row>
-<Row name="radii.toast">
-  <Box radius="var(--radii-toast)" /> toasts
-</Row>
-<Row name="radii.mode">
-  <Box radius="var(--radii-mode)" /> the cards on a mode's page
-</Row>
-<Row name="radii.card">
-  <Box radius="var(--radii-card)" /> the galaxy's cards
-</Row>
-<Row name="radii.full">
-  <Box radius="var(--radii-full)" /> pills, avatars, spinners
-</Row>
-<Row name="shadows.raised">
-  <Box radius="var(--radii-md)" shadow="var(--shadows-raised)" /> panels and dialogs above the page
-</Row>
+<Panel columns="1fr">
+  {[
+    ['page', 'every page’s content'],
+    ['dialog', 'dialogs'],
+    ['toast', 'toasts'],
+    ['panel', 'the reset form'],
+    ['toastSm', 'toasts under 1280 px'],
+    ['sidebar', 'beside a replay'],
+  ].map(([name, use]) => (
+    <div
+      key={name}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        height: '36px',
+        marginBlock: '-12px',
+        whiteSpace: 'nowrap',
+        fontSize: '13px',
+      }}
+    >
+      <div
+        style={{
+          width: `${(parseInt(token(`sizes.${name}`)) / 1080) * 70}%`,
+          flexShrink: 0,
+          height: '100%',
+          marginInlineEnd: '12px',
+          borderRadius: '8px',
+          background: TEAL,
+        }}
+      />
+      <span>
+        <b>{name}</b> · {token(`sizes.${name}`)} · {use}
+      </span>
+    </div>
+  ))}
+</Panel>
 
-The galaxy's hard shadows: `pop` under buttons (`popIn` on hover, pressed halfway), `wordmark`,
-`toastSuccess` and `toastError`. The layer styles `planetCard` (a card's shadow), `planetTitle`
-(a tilted title's, half as deep on phones), `planetPop` (a smaller one in the color `--pop`), `planetPopIn` (pressed halfway into it, on hover) and `planetRing` (around the go and round play buttons) take the picked planet's color, `--planet`, and the size `hardShadow`.
+Heights:
 
-Borders `thin` 1 px, `thick` 2 px (focus ring, selected tab) and `heavy` 3 px (the galaxy's buttons
-and fields). Opacity `inactive` 0.4 for disabled controls, `muted` 0.75 on hover, `glow` 0.25 for a
-picked planet's halo, `hidden` 0.
+<Panel>
+  <Item name="screen" note="the whole window">
+    <div style={{ width: '150px', height: '94px', background: PINK }} />
+  </Item>
+  <Item name="stage" note="900 units, what a page is drawn on">
+    <div
+      style={{
+        display: 'grid',
+        placeItems: 'center',
+        width: '150px',
+        height: '94px',
+        outline: `1px solid ${STAR}`,
+      }}
+    >
+      <div style={{ width: '125px', height: '78px', background: PINK }} />
+    </div>
+  </Item>
+  <Item name="dialogMax" note="85% of the window, then it scrolls">
+    <div
+      style={{
+        display: 'grid',
+        placeItems: 'center',
+        width: '150px',
+        height: '94px',
+        outline: `1px solid ${STAR}`,
+      }}
+    >
+      <div style={{ width: '60px', height: '85%', background: PINK }} />
+    </div>
+  </Item>
+  <Item name="full" note="100% of its parent">
+    <div
+      style={{
+        width: '150px',
+        height: '94px',
+        padding: '8px',
+        boxSizing: 'border-box',
+        outline: `1px dashed ${STAR}`,
+      }}
+    >
+      <div style={{ height: '100%', background: PINK }} />
+    </div>
+  </Item>
+</Panel>
 
-Layer styles (`theme/layer-styles.ts`): `muted` for secondary text, `backdrop` behind dialogs,
-`focusRing` on whatever has keyboard focus, `farStars`, `nearStars` and `sparks` for the galaxy's sky, `run` and `yourRun` for its leaderboard's rows, `holeLight` for Survival's black hole and `bubble` for what drifts around it and past Sprint's planet.
+These grow with the window:
 
-## Layers
+<Panel columns="repeat(auto-fit, minmax(150px, 1fr))">
+  {[
+    ['notice', 'Welcome’s title'],
+    ['records', 'the records in a card'],
+    ['yourBest', 'your best run'],
+    ['run', 'a run, on phones'],
+    ['topPlanets', 'Highscore’s first three'],
+  ].map(([name, use]) => (
+    <Item key={name} name={name} note={use}>
+      <Shape
+        style={{
+          width: '100%',
+          height: token.var(`sizes.${name}`),
+          borderRadius: name === 'run' ? '99px' : '24px',
+          background: TEAL,
+        }}
+      />
+    </Item>
+  ))}
+</Panel>
 
-`zIndex`: `behind` -1 (the galaxy's sky), `raised` 10 (the user badge), `overlay` 1000 (dialogs), `toast` 1300.
+A leaderboard always fits its rows:
 
-## Motion
+<Panel columns="repeat(auto-fit, minmax(150px, 1fr))">
+  <List name="runOfTen" rows={10} />
+  <List name="runOfEleven" rows={11} />
+  <List name="runOfSeven" rows={7} planets />
+  <List name="runOfEight" rows={8} planets />
+</Panel>
 
-`fadeIn` and `slideIn` (0.3 s) for things that appear, `toast` (0.55 s, with a bounce) for toasts,
-`spin` (0.8 s) for spinners. Hover and
-focus changes take `fast` (0.15 s).
+Shapes:
 
-In the galaxy a page's parts arrive shortly after one another, 40 to 80 ms apart, with small moves:
-`ascend` (the horizon), `pop` (planets, moons), `rise` (texts) and `glideIn` (cards, buttons, the
-badge). `glideRight` brings a leaderboard's rows in from the left, one after another. `after` says when, in ms: `css({ animationStyle: 'pop', after: 120 })`. `fromLeft`,
-`fromRight`, `toLeft` and `toRight` slide the Welcome card's views past each other. `flyPast` and
-`fadeOut` take the old page away, and `drift`, `planet` and `twinkle` keep the sky alive; `adrift` lets the profile preview's planets and picture sway, by a share of their own size (`--float-to`, `--float-tilt`, `--float-time`); its panel comes with `panelIn` and leaves with `fadeOutSlow`; `pulse` beats the open black hole. `ring` swings the bell once on hover. The flight
-takes `flight` (1.25 s), picking a planet `pick` (0.55 s). Arrivals ease with
-`glide`, picking and hovering with `spring` (a small bounce). Players who ask for less motion get none.
+<Panel columns="auto auto auto">
+  {[
+    ['round', 'a room', 90],
+    ['preview', 'profile preview', 150],
+    ['previewSm', 'on phones', 80],
+  ].map(([name, use, width]) => (
+    <Item key={name} name={name} note={use}>
+      <Shape
+        style={{
+          width: `${width}px`,
+          aspectRatio: token(`aspectRatios.${name}`),
+          borderRadius: name === 'round' ? '50%' : '12px',
+          background: TEAL,
+        }}
+      />
+    </Item>
+  ))}
+  <Item wide name="banner" note="profile banner">
+    <Shape style={{ width: '100%', aspectRatio: token('aspectRatios.banner'), background: TEAL }} />
+  </Item>
+</Panel>
+
+## Corners
+
+<Panel columns="repeat(auto-fit, minmax(130px, 1fr))">
+  {[
+    ['sm', 'small things'],
+    ['md', 'panels, dialogs'],
+    ['toast', 'toasts'],
+    ['mode', 'cards of a game mode'],
+    ['card', 'galaxy cards'],
+    ['full', 'pills, avatars'],
+  ].map(([name, use]) => (
+    <Item key={name} name={name} note={use}>
+      <Shape style={{ width: '130px', height: '90px', borderRadius: `var(--radii-${name})` }} />
+    </Item>
+  ))}
+</Panel>

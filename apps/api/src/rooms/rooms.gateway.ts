@@ -634,8 +634,18 @@ export class RoomsGateway
     if (result.ok) {
       this.server.in(playerChannel(player.id)).socketsJoin(roomChannel(result.room.id));
       this.broadcast(result.room);
+      if (!player.isGuest) {
+        this.listRank(player.id).catch((error: unknown) =>
+          this.logger.error("A player's rank didn't load", error),
+        );
+      }
     }
     return result;
+  }
+
+  private async listRank(playerId: string): Promise<void> {
+    const rank = await this.ranked.rank(playerId);
+    if (rank && this.rooms.setRank(playerId, rank)) this.broadcastListing();
   }
 
   private leaveRoom(playerId: string): void {

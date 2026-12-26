@@ -1,18 +1,21 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { SOLO_MODES, type SoloMode } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
-import { Galaxy, type LonePlanet } from '../../core/galaxy/galaxy';
+import { Galaxy, MULTI_PLACES, type PlanetName, type SkyBody } from '../../core/galaxy/galaxy';
 import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import {
+  BACKDROPS,
+  BODIES,
   CLOSE_UPS,
   CONSTELLATIONS,
   FLUNG_BUBBLES,
   HOME,
   HOME_SIZE,
-  MODES,
+  LAYERS,
+  MENU_ORBITS,
   ORBITS,
   PASSED_BUBBLES,
-  PLANETS,
+  PICKED_IN_A_GROUP,
   PLANET_SIZE,
   PULLED_BUBBLES,
   PULL_RINGS,
@@ -28,18 +31,6 @@ const flight = css.raw({
   transitionTimingFunction: 'flight',
 });
 const layer = css.raw(flight, { pos: 'absolute', inset: '0', w: 'full', h: 'full' });
-const horizon = css.raw(flight, {
-  pos: 'absolute',
-  stageX: { base: -785, _wide: -260 },
-  stageY: { base: 640, _wide: 560 },
-  stageW: 1960,
-  stageH: 1960,
-  rounded: 'full',
-  bg: 'sky.horizon',
-  animationStyle: 'ascend',
-});
-const farStars = css.raw(flight, { layerStyle: 'farStars', pos: 'absolute', inset: '0' });
-const nearStars = css.raw(flight, { layerStyle: 'nearStars', pos: 'absolute', inset: '0' });
 const placed = css.raw(flight, {
   pos: 'absolute',
   start: '0',
@@ -48,10 +39,16 @@ const placed = css.raw(flight, {
 });
 const sceneAround = css.raw(placed, { stageW: 1440, stageH: 900 });
 const planet = css.raw(placed, { stageW: 200, stageH: 200, animationStyle: 'drift' });
-const MULTIPLAYER = css.raw({
+const RANKED = css.raw({
   '--float-time': '6.5s',
   '--float-to': '0 -11px',
   '--float-tilt': '6deg',
+});
+const ROOMS = css.raw({
+  transitionDuration: '{durations.flight}, {durations.pick}',
+  '--float-time': '8.5s',
+  '--float-to': '6px 5px',
+  '--float-tilt': '-6deg',
 });
 const CONFIG = css.raw({
   '--float-time': '11s',
@@ -74,13 +71,12 @@ const SURVIVAL = css.raw({
   '--float-tilt': '10deg',
 });
 const floating = css.raw({ pos: 'relative', w: 'full', h: 'full', animationStyle: 'planet' });
-const pick = css.raw({
-  w: 'full',
-  h: 'full',
-  transitionProperty: 'transform',
-  transitionDuration: 'pick',
-  transitionTimingFunction: 'spring',
-});
+
+const INSIDE: Readonly<Record<PlanetName, readonly SkyBody[]>> = {
+  multiplayer: MULTI_PLACES,
+  singleplayer: SOLO_MODES,
+  config: ['config'],
+};
 
 interface Scene {
   at: ReturnType<typeof sceneOf>;
@@ -100,11 +96,13 @@ function around(mode: SoloMode, degrees: number): Scene {
   template: `
     @if (galaxy.view(); as view) {
       <div data-galaxy aria-hidden="true" [class]="styles.root" [animate.leave]="styles.leaving">
-        <div [class]="styles.farStars[view]"></div>
-        <div [class]="styles.nearStars[view]"><div [class]="styles.sparks"></div></div>
+        <div [class]="styles.farStars" [style.transform]="backdrops[view].farStars"></div>
+        <div [class]="styles.nearStars" [style.transform]="backdrops[view].nearStars">
+          <div [class]="styles.sparks"></div>
+        </div>
         <div [class]="styles.stage">
-          <div [class]="styles.horizon[view]"></div>
-          <div [class]="styles.whileWelcome[view]">
+          <div [class]="styles.horizon" [style.transform]="backdrops[view].horizon"></div>
+          <div [class]="styles.shown" [style]="layers.welcome[view]">
             <svg viewBox="0 0 1440 900" [class]="styles.wide">
               <ellipse
                 cx="720"
@@ -125,7 +123,7 @@ function around(mode: SoloMode, degrees: number): Scene {
               }
             </svg>
           </div>
-          <div [class]="styles.whileStart[view]">
+          <div [class]="styles.shown" [style]="layers.start[view]">
             @for (system of orbits; track system.shape) {
               <svg [attr.viewBox]="system.viewBox" [class]="styles[system.shape]">
                 <g [attr.transform]="'rotate(-10 ' + system.x + ' ' + system.y + ')'">
@@ -143,19 +141,21 @@ function around(mode: SoloMode, degrees: number): Scene {
               </svg>
             }
           </div>
-          <div [class]="styles.whileSolo[view]">
-            <svg viewBox="0 0 1440 900" [class]="styles.wide">
-              <ellipse
-                cx="400"
-                cy="520"
-                rx="750"
-                ry="260"
-                transform="rotate(-18 400 520)"
-                stroke-width="2"
-                [class]="styles.orbit"
-              />
-            </svg>
-          </div>
+          @for (orbit of menuOrbits; track orbit) {
+            <div [class]="styles.shown" [style]="orbit.layer[view]">
+              <svg viewBox="0 0 1440 900" [class]="styles.wide">
+                <ellipse
+                  [attr.cx]="orbit.x"
+                  [attr.cy]="orbit.y"
+                  [attr.rx]="orbit.rx"
+                  [attr.ry]="orbit.ry"
+                  [attr.transform]="'rotate(' + orbit.tilt + ' ' + orbit.x + ' ' + orbit.y + ')'"
+                  stroke-width="2"
+                  [class]="styles.orbit"
+                />
+              </svg>
+            </div>
+          }
           @for (scene of orbitScenes; track scene) {
             <div [class]="styles.sceneAround" [style]="scene.at[view]">
               <svg viewBox="0 0 1440 900" [class]="styles.scene">
@@ -238,26 +238,21 @@ function around(mode: SoloMode, degrees: number): Scene {
               </svg>
             </div>
           </div>
-          @for (planet of planets; track planet) {
-            @let picked = view === 'start' && galaxy.picked() === planet;
-            <div [class]="styles.planets[planet]" [style]="planetAt[planet][view]">
-              <div [class]="picked ? styles.picked : styles.resting">
-                <div [class]="styles.floating[planet]">
-                  <app-planet [name]="planet" [picked]="picked" />
-                </div>
-              </div>
-            </div>
-          }
-          @for (mode of modes; track mode) {
-            @let picked =
-              view === 'solo'
-                ? galaxy.pickedMode() === mode
-                : view === 'start' && galaxy.picked() === 'singleplayer';
-            <div [class]="styles.modes[mode]" [style]="modeAt[mode][view]">
-              <div [class]="picked ? styles.pickedMode : styles.resting">
-                <div [class]="view === 'survival' && mode === view ? styles.pulsing : styles.still">
-                  <div [class]="styles.floating[mode]">
-                    <app-planet [name]="mode" [picked]="picked" [closeUp]="view === mode" />
+          @for (body of bodies; track body) {
+            @let picked = pickedBodies().includes(body);
+            <div
+              [class]="
+                body === 'rooms' && view === 'multi' ? styles.roomsBack : styles.bodies[body]
+              "
+              [style]="bodyAt[body][view]"
+            >
+              <div
+                [class]="styles.pick"
+                [style.scale]="picked ? (body === 'config' ? pickedAlone : pickedInAGroup) : null"
+              >
+                <div [class]="view === 'survival' && body === view ? styles.pulsing : styles.still">
+                  <div [class]="styles.floating[body]">
+                    <app-planet [name]="body" [picked]="picked" [closeUp]="view === body" />
                   </div>
                 </div>
               </div>
@@ -270,8 +265,24 @@ function around(mode: SoloMode, degrees: number): Scene {
 })
 export class GalaxySky {
   protected readonly galaxy = inject(Galaxy);
-  protected readonly planets: readonly LonePlanet[] = ['multiplayer', 'config'];
-  protected readonly modes = SOLO_MODES;
+  protected readonly bodies: readonly SkyBody[] = [...MULTI_PLACES, 'config', ...SOLO_MODES];
+  protected readonly pickedBodies = computed<readonly SkyBody[]>(() => {
+    switch (this.galaxy.view()) {
+      case 'start':
+        return INSIDE[this.galaxy.picked()];
+      case 'solo':
+        return [this.galaxy.pickedMode()];
+      case 'multi':
+        return [this.galaxy.pickedPlace()];
+      default:
+        return [];
+    }
+  });
+  protected readonly pickedAlone = 1.4;
+  protected readonly pickedInAGroup = PICKED_IN_A_GROUP;
+  protected readonly backdrops = BACKDROPS;
+  protected readonly layers = LAYERS;
+  protected readonly menuOrbits = MENU_ORBITS;
   protected readonly constellations = CONSTELLATIONS.map((group) => {
     const across = group.stars.map(([x]) => x);
     return {
@@ -294,14 +305,13 @@ export class GalaxySky {
   protected readonly rings = PULL_RINGS;
   protected readonly pulledBubbles = PULLED_BUBBLES;
   protected readonly homeAt = placeOf(HOME, HOME_SIZE);
-  protected readonly planetAt = {
-    multiplayer: placeOf(PLANETS.multiplayer, PLANET_SIZE),
-    config: placeOf(PLANETS.config, PLANET_SIZE),
-  };
-  protected readonly modeAt = {
-    sprint: placeOf(MODES.sprint, PLANET_SIZE),
-    highscore: placeOf(MODES.highscore, PLANET_SIZE),
-    survival: placeOf(MODES.survival, PLANET_SIZE),
+  protected readonly bodyAt = {
+    ranked: placeOf(BODIES.ranked, PLANET_SIZE),
+    rooms: placeOf(BODIES.rooms, PLANET_SIZE),
+    config: placeOf(BODIES.config, PLANET_SIZE),
+    sprint: placeOf(BODIES.sprint, PLANET_SIZE),
+    highscore: placeOf(BODIES.highscore, PLANET_SIZE),
+    survival: placeOf(BODIES.survival, PLANET_SIZE),
   };
 
   protected readonly styles = {
@@ -317,22 +327,8 @@ export class GalaxySky {
       bg: 'bg.canvas',
     }),
     leaving: css({ animation: 'fadeOut' }),
-    farStars: {
-      welcome: css(farStars, { transform: 'scale(1.1)' }),
-      start: css(farStars, { transform: 'translate(-2%, -3%) scale(1.16)' }),
-      solo: css(farStars, { transform: 'translate(-4%, -6%) scale(1.4)' }),
-      sprint: css(farStars, { transform: 'translate(-2%, -10%) scale(1.7)' }),
-      highscore: css(farStars, { transform: 'translate(2%, -4%) scale(1.7)' }),
-      survival: css(farStars, { transform: 'translate(4%, -8%) scale(1.7)' }),
-    },
-    nearStars: {
-      welcome: css(nearStars, { transform: 'scale(1.2)' }),
-      start: css(nearStars, { transform: 'translate(-6%, -9%) scale(1.45)' }),
-      solo: css(nearStars, { transform: 'translate(-10%, -20%) scale(2.2)' }),
-      sprint: css(nearStars, { transform: 'translate(-6%, -30%) scale(3)' }),
-      highscore: css(nearStars, { transform: 'translate(6%, -12%) scale(3)' }),
-      survival: css(nearStars, { transform: 'translate(10%, -25%) scale(3)' }),
-    },
+    farStars: css(flight, { layerStyle: 'farStars', pos: 'absolute', inset: '0' }),
+    nearStars: css(flight, { layerStyle: 'nearStars', pos: 'absolute', inset: '0' }),
     sparks: css({ layerStyle: 'sparks', w: 'full', h: 'full', animation: 'twinkle' }),
     stage: css({
       pos: 'relative',
@@ -340,62 +336,16 @@ export class GalaxySky {
       stageW: { base: 390, _wide: 1440 },
       stageH: { base: 844, _wide: 900 },
     }),
-    horizon: {
-      welcome: css(horizon),
-      start: css(horizon, { transform: 'translateY(25%)' }),
-      solo: css(horizon, { transform: 'translateY(60%)' }),
-      sprint: css(horizon, { transform: 'translateY(100%)' }),
-      highscore: css(horizon, { transform: 'translateY(100%)' }),
-      survival: css(horizon, { transform: 'translateY(100%)' }),
-    },
-    whileWelcome: {
-      welcome: css(layer),
-      start: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
-      solo: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
-      sprint: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
-      highscore: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
-      survival: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
-    },
-    whileStart: {
-      welcome: css(layer, { opacity: 'hidden', transform: 'scale(0.4)' }),
-      start: css(layer),
-      solo: css(layer, { opacity: 'hidden', transform: 'scale(4)', transformOrigin: '57% 58%' }),
-      sprint: css(layer, { opacity: 'hidden', transform: 'scale(4)', transformOrigin: '57% 58%' }),
-      highscore: css(layer, {
-        opacity: 'hidden',
-        transform: 'scale(4)',
-        transformOrigin: '57% 58%',
-      }),
-      survival: css(layer, {
-        opacity: 'hidden',
-        transform: 'scale(4)',
-        transformOrigin: '57% 58%',
-      }),
-    },
-    whileSolo: {
-      welcome: css(layer, {
-        opacity: 'hidden',
-        transform: 'scale(0.2)',
-        transformOrigin: '57% 58%',
-      }),
-      start: css(layer, { opacity: 'hidden', transform: 'scale(0.2)', transformOrigin: '57% 58%' }),
-      solo: css(layer, { transformOrigin: '57% 58%' }),
-      sprint: css(layer, {
-        opacity: 'hidden',
-        transform: 'translate(20%, 20%) scale(2)',
-        transformOrigin: '57% 58%',
-      }),
-      highscore: css(layer, {
-        opacity: 'hidden',
-        transform: 'translate(-10%, -12%) scale(2)',
-        transformOrigin: '57% 58%',
-      }),
-      survival: css(layer, {
-        opacity: 'hidden',
-        transform: 'translateX(-24%) scale(2)',
-        transformOrigin: '57% 58%',
-      }),
-    },
+    horizon: css(flight, {
+      pos: 'absolute',
+      stageX: { base: -785, _wide: -260 },
+      stageY: { base: 640, _wide: 560 },
+      stageW: 1960,
+      stageH: 1960,
+      rounded: 'full',
+      bg: 'sky.horizon',
+      animationStyle: 'ascend',
+    }),
     sceneAround: css(sceneAround),
     pull: cx(PLANET_COLORS.survival, css(sceneAround)),
     scene: css({ w: 'full', h: 'full', overflow: 'visible' }),
@@ -433,23 +383,28 @@ export class GalaxySky {
     name: css({ fill: 'sky.name', textStyle: 'galaxy.star' }),
     logo: css({ fill: 'sky.ink', textStyle: 'galaxy.logo' }),
     home: css(placed, { stageW: 260, stageH: 260, color: 'sky.star' }),
-    planets: {
-      multiplayer: css(planet, MULTIPLAYER),
+    bodies: {
+      ranked: css(planet, RANKED),
+      rooms: css(planet, ROOMS),
       config: css(planet, CONFIG),
-    },
-    modes: {
       sprint: css(planet, SPRINT),
       highscore: css(planet, HIGHSCORE),
       survival: css(planet, SURVIVAL),
     },
-    resting: css(pick),
-    picked: css(pick, { transform: 'scale(1.4)' }),
-    pickedMode: css(pick, { transform: 'scale(1.2)' }),
+    pick: css({
+      w: 'full',
+      h: 'full',
+      transitionProperty: 'scale',
+      transitionDuration: 'pick',
+      transitionTimingFunction: 'spring',
+    }),
+    roomsBack: css(planet, ROOMS, { transitionDelay: { _wide: '0s, {durations.pick}' } }),
     still: css({ w: 'full', h: 'full' }),
     pulsing: css({ w: 'full', h: 'full', animationStyle: 'pulse' }),
     homeBall: css({ pos: 'relative', w: 'full', h: 'full', animationStyle: 'pop', after: 160 }),
     floating: {
-      multiplayer: css(floating, { after: 280 }),
+      ranked: css(floating, { after: 280 }),
+      rooms: css(floating, { after: 310 }),
       config: css(floating, { after: 340 }),
       sprint: css(floating, { after: 400 }),
       highscore: css(floating, { after: 440 }),

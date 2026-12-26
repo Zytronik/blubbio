@@ -36,14 +36,15 @@ export class RankedStore {
     return since === null ? null : formatClock(Math.max(0, this.now() - since));
   });
   readonly joining = signal(false);
-  readonly watching = signal(false);
+  readonly shownOnPage = signal(false);
+  private watching = false;
   readonly status = signal<RankedQueueStatus | null>(null);
   readonly found = signal<RankedMatchFound | null>(null);
   readonly result = signal<RankedResult | null>(null);
 
   constructor() {
     this.socket.on('connect', () => {
-      if (this.watching()) void this.watch();
+      if (this.watching) void this.watch();
     });
     this.socket.on('ranked:status', (status) => this.status.set(status));
     this.socket.on('ranked:found', (found) => {
@@ -64,17 +65,20 @@ export class RankedStore {
     });
   }
 
-  async watch(): Promise<void> {
-    this.watching.set(true);
+  async watch(): Promise<boolean> {
+    this.watching = true;
     try {
       const { waited, ...status } = await this.sockets.ask('ranked:watch');
       this.status.set(status);
       this.queuedAt.set(waited === null ? null : performance.now() - waited);
-    } catch {}
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   unwatch(): void {
-    this.watching.set(false);
+    this.watching = false;
     this.socket.emit('ranked:unwatch');
   }
 

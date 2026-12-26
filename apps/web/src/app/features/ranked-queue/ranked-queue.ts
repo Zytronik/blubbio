@@ -27,7 +27,7 @@ const bar = css.raw({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MenuSound, FormButton],
   template: `
-    @if (ranked.queued() && !ranked.watching()) {
+    @if (ranked.queued() && !ranked.shownOnPage()) {
       <div [class]="galaxy.view() ? styles.overTheMoons : styles.bar" role="status">
         <a routerLink="/multi/ranked" appMenuSound [class]="styles.link">
           Finding a ranked match · {{ ranked.waited() }}

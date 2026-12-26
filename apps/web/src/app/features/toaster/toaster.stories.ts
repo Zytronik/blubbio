@@ -2,13 +2,8 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
-import {
-  FRIENDS,
-  MATCH_FOUND,
-  MATCH_SNAPSHOT,
-  NO_FRIENDS,
-  ROOM,
-} from '../../../stories/sample-data';
+import { FRIENDS, MATCH_FOUND, MATCH_SNAPSHOT, NO_FRIENDS } from '../../../stories/sample-data';
+import { ROOM } from '../../../stories/sample-rooms';
 import { serverSends, storyApp } from '../../../stories/story-app';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { NoticeAlerts } from '../../core/channel/notice-alerts';

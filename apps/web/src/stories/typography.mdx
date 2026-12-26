@@ -1,244 +1,381 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import { css } from 'styled-system/css';
+import { token } from 'styled-system/tokens';
+import { textStyles } from '../../theme/text-styles';
+import { INK, Item, LINE, Panel, PINK, STAR, TEAL, YELLOW } from './drawing';
 
 <Meta title="Foundations/Typography" />
 
-export const Sample = ({
-  name,
-  size,
-  lineHeight,
-  weight = 'normal',
-  spacing = 'normal',
-  upper,
-  font = 'body',
-  children,
-}) => (
-  <div
-    style={{
-      display: 'flex',
-      alignItems: 'baseline',
-      gap: 'var(--spacing-stack)',
-      padding: 'var(--spacing-field) 0',
-    }}
-  >
-    <code style={{ minWidth: '9rem' }}>{name}</code>
-    <span
-      className="sb-unstyled"
-      style={{
-        fontFamily: `var(--fonts-${font})`,
-        fontSize: `var(--font-sizes-${size})`,
-        lineHeight: `var(--line-heights-${lineHeight})`,
-        fontWeight: `var(--font-weights-${weight})`,
-        letterSpacing: `var(--letter-spacings-${spacing})`,
-        textTransform: upper ? 'uppercase' : 'none',
-      }}
-    >
-      {children}
-    </span>
+export const sizesOf = (name) => {
+  const { fontSize } = textStyles.galaxy[name.replace('galaxy.', '')]?.value ?? {};
+  return typeof fontSize === 'object'
+    ? { phone: fontSize.base, wide: fontSize._wide }
+    : { phone: fontSize, wide: fontSize };
+};
+
+export const wideSize = (name) => {
+  const { phone, wide } = sizesOf(name);
+  return phone !== wide && { fontSize: token(`fontSizes.${wide}`) };
+};
+
+export const Text = ({ name, style, children }) => (
+  <div className={css({ textStyle: name })} style={{ ...wideSize(name), ...style }}>
+    {children}
   </div>
 );
 
+export const Tag = ({ name }) => (
+  <b
+    style={{
+      flexShrink: 0,
+      padding: '3px 10px',
+      borderRadius: '10px',
+      background: YELLOW,
+      color: INK,
+      fontFamily: 'var(--fonts-galaxy)',
+      fontSize: '20px',
+      lineHeight: 1.3,
+      whiteSpace: 'nowrap',
+    }}
+  >
+    {name.replace('galaxy.', '')}
+  </b>
+);
+
+export const Said = ({ name, words, under, at, style }) => (
+  <div
+    style={{
+      display: 'flex',
+      flexDirection: under ? 'column' : 'row',
+      alignItems: 'center',
+      gap: under ? '8px' : '18px',
+      whiteSpace: 'nowrap',
+      ...(at && { position: 'absolute', left: `${at[0]}px`, top: `${at[1]}px` }),
+      ...(at && under && { translate: '-50% 0' }),
+    }}
+  >
+    <Text name={name} style={style}>
+      {words}
+    </Text>
+    <Tag name={name} />
+  </div>
+);
+
+export const Screen = ({ name, height = 760, children }) => (
+  <Item name={name}>
+    <div
+      style={{
+        '--stage': '1px',
+        zoom: 0.64,
+        position: 'relative',
+        width: '1440px',
+        height: `${height}px`,
+        borderRadius: '24px',
+        outline: `3px solid ${LINE}`,
+        overflow: 'hidden',
+      }}
+    >
+      {children}
+    </div>
+  </Item>
+);
+
+export const Disc = ({ x, y, size, color, children }) => (
+  <div
+    style={{
+      position: 'absolute',
+      left: `${x - size / 2}px`,
+      top: `${y - size / 2}px`,
+      width: `${size}px`,
+      height: `${size}px`,
+      display: 'grid',
+      placeContent: 'center',
+      justifyItems: 'center',
+      gap: '10px',
+      borderRadius: '50%',
+      background: color,
+      containerType: 'inline-size',
+      boxShadow: 'inset -14px -14px 0 var(--colors-sky-shade)',
+    }}
+  >
+    {children}
+  </div>
+);
+
+export const Card = ({ x, y, width, gap = 28, color = PINK, children }) => (
+  <div
+    data-paper=""
+    style={{
+      position: 'absolute',
+      left: `${x}px`,
+      top: `${y}px`,
+      width: `${width}px`,
+      boxSizing: 'border-box',
+      display: 'grid',
+      gap: `${gap}px`,
+      padding: '40px',
+      borderRadius: '44px',
+      background: STAR,
+      color: INK,
+      boxShadow: `20px 20px 0 ${color}`,
+    }}
+  >
+    {children}
+  </div>
+);
+
+export const Pill = ({ children }) => (
+  <div
+    style={{
+      display: 'grid',
+      placeItems: 'center',
+      height: '64px',
+      borderRadius: '99px',
+      border: `3px solid ${INK}`,
+    }}
+  >
+    {children}
+  </div>
+);
+
+export const Row = ({ who, time, stat }) => (
+  <div
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: '20px',
+      paddingBlock: '10px',
+      borderBottom: `2px solid ${LINE}`,
+    }}
+  >
+    {who}
+    {stat}
+    {time}
+  </div>
+);
+
+export const Font = ({ name, note }) => (
+  <div style={{ display: 'grid', justifyItems: 'center', gap: '10px', textAlign: 'center' }}>
+    <div
+      style={{
+        fontFamily: `var(--fonts-${name})`,
+        fontSize: '110px',
+        fontWeight: 800,
+        lineHeight: 1,
+      }}
+    >
+      Aa
+    </div>
+    <div style={{ fontFamily: `var(--fonts-${name})`, fontSize: '20px', fontWeight: 800 }}>
+      blubb 0:23.418
+    </div>
+    <div style={{ fontSize: '13px' }}>
+      <b>fonts.{name}</b>
+      <div style={{ opacity: 0.7 }}>{note}</div>
+    </div>
+  </div>
+);
+
+export const LADDER = [
+  'wordmark',
+  'mode',
+  'page',
+  'title',
+  'card',
+  'heading',
+  'planet',
+  'section',
+  'action',
+  'intro',
+  'lead',
+  'row',
+  'label',
+  'overline',
+  'detail',
+  'star',
+];
+
+export const stageUnits = (size) => Number(/([\d.]+)(px|\)*)$/.exec(token(`fontSizes.${size}`))[1]);
+
 # Typography
 
-Components set text through a `textStyle` (`theme/text-styles.ts`), never single font
-properties. The font is `fonts.body`: Avenir, falling back to Nunito Sans and Helvetica. Pages in the
-galaxy look use `fonts.display` (Bricolage Grotesque) for titles and `fonts.galaxy` (Nunito Sans).
+A yellow tag is the name to use: `textStyle: 'galaxy.page'`.
 
-<Sample name="heading.hero" size="hero" lineHeight="none" weight="black" spacing="tight">
-  blubb.io
-</Sample>
-<Sample name="heading.score" size="3xl" lineHeight="none" weight="black">
-  1:42.917
-</Sample>
-<Sample name="heading.screen" size="2xl" lineHeight="tight" weight="bold">
-  Configuration
-</Sample>
-<Sample name="heading.sub" size="xl" lineHeight="tight" weight="bold">
-  Version 1.2.0
-</Sample>
-<Sample name="body.default" size="md" lineHeight="normal">
-  Enter your username to log in or to claim it.
-</Sample>
-<Sample name="body.plain" size="md" lineHeight="normal">
-  Enter your username to log in or to claim it.
-</Sample>
-<Sample name="body.small" size="sm" lineHeight="normal">
-  Only for support and password resets.
-</Sample>
-<Sample name="body.label" size="sm" lineHeight="normal" weight="bold" spacing="wide" upper>
-  Play as guest
-</Sample>
+## Fonts
 
-`heading.hero`, `heading.score` and `heading.screen` grow with the window (`clamp`).
-`heading.score` is for what a run is played for: a highscore run's time and points. `body.label`
-is for buttons, tabs and field labels. `body.plain` is `body.default` inside a label: it undoes the
-label's bold capitals.
+<Panel>
+  <Font name="display" note="titles and names" />
+  <Font name="galaxy" note="everything else" />
+  <Font name="body" note="older pages" />
+</Panel>
 
-## Galaxy
+## Galaxy pages
 
-<Sample
-  name="galaxy.wordmark"
-  size="stage-wordmark"
-  lineHeight="none"
-  weight="extrabold"
-  spacing="tighter"
-  font="display"
->
-  blubb
-</Sample>
-<Sample
-  name="galaxy.page"
-  size="stage-page"
-  lineHeight="none"
-  weight="extrabold"
-  spacing="tighter"
-  font="display"
->
-  singleplayer
-</Sample>
-<Sample
-  name="galaxy.mode"
-  size="stage-mode"
-  lineHeight="squeezed"
-  weight="extrabold"
-  spacing="tighter"
-  font="display"
->
-  survival
-</Sample>
-<Sample
-  name="galaxy.title"
-  size="stage-title"
-  lineHeight="none"
-  weight="extrabold"
-  spacing="tighter"
-  font="display"
->
-  where to?
-</Sample>
-<Sample
-  name="galaxy.card"
-  size="stage-card"
-  lineHeight="none"
-  weight="extrabold"
-  spacing="tighter"
-  font="display"
->
-  Multiplayer
-</Sample>
-<Sample
-  name="galaxy.heading"
-  size="stage-heading"
-  lineHeight="none"
-  weight="extrabold"
-  spacing="tight"
-  font="display"
->
-  A multiplayer bubble-shooter.
-</Sample>
-<Sample
-  name="galaxy.planet"
-  size="stage-planet"
-  lineHeight="none"
-  weight="extrabold"
-  spacing="tight"
-  font="display"
->
-  Singleplayer
-</Sample>
-<Sample
-  name="galaxy.action"
-  size="stage-action"
-  lineHeight="tight"
-  weight="extrabold"
-  spacing="normal"
-  font="display"
->
-  Play as guest
-</Sample>
-<Sample
-  name="galaxy.intro"
-  size="stage-action"
-  lineHeight="normal"
-  weight="bold"
-  spacing="normal"
-  font="galaxy"
->
-  Rows push in faster and faster.
-</Sample>
-<Sample
-  name="galaxy.lead"
-  size="stage-lead"
-  lineHeight="normal"
-  weight="normal"
-  spacing="normal"
-  font="galaxy"
->
-  Ranked matches, and rooms to play with friends.
-</Sample>
-<Sample
-  name="galaxy.label"
-  size="stage-label"
-  lineHeight="normal"
-  weight="extrabold"
-  spacing="normal"
-  font="galaxy"
->
-  Patch notes
-</Sample>
-<Sample
-  name="galaxy.section"
-  size="stage-section"
-  lineHeight="none"
-  weight="extrabold"
-  spacing="tight"
-  font="display"
->
-  Deepest runs
-</Sample>
-<Sample
-  name="galaxy.row"
-  size="stage-row"
-  lineHeight="tight"
-  weight="extrabold"
-  spacing="normal"
-  font="galaxy"
->
-  simitomorrow
-</Sample>
-<Sample
-  name="galaxy.detail"
-  size="stage-detail"
-  lineHeight="tight"
-  weight="bold"
-  spacing="normal"
-  font="galaxy"
->
-  1.60 bps
-</Sample>
-<Sample
-  name="galaxy.overline"
-  size="stage-label"
-  lineHeight="normal"
-  weight="extrabold"
-  spacing="wide"
-  font="galaxy"
-  upper
->
-  Your best
-</Sample>
-<Sample
-  name="galaxy.star"
-  size="stage-star"
-  lineHeight="none"
-  weight="extrabold"
-  spacing="wide"
-  font="galaxy"
-  upper
->
-  The cannon
-</Sample>
+<Panel columns="minmax(922px, 1fr)">
+  <Screen name="Welcome" height={560}>
+    <Said name="galaxy.wordmark" words="blubb" at={[70, 120]} />
+    <Said name="galaxy.heading" words="A bubble-shooter." at={[70, 350]} />
+    <Said name="galaxy.lead" words="Clear bubbles alone or against others." at={[70, 430]} />
+    <Card x={960} y={130} width={400}>
+      <Said name="galaxy.label" words="Username" />
+      <Pill />
+      <Pill>
+        <Said name="galaxy.action" words="Log in" />
+      </Pill>
+    </Card>
+  </Screen>
+  <Screen name="Start menu" height={620}>
+    <Said name="galaxy.overline" words="Good evening, nova" at={[70, 60]} />
+    <Said name="galaxy.title" words="where to?" at={[70, 100]} />
+    <Said
+      name="galaxy.star"
+      words="The cannon"
+      at={[560, 90]}
+      style={{ color: 'var(--colors-sky-name)' }}
+    />
+    <Disc x={260} y={400} size={200} color={PINK} />
+    <Said name="galaxy.planet" words="Multiplayer" at={[260, 520]} under />
+    <Disc x={690} y={370} size={210} color={STAR}>
+      <Text name="galaxy.logo" style={{ fontSize: '60px', color: INK }}>
+        blubb
+      </Text>
+      <Tag name="galaxy.logo" />
+    </Disc>
+    <Card x={900} y={190} width={460}>
+      <Said name="galaxy.card" words="Multiplayer" />
+      <Said name="galaxy.lead" words="Ranked, and rooms." />
+    </Card>
+  </Screen>
+  <Screen name="Singleplayer, Multiplayer" height={420}>
+    <Said name="galaxy.page" words="singleplayer" at={[70, 70]} />
+    <Disc x={1190} y={210} size={220} color={TEAL} />
+  </Screen>
+  <Screen name="A game mode" height={680}>
+    <Said name="galaxy.overline" words="Singleplayer" at={[70, 60]} />
+    <Said name="galaxy.mode" words="survival" at={[70, 118]} />
+    <Said name="galaxy.intro" words="Rows push in faster and faster." at={[70, 270]} />
+    <Said name="galaxy.title" words="play" at={[70, 420]} />
+    <div style={{ position: 'absolute', left: '780px', top: '120px', width: '580px' }}>
+      <div style={{ paddingBottom: '24px' }}>
+        <Said name="galaxy.section" words="Deepest runs" />
+      </div>
+      <Row
+        who={<Said name="galaxy.row" words="simitomorrow" />}
+        stat={<Said name="galaxy.detail" words="1.60 bps" />}
+        time={<Text name="galaxy.row">12:34</Text>}
+      />
+      <Row
+        who={<Text name="galaxy.row">nova</Text>}
+        stat={<Text name="galaxy.detail">1.42 bps</Text>}
+        time={<Text name="galaxy.row">11:08</Text>}
+      />
+    </div>
+    <Card x={400} y={420} width={330} gap={14} color="var(--colors-mode-survival)">
+      <Said name="galaxy.overline" words="Your best" />
+      <Said name="galaxy.card" words="9:41" />
+    </Card>
+  </Screen>
+  <Screen name="Rooms" height={460}>
+    <Disc x={360} y={230} size={330} color={PINK}>
+      <Said name="galaxy.roomMode" words="Versus" under />
+      <Said name="galaxy.roomName" words="Friday night" under style={{ fontSize: '13cqw' }} />
+    </Disc>
+    <Said name="galaxy.section" words="Friday night" at={[780, 120]} />
+    <Said name="galaxy.row" words="Mira" at={[780, 210]} />
+    <Said name="galaxy.detail" words="B+ · host" at={[780, 270]} />
+  </Screen>
+</Panel>
 
-These grow with the window (`--stage`), down to a size that stays readable. `galaxy.logo` is the
-name on the home planet, sized by the planet. `galaxy.wordmark` is also Sprint's number of bubbles.
-`galaxy.wordmark`, `galaxy.page` and `galaxy.card` have a smaller
-size (`stageWordmarkSm`, `stagePageSm`, `stageCardSm`) in the narrow layout.
+`logo`, `roomMode` and `roomName` grow with their planet, the others with the window.
+
+## From big to small
+
+At 1920 × 1080:
+
+<Panel columns="1fr">
+  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: '32px 44px' }}>
+    {LADDER.map((name) => (
+      <Item
+        key={name}
+        name={name}
+        note={
+          name === 'star'
+            ? token('fontSizes.stageStar')
+            : `${Math.round(stageUnits(sizesOf(name).wide) * 1.2)}px`
+        }
+      >
+        <div style={{ '--stage': '1.2px' }}>
+          <Text name={`galaxy.${name}`}>Aa</Text>
+        </div>
+      </Item>
+    ))}
+  </div>
+</Panel>
+
+On phones these are smaller:
+
+<Panel columns="minmax(820px, 1fr)">
+  <div style={{ display: 'grid', gap: '28px', zoom: 0.62 }}>
+    {[
+      ['wordmark', 'blubb'],
+      ['page', 'multiplayer'],
+      ['mode', 'survival'],
+      ['card', 'Ranked'],
+      ['planet', 'Sprint'],
+    ].map(([name, words]) => (
+      <div
+        key={name}
+        style={{
+          '--stage': '1px',
+          display: 'grid',
+          gridTemplateColumns: '150px 1fr 380px',
+          alignItems: 'center',
+          gap: '30px',
+        }}
+      >
+        <div style={{ justifySelf: 'start' }}>
+          <Tag name={`galaxy.${name}`} />
+        </div>
+        <Text name={`galaxy.${name}`}>{words}</Text>
+        <div
+          style={{
+            padding: '20px',
+            borderRadius: '30px',
+            border: `4px solid ${LINE}`,
+          }}
+        >
+          <Text
+            name={`galaxy.${name}`}
+            style={{ fontSize: token(`fontSizes.${sizesOf(name).phone}`) }}
+          >
+            {words}
+          </Text>
+        </div>
+      </div>
+    ))}
+  </div>
+</Panel>
+
+## Older pages
+
+<Panel older columns="minmax(922px, 1fr)">
+  <Screen name="A page" height={620}>
+    <Said name="heading.hero" words="settings" at={[60, 50]} style={{ fontSize: '128px' }} />
+    <div style={{ position: 'absolute', left: '60px', top: '240px', display: 'grid', gap: '26px' }}>
+      <Said name="heading.screen" words="Your account" style={{ fontSize: '40px' }} />
+      <Said name="heading.sub" words="Version 1.2.0" />
+      <Said name="body.default" words="Enter your username to log in." />
+      <Said name="body.small" words="For password resets." />
+    </div>
+    <div
+      style={{ position: 'absolute', left: '820px', top: '240px', display: 'grid', gap: '30px' }}
+    >
+      <Said name="heading.score" words="1:42.917" style={{ fontSize: '64px' }} />
+      <div style={{ display: 'grid', gap: '16px', padding: '24px', border: `2px solid ${LINE}` }}>
+        <Said name="body.label" words="Friend requests" />
+        <Said name="body.plain" words="Normal text inside a label" />
+      </div>
+    </div>
+  </Screen>
+</Panel>

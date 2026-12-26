@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect } from 'storybook/test';
-import { ADMIN_ROOMS, ADMIN_USERS, RUNNING_GAMES } from '../../../stories/sample-data';
+import { ADMIN_USERS, RUNNING_GAMES } from '../../../stories/sample-data';
+import { ADMIN_ROOMS } from '../../../stories/sample-rooms';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { AdminPage } from './admin-page';
 

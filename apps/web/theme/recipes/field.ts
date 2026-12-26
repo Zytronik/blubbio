@@ -25,7 +25,7 @@ export const field = defineSlotRecipe({
       textStyle: 'body.small',
       color: 'status.error',
       animation: 'fadeIn',
-      _galaxy: besideLabel,
+      _galaxy: { ...besideLabel, fontWeight: 'bold' },
     },
   },
 });

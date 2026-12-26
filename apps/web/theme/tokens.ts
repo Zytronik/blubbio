@@ -25,6 +25,7 @@ export const tokens = defineTokens({
       50: { value: '#f4f1ea' },
       100: { value: '#e4dfd3' },
       300: { value: '#c9c6d6' },
+      400: { value: '#b0afc2' },
       600: { value: '#4a4a5e' },
     },
     paperAlpha: {
@@ -75,6 +76,7 @@ export const tokens = defineTokens({
     32: { value: '32px' },
     48: { value: '48px' },
     64: { value: '64px' },
+    onPlanet: { value: '7cqw' },
     cardTop: {
       value: 'max(8px, min(calc(var(--stage) * 90), calc(var(--stage) * 450 - 350px)))',
     },
@@ -130,6 +132,7 @@ export const tokens = defineTokens({
     pill: { value: 'max(44px, calc(var(--stage) * 50))' },
   },
   aspectRatios: {
+    round: { value: '1' },
     preview: { value: '680 / 470' },
     previewSm: { value: '380 / 560' },
     banner: { value: '1920 / 170' },
@@ -154,6 +157,7 @@ export const tokens = defineTokens({
     '2xl': { value: 'clamp(1.75rem, 4vw, 2.5rem)' },
     '3xl': { value: 'clamp(2.5rem, 6vw, 4rem)' },
     hero: { value: 'clamp(3rem, 10vw, 8rem)' },
+    roomMode: { value: 'max(9px, 7cqw)' },
     stageLabel: { value: 'max(0.8125rem, calc(var(--stage) * 15))' },
     stageDetail: { value: 'max(0.75rem, calc(var(--stage) * 13))' },
     stageRow: { value: 'max(0.875rem, calc(var(--stage) * 17))' },
@@ -223,6 +227,7 @@ export const tokens = defineTokens({
     panelIn: { value: 'panelIn {durations.pick} {easings.glide}' },
     fadeOutSlow: { value: 'fadeOut {durations.pick} {easings.default} both' },
     fadeOut: { value: 'fadeOut {durations.normal} {easings.default} both' },
+    fadeOutLast: { value: 'fadeOutLast {durations.flight} {easings.default} both' },
     fromLeft: { value: 'fromLeft {durations.pick} {easings.glide} both' },
     fromRight: { value: 'fromRight {durations.pick} {easings.glide} both' },
     toLeft: { value: 'toLeft {durations.pick} {easings.glide} both' },

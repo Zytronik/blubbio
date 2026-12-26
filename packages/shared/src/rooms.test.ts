@@ -6,12 +6,14 @@ import {
   type RoomPlayer,
   type LobbyMode,
   type RoomSeries,
+  type RoomSummary,
   afterLeaving,
   afterRound,
   canManageRoom,
   canStartGame,
   defaultRoomSettings,
   roomGameError,
+  roomJoinable,
   roomSetting,
   roomSettingsError,
   roundSettings,
@@ -50,6 +52,20 @@ function knockout(winner: number | null): { winner: number | null; reason: 'knoc
 }
 
 describe('rooms', () => {
+  it('lets players into a waiting room with a free place', () => {
+    const summary: RoomSummary = {
+      id: 'ABC123',
+      name: 'Room',
+      mode: 'standard',
+      players: [{ username: 'a', rank: null, playing: true, host: true }],
+      maxPlayers: 2,
+      status: 'waiting',
+    };
+    expect(roomJoinable(summary)).toBe(true);
+    expect(roomJoinable({ ...summary, status: 'playing' })).toBe(false);
+    expect(roomJoinable({ ...summary, maxPlayers: 1 })).toBe(false);
+  });
+
   it('accepts the default settings and keeps long names within the limit', () => {
     expect(roomSettingsError(defaultRoomSettings('Zytronik'))).toBeNull();
     expect(roomSettingsError(defaultRoomSettings('x'.repeat(40)))).toBeNull();

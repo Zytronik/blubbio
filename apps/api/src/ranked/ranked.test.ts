@@ -4,6 +4,7 @@ import { type Account, guest, login, register } from '../testing/accounts';
 import { call } from '../testing/http';
 import { type TestApi, useTestApi } from '../testing/test-api';
 import { hasTestDatabase } from '../testing/test-database';
+import { RankedService } from './ranked.service';
 
 interface Rating {
   rating: number;
@@ -49,6 +50,17 @@ async function rankedGame(
 
 describe.skipIf(!hasTestDatabase)('ranked', () => {
   const api = useTestApi();
+
+  describe('rank', () => {
+    it('knows the rank of a ranked player only', async () => {
+      const ranked = api().service(RankedService);
+      const ann = await register(api(), 'Ann');
+      const ben = await register(api(), 'Ben');
+      await rate(api(), ann, { rating: 1600, deviation: 60 });
+      expect(await ranked.rank(ann.user.id)).toBe('a_plus');
+      expect(await ranked.rank(ben.user.id)).toBeNull();
+    });
+  });
 
   describe('GET /ranked/me', () => {
     it('shows a new player as unranked, never ranked, with no places', async () => {

@@ -54,14 +54,15 @@ export const RoomsStore = signalStore(
           return false;
         }
       };
-      const watch = async (): Promise<void> => {
+      const watch = async (): Promise<boolean> => {
         watching = true;
         try {
           patchState(store, {
             listing: await sockets.ask('rooms:watch'),
           });
+          return true;
         } catch {
-          toasts.error({ title: "The rooms couldn't load", text: NO_ANSWER });
+          return false;
         }
       };
 

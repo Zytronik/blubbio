@@ -11,6 +11,7 @@ import {
   type AdminRoom,
   type MatchEnd,
   type ModeSettings,
+  type RankId,
   type Room,
   type RoomPlayer,
   type RoomResult,
@@ -48,6 +49,7 @@ function succeed(room: Room): RoomResult {
 export class RoomsService {
   private readonly entries = new Map<string, Entry>();
   private readonly roomOf = new Map<string, string>();
+  private readonly ranks = new Map<string, RankId>();
 
   get(roomId: string): Room | null {
     return this.entries.get(roomId)?.room ?? null;
@@ -64,11 +66,22 @@ export class RoomsService {
       .map((room) => ({
         id: room.id,
         name: room.settings.name,
-        hostName: room.players.find((player) => player.id === room.hostId)?.username ?? '',
-        players: room.players.length,
+        mode: room.game.mode,
+        players: room.players.map(({ id, username, playing }) => ({
+          username,
+          rank: this.ranks.get(id) ?? null,
+          playing,
+          host: id === room.hostId,
+        })),
         maxPlayers: room.settings.maxPlayers,
         status: room.status,
       }));
+  }
+
+  setRank(playerId: string, rank: RankId): boolean {
+    const inRoom = this.roomOf.has(playerId);
+    if (inRoom) this.ranks.set(playerId, rank);
+    return inRoom;
   }
 
   playersInMatches(rankedOnly = false): number {
@@ -140,6 +153,7 @@ export class RoomsService {
     const room = this.roomFor(playerId);
     if (!room) return null;
     this.roomOf.delete(playerId);
+    this.ranks.delete(playerId);
     room.players = room.players.filter((player) => player.id !== playerId);
     const [first] = room.players;
     if (!first) {

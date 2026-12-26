@@ -1,6 +1,7 @@
 import { defineAnimationStyles } from '@pandacss/dev';
 
 export const animationStyles = defineAnimationStyles({
+  turn: { value: { animation: 'spin var(--turn, 90s) linear infinite' } },
   rise: {
     value: { animation: 'rise {durations.pick} {easings.glide} var(--after, 0s) backwards' },
   },
@@ -8,6 +9,22 @@ export const animationStyles = defineAnimationStyles({
     value: { animation: 'ascend {durations.flight} {easings.glide} var(--after, 0s) backwards' },
   },
   pop: { value: { animation: 'pop {durations.pick} {easings.glide} var(--after, 0s) backwards' } },
+  unfold: {
+    value: { animation: 'fadeIn {durations.pick} {easings.default} var(--unfolds, 0s) backwards' },
+  },
+  flyOut: {
+    value: { animation: 'flyOut {durations.flight} {easings.flight} var(--after, 0s) backwards' },
+  },
+  flyBack: { value: { animation: 'flyBack {durations.flight} {easings.flight} both' } },
+  sweepIn: {
+    value: { animation: 'sweepIn {durations.pick} {easings.glide} var(--after, 0s) backwards' },
+  },
+  sweepOut: {
+    value: {
+      animation:
+        'sweepOut 0.35s ease-in calc((0.5 + var(--way) * (var(--across) - 0.5)) * 120ms) both',
+    },
+  },
   glideIn: {
     value: { animation: 'glideIn {durations.pick} {easings.glide} var(--after, 0s) backwards' },
   },

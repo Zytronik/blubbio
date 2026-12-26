@@ -7,6 +7,7 @@ import { required } from '../../core/forms/validators';
 interface FieldArgs {
   label: string;
   hint: string;
+  placeholder: string;
   value: string;
   touched: boolean;
   disabled: boolean;
@@ -24,12 +25,20 @@ const meta: Meta<FieldArgs> = {
   title: 'UI/Form field',
   component: FormField,
   decorators: [moduleMetadata({ imports: [ReactiveFormsModule, FieldControl] })],
-  args: { label: 'Username', hint: '', value: '', touched: false, disabled: false, pending: false },
+  args: {
+    label: 'Username',
+    hint: '',
+    placeholder: '',
+    value: '',
+    touched: false,
+    disabled: false,
+    pending: false,
+  },
   render: (args) => ({
     props: { ...args, control: control(args) },
     template: `
       <app-form-field [label]="label" [hint]="hint" [pending]="pending">
-        <input appFieldControl [formControl]="control" />
+        <input appFieldControl [formControl]="control" [placeholder]="placeholder" />
       </app-form-field>
     `,
   }),
@@ -40,8 +49,9 @@ type Story = StoryObj<FieldArgs>;
 
 export const Empty: Story = {};
 export const WithHint: Story = {
-  args: { label: 'Email (optional)', hint: 'Only for support and password resets.' },
+  args: { label: 'Email (optional)', hint: 'For password resets.' },
 };
+export const WithPlaceholder: Story = { args: { label: 'Room code', placeholder: 'K47HQ2' } };
 export const Filled: Story = { args: { value: 'Zytronik' } };
 export const Invalid: Story = { args: { touched: true } };
 export const Disabled: Story = { args: { value: 'Zytronik', disabled: true } };
@@ -56,6 +66,7 @@ export const InTheGalaxy: Story = {
     },
     template: inBothGalaxyLooks(`
       <app-form-field label="Empty" hint="A hint."><input appFieldControl [formControl]="empty" /></app-form-field>
+      <app-form-field label="With a placeholder"><input appFieldControl [formControl]="empty" placeholder="K47HQ2" /></app-form-field>
       <app-form-field label="Filled"><input appFieldControl [formControl]="filled" /></app-form-field>
       <app-form-field label="Invalid"><input appFieldControl [formControl]="invalid" /></app-form-field>
       <app-form-field label="Pending" [pending]="true"><input appFieldControl [formControl]="filled" /></app-form-field>

@@ -54,6 +54,12 @@ export const ON_A_TABLET = { viewport: { value: 'tablet' } } as const;
 export const IN_A_LOW_WINDOW = { viewport: { value: 'lowWindow' } } as const;
 export const ON_A_TABLET_SIDEWAYS = { viewport: { value: 'tabletSideways' } } as const;
 
+export function linesOf(element: Element): number {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size;
+}
+
 export async function pointAt(element: Element): Promise<void> {
   await waitFor(() => userEvent.hover(element));
 }

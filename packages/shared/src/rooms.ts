@@ -4,6 +4,7 @@ import { type SettingField, gameSettingsError, usesSetting } from './game-settin
 import type { GameMode } from './games';
 import { isOneOf, isRecord, isWholeIn, parserFrom } from './guards';
 import type { MatchEnd } from './match';
+import type { RankId } from './ranked';
 import type { Ms } from '@blubbio/game';
 import type { BySeat } from './units';
 
@@ -108,13 +109,24 @@ export interface Room {
   series: RoomSeries | null;
 }
 
+export interface ListedPlayer {
+  username: string;
+  rank: RankId | null;
+  playing: boolean;
+  host: boolean;
+}
+
 export interface RoomSummary {
   id: string;
   name: string;
-  hostName: string;
-  players: number;
+  mode: LobbyMode;
+  players: ListedPlayer[];
   maxPlayers: number;
   status: RoomStatus;
+}
+
+export function roomJoinable({ status, players, maxPlayers }: RoomSummary): boolean {
+  return status === 'waiting' && players.length < maxPlayers;
 }
 
 export interface RoomCreateRequest {

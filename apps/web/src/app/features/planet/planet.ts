@@ -1,17 +1,70 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { css, cx } from 'styled-system/css';
-import type { SoloMode } from '@blubbio/shared';
-import type { LonePlanet } from '../../core/galaxy/galaxy';
+import type { SkyBody } from '../../core/galaxy/galaxy';
 import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
+import { SMALL_ROOMS } from '../../core/galaxy/sky-map';
 import { Ball } from '../../ui/ball/ball';
-
-type SkyBody = LonePlanet | SoloMode;
 
 const LINES = [-20, -6, 8, 22, 36, 50, 64, 78, 92, 106];
 const CORONA = [
   'M40.7 -14.3Q50 -9 59.3 -14.3Q68.6 -19.5 74.1 -10.3Q79.5 -1.1 90.2 -1Q100.9 -0.9 101 9.8Q101.1 20.5 110.3 25.9Q119.5 31.4 114.3 40.7Q109 50 114.3 59.3Q119.5 68.6 110.3 74.1Q101.1 79.5 101 90.2Q100.9 100.9 90.2 101Q79.5 101.1 74.1 110.3Q68.6 119.5 59.3 114.3Q50 109 40.7 114.3Q31.4 119.5 25.9 110.3Q20.5 101.1 9.8 101Q-0.9 100.9 -1 90.2Q-1.1 79.5 -10.3 74.1Q-19.5 68.6 -14.3 59.3Q-9 50 -14.3 40.7Q-19.5 31.4 -10.3 25.9Q-1.1 20.5 -1 9.8Q-0.9 -0.9 9.8 -1Q20.5 -1.1 25.9 -10.3Q31.4 -19.5 40.7 -14.3z',
   'M41.7 -6.9Q50 -2 58.3 -6.9Q66.6 -11.8 71.3 -3.4Q76 5 85.6 4.9Q95.3 4.7 95.1 14.4Q95 24 103.4 28.7Q111.8 33.4 106.9 41.7Q102 50 106.9 58.3Q111.8 66.6 103.4 71.3Q95 76 95.1 85.6Q95.3 95.3 85.6 95.1Q76 95 71.3 103.4Q66.6 111.8 58.3 106.9Q50 102 41.7 106.9Q33.4 111.8 28.7 103.4Q24 95 14.4 95.1Q4.7 95.3 4.9 85.6Q5 76 -3.4 71.3Q-11.8 66.6 -6.9 58.3Q-2 50 -6.9 41.7Q-11.8 33.4 -3.4 28.7Q5 24 4.9 14.4Q4.7 4.7 14.4 4.9Q24 5 28.7 -3.4Q33.4 -11.8 41.7 -6.9z',
 ];
+const PLAYS = 13;
+const WATCHES = 7;
+const room = css({
+  pos: 'absolute',
+  inset: '0',
+  transitionProperty: 'transform',
+  transitionDuration: 'pick',
+  transitionTimingFunction: 'spring',
+});
+const orbit = css.raw({ pos: 'absolute', inset: '0', animationStyle: 'turn' });
+const backwards = css.raw(orbit, { animationDirection: 'reverse' });
+const moon = css.raw({ stroke: 'none' });
+const E = css(moon, { fill: 'rank.e' });
+const B = css(moon, { fill: 'rank.b' });
+const A = css(moon, { fill: 'rank.a' });
+const W = css(moon, { fill: 'rank.w' });
+const P = css(moon, { fill: 'rank.p' });
+const ROOMS = [
+  {
+    name: 'ranked',
+    orbit: css(orbit),
+    moons: [
+      { x: 50, y: -20, r: PLAYS, rank: B },
+      { x: 110.6, y: 85, r: PLAYS, rank: P },
+      { x: -10.6, y: 85, r: WATCHES, rank: E },
+    ],
+  },
+  {
+    name: 'sprint',
+    orbit: css(backwards),
+    moons: [{ x: 99.5, y: 0.5, r: PLAYS, rank: A }],
+  },
+  {
+    name: 'survival',
+    orbit: css(orbit),
+    moons: [
+      { x: 0.5, y: 0.5, r: PLAYS, rank: W },
+      { x: 99.5, y: 99.5, r: PLAYS, rank: E },
+      { x: 0.5, y: 99.5, r: WATCHES, rank: B },
+    ],
+  },
+  {
+    name: 'highscore',
+    orbit: css(backwards),
+    moons: [{ x: -20, y: 50, r: PLAYS, rank: P }],
+  },
+] as const;
+
+const swing = css.raw({
+  pos: 'absolute',
+  inset: '0',
+  transitionProperty: 'rotate',
+  transitionDuration: 'flight',
+  transitionTimingFunction: 'glide',
+});
 const STRIPES = [-6, 12, 30, 48, 66, 84, 102];
 
 const light = css.raw({
@@ -39,10 +92,12 @@ const light = css.raw({
           <path [attr.d]="wave" [class]="styles.corona" />
         }
       }
-      <g [class]="picked() ? styles.shown : styles.hidden">
-        <circle cx="50" cy="50" r="64" [class]="styles.glow" />
-        <circle cx="50" cy="50" r="56" stroke-width="4" [class]="styles.halo" />
-      </g>
+      @if (name() !== 'rooms') {
+        <g [class]="picked() ? styles.shown : styles.hidden">
+          <circle cx="50" cy="50" r="64" [class]="styles.glow" />
+          <circle cx="50" cy="50" r="56" stroke-width="4" [class]="styles.halo" />
+        </g>
+      }
       @if (name() === 'config') {
         <ellipse
           cx="50"
@@ -70,10 +125,38 @@ const light = css.raw({
         <circle cx="50" cy="50" r="47.5" stroke-width="5" [class]="styles.hole" />
       }
     </svg>
-    @if (name() !== 'survival') {
-      <app-ball>
+    @if (name() === 'rooms') {
+      @for (room of rooms; track room.name) {
+        <div [class]="styles.room" [style.transform]="placed(room.name)">
+          <app-planet [name]="room.name" [closeUp]="true" />
+          <div [class]="picked() ? styles.swung : styles.swing">
+            <div [class]="room.orbit">
+              <svg viewBox="0 0 100 100" [class]="styles.around">
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="70"
+                  stroke-width="2.5"
+                  stroke-dasharray="7 7"
+                  [class]="styles.orbit"
+                />
+                @for (moon of room.moons; track moon) {
+                  <circle
+                    [attr.cx]="moon.x"
+                    [attr.cy]="moon.y"
+                    [attr.r]="moon.r"
+                    [class]="moon.rank"
+                  />
+                }
+              </svg>
+            </div>
+          </div>
+        </div>
+      }
+    } @else if (name() !== 'survival') {
+      <app-ball [underText]="underText()">
         @switch (name()) {
-          @case ('multiplayer') {
+          @case ('ranked') {
             @for (y of stripes; track y) {
               <svg:rect
                 x="-20"
@@ -116,10 +199,12 @@ export class Planet {
   readonly name = input.required<SkyBody>();
   readonly picked = input(false);
   readonly closeUp = input(false);
+  readonly underText = input(false);
 
   protected readonly lines = LINES;
   protected readonly corona = CORONA;
   protected readonly stripes = STRIPES;
+  protected readonly rooms = ROOMS;
   protected readonly styles = {
     root: css({ display: 'block', pos: 'absolute', inset: '0', color: '[var(--planet)]' }),
     around: css({ pos: 'absolute', inset: '0', w: 'full', h: 'full', overflow: 'visible' }),
@@ -135,6 +220,10 @@ export class Planet {
     halo: css({ fill: 'bg.canvas', stroke: 'currentColor' }),
     mark: css({ fill: 'sky.mark' }),
     corona: css({ fill: 'currentColor', opacity: 'inactive' }),
+    orbit: css({ fill: 'none', stroke: 'sky.name' }),
+    room,
+    swing: css(swing),
+    swung: css(swing, { rotate: '220deg' }),
     pull: css({ fill: 'none', stroke: 'currentColor', opacity: 'inactive' }),
     farPull: css({ opacity: 'inactive' }),
     hole: css({ fill: 'sky.hole', stroke: 'currentColor' }),
@@ -143,4 +232,9 @@ export class Planet {
     ringInFront: css({ fill: 'none', stroke: 'sky.star' }),
   };
   protected readonly root = computed(() => cx(this.styles.root, PLANET_COLORS[this.name()]));
+
+  protected placed(name: keyof typeof SMALL_ROOMS): string {
+    const { x, y, size } = SMALL_ROOMS[name][this.picked() ? 'picked' : 'resting'];
+    return `translate(${x}%, ${y}%) scale(${size / 100})`;
+  }
 }
