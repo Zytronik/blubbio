@@ -11,6 +11,8 @@ class SoloLeaderboardEntryResponse implements SoloLeaderboardEntry {
   })
   result: number;
   shotsPerSecond: number;
+  maxCombo: number;
+  bubblesCleared: number;
   @ApiProperty({ description: 'Where on the levels the run started (ms); 0 from the start' })
   headStart: number;
   achievedAt: string;

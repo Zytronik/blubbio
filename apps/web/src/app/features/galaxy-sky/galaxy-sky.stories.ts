@@ -26,6 +26,11 @@ function showing(
   });
 }
 
+function middleOf(shape: SVGGraphicsElement): number {
+  const { x, width } = shape.getBBox();
+  return x + width / 2;
+}
+
 const meta: Meta<GalaxySky> = {
   title: 'Features/Galaxy sky',
   component: GalaxySky,
@@ -51,6 +56,17 @@ export const SurvivalPicked: Story = {
   decorators: [showing('solo', 'singleplayer', 'survival')],
 };
 export const Sprint: Story = { decorators: [showing('sprint', 'singleplayer', 'sprint')] };
+export const Highscore: Story = {
+  decorators: [showing('highscore', 'singleplayer', 'highscore')],
+  play: async ({ canvasElement }) => {
+    const names = [...canvasElement.querySelectorAll<SVGTextElement>('polyline ~ text')];
+    await expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      const stars = name.parentElement!.querySelector('polyline')!;
+      await expect(Math.abs(middleOf(name) - middleOf(stars))).toBeLessThan(1);
+    }
+  },
+};
 export const Survival: Story = { decorators: [showing('survival', 'singleplayer', 'survival')] };
 export const WelcomeOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('welcome')] };
 export const StartOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('start')] };
@@ -59,6 +75,10 @@ export const SingleplayerOnAPhone: Story = { globals: ON_A_PHONE, decorators: [s
 export const SprintOnAPhone: Story = {
   globals: ON_A_PHONE,
   decorators: [showing('sprint', 'singleplayer', 'sprint')],
+};
+export const HighscoreOnAPhone: Story = {
+  globals: ON_A_PHONE,
+  decorators: [showing('highscore', 'singleplayer', 'highscore')],
 };
 export const SurvivalOnAPhone: Story = {
   globals: ON_A_PHONE,
@@ -118,6 +138,22 @@ export const ZoomIntoSprint: Story = {
     await waitFor(() => expect(widest()).toBeLessThan(0.25));
     galaxy?.show('sprint');
     await waitFor(() => expect(widest()).toBeGreaterThan(0.38), { timeout: 3000 });
+    await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
+  },
+};
+export const ZoomIntoHighscore: Story = {
+  decorators: [showing('solo', 'singleplayer', 'highscore')],
+  play: async ({ canvasElement }) => {
+    const planets = [...canvasElement.querySelectorAll('app-planet')];
+    const inView = (): Element[] =>
+      planets.filter((planet) => {
+        const { left, right, top, bottom } = planet.getBoundingClientRect();
+        return right > 0 && left < innerWidth && bottom > 0 && top < innerHeight;
+      });
+    await waitFor(() => expect(inView()).toHaveLength(SOLO_MODES.length));
+    galaxy?.show('highscore');
+    await waitFor(() => expect(inView()).toHaveLength(1), { timeout: 3000 });
+    await expect(inView()[0]!.getBoundingClientRect().width / innerWidth).toBeGreaterThan(0.17);
     await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
   },
 };

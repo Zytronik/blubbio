@@ -1,4 +1,5 @@
 import { inject, provideAppInitializer } from '@angular/core';
+import type { SoloMode } from '@blubbio/shared';
 import {
   applicationConfig,
   moduleMetadata,
@@ -15,25 +16,31 @@ import { SoloRun } from '../../core/game/solo-run';
 import { PlayButton } from '../../ui/play-button/play-button';
 import { ModeLobby } from './mode-lobby';
 
+function openOn(mode: SoloMode): ReturnType<typeof applicationConfig> {
+  return applicationConfig({
+    providers: [provideAppInitializer(() => inject(Galaxy).showModeWhileOpen(mode))],
+  });
+}
+
 const meta: Meta<ModeLobby> = {
   title: 'Features/Mode lobby',
   component: ModeLobby,
   parameters: GALAXY_PAGE,
   decorators: [
-    applicationConfig({
-      providers: [provideAppInitializer(() => inject(Galaxy).showModeWhileOpen('sprint'))],
-    }),
+    openOn('sprint'),
     moduleMetadata({ imports: [PlayButton], providers: [SoloRun] }),
     storyApp({ api: { 'GET game-settings/sprint': PENDING } }),
     ...inTheGalaxy,
   ],
-  render: () => ({
+  args: { mode: 'sprint' },
+  render: ({ mode }) => ({
     props: {
+      mode,
       place: css({ pos: 'absolute', stageX: 100, stageY: 400, stageW: 170, stageH: 130 }),
     },
     template: `
-      <app-mode-lobby mode="sprint">
-        <app-play-button mode="sprint" [class]="place" />
+      <app-mode-lobby [mode]="mode">
+        <app-play-button [mode]="mode" [class]="place" />
         <button type="button">something else</button>
       </app-mode-lobby>
     `,
@@ -47,6 +54,21 @@ export const WithAPlayButton: Story = {
   play: async ({ canvas }) => {
     await canvas.findByRole('heading', { name: 'sprint' });
     await expect(canvas.getByText('enter play')).toBeInTheDocument();
+  },
+};
+export const Highscore: Story = {
+  args: { mode: 'highscore' },
+  decorators: [openOn('highscore')],
+  play: async ({ canvas }) => {
+    const title = await canvas.findByRole('heading', { name: 'highscore' });
+    await expect(title.previousElementSibling).toHaveTextContent('Singleplayer');
+  },
+};
+export const Survival: Story = {
+  args: { mode: 'survival' },
+  decorators: [openOn('survival')],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('heading', { name: 'survival' });
   },
 };
 export const WithoutAPlayButton: Story = {
@@ -85,3 +107,8 @@ export const RStartsNothing: Story = {
   },
 };
 export const OnAPhone: Story = { globals: ON_A_PHONE };
+export const HighscoreOnAPhone: Story = {
+  args: { mode: 'highscore' },
+  globals: ON_A_PHONE,
+  decorators: [openOn('highscore')],
+};

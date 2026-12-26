@@ -137,6 +137,7 @@ for (const [file, text] of source) {
 const CONTROL_HOMES = [
   /^ui\//,
   /^features\/slider-field\//,
+  /^pages\/profile\/ui\/season-picker\//,
   /^features\/(levels-curves|levels-editor|setting-editor)\//,
 ];
 for (const [file, text] of source) {

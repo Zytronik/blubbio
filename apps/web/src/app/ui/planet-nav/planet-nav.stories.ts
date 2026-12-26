@@ -5,7 +5,7 @@ import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { css } from 'styled-system/css';
 import { GALAXY_PAGE, pointAt } from '../../../stories/galaxy';
 import { storyApp } from '../../../stories/story-app';
-import { MODES, linkPlaceOf } from '../../core/galaxy/sky-map';
+import { MODES, MODE_REACH, linkPlaceOf } from '../../core/galaxy/sky-map';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { PlanetNav, type PlanetLink } from './planet-nav';
 
@@ -13,7 +13,7 @@ const PLANETS: readonly PlanetLink<SoloMode>[] = SOLO_MODES.map((name) => ({
   name,
   label: GAME_MODE_NAMES[name],
   path: `/solo/${name}`,
-  place: linkPlaceOf(MODES[name].solo),
+  place: linkPlaceOf(MODES[name].solo, MODE_REACH[name]),
 }));
 const TAGS = ['100 bubbles', '2 minutes on the clock', 'No refills'];
 
@@ -56,10 +56,22 @@ async function landed(link: HTMLElement): Promise<void> {
 }
 
 export const NamesFarBelow: Story = {};
-export const NamesCloseWithTags: Story = {
-  args: {
-    labels: 'near',
-    planets: PLANETS.map((planet, index) => ({ ...planet, tag: TAGS[index] })),
+const namesClose: Story['args'] = {
+  labels: 'near',
+  planets: PLANETS.map((planet, index) => ({ ...planet, tag: TAGS[index] })),
+};
+export const NamesCloseWithTags: Story = { args: namesClose };
+export const PickedNameClearsTheGlow: Story = {
+  args: namesClose,
+  play: async ({ canvas }) => {
+    const highscore = await canvas.findByRole('link', { name: /^Highscore/ });
+    await pointAt(highscore);
+    const { top, height } = highscore.getBoundingClientRect();
+    await waitFor(() =>
+      expect(highscore.firstElementChild!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        top + height * 1.25,
+      ),
+    );
   },
 };
 export const PickedByMouse: Story = {

@@ -180,9 +180,9 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
   `SoloOptions` (`chosenOptionsError`) become settings; `games.head_start_ms` keeps the choice.
 - `games`: one row per finished game, stats as jsonb. `solo_bests`: one row per player and season,
   indexed by `result` (`soloResult`, `SOLO_RANKING`). Solo pages share `SoloRun`,
-  `<app-game-view>`, `<app-solo-results>`, `<app-solo-leaderboard>`.
+  `<app-game-view>`, `<app-solo-results>`, `<app-top-runs>`.
 - Leaderboards: Me (guests: `localStorage`), National, Global, per season
-  (`/api/solo/:mode/seasons|leaderboard|mine`, `?season=`, `<app-season-picker>`). Saving
+  (`/api/solo/:mode/seasons|leaderboard|mine`, `?season=`). Saving
   settings keeps the season. Only registered players' games reach the database. Country comes from
   the IP (`CountryLookup`, `do-connecting-ip`).
 
@@ -208,7 +208,7 @@ src/database/migrations/<Name>`, then list it in `ALL_MIGRATIONS`), snake_case n
 
 - Standalone, `OnPush`, signals, `inject()`, `@if` / `@for`. Panda: styles in the class, bound with
   `[class]`; static style objects, recipe variants up front. Semantic color tokens only, no margins.
-- Pages move one by one to the galaxy look (`data-galaxy`; so far up to Sprint): `docs/web.md`.
+- Pages move one by one to the galaxy look (`data-galaxy`; so far up to Highscore): `docs/web.md`.
 - Folders in `src/app`, mirrored by Storybook's sidebar: `pages/<page>/` (the page and what only it
   uses), `features/<name>/` (used by two or more pages), `ui/<name>/` (used by two or more
   features or pages; renders no other component), `core/` (services, stores, guards, helpers).

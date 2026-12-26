@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { SOLO_MODES } from '@blubbio/shared';
+import { SOLO_MODES, type SoloMode } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { Galaxy, type LonePlanet } from '../../core/galaxy/galaxy';
 import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import {
   CLOSE_UPS,
   CONSTELLATIONS,
+  FLUNG_BUBBLES,
   HOME,
   HOME_SIZE,
   MODES,
@@ -81,6 +82,17 @@ const pick = css.raw({
   transitionTimingFunction: 'spring',
 });
 
+interface Scene {
+  at: ReturnType<typeof sceneOf>;
+  planet: (typeof CLOSE_UPS)[SoloMode];
+  tilt: string;
+}
+
+function around(mode: SoloMode, degrees: number): Scene {
+  const spot = CLOSE_UPS[mode];
+  return { at: sceneOf(mode), planet: spot, tilt: `rotate(${degrees} ${spot.x} ${spot.y})` };
+}
+
 @Component({
   selector: 'app-galaxy-sky',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -144,32 +156,34 @@ const pick = css.raw({
               />
             </svg>
           </div>
-          <div [class]="styles.sceneAround" [style]="sprintAt[view]">
-            <svg viewBox="0 0 1440 900" [class]="styles.scene">
-              <ellipse
-                [attr.cx]="sprintPlanet.x"
-                [attr.cy]="sprintPlanet.y"
-                rx="450"
-                ry="150"
-                [attr.transform]="sprintTilt"
-                stroke-width="2"
-                [class]="styles.orbit"
-              />
-            </svg>
-            @for (bubble of passedBubbles; track bubble) {
-              <div [class]="styles.driftingBubble" [style]="bubble"></div>
-            }
-          </div>
-          <div [class]="styles.pull" [style]="pullAt[view]">
+          @for (scene of orbitScenes; track scene) {
+            <div [class]="styles.sceneAround" [style]="scene.at[view]">
+              <svg viewBox="0 0 1440 900" [class]="styles.scene">
+                <ellipse
+                  [attr.cx]="scene.planet.x"
+                  [attr.cy]="scene.planet.y"
+                  [attr.rx]="scene.rx"
+                  [attr.ry]="scene.ry"
+                  [attr.transform]="scene.tilt"
+                  stroke-width="2"
+                  [class]="styles.orbit"
+                />
+              </svg>
+              @for (bubble of scene.bubbles; track bubble) {
+                <div [class]="styles.driftingBubble" [style]="bubble"></div>
+              }
+            </div>
+          }
+          <div [class]="styles.pull" [style]="blackHole.at[view]">
             <svg viewBox="0 0 1440 900" [class]="styles.scene">
               @for (ring of rings; track ring) {
                 <ellipse
-                  [attr.cx]="blackHole.x"
-                  [attr.cy]="blackHole.y"
+                  [attr.cx]="blackHole.planet.x"
+                  [attr.cy]="blackHole.planet.y"
                   [attr.rx]="ring.rx"
                   [attr.ry]="ring.ry"
                   [attr.stroke-opacity]="ring.strength"
-                  [attr.transform]="pullTilt"
+                  [attr.transform]="blackHole.tilt"
                   stroke-width="3"
                   [class]="styles.pullRing"
                 />
@@ -192,7 +206,14 @@ const pick = css.raw({
                       [class]="styles.spark"
                     />
                   }
-                  <text y="82" [class]="styles.name">{{ group.name }}</text>
+                  <text
+                    [attr.x]="group.middle"
+                    [attr.y]="group.bottom + 20"
+                    text-anchor="middle"
+                    [class]="styles.name"
+                  >
+                    {{ group.name }}
+                  </text>
                 </g>
               </svg>
             </div>
@@ -251,22 +272,27 @@ export class GalaxySky {
   protected readonly galaxy = inject(Galaxy);
   protected readonly planets: readonly LonePlanet[] = ['multiplayer', 'config'];
   protected readonly modes = SOLO_MODES;
-  protected readonly constellations = CONSTELLATIONS;
+  protected readonly constellations = CONSTELLATIONS.map((group) => {
+    const across = group.stars.map(([x]) => x);
+    return {
+      ...group,
+      middle: (Math.min(...across) + Math.max(...across)) / 2,
+      bottom: Math.max(...group.stars.map(([, y]) => y)),
+    };
+  });
   protected readonly orbits = ORBITS;
   protected readonly bubbles = [
     { x: 323, y: 403, r: 22 },
     { x: 735, y: 345, r: 14 },
     { x: 251, y: 261, r: 10 },
   ];
-  protected readonly sprintPlanet = CLOSE_UPS.sprint;
-  protected readonly sprintTilt = `rotate(-8 ${CLOSE_UPS.sprint.x} ${CLOSE_UPS.sprint.y})`;
-  protected readonly passedBubbles = PASSED_BUBBLES;
-  protected readonly blackHole = CLOSE_UPS.survival;
-  protected readonly pullTilt = `rotate(-12 ${CLOSE_UPS.survival.x} ${CLOSE_UPS.survival.y})`;
+  protected readonly orbitScenes = [
+    { ...around('sprint', -8), rx: 450, ry: 150, bubbles: PASSED_BUBBLES },
+    { ...around('highscore', -14), rx: 290, ry: 90, bubbles: FLUNG_BUBBLES },
+  ];
+  protected readonly blackHole = around('survival', -12);
   protected readonly rings = PULL_RINGS;
   protected readonly pulledBubbles = PULLED_BUBBLES;
-  protected readonly sprintAt = sceneOf('sprint');
-  protected readonly pullAt = sceneOf('survival');
   protected readonly homeAt = placeOf(HOME, HOME_SIZE);
   protected readonly planetAt = {
     multiplayer: placeOf(PLANETS.multiplayer, PLANET_SIZE),
@@ -296,6 +322,7 @@ export class GalaxySky {
       start: css(farStars, { transform: 'translate(-2%, -3%) scale(1.16)' }),
       solo: css(farStars, { transform: 'translate(-4%, -6%) scale(1.4)' }),
       sprint: css(farStars, { transform: 'translate(-2%, -10%) scale(1.7)' }),
+      highscore: css(farStars, { transform: 'translate(2%, -4%) scale(1.7)' }),
       survival: css(farStars, { transform: 'translate(4%, -8%) scale(1.7)' }),
     },
     nearStars: {
@@ -303,6 +330,7 @@ export class GalaxySky {
       start: css(nearStars, { transform: 'translate(-6%, -9%) scale(1.45)' }),
       solo: css(nearStars, { transform: 'translate(-10%, -20%) scale(2.2)' }),
       sprint: css(nearStars, { transform: 'translate(-6%, -30%) scale(3)' }),
+      highscore: css(nearStars, { transform: 'translate(6%, -12%) scale(3)' }),
       survival: css(nearStars, { transform: 'translate(10%, -25%) scale(3)' }),
     },
     sparks: css({ layerStyle: 'sparks', w: 'full', h: 'full', animation: 'twinkle' }),
@@ -317,6 +345,7 @@ export class GalaxySky {
       start: css(horizon, { transform: 'translateY(25%)' }),
       solo: css(horizon, { transform: 'translateY(60%)' }),
       sprint: css(horizon, { transform: 'translateY(100%)' }),
+      highscore: css(horizon, { transform: 'translateY(100%)' }),
       survival: css(horizon, { transform: 'translateY(100%)' }),
     },
     whileWelcome: {
@@ -324,6 +353,7 @@ export class GalaxySky {
       start: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
       solo: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
       sprint: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
+      highscore: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
       survival: css(layer, { opacity: 'hidden', transform: 'translateY(30%) scale(1.4)' }),
     },
     whileStart: {
@@ -331,6 +361,11 @@ export class GalaxySky {
       start: css(layer),
       solo: css(layer, { opacity: 'hidden', transform: 'scale(4)', transformOrigin: '57% 58%' }),
       sprint: css(layer, { opacity: 'hidden', transform: 'scale(4)', transformOrigin: '57% 58%' }),
+      highscore: css(layer, {
+        opacity: 'hidden',
+        transform: 'scale(4)',
+        transformOrigin: '57% 58%',
+      }),
       survival: css(layer, {
         opacity: 'hidden',
         transform: 'scale(4)',
@@ -348,6 +383,11 @@ export class GalaxySky {
       sprint: css(layer, {
         opacity: 'hidden',
         transform: 'translate(20%, 20%) scale(2)',
+        transformOrigin: '57% 58%',
+      }),
+      highscore: css(layer, {
+        opacity: 'hidden',
+        transform: 'translate(-10%, -12%) scale(2)',
         transformOrigin: '57% 58%',
       }),
       survival: css(layer, {
@@ -369,6 +409,7 @@ export class GalaxySky {
       borderColor: 'sky.name',
       rounded: 'full',
       animationStyle: 'drift',
+      filter: 'blur(0.8px)',
     }),
     shown: css(layer),
     hidden: css(layer, { opacity: 'hidden' }),

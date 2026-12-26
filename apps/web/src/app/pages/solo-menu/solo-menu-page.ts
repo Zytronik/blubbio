@@ -10,7 +10,7 @@ import {
   PLANET_COLORS,
   ROUND_BUTTON,
 } from '../../core/galaxy/galaxy-page';
-import { MODES, linkPlaceOf } from '../../core/galaxy/sky-map';
+import { MODES, MODE_REACH, linkPlaceOf } from '../../core/galaxy/sky-map';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { BackKey } from '../../core/navigation/back-key';
 import { wikiPage } from '../../core/wiki/wiki-pages';
@@ -94,7 +94,7 @@ export class SoloMenuPage {
       label: GAME_MODE_NAMES[mode],
       tag: this.wiki.fill(TAGS[mode]),
       path: `/solo/${mode}`,
-      place: linkPlaceOf(MODES[mode].solo),
+      place: linkPlaceOf(MODES[mode].solo, MODE_REACH[mode]),
     })),
   );
 

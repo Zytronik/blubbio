@@ -19,7 +19,12 @@ export const layerStyles = defineLayerStyles({
     value: { boxShadow: '{sizes.hardShadow} {sizes.hardShadow} 0 var(--planet)' },
   },
   planetTitle: {
-    value: { textShadow: 'calc(var(--stage) * 8) calc(var(--stage) * 8) 0 var(--planet)' },
+    value: {
+      textShadow: {
+        base: 'calc(var(--stage) * 4) calc(var(--stage) * 4) 0 var(--planet)',
+        _wide: 'calc(var(--stage) * 8) calc(var(--stage) * 8) 0 var(--planet)',
+      },
+    },
   },
   planetPop: {
     value: {

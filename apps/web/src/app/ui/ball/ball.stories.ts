@@ -15,6 +15,12 @@ export default meta;
 type Story = StoryObj<Ball>;
 
 export const Plain: Story = {};
+export const UnderText: Story = {
+  render: () => ({
+    props: { styles: css({ stageW: 120, stageH: 120, color: 'medal.gold' }) },
+    template: `<div [class]="styles"><app-ball underText /></div>`,
+  }),
+};
 export const WithADrawing: Story = {
   render: () => ({
     props: {

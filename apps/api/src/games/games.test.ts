@@ -232,9 +232,11 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       expect(reply.body.entries.map((entry) => entry.username)).toEqual(
         longer === 'Ann' ? ['Ann', 'Ben'] : ['Ben', 'Ann'],
       );
-      expect(reply.body.entries.find((entry) => entry.username === 'Ann')?.replayGameId).toBe(
-        annRun.id,
-      );
+      expect(reply.body.entries.find((entry) => entry.username === 'Ann')).toMatchObject({
+        replayGameId: annRun.id,
+        maxCombo: annRun.stats.maxCombo,
+        bubblesCleared: annRun.stats.cleared + annRun.stats.dropped,
+      });
       expect(reply.body.you).toBeNull();
     });
 

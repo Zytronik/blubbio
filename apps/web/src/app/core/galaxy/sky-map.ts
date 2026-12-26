@@ -1,5 +1,5 @@
 import type { SoloMode } from '@blubbio/shared';
-import type { GalaxyView, LonePlanet, ModeView } from './galaxy';
+import type { GalaxyView, LonePlanet } from './galaxy';
 
 type Shape = 'wide' | 'narrow';
 
@@ -13,8 +13,9 @@ type Stop = Readonly<Record<Shape, Spot>> & { gone?: true };
 type MenuView = Exclude<GalaxyView, SoloMode>;
 type Spots = Readonly<Record<MenuView, Stop> & Partial<Record<GalaxyView, Stop>>>;
 
-export const CLOSE_UPS: Readonly<Record<ModeView, Spot>> = {
+export const CLOSE_UPS: Readonly<Record<SoloMode, Spot>> = {
   sprint: { x: 120, y: 790, size: 640 },
+  highscore: { x: 330, y: 375, size: 260 },
   survival: { x: 420, y: 500, size: 196 },
 };
 export const PLANET_SIZE = 200;
@@ -71,6 +72,11 @@ export const MODES: Readonly<Record<SoloMode, Readonly<Record<GalaxyView, Stop>>
       wide: CLOSE_UPS.sprint,
       narrow: { x: 100, y: 445, size: 270 },
     },
+    highscore: {
+      wide: { x: -500, y: 520, size: 420 },
+      narrow: { x: -220, y: 260, size: 180 },
+      gone: true,
+    },
     survival: {
       wide: { x: -500, y: 260, size: 420 },
       narrow: { x: -220, y: 220, size: 180 },
@@ -95,6 +101,10 @@ export const MODES: Readonly<Record<SoloMode, Readonly<Record<GalaxyView, Stop>>
       narrow: { x: 420, y: 700, size: 220 },
       gone: true,
     },
+    highscore: {
+      wide: CLOSE_UPS.highscore,
+      narrow: { x: 195, y: 290, size: 150 },
+    },
     survival: {
       wide: { x: -420, y: 760, size: 380 },
       narrow: { x: -160, y: 420, size: 160 },
@@ -117,6 +127,11 @@ export const MODES: Readonly<Record<SoloMode, Readonly<Record<GalaxyView, Stop>>
     sprint: {
       wide: { x: 1700, y: 1000, size: 440 },
       narrow: { x: 560, y: 520, size: 200 },
+      gone: true,
+    },
+    highscore: {
+      wide: { x: 1300, y: 1200, size: 420 },
+      narrow: { x: 540, y: 420, size: 180 },
       gone: true,
     },
     survival: {
@@ -198,6 +213,7 @@ export function placeOf(spots: Spots, drawn: number): Readonly<Record<GalaxyView
     start: place(spots.start),
     solo: place(spots.solo),
     sprint: place(spots.sprint ?? spots.solo),
+    highscore: place(spots.highscore ?? spots.solo),
     survival: place(spots.survival ?? spots.solo),
   };
 }
@@ -234,6 +250,12 @@ export const PASSED_BUBBLES = drifting([
   { x: 650, y: 520, size: 18, time: 14 },
 ]);
 
+export const FLUNG_BUBBLES = drifting([
+  { x: 575, y: 180, size: 30, time: 16 },
+  { x: 625, y: 250, size: 16, time: 12 },
+  { x: 96, y: 540, size: 22, time: 19 },
+]);
+
 export const PULLED_BUBBLES = drifting([
   { x: 140, y: 300, size: 34, time: 18 },
   { x: 640, y: 330, size: 26, time: 15 },
@@ -245,7 +267,7 @@ export const PULLED_BUBBLES = drifting([
 
 type ScenePlace = Place & { transformOrigin: string };
 
-export function sceneOf(mode: ModeView): Readonly<Record<GalaxyView, ScenePlace>> {
+export function sceneOf(mode: SoloMode): Readonly<Record<GalaxyView, ScenePlace>> {
   const closeUp = CLOSE_UPS[mode];
   const place = (view: GalaxyView): ScenePlace => {
     const open = view === mode;
@@ -266,21 +288,29 @@ export function sceneOf(mode: ModeView): Readonly<Record<GalaxyView, ScenePlace>
     start: place('start'),
     solo: place('solo'),
     sprint: place('sprint'),
+    highscore: place('highscore'),
     survival: place('survival'),
   };
 }
 
 export type LinkPlace = Readonly<
-  Record<'--wide' | '--narrow' | '--wide-size' | '--narrow-size', string>
+  Record<'--wide' | '--narrow' | '--wide-size' | '--narrow-size' | '--reach', string>
 >;
 
-export function linkPlaceOf({ wide, narrow }: Stop): LinkPlace {
+export const MODE_REACH: Readonly<Record<SoloMode, number>> = {
+  sprint: 1,
+  highscore: 1.16,
+  survival: 1,
+};
+
+export function linkPlaceOf({ wide, narrow }: Stop, reach = 1): LinkPlace {
   const corner = ({ x, y, size }: Spot): string => `${units(x - size / 2)} ${units(y - size / 2)}`;
   return {
     '--wide': corner(wide),
     '--narrow': corner(narrow),
     '--wide-size': units(wide.size),
     '--narrow-size': units(narrow.size),
+    '--reach': `${reach}`,
   };
 }
 
@@ -363,5 +393,19 @@ export const CONSTELLATIONS: readonly Constellation[] = [
       [60, 0],
     ],
     line: '60,62 0,31 60,0',
+  },
+  {
+    name: 'The hourglass',
+    view: 'highscore',
+    x: 640,
+    y: 330,
+    stars: [
+      [0, 0],
+      [44, 0],
+      [22, 31],
+      [44, 62],
+      [0, 62],
+    ],
+    line: '0,0 44,0 22,31 44,62 0,62 22,31 0,0',
   },
 ];

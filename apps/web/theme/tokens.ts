@@ -117,6 +117,15 @@ export const tokens = defineTokens({
     runOfEleven: {
       value: 'max(20px, min(calc(var(--stage) * 46), calc((100cqh - var(--stage) * 60) / 11)))',
     },
+    topPlanets: { value: 'calc(var(--stage) * 214)' },
+    runOfSeven: {
+      value:
+        'max(20px, min(calc(var(--stage) * 46), calc((100cqh - {sizes.topPlanets} - var(--stage) * 62) / 7)))',
+    },
+    runOfEight: {
+      value:
+        'max(20px, min(calc(var(--stage) * 46), calc((100cqh - {sizes.topPlanets} - var(--stage) * 68) / 8)))',
+    },
     records: { value: 'clamp(88px, calc(var(--stage) * 116), 104px)' },
     pill: { value: 'max(44px, calc(var(--stage) * 50))' },
   },

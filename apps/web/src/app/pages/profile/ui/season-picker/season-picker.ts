@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
 import type { Season } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { input as inputRecipe, spinner } from 'styled-system/recipes';
-import { MenuSound } from '../../core/audio/menu-sound';
+import { MenuSound } from '../../../../core/audio/menu-sound';
 
 @Component({
   selector: 'app-season-picker',

@@ -1,5 +1,5 @@
 import { type ClearCounts, type PlayStats, addCounts } from '@blubbio/game';
-import type { GameMode } from '@blubbio/shared';
+import { type GameMode, countCleared } from '@blubbio/shared';
 import { formatPoints } from './format-result';
 
 export interface StatRow {
@@ -25,7 +25,7 @@ export function statRows(stats: PlayStats, mode: GameMode): StatRow[] {
           { label: 'Garbage received', value: stats.garbageReceived },
         ]
       : []),
-    { label: 'Bubbles cleared', value: stats.cleared + stats.dropped },
+    { label: 'Bubbles cleared', value: countCleared(stats) },
     { label: 'Shots', value: stats.shots },
     { label: 'Largest clear', value: stats.largestClear },
     { label: 'Clears of 3 / 4 / 5+', value: bySize(addCounts(clears, bounceClears)) },

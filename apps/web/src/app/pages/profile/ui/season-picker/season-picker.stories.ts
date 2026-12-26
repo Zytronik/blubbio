@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { SPRINT_SEASONS } from '../../../stories/sample-data';
+import { SPRINT_SEASONS } from '../../../../../stories/sample-data';
 import { SeasonPicker } from './season-picker';
 
 const meta: Meta<SeasonPicker> = {
-  title: 'UI/Season picker',
+  title: 'Pages/Profile/UI/Season picker',
   component: SeasonPicker,
   args: { disabled: false, pending: false },
   render: (args) => ({

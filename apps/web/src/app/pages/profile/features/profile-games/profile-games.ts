@@ -22,7 +22,7 @@ import { css } from 'styled-system/css';
 import { spinner, table as tableRecipe } from 'styled-system/recipes';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { PlayerName } from '../../../../features/player-name/player-name';
-import { SeasonPicker } from '../../../../ui/season-picker/season-picker';
+import { SeasonPicker } from '../../ui/season-picker/season-picker';
 import { type Tab, Tabs } from '../../../../ui/tabs/tabs';
 import { errorMessage } from '../../../../core/api/error-message';
 import { loaded } from '../../../../core/api/loaded';

@@ -7,6 +7,7 @@ import {
   type SoloMode,
   isBetterResult,
   soloResult,
+  countCleared,
 } from '@blubbio/shared';
 import type { GameResult } from './game-result';
 import { errorMessage } from '../api/error-message';
@@ -101,11 +102,13 @@ export class SoloRun {
     if (this.auth.isGuest()) {
       if (edited) return;
       const achievedAt = new Date().toISOString();
-      const { shotsPerSecond } = summary.stats;
+      const { shotsPerSecond, maxCombo } = summary.stats;
       const previousBest = saveGuestBest(mode, {
         seasonId,
         result: value,
         shotsPerSecond,
+        maxCombo,
+        bubblesCleared: countCleared(summary.stats),
         ...options,
         achievedAt,
       });

@@ -113,6 +113,8 @@ function sprint(
     avatarUrl,
     result: time,
     shotsPerSecond: Math.round(10_000_000 / time) / 100,
+    maxCombo: 4,
+    bubblesCleared: 100,
     headStart: 0,
     achievedAt: '2026-12-02T18:00:00Z',
     replayGameId,
@@ -120,7 +122,12 @@ function sprint(
 }
 
 function highscore(rank: number, username: string, points: number): SoloLeaderboardEntry {
-  return { ...sprint(rank, username, 40_000), result: points, shotsPerSecond: 2.1 };
+  return {
+    ...sprint(rank, username, 40_000),
+    result: points,
+    maxCombo: Math.max(3, 14 - rank),
+    bubblesCleared: Math.max(60, 312 - rank * 14),
+  };
 }
 
 function survival(rank: number, username: string, survived: number): SoloLeaderboardEntry {
@@ -134,16 +141,6 @@ export const LEADERBOARD: SoloLeaderboard = {
     sprint(3, 'bubblequeen', 45_930),
     sprint(4, 'popcorn', 52_301, null, null),
   ],
-  you: null,
-};
-
-export const GUEST_SPRINTS: SoloLeaderboard = {
-  entries: LEADERBOARD.entries.map((entry) => ({
-    ...entry,
-    username: SESSIONS.guest.user.username,
-    avatarUrl: null,
-    replayGameId: null,
-  })),
   you: null,
 };
 
@@ -719,6 +716,18 @@ export const SPRINT_FULL_LEADERBOARD: SoloLeaderboard = {
 export const SPRINT_BELOW_THE_LIST: SoloLeaderboard = {
   entries: withoutYou(SPRINT_FULL_LEADERBOARD),
   you: sprint(87, 'Zytronik', 71_560),
+};
+
+export const HIGHSCORE_FULL_LEADERBOARD: SoloLeaderboard = {
+  entries: DEEP_RUNS.map(([username], index) =>
+    highscore(index + 1, username, 148_210 - index * 11_790),
+  ),
+  you: null,
+};
+
+export const HIGHSCORE_BELOW_THE_LIST: SoloLeaderboard = {
+  entries: withoutYou(HIGHSCORE_FULL_LEADERBOARD),
+  you: highscore(64, 'Zytronik', 9_340),
 };
 
 export const SURVIVAL_BELOW_THE_LIST: SoloLeaderboard = {

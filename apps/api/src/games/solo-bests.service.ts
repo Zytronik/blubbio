@@ -15,6 +15,7 @@ import {
   type SoloMode,
   isRegistered,
   soloResult,
+  countCleared,
 } from '@blubbio/shared';
 import { type FindOptionsWhere, Repository } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
@@ -30,7 +31,12 @@ function toEntry(
   result: number,
   shotsPerSecond: number,
   achievedAt: Date,
-  { id, replayId, headStartMs }: Pick<GameEntity, 'id' | 'replayId' | 'headStartMs'>,
+  {
+    id,
+    replayId,
+    headStartMs,
+    stats,
+  }: Pick<GameEntity, 'id' | 'replayId' | 'headStartMs' | 'stats'>,
 ): SoloLeaderboardEntry {
   return {
     rank,
@@ -38,6 +44,8 @@ function toEntry(
     avatarUrl,
     result,
     shotsPerSecond,
+    maxCombo: stats.maxCombo,
+    bubblesCleared: countCleared(stats),
     headStart: headStartMs,
     achievedAt: achievedAt.toISOString(),
     replayGameId: replayId === null ? null : id,
@@ -202,7 +210,7 @@ export class SoloBestsService {
         shotsPerSecond: true,
         achievedAt: true,
         user: { id: true, username: true, avatarUrl: true },
-        game: { id: true, replayId: true, headStartMs: true },
+        game: { id: true, replayId: true, headStartMs: true, stats: true },
       },
       order: { result: direction(mode), achievedAt: 'ASC' },
       take: SOLO_LEADERBOARD_SIZE,
