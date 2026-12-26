@@ -1,20 +1,18 @@
 import { ChangeDetectionStrategy, Component, contentChild, inject, input } from '@angular/core';
 import type { SoloMode } from '@blubbio/shared';
-import { css } from 'styled-system/css';
 import { GALAXY_PAGE_STYLES, PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import { BackKey, dialogOpen } from '../../core/navigation/back-key';
 import { KeyHints } from '../../ui/key-hints/key-hints';
+import { ModeTitle } from '../../ui/mode-title/mode-title';
 import { PlayButton } from '../../ui/play-button/play-button';
 import { BackLink } from '../back-link/back-link';
 
 const SINGLEPLAYER = '/solo';
 
-const overline = css.raw({ textStyle: 'galaxy.overline', layerStyle: 'muted' });
-
 @Component({
   selector: 'app-mode-lobby',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BackLink, KeyHints],
+  imports: [BackLink, KeyHints, ModeTitle],
   host: {
     'data-galaxy': '',
     '[class]': 'styles.page',
@@ -22,10 +20,7 @@ const overline = css.raw({ textStyle: 'galaxy.overline', layerStyle: 'muted' });
   },
   template: `
     <main [class]="styles.stage + ' ' + colors[mode()]">
-      <div [class]="styles.title">
-        <p [class]="styles.overline[mode()]">Singleplayer</p>
-        <h1 [class]="styles.name">{{ mode() }}</h1>
-      </div>
+      <app-mode-title menu="Singleplayer" [name]="mode()" />
       <ng-content />
       <app-key-hints [enter]="playButton() ? 'play' : null">
         <app-back-link [path]="singleplayer" />
@@ -41,32 +36,7 @@ export class ModeLobby {
   protected readonly colors = PLANET_COLORS;
   protected readonly singleplayer = SINGLEPLAYER;
 
-  protected readonly styles = {
-    ...GALAXY_PAGE_STYLES,
-    title: css({
-      pos: 'absolute',
-      stageX: { base: 20, _wide: 60 },
-      insetBlockStart: { base: 'greetingTop', _wide: 'modeTitleTop' },
-      transform: { base: 'rotate(-3deg)', _wide: 'rotate(-8deg)' },
-      transformOrigin: 'top left',
-      animationStyle: 'rise',
-      after: 320,
-    }),
-    overline: {
-      sprint: css(overline),
-      highscore: css(overline, {
-        transform: {
-          base: 'translateY(calc(var(--stage) * -6))',
-          _wide: 'translateY(calc(var(--stage) * -14))',
-        },
-      }),
-      survival: css(overline),
-    },
-    name: css({
-      textStyle: 'galaxy.mode',
-      layerStyle: 'planetTitle',
-    }),
-  };
+  protected readonly styles = GALAXY_PAGE_STYLES;
 
   protected onKey(event: KeyboardEvent): void {
     if (this.backKey.handle(event, SINGLEPLAYER)) return;

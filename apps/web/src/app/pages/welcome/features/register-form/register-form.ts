@@ -55,7 +55,7 @@ const TYPING_PAUSE_MS = 350;
             autofocus
             [readOnly]="busy()"
         /></app-form-field>
-        <app-form-field label="Email (optional)" hint="Only for support and password resets."
+        <app-form-field label="Email (optional)" hint="For password resets."
           ><input
             appFieldControl
             type="email"
@@ -117,7 +117,7 @@ export class RegisterForm implements OnInit {
     return timer(control.dirty ? TYPING_PAUSE_MS : 0).pipe(
       switchMap(() => this.api.usernameAvailability({ username })),
       map(({ available }) => {
-        if (!available) return { taken: `${username} is taken. Is it you? Log in instead.` };
+        if (!available) return { taken: 'Taken. Log in instead?' };
         this.freeName.set(username);
         return null;
       }),
@@ -148,7 +148,7 @@ export class RegisterForm implements OnInit {
   });
   protected readonly nameHint = computed(() => {
     const name = normalizeUsername(this.username());
-    return name === this.freeName() ? `${name} is free.` : undefined;
+    return name === this.freeName() ? 'This name is free.' : undefined;
   });
 
   constructor() {

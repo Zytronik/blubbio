@@ -1,208 +1,537 @@
-import { Meta, ColorPalette, ColorItem } from '@storybook/addon-docs/blocks';
+import { Meta } from '@storybook/addon-docs/blocks';
+import { token } from 'styled-system/tokens';
+import { INK, Item, LINE, Panel, PINK, STAR, TEAL, YELLOW } from './drawing';
 
 <Meta title="Foundations/Colors" />
 
-# Colors
+export const paint = (name) => token.var(`colors.${name}`);
 
-Components use only the semantic tokens below (`theme/semantic-tokens.ts`); the raw values live
-in `theme/tokens.ts`. Inside `data-galaxy` and `data-paper` the same names have the galaxy's values.
-
-<ColorPalette>
-  <ColorItem
-    title="bg"
-    subtitle="Backgrounds"
-    colors={{
-      canvas: 'var(--colors-bg-canvas)',
-      surface: 'var(--colors-bg-surface)',
-      raised: 'var(--colors-bg-raised)',
-      input: 'var(--colors-bg-input)',
-      overlay: 'var(--colors-bg-overlay)',
-      clear: 'var(--colors-bg-clear)',
-    }}
-  />
-  <ColorItem
-    title="fg"
-    subtitle="Text"
-    colors={{
-      default: 'var(--colors-fg-default)',
-      muted: 'var(--colors-fg-muted)',
-      subtle: 'var(--colors-fg-subtle)',
-      inverted: 'var(--colors-fg-inverted)',
-      onAccent: 'var(--colors-fg-on-accent)',
-    }}
-  />
-  <ColorItem
-    title="accent"
-    subtitle="Primary buttons, focus ring"
-    colors={{ default: 'var(--colors-accent-default)', focus: 'var(--colors-accent-focus)' }}
-  />
-  <ColorItem
-    title="graph"
-    subtitle="The replay graph: shots or bubbles cleared per second"
-    colors={{ shots: 'var(--colors-graph-shots)', cleared: 'var(--colors-graph-cleared)' }}
-  />
-  <ColorItem
-    title="mode"
-    subtitle="Menus"
-    colors={{
-      multiplayer: 'var(--colors-mode-multiplayer)',
-      singleplayer: 'var(--colors-mode-singleplayer)',
-      config: 'var(--colors-mode-config)',
-      roadmap: 'var(--colors-mode-roadmap)',
-    }}
-  />
-  <ColorItem
-    title="mode"
-    subtitle="Game modes"
-    colors={{
-      sprint: 'var(--colors-mode-sprint)',
-      highscore: 'var(--colors-mode-highscore)',
-      survival: 'var(--colors-mode-survival)',
-      ranked: 'var(--colors-mode-ranked)',
-      rooms: 'var(--colors-mode-rooms)',
-    }}
-  />
-  <ColorItem
-    title="medal"
-    subtitle="The first three on Sprint's leaderboard"
-    colors={{
-      gold: 'var(--colors-medal-gold)',
-      silver: 'var(--colors-medal-silver)',
-      bronze: 'var(--colors-medal-bronze)',
-    }}
-  />
-  <ColorItem
-    title="rank"
-    subtitle="Each letter of the ranks, E (worst) to P (best)"
-    colors={{
-      e: 'var(--colors-rank-e)',
-      d: 'var(--colors-rank-d)',
-      c: 'var(--colors-rank-c)',
-      b: 'var(--colors-rank-b)',
-      a: 'var(--colors-rank-a)',
-      s: 'var(--colors-rank-s)',
-      w: 'var(--colors-rank-w)',
-      p: 'var(--colors-rank-p)',
-    }}
-  />
-  <ColorItem
-    title="bubble"
-    subtitle="The game's bubbles, colors 0 to 6"
-    colors={{
-      red: 'var(--colors-bubble-red)',
-      orange: 'var(--colors-bubble-orange)',
-      yellow: 'var(--colors-bubble-yellow)',
-      green: 'var(--colors-bubble-green)',
-      cyan: 'var(--colors-bubble-cyan)',
-      magenta: 'var(--colors-bubble-magenta)',
-      white: 'var(--colors-bubble-white)',
-    }}
-  />
-  <ColorItem
-    title="bubble"
-    subtitle="Every bubble's rim and shine, its shade, and a burning one's ring"
-    colors={{
-      rim: 'var(--colors-bubble-rim)',
-      shade: 'var(--colors-bubble-shade)',
-      burning: 'var(--colors-bubble-burning)',
-    }}
-  />
-  <ColorItem
-    title="border"
-    colors={{
-      subtle: 'var(--colors-border-subtle)',
-      strong: 'var(--colors-border-strong)',
-      clear: 'var(--colors-border-clear)',
-    }}
-  />
-  <ColorItem
-    title="status"
-    colors={{
-      error: 'var(--colors-status-error)',
-      errorBg: 'var(--colors-status-error-bg)',
-      success: 'var(--colors-status-success)',
-      successBg: 'var(--colors-status-success-bg)',
-      warning: 'var(--colors-status-warning)',
-    }}
-  />
-  <ColorItem
-    title="sky"
-    subtitle="The galaxy behind a page: stars, orbits, and what's drawn on planets"
-    colors={{
-      star: 'var(--colors-sky-star)',
-      spark: 'var(--colors-sky-spark)',
-      line: 'var(--colors-sky-line)',
-      faint: 'var(--colors-sky-faint)',
-      name: 'var(--colors-sky-name)',
-      horizon: 'var(--colors-sky-horizon)',
-      shine: 'var(--colors-sky-shine)',
-      shade: 'var(--colors-sky-shade)',
-      mark: 'var(--colors-sky-mark)',
-      ink: 'var(--colors-sky-ink)',
-      hole: 'var(--colors-sky-hole)',
-    }}
-  />
-  <ColorItem
-    title="moon"
-    subtitle="The moons at the bottom of Welcome and the Start menu"
-    colors={{
-      channel: 'var(--colors-moon-channel)',
-      roadmap: 'var(--colors-moon-roadmap)',
-      wiki: 'var(--colors-moon-wiki)',
-      patchNotes: 'var(--colors-moon-patch-notes)',
-      desktopApp: 'var(--colors-moon-desktop-app)',
-      admin: 'var(--colors-moon-admin)',
-    }}
-  />
-</ColorPalette>
-
-## Galaxy
-
-<div
-  data-galaxy=""
-  style={{
-    background: 'var(--colors-bg-canvas)',
-    color: 'var(--colors-fg-default)',
-    padding: 'var(--spacing-gutter)',
-  }}
->
-  <code>data-galaxy</code>: bg.canvas, bg.surface, bg.raised, accent.default
-  <div style={{ display: 'flex', gap: 'var(--spacing-stack)' }}>
-    {['bg-canvas', 'bg-surface', 'bg-raised', 'accent-default'].map((name) => (
-      <div
-        key={name}
-        style={{
-          width: '4rem',
-          height: '4rem',
-          border: '1px solid var(--colors-border-subtle)',
-          background: `var(--colors-${name})`,
-        }}
-      />
-    ))}
-  </div>
-</div>
-<div className="sb-unstyled" data-galaxy="">
+export const Box = ({ bg, color, border = 'border.subtle', style, children }) => (
   <div
-    data-paper=""
     style={{
-      background: 'var(--colors-bg-canvas)',
-      color: 'var(--colors-fg-default)',
-      padding: 'var(--spacing-gutter)',
+      padding: '12px 16px',
+      borderRadius: '14px',
+      background: bg && paint(bg),
+      color: color && paint(color),
+      border: `2px solid ${paint(border)}`,
+      ...style,
     }}
   >
-    <code>data-paper</code>: bg.canvas, bg.surface, bg.input, status.error
-    <div style={{ display: 'flex', gap: 'var(--spacing-stack)' }}>
-      {['bg-canvas', 'bg-surface', 'bg-input', 'status-error'].map((name) => (
-        <div
-          key={name}
-          style={{
-            width: '4rem',
-            height: '4rem',
-            border: '1px solid var(--colors-border-subtle)',
-            background: `var(--colors-${name})`,
-          }}
-        />
-      ))}
+    {children}
+  </div>
+);
+
+export const Look = ({ name, attribute }) => (
+  <div
+    style={{
+      display: 'grid',
+      alignContent: 'start',
+      gap: '14px',
+      padding: '24px',
+      background: paint('bg.canvas'),
+      color: paint('fg.default'),
+      fontSize: '14px',
+      fontWeight: 700,
+    }}
+  >
+    <div style={{ fontSize: '22px', fontWeight: 800 }}>{name}</div>
+    <code style={{ fontSize: '12px' }}>{attribute}</code>
+    <div>bg.canvas</div>
+    <div style={{ display: 'grid', gap: '2px' }}>
+      <div>fg.default</div>
+      <div style={{ color: paint('fg.muted') }}>fg.muted</div>
+      <div style={{ color: paint('fg.subtle') }}>fg.subtle</div>
+    </div>
+    <Box bg="bg.surface">
+      <div style={{ paddingBottom: '10px' }}>bg.surface</div>
+      <Box bg="bg.raised">bg.raised</Box>
+    </Box>
+    <Box bg="bg.input">bg.input, border.subtle</Box>
+    <Box bg="bg.input" border="border.strong">
+      border.strong
+    </Box>
+    <Box bg="accent.default" color="fg.onAccent" border="accent.default">
+      <div>accent.default</div>
+      <div>fg.onAccent</div>
+    </Box>
+    <Box
+      border="border.clear"
+      style={{ outline: `3px solid ${paint('accent.focus')}`, outlineOffset: '1px' }}
+    >
+      accent.focus
+    </Box>
+    <Box bg="fg.default" color="fg.inverted">
+      fg.inverted
+    </Box>
+    <Box bg="bg.input" border="status.error">
+      <span style={{ color: paint('status.error') }}>status.error</span>
+    </Box>
+  </div>
+);
+
+export const Ball = ({ color, size = 84, behind, inFront, children }) => (
+  <svg viewBox="0 0 100 100" width={size} height={size} overflow="visible">
+    <clipPath id="ball">
+      <circle cx="50" cy="50" r="50" />
+    </clipPath>
+    {behind}
+    <g clipPath="url(#ball)">
+      <rect width="100" height="100" fill={color} />
+      <rect width="100" height="100" fill={paint('sky.shade')} />
+      <circle cx="42" cy="40" r="52" fill={color} />
+      <circle cx="30" cy="27" r="7.5" fill={paint('sky.shine')} />
+      {children}
+    </g>
+    {inFront}
+  </svg>
+);
+
+export const Stripes = () =>
+  [-6, 12, 30, 48, 66, 84, 102].map((y) => (
+    <rect
+      key={y}
+      x="-20"
+      y={y}
+      width="140"
+      height="8"
+      transform="rotate(-15 50 50)"
+      fill={paint('sky.mark')}
+    />
+  ));
+
+export const Lines = () =>
+  [-20, -6, 8, 22, 36, 50, 64, 78, 92, 106].map((x) => (
+    <rect
+      key={x}
+      x={x}
+      y="-20"
+      width="5"
+      height="140"
+      transform="rotate(30 50 50)"
+      fill={paint('sky.mark')}
+    />
+  ));
+
+export const Hole = ({ size = 84 }) => (
+  <svg viewBox="0 0 100 100" width={size} height={size}>
+    <circle
+      cx="50"
+      cy="50"
+      r="46"
+      fill={paint('sky.hole')}
+      stroke={paint('mode.survival')}
+      strokeWidth="6"
+    />
+  </svg>
+);
+
+export const Waves = () =>
+  Array.from({ length: 12 }, (_, index) => (
+    <circle
+      key={index}
+      cx="50"
+      cy="-2"
+      r="14"
+      transform={`rotate(${index * 30} 50 50)`}
+      fill={paint('mode.highscore')}
+      opacity="0.5"
+    />
+  ));
+
+export const Ring = ({ d }) => (
+  <path d={d} transform="rotate(-14 50 52)" fill="none" stroke={STAR} strokeWidth="4" />
+);
+
+export const SHAPES = {
+  highscore: { size: 70, behind: <Waves /> },
+  config: {
+    behind: <Ring d="M-33 52a83 15 0 0 1 166 0" />,
+    inFront: <Ring d="M-33 52a83 15 0 0 0 166 0" />,
+  },
+};
+
+export const Mode = ({ name, note, children }) => (
+  <Item name={`mode.${name}`} note={note}>
+    {name === 'survival' ? (
+      <Hole />
+    ) : (
+      <Ball color={paint(`mode.${name}`)} {...SHAPES[name]}>
+        {children}
+      </Ball>
+    )}
+  </Item>
+);
+
+export const Pointer = ({ from, to, end, name }) => (
+  <g>
+    <line x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} stroke={YELLOW} strokeWidth="1.5" />
+    <circle cx={from[0]} cy={from[1]} r="3" fill={YELLOW} />
+    <text
+      x={to[0] + (end ? -6 : 6)}
+      y={to[1] + 5}
+      textAnchor={end ? 'end' : 'start'}
+      fill={YELLOW}
+      fontSize="15"
+      fontWeight="800"
+    >
+      {name}
+    </text>
+  </g>
+);
+
+export const Bubble = ({ color, size = 62, burning }) => (
+  <svg viewBox="-60 -60 120 120" width={size} height={size}>
+    <circle r="46" fill={color} />
+    <path
+      d="M32 -33A46 46 0 1 1 -33 32A50 50 0 0 0 32 -33z"
+      fill={paint('bubble.shade')}
+      opacity="0.3"
+    />
+    <circle r="44" fill="none" stroke={paint('bubble.rim')} strokeWidth="4" />
+    <path
+      d="M-29 -8A30 30 0 0 1 -8 -29"
+      fill="none"
+      stroke={paint('bubble.rim')}
+      strokeWidth="7"
+      strokeLinecap="round"
+    />
+    {burning && <circle r="51" fill="none" stroke={paint('bubble.burning')} strokeWidth="11" />}
+  </svg>
+);
+
+export const Toast = ({ color, children }) => (
+  <div
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: '12px',
+      padding: '12px 20px',
+      borderRadius: '20px',
+      background: STAR,
+      color: INK,
+      boxShadow: `6px 6px 0 ${color}`,
+      fontWeight: 800,
+    }}
+  >
+    <Ball color={color} size={36} />
+    {children}
+  </div>
+);
+
+export const Checker = ({ children, style }) => (
+  <div
+    style={{
+      display: 'grid',
+      placeItems: 'center',
+      width: '150px',
+      height: '90px',
+      borderRadius: '14px',
+      overflow: 'hidden',
+      background: `repeating-conic-gradient(${PINK} 0 25%, ${TEAL} 0 50%) 0 0 / 30px 30px`,
+      ...style,
+    }}
+  >
+    {children}
+  </div>
+);
+
+export const Words = ({ text, ...rest }) => (
+  <text fontSize="15" fontWeight="800" {...rest}>
+    {text}
+  </text>
+);
+
+# Colors
+
+## Three looks
+
+The same names in every look. Each name shows its own color.
+
+<div
+  className="sb-unstyled"
+  style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))' }}
+>
+  <Look name="Older pages" attribute="no attribute" />
+  <div data-galaxy="" style={{ display: 'grid' }}>
+    <Look name="Galaxy" attribute="data-galaxy" />
+  </div>
+  <div data-galaxy="" style={{ display: 'grid' }}>
+    <div data-paper="" style={{ display: 'grid' }}>
+      <Look name="Paper card" attribute="data-paper in data-galaxy" />
     </div>
   </div>
 </div>
+
+Over anything:
+
+<Panel>
+  <Item name="bg.overlay" note="behind a dialog">
+    <Checker>
+      <div
+        style={{
+          justifySelf: 'end',
+          width: '50%',
+          height: '100%',
+          background: paint('bg.overlay'),
+        }}
+      />
+    </Checker>
+  </Item>
+  <Item name="bg.clear" note="see-through">
+    <Checker>
+      <div
+        style={{
+          padding: '8px 16px',
+          borderRadius: '99px',
+          border: `3px solid ${STAR}`,
+          background: paint('bg.clear'),
+        }}
+      >
+        tab
+      </div>
+    </Checker>
+  </Item>
+  <Item name="border.clear" note="keeps a border's space">
+    <Checker>
+      <div
+        style={{
+          border: `10px solid ${paint('border.clear')}`,
+          backgroundClip: 'padding-box',
+          backgroundColor: STAR,
+          color: INK,
+          padding: '8px 16px',
+        }}
+      >
+        tab
+      </div>
+    </Checker>
+  </Item>
+</Panel>
+
+## Menus and game modes
+
+<Panel columns="repeat(auto-fit, minmax(130px, 1fr))">
+  <Mode name="multiplayer" />
+  <Mode name="ranked">
+    <Stripes />
+  </Mode>
+  <Mode name="rooms" />
+  <Mode name="config" />
+  <Mode name="singleplayer" />
+  <Mode name="sprint">
+    <Lines />
+  </Mode>
+  <Mode name="highscore" />
+  <Mode name="survival" />
+  <Mode name="roadmap" note="older pages" />
+</Panel>
+
+Three have another color on older pages:
+
+<Panel older columns="repeat(auto-fit, minmax(130px, 1fr))">
+  <Mode name="highscore" />
+  <Mode name="ranked" />
+  <Mode name="rooms" />
+</Panel>
+
+## The sky
+
+<Panel columns="minmax(860px, 1fr)">
+  <svg viewBox="0 0 900 500" style={{ fontFamily: 'inherit' }}>
+    <ellipse cx="450" cy="640" rx="760" ry="210" fill={paint('sky.horizon')} />
+    <ellipse
+      cx="450"
+      cy="230"
+      rx="400"
+      ry="180"
+      fill="none"
+      stroke={paint('sky.faint')}
+      strokeWidth="2"
+      strokeDasharray="6 6"
+    />
+    <ellipse
+      cx="450"
+      cy="230"
+      rx="270"
+      ry="120"
+      fill="none"
+      stroke={LINE}
+      strokeWidth="2"
+      strokeDasharray="6 6"
+    />
+    {[
+      [40, 60],
+      [130, 340],
+      [250, 30],
+      [395, 60],
+      [610, 30],
+      [700, 370],
+      [850, 220],
+      [560, 400],
+    ].map(([x, y]) => (
+      <circle key={`${x}-${y}`} cx={x} cy={y} r="3" fill={paint('sky.star')} />
+    ))}
+    <circle cx="300" cy="390" r="4" fill={paint('sky.spark')} />
+    <polyline points="60,130 100,100 150,120 180,90" fill="none" stroke={LINE} strokeWidth="2" />
+    {[
+      [60, 130],
+      [100, 100],
+      [150, 120],
+      [180, 90],
+    ].map(([x, y]) => (
+      <circle key={x} cx={x} cy={y} r="4" fill={paint('sky.star')} />
+    ))}
+    <Words
+      x="70"
+      y="165"
+      fontSize="15"
+      fontWeight="800"
+      letterSpacing="2"
+      fill={paint('sky.name')}
+      text="THE CANNON"
+    />
+    <svg x="360" y="140" width="180" height="180">
+      <Ball color={PINK} size="180">
+        <Stripes />
+      </Ball>
+    </svg>
+    <svg x="655" y="130" width="100" height="100">
+      <Ball color={TEAL} size="100" />
+    </svg>
+    <Words
+      x="705"
+      y="187"
+      textAnchor="middle"
+      fontSize="20"
+      fontWeight="800"
+      fill={paint('sky.ink')}
+      text="sprint"
+    />
+    <svg x="185" y="215" width="90" height="90">
+      <Hole size="90" />
+    </svg>
+    <Pointer from={[258, 30]} to={[290, 30]} name="sky.star" />
+    <Pointer from={[309, 390]} to={[340, 390]} name="sky.spark" />
+    <Pointer from={[125, 109]} to={[125, 60]} name="sky.line" />
+    <Pointer from={[120, 170]} to={[120, 200]} end name="sky.name" />
+    <Pointer from={[230, 260]} to={[150, 290]} end name="sky.hole" />
+    <Pointer from={[414, 189]} to={[414, 100]} name="sky.shine" />
+    <Pointer from={[519, 285]} to={[590, 310]} name="sky.shade" />
+    <Pointer from={[452, 276]} to={[452, 350]} name="sky.mark" />
+    <Pointer from={[697, 192]} to={[697, 260]} name="sky.ink" />
+    <Pointer from={[780, 129]} to={[780, 80]} name="sky.faint" />
+    <Pointer from={[450, 455]} to={[490, 470]} name="sky.horizon" />
+  </svg>
+</Panel>
+
+The moons at the bottom of the Start menu:
+
+<Panel columns="repeat(auto-fit, minmax(120px, 1fr))">
+  {['channel', 'roadmap', 'wiki', 'patchNotes', 'desktopApp', 'admin'].map((name) => (
+    <Item key={name} name={`moon.${name}`}>
+      <Ball color={paint(`moon.${name}`)} size={44} />
+    </Item>
+  ))}
+</Panel>
+
+## Ranks and medals
+
+Worst to best, also on a player's moon:
+
+<Panel columns="repeat(8, minmax(64px, 1fr))">
+  {['e', 'd', 'c', 'b', 'a', 's', 'w', 'p'].map((name, index) => (
+    <div key={name} style={{ display: 'grid', justifyItems: 'center', gap: '8px' }}>
+      <Ball color={paint(`rank.${name}`)} size={40} />
+      <div style={{ color: paint(`rank.${name}`), fontSize: '30px', fontWeight: 800 }}>
+        {name.toUpperCase()}
+      </div>
+      <div
+        style={{ width: '100%', height: `${12 + index * 10}px`, background: paint(`rank.${name}`) }}
+      />
+      <b style={{ fontSize: '13px' }}>rank.{name}</b>
+    </div>
+  ))}
+</Panel>
+
+A leaderboard's first three:
+
+<Panel columns="repeat(3, minmax(90px, 1fr))">
+  {[
+    ['silver', 2, 80],
+    ['gold', 1, 110],
+    ['bronze', 3, 66],
+  ].map(([name, place, size]) => (
+    <Item key={name} name={`medal.${name}`}>
+      <div style={{ display: 'grid', placeItems: 'center' }}>
+        <div style={{ gridArea: '1 / 1', display: 'grid' }}>
+          <Ball color={paint(`medal.${name}`)} size={size} />
+        </div>
+        <b style={{ gridArea: '1 / 1', color: INK, fontSize: '28px' }}>{place}</b>
+      </div>
+    </Item>
+  ))}
+</Panel>
+
+## In the game
+
+<Panel older columns="repeat(auto-fit, minmax(100px, 1fr))">
+  {['red', 'orange', 'yellow', 'green', 'cyan', 'magenta', 'white'].map((name, index) => (
+    <Item key={name} name={`bubble.${name}`} note={`color ${index}`}>
+      <Bubble color={paint(`bubble.${name}`)} />
+    </Item>
+  ))}
+</Panel>
+
+Every bubble has a rim and a shade. A burning one has a ring:
+
+<Panel columns="minmax(520px, 1fr)">
+  <svg viewBox="0 0 640 200" style={{ fontFamily: 'inherit', maxHeight: '240px' }}>
+    <svg x="80" y="20" width="160" height="160">
+      <Bubble color={paint('bubble.red')} size="160" />
+    </svg>
+    <svg x="340" y="20" width="160" height="160">
+      <Bubble color={paint('bubble.red')} size="160" burning />
+    </svg>
+    <Pointer from={[133, 73]} to={[90, 40]} end name="bubble.rim" />
+    <Pointer from={[194, 140]} to={[225, 175]} name="bubble.shade" />
+    <Pointer from={[468, 52]} to={[500, 30]} name="bubble.burning" />
+  </svg>
+</Panel>
+
+The graph under a replay:
+
+<Panel columns="minmax(420px, 1fr)">
+  <svg viewBox="0 0 640 150" style={{ fontFamily: 'inherit' }}>
+    <path
+      d="M0 150L0 90L80 60L160 80L240 30L320 55L400 20L480 70L560 40L640 60L640 150z"
+      fill={paint('graph.cleared')}
+      opacity="0.7"
+    />
+    <path
+      d="M0 150L0 125L80 110L160 118L240 95L320 105L400 88L480 112L560 100L640 108L640 150z"
+      fill={paint('graph.shots')}
+    />
+    <Words x="20" y="142" fontSize="15" fontWeight="800" fill={INK} text="graph.shots" />
+    <Words x="255" y="80" fontSize="15" fontWeight="800" fill={INK} text="graph.cleared" />
+  </svg>
+</Panel>
+
+## Good and bad news
+
+<Panel columns="repeat(auto-fit, minmax(220px, 1fr))">
+  <Item name="status.successBg">
+    <Toast color={paint('status.successBg')}>Saved</Toast>
+  </Item>
+  <Item name="status.errorBg">
+    <Toast color={paint('status.errorBg')}>Not saved</Toast>
+  </Item>
+  <Item name="status.success" note="won, or online">
+    <b style={{ color: paint('status.success'), fontSize: '26px' }}>● won</b>
+  </Item>
+  <Item name="status.error" note="lost, or a wrong field">
+    <b style={{ color: paint('status.error'), fontSize: '26px' }}>● lost</b>
+  </Item>
+  <Item name="status.warning" note="not used yet">
+    <b style={{ color: paint('status.warning'), fontSize: '26px' }}>●</b>
+  </Item>
+</Panel>

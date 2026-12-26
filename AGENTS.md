@@ -208,7 +208,7 @@ src/database/migrations/<Name>`, then list it in `ALL_MIGRATIONS`), snake_case n
 
 - Standalone, `OnPush`, signals, `inject()`, `@if` / `@for`. Panda: styles in the class, bound with
   `[class]`; static style objects, recipe variants up front. Semantic color tokens only, no margins.
-- Pages move one by one to the galaxy look (`data-galaxy`; so far up to Highscore): `docs/web.md`.
+- Pages move one by one to the galaxy look (`data-galaxy`; so far up to `/multi/rooms`): `docs/web.md`.
 - Folders in `src/app`, mirrored by Storybook's sidebar: `pages/<page>/` (the page and what only it
   uses), `features/<name>/` (used by two or more pages), `ui/<name>/` (used by two or more
   features or pages; renders no other component), `core/` (services, stores, guards, helpers).
@@ -218,7 +218,7 @@ src/database/migrations/<Name>`, then list it in `ALL_MIGRATIONS`), snake_case n
   from existing components and recipes first. Files: `pages/<page>/<page>-page.ts`,
   `<name>/<name>.ts` with its `*.stories.ts`.
 - Stories never use the network: `storyApp()` answers the API and socket with
-  `src/stories/sample-data.ts`. `npm run test -w web` renders every story in Chromium; one that
+  `src/stories/sample-*.ts`. `npm run test -w web` renders every story in Chromium; one that
   throws fails CI.
 - Player settings: rules in `packages/shared/src/settings.ts`, state in `SettingsStore`, saved to
   `/api/users/me/settings` (guests: `localStorage`); Settings has `<app-practice-board>`. Profile

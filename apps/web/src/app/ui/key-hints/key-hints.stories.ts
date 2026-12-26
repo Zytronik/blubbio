@@ -12,13 +12,13 @@ const meta: Meta<KeyHints> = {
   title: 'UI/Key hints',
   component: KeyHints,
   decorators: [storyApp(), moduleMetadata({ imports: [FormButton] })],
-  args: { picks: 'planet', enter: 'launch' },
+  args: { picks: 'planet', arrows: 'sideways', enter: 'launch' },
   parameters: { layout: 'fullscreen' },
   render: (args) => ({
     props: { ...args, space },
     template: `
       <div data-galaxy [class]="space">
-        <app-key-hints [picks]="picks" [enter]="enter" />
+        <app-key-hints [picks]="picks" [arrows]="arrows" [enter]="enter" />
       </div>
     `,
   }),
@@ -31,7 +31,7 @@ const withBack: Story['render'] = (args) => ({
   props: { ...args, space },
   template: `
     <div data-galaxy [class]="space">
-      <app-key-hints [picks]="picks" [enter]="enter">
+      <app-key-hints [picks]="picks" [arrows]="arrows" [enter]="enter">
         <button type="button" appButton tone="secondary" size="sm">esc back</button>
       </app-key-hints>
     </div>
@@ -40,6 +40,10 @@ const withBack: Story['render'] = (args) => ({
 
 export const Hints: Story = {};
 export const WithABackButton: Story = { args: { picks: 'mode', enter: 'go' }, render: withBack };
+export const EveryArrow: Story = {
+  args: { picks: 'room', arrows: 'all', enter: 'join' },
+  render: withBack,
+};
 export const NothingToPick: Story = {
   args: { picks: undefined, enter: 'play' },
 };

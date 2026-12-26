@@ -164,7 +164,13 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       expect(await ben.socket.emitWithAck('rooms:watch')).toEqual([]);
       const listed = new Promise((resolve) => ben.socket.once('rooms:list', resolve));
       await ann.socket.emitWithAck('room:create', { settings: SETTINGS, handling });
-      expect(await listed).toEqual([expect.objectContaining({ name: 'Room', players: 1 })]);
+      expect(await listed).toEqual([
+        expect.objectContaining({
+          name: 'Room',
+          mode: 'standard',
+          players: [{ username: 'Ann', rank: null, playing: true, host: true }],
+        }),
+      ]);
       const cid = await player('Cid');
       await cid.socket.emitWithAck('room:create', {
         settings: { ...SETTINGS, name: 'Hidden', isPrivate: true },

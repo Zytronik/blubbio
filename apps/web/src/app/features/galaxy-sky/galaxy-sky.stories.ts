@@ -4,7 +4,7 @@ import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular-
 import { expect, waitFor } from 'storybook/test';
 import { css } from 'styled-system/css';
 import { GALAXY_PAGE, ON_A_PHONE } from '../../../stories/galaxy';
-import { Galaxy, type GalaxyView, type PlanetName } from '../../core/galaxy/galaxy';
+import { Galaxy, MULTI_PLACES, type GalaxyView, type PlanetName } from '../../core/galaxy/galaxy';
 import { GalaxySky } from './galaxy-sky';
 
 let galaxy: Galaxy | null = null;
@@ -21,6 +21,7 @@ function showing(
         galaxy.showWhileOpen(view);
         galaxy.picked.set(picked);
         galaxy.pickedMode.set(mode);
+        galaxy.pickedPlace.set('ranked');
       }),
     ],
   });
@@ -55,6 +56,12 @@ export const HighscorePicked: Story = {
 export const SurvivalPicked: Story = {
   decorators: [showing('solo', 'singleplayer', 'survival')],
 };
+export const Multiplayer: Story = { decorators: [showing('multi')] };
+export const Rooms: Story = { decorators: [showing('rooms')] };
+export const RoomsPicked: Story = {
+  decorators: [showing('multi')],
+  play: () => galaxy?.pickedPlace.set('rooms'),
+};
 export const Sprint: Story = { decorators: [showing('sprint', 'singleplayer', 'sprint')] };
 export const Highscore: Story = {
   decorators: [showing('highscore', 'singleplayer', 'highscore')],
@@ -71,6 +78,7 @@ export const Survival: Story = { decorators: [showing('survival', 'singleplayer'
 export const WelcomeOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('welcome')] };
 export const StartOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('start')] };
 export const SingleplayerOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('solo')] };
+export const MultiplayerOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('multi')] };
 
 export const SprintOnAPhone: Story = {
   globals: ON_A_PHONE,
@@ -110,6 +118,21 @@ export const ZoomIntoSingleplayer: Story = {
     galaxy?.show('solo');
     await waitFor(() =>
       expect(widths().every((width, i) => width > 2 * (before[i] ?? width))).toBe(true),
+    );
+    await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
+  },
+};
+export const ZoomIntoMultiplayer: Story = {
+  decorators: [showing('start', 'multiplayer')],
+  play: async ({ canvasElement }) => {
+    const planets = [...canvasElement.querySelectorAll('app-planet')];
+    const places = planets.slice(0, MULTI_PLACES.length);
+    const widths = (): number[] => places.map((place) => place.getBoundingClientRect().width);
+    await waitFor(() => expect(Math.min(...widths())).toBeGreaterThan(10));
+    const before = widths();
+    galaxy?.show('multi');
+    await waitFor(() =>
+      expect(widths().every((width, i) => width > 1.8 * (before[i] ?? width))).toBe(true),
     );
     await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
   },

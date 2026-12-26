@@ -99,6 +99,24 @@ export const textStyles = defineTextStyles({
       },
     },
     logo: { value: { fontFamily: 'display', fontWeight: 'extrabold' } },
+    roomMode: {
+      value: {
+        fontFamily: 'galaxy',
+        fontSize: 'roomMode',
+        lineHeight: 'none',
+        fontWeight: 'extrabold',
+        letterSpacing: 'wide',
+        textTransform: 'uppercase',
+      },
+    },
+    roomName: {
+      value: {
+        fontFamily: 'display',
+        lineHeight: 'tight',
+        fontWeight: 'extrabold',
+        letterSpacing: 'tight',
+      },
+    },
     star: {
       value: {
         fontFamily: 'galaxy',

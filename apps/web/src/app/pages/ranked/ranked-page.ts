@@ -156,11 +156,13 @@ export class RankedPage {
   constructor() {
     toastLoadErrors(this.standing, 'Your rank');
     toastLoadErrors(this.games, 'Your matches');
+    this.ranked.shownOnPage.set(true);
     void this.ranked.watch();
     effect(() => {
       if (this.ranked.result() !== null) untracked(() => this.version.update((count) => count + 1));
     });
     inject(DestroyRef).onDestroy(() => {
+      this.ranked.shownOnPage.set(false);
       this.ranked.unwatch();
       this.leaveFinishedMatch();
     });

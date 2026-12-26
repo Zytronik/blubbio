@@ -117,7 +117,7 @@ export const Register: Story = {
   decorators: [storyApp({ session: null, api: { ...PASSKEYS_WAIT, ...NAME_FREE } })],
   play: async ({ canvas }) => {
     await userEvent.type(await canvas.findByLabelText('Username'), 'NewPlayer');
-    await canvas.findByText('NewPlayer is free.');
+    await canvas.findByText('This name is free.');
   },
 };
 
@@ -127,7 +127,7 @@ export const SwitchedWithAName: Story = {
     const name = await canvas.findByLabelText('Username');
     await userEvent.type(name, 'NewPlayer');
     await userEvent.click(canvas.getByRole('tab', { name: 'Register' }));
-    await canvas.findByText('NewPlayer is free.');
+    await canvas.findByText('This name is free.');
     await waitFor(() => expect(canvas.getAllByLabelText('Username')).toHaveLength(1));
     const kept = canvas.getByLabelText('Username');
     await expect(kept).toHaveValue('NewPlayer');

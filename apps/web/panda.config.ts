@@ -3,6 +3,7 @@ import { globalCss } from './theme/global-css';
 import { animationStyles } from './theme/animation-styles';
 import { layerStyles } from './theme/layer-styles';
 import { recipes, slotRecipes } from './theme/recipes';
+import { SCREEN_LIMITS, WIDE_SCREEN } from './theme/screens';
 import { semanticTokens } from './theme/semantic-tokens';
 import { textStyles } from './theme/text-styles';
 import { tokens } from './theme/tokens';
@@ -22,10 +23,11 @@ export default defineConfig({
     extend: {
       galaxy: '[data-galaxy] &',
       paper: '[data-paper] &',
-      wide: '@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape)',
-      sideways: '@media (min-width: 680px) and (orientation: landscape)',
-      low: '@media (max-height: 480px)',
-      tall: '@media (min-height: 481px)',
+      wide: `@media ${WIDE_SCREEN}`,
+      short: `@media ${WIDE_SCREEN} and (max-height: ${SCREEN_LIMITS.shortHeight}px)`,
+      sideways: `@media (min-width: ${SCREEN_LIMITS.sidewaysWidth}px) and (orientation: landscape)`,
+      low: `@media (max-height: ${SCREEN_LIMITS.lowHeight}px)`,
+      tall: `@media (min-height: ${SCREEN_LIMITS.lowHeight + 1}px)`,
       roomyList: '@container (min-width: 480px)',
       touch: '@media (hover: none)',
       groupOpen: '.group:is([open]) &',
@@ -114,6 +116,17 @@ export default defineConfig({
       fromRight: { from: { opacity: '0', translate: '120% 0' } },
       toLeft: { to: { opacity: '0', translate: '-120% 0' } },
       toRight: { to: { opacity: '0', translate: '120% 0' } },
+      sweepIn: {
+        from: {
+          opacity: '0',
+          scale: '0.8',
+          translate: 'calc(var(--way) * var(--stage) * 420) 0',
+          pointerEvents: 'none',
+        },
+      },
+      sweepOut: {
+        to: { opacity: '0', transform: 'translateX(calc(var(--way) * var(--stage) * -420))' },
+      },
       flyPast: { to: { opacity: '0', scale: '1.2' } },
     },
   },

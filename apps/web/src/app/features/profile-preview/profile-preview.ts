@@ -135,7 +135,7 @@ const name = css.raw({
           <app-avatar [url]="player.profile.avatarUrl" size="planet" [class]="styles.picture" />
           <ul role="list" [class]="styles.modes">
             <li [class]="styles.places.ranked">
-              <div [class]="styles.globes.ranked"><app-planet name="multiplayer" /></div>
+              <div [class]="styles.globes.ranked"><app-planet name="ranked" /></div>
               <div [class]="styles.title">
                 <span [class]="styles.detail">Ranked</span>
                 <span [class]="styles.value">

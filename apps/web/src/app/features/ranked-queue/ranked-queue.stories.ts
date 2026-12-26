@@ -1,6 +1,7 @@
 import { inject, provideAppInitializer } from '@angular/core';
 import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular-vite';
 import { expect } from 'storybook/test';
+import { RankedStore } from '../../core/ranked/ranked.store';
 import { Galaxy } from '../../core/galaxy/galaxy';
 import { GALAXY_PAGE, inTheGalaxy } from '../../../stories/galaxy';
 import { IN_THE_QUEUE } from '../../../stories/ranked-queue';
@@ -36,6 +37,20 @@ export const AboveTheMoons: Story = {
     const bar = (await canvas.findByRole('status')).getBoundingClientRect();
     const moon = (await canvas.findByRole('link', { name: 'Wiki' })).getBoundingClientRect();
     await expect(bar.bottom <= moon.top || bar.top >= moon.bottom).toBe(true);
+  },
+};
+export const HiddenOnTheRankedPage: Story = {
+  decorators: [
+    storyApp({
+      ...IN_THE_QUEUE,
+      init: async (): Promise<void> => {
+        inject(RankedStore).shownOnPage.set(true);
+        await IN_THE_QUEUE.init();
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('status')).toBeNull();
   },
 };
 export const NotWaiting: Story = { decorators: [storyApp()] };

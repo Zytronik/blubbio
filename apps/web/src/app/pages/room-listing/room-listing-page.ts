@@ -1,139 +1,438 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  resource,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { defaultRoomSettings } from '@blubbio/shared';
+import { Router, RouterLink } from '@angular/router';
+import { type RoomSummary, defaultRoomSettings, roomJoinable } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { listItem, spinner } from 'styled-system/recipes';
+import { spinner } from 'styled-system/recipes';
+import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
+import { checkForm, rule } from '../../core/forms/validators';
+import { Galaxy } from '../../core/galaxy/galaxy';
+import {
+  CORNER_BUTTON,
+  GALAXY_PAGE_STYLES,
+  PAPER,
+  PLANET_COLORS,
+} from '../../core/galaxy/galaxy-page';
+import { units } from '../../core/galaxy/sky-map';
+import { PlayDevice } from '../../core/game/play-device';
+import { mediaMatches } from '../../core/media/media-matches';
+import { BackKey, dialogOpen, isTextField } from '../../core/navigation/back-key';
+import { FirstTapPicks } from '../../core/navigation/first-tap-picks';
+import { RoomsStore } from '../../core/rooms/rooms.store';
+import { BackLink } from '../../features/back-link/back-link';
 import { FormButton } from '../../ui/form-button/form-button';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
-import { checkForm, required, rule } from '../../core/forms/validators';
-import { Screen } from '../../ui/screen/screen';
+import { KeyHints } from '../../ui/key-hints/key-hints';
+import { ModeTitle } from '../../ui/mode-title/mode-title';
 import { PlayBlocked } from '../../ui/play-blocked/play-blocked';
-import { PlayDevice } from '../../core/game/play-device';
-import { PlayerName } from '../../features/player-name/player-name';
-import { RoomsStore } from '../../core/rooms/rooms.store';
+import { TryAgain } from '../../ui/try-again/try-again';
+import { WIDE_SCREEN } from '../../../../theme/screens';
+import { RoomDetails } from './features/room-details/room-details';
+import { RoomPages, type Way } from './ui/room-pages/room-pages';
+import { RoomPlanet } from './features/room-planet/room-planet';
+import {
+  type RoomPlace,
+  acrossTheField,
+  isArrow,
+  nextToward,
+  placesAround,
+  placesFor,
+} from './room-places';
+
+const MULTIPLAYER = '/multi';
+const ROOMS_PER_PAGE = 20;
+const ROOMS_PER_SMALL_PAGE = 8;
+const SMALL_WINDOW = '(max-width: 1199px), (max-height: 700px)';
+const PAGE_TURNS: Readonly<Record<string, Way>> = { ArrowRight: 1, ArrowLeft: -1 };
+
+const link = css.raw({
+  display: { base: 'flex', _wide: 'block' },
+  alignItems: 'center',
+  gap: '20',
+  w: 'full',
+  h: 'full',
+  rounded: { _wide: 'full' },
+  animationStyle: { base: 'pop', _wide: 'sweepIn' },
+});
+
+type ShownPlace = Readonly<Record<'--place' | '--size' | '--grown' | '--across', string>>;
+
+type Arrival = Readonly<Record<'--way' | '--after', string>>;
+
+function shownAt({ x, y, radius }: RoomPlace, shownRadius: number): ShownPlace {
+  return {
+    '--place': `${units(x - shownRadius)} ${units(y - shownRadius)}`,
+    '--size': units(2 * shownRadius),
+    '--grown': `${radius / shownRadius}`,
+    '--across': `${acrossTheField(x)}`,
+  };
+}
 
 @Component({
   selector: 'app-room-listing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule,
-    Screen,
+    BackLink,
+    FieldControl,
+    FirstTapPicks,
     FormButton,
     FormField,
-    FieldControl,
+    KeyHints,
+    MenuSound,
+    ModeTitle,
     PlayBlocked,
-    PlayerName,
+    ReactiveFormsModule,
+    RoomDetails,
+    RoomPages,
+    RoomPlanet,
+    RouterLink,
+    TryAgain,
   ],
+  host: {
+    'data-galaxy': '',
+    '[class]': 'styles.page',
+    '[animate.leave]': 'styles.fadingOut',
+    '(document:keydown)': 'onKey($event)',
+  },
   template: `
-    <app-screen title="Rooms" mode="rooms" back="/multi">
-      <div [class]="styles.actions">
+    <main [class]="styles.stage + ' ' + color">
+      <app-mode-title menu="Multiplayer" name="rooms" />
+      <div [class]="styles.side">
         @if (device.blocker(); as blocker) {
-          <app-play-blocked [blocker]="blocker" />
-        } @else {
-          <button type="button" appButton [pending]="creating()" (click)="create()">
-            Create room
-          </button>
+          <app-play-blocked [blocker]="blocker" [class]="styles.blocked" />
         }
-        <form [class]="styles.code" (submit)="$event.preventDefault(); joinByCode()">
+        <form data-paper [class]="styles.code" (submit)="$event.preventDefault(); joinByCode()">
           <app-form-field label="Room code">
-            <input
-              appFieldControl
-              [formControl]="code"
-              autocomplete="off"
-              spellcheck="false"
-              maxlength="6"
-              [class]="styles.codeInput"
-            />
+            <div [class]="styles.codeEntry">
+              <input
+                appFieldControl
+                [formControl]="code"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="6"
+                [class]="styles.codeInput"
+              />
+              <button type="submit" appButton tone="secondary">Join</button>
+            </div>
           </app-form-field>
-          <button type="submit" appButton tone="secondary">Join</button>
         </form>
+        @if (listing()?.length) {
+          <div [class]="styles.picked">
+            @if (picked(); as room) {
+              <app-room-details [room]="room" />
+            } @else {
+              <p [class]="styles.count">{{ count() }}</p>
+              <p [class]="styles.hint">Pick a room to see who is in it.</p>
+            }
+          </div>
+        }
       </div>
-
-      @let listing = rooms.listing();
-      @if (listing === null) {
-        <span [class]="loading" role="status" aria-label="Loading rooms"></span>
-      } @else {
-        <ul [class]="styles.list" aria-label="Open rooms">
-          @for (room of listing; track room.id) {
-            <li [class]="styles.room">
-              <div [class]="styles.text">
-                <span [class]="styles.name">{{ room.name }}</span>
-                <span [class]="styles.meta">
-                  <app-player-name [username]="room.hostName" /> · {{ room.players }}/{{
-                    room.maxPlayers
-                  }}
-                  players
-                  @if (room.status === 'playing') {
-                    · Playing
-                  }
-                </span>
-              </div>
-              <button
-                type="button"
-                appButton
-                tone="secondary"
-                size="sm"
-                [disabled]="room.status === 'playing' || room.players >= room.maxPlayers"
-                (click)="open(room.id)"
+      @if (device.canPlay()) {
+        <div [class]="styles.openPlace">
+          <button
+            type="button"
+            appMenuSound
+            [disabled]="creating()"
+            [attr.aria-busy]="creating() || null"
+            [class]="styles.open"
+            (click)="create()"
+          >
+            open a room
+            @if (creating()) {
+              <span aria-hidden="true" [class]="styles.opening">
+                <span [class]="spinnerStyles"></span>
+              </span>
+            }
+          </button>
+        </div>
+      }
+      @if (listing(); as listing) {
+        <ul #list aria-label="Open rooms" [class]="styles.rooms" [style.--way]="way()">
+          @for (room of shown(); track room.id; let index = $index) {
+            <li
+              [class]="styles.room"
+              [style]="places()[index]"
+              [animate.leave]="styles.leavingRoom"
+            >
+              <a
+                #roomLink
+                appMenuSound
+                role="link"
+                tabindex="0"
+                [routerLink]="joinable(room) ? ['/rooms', room.id] : null"
+                [attr.aria-disabled]="!joinable(room) || null"
+                [class]="'group ' + (joinable(room) ? styles.link : styles.closed)"
+                [style]="arrivals().get(room.id)"
+                [appFirstTapPicks]="!isWide() || pickedId() === room.id"
+                (firstTap)="pickedId.set(room.id)"
+                (pointerenter)="point(room.id, $event, roomLink)"
+                (pointerleave)="point(focusedId(), $event)"
+                (focus)="focusedId.set(room.id); pickedId.set(room.id)"
+                (blur)="focusedId.set(null); pickedId.set(null)"
               >
-                Join
-              </button>
-            </li>
-          } @empty {
-            <li [class]="styles.empty">
-              @if (device.canPlay()) {
-                No open rooms. Create one, or join a private one by its code.
-              } @else {
-                No open rooms. You can join a private one by its code.
-              }
+                <div [class]="styles.planet"><app-room-planet [room]="room" /></div>
+                <app-room-details [room]="room" [class]="styles.rowDetails" />
+              </a>
             </li>
           }
         </ul>
+        @if (listing.length === 0) {
+          <div [class]="styles.message">
+            <p [class]="styles.count">No open rooms</p>
+            <p>
+              @if (device.canPlay()) {
+                Open one, or join a private one by its code.
+              } @else {
+                You can join a private one by its code.
+              }
+            </p>
+          </div>
+        }
+        @if (pages() > 1) {
+          <app-room-pages [page]="page()" [pages]="pages()" (turned)="turn($event)" />
+        }
+      } @else if (failed()) {
+        <p role="alert" [class]="styles.message">
+          <span>
+            The rooms didn't load ·
+            <app-try-again [pending]="asking.isLoading()" (retry)="asking.reload()" />
+          </span>
+        </p>
+      } @else {
+        <p role="status" [class]="styles.message + ' ' + styles.looking">Looking for rooms…</p>
       }
-    </app-screen>
+      <app-key-hints
+        [picks]="shown().length ? 'room' : undefined"
+        arrows="all"
+        [enter]="canEnter() ? 'join' : null"
+      >
+        <app-back-link [path]="multiplayer" />
+      </app-key-hints>
+    </main>
   `,
 })
 export class RoomListingPage {
-  protected readonly rooms = inject(RoomsStore);
-  protected readonly device = inject(PlayDevice);
+  private readonly rooms = inject(RoomsStore);
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
+  private readonly backKey = inject(BackKey);
+  private readonly injector = inject(Injector);
+  private readonly links = viewChildren<ElementRef<HTMLAnchorElement>>('roomLink');
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+  protected readonly device = inject(PlayDevice);
 
+  protected readonly asking = resource({ loader: () => this.rooms.watch() });
+  protected readonly failed = computed(() => this.asking.value() === false);
+  protected readonly listing = this.rooms.listing;
+  protected readonly joinable = roomJoinable;
+  protected readonly pickedId = signal<string | null>(null);
+  protected readonly focusedId = signal<string | null>(null);
+  private readonly turnedTo = signal(0);
+  protected readonly way = linkedSignal<readonly RoomSummary[] | null, Way | 0>({
+    source: this.listing,
+    computation: () => 0,
+  });
   protected readonly creating = signal(false);
+  protected readonly isWide = mediaMatches(WIDE_SCREEN);
+  private readonly isSmallWindow = mediaMatches(SMALL_WINDOW);
+  private readonly perPage = computed(() =>
+    this.isSmallWindow() ? ROOMS_PER_SMALL_PAGE : ROOMS_PER_PAGE,
+  );
+
+  protected readonly pages = computed(() =>
+    Math.max(1, Math.ceil((this.listing()?.length ?? 0) / this.perPage())),
+  );
+  protected readonly page = computed(() => Math.min(this.turnedTo(), this.pages() - 1));
+  protected readonly shown = computed<readonly RoomSummary[]>(() => {
+    const rooms = this.listing() ?? [];
+    if (this.pages() === 1) return rooms;
+    const joinableFirst = [
+      ...rooms.filter(roomJoinable),
+      ...rooms.filter((room) => !roomJoinable(room)),
+    ];
+    const from = this.page() * this.perPage();
+    return joinableFirst.slice(from, from + this.perPage());
+  });
+  private readonly shownCount = computed(() => this.shown().length);
+  private readonly resting = computed(() => placesFor(this.shownCount()));
+  private readonly pickedAt = computed(() =>
+    this.shown().findIndex(({ id }) => id === this.pickedId()),
+  );
+  protected readonly places = computed(() => {
+    const resting = this.resting();
+    return placesAround(resting, this.pickedAt()).map((place, index) =>
+      shownAt(place, resting[index]!.radius),
+    );
+  });
+  protected readonly arrivals = linkedSignal<readonly RoomSummary[], ReadonlyMap<string, Arrival>>({
+    source: this.shown,
+    computation: (shown, before) =>
+      new Map(
+        shown.map(({ id }, index) => [id, before?.value.get(id) ?? this.arrivalOf(index)] as const),
+      ),
+  });
+  protected readonly picked = computed(() => this.shown().find(({ id }) => id === this.pickedId()));
+  protected readonly canEnter = computed(() => {
+    const picked = this.picked();
+    return picked !== undefined && roomJoinable(picked);
+  });
+  protected readonly count = computed(() => {
+    const rooms = this.listing() ?? [];
+    const open = rooms.filter(roomJoinable).length;
+    return `${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'} · ${open} to join`;
+  });
+
   protected readonly code = new FormControl('', {
     nonNullable: true,
-    validators: [
-      required('Enter the code from the invite link.'),
-      rule<string>(
-        (value) => /^[A-Za-z0-9]{6}$/.test(value.trim()),
-        'Room codes have 6 characters.',
-      ),
-    ],
+    validators: rule<string>(
+      (value) => /^[A-Za-z0-9]{6}$/.test(value.trim()),
+      'Needs 6 characters.',
+    ),
   });
-  protected readonly loading = spinner();
+
+  protected readonly multiplayer = MULTIPLAYER;
+  protected readonly color = PLANET_COLORS.rooms;
+  protected readonly spinnerStyles = spinner();
   protected readonly styles = {
-    actions: css({
+    ...GALAXY_PAGE_STYLES,
+    side: css({
       display: 'flex',
-      flexWrap: 'wrap',
-      alignItems: 'flex-end',
-      justifyContent: 'space-between',
-      gap: 'stack',
+      flexDir: 'column',
+      stageGap: { base: 24, _wide: 22 },
+      stagePt: { base: 190, _wide: 0 },
+      stagePb: { base: 20, _wide: 0 },
+      pos: { _wide: 'absolute' },
+      stageX: { _wide: 1000 },
+      insetBlockStart: { _wide: 'pickedCardTop' },
+      stageW: { _wide: 380 },
+      animationStyle: 'glideIn',
+      after: 400,
     }),
-    code: css({ display: 'flex', alignItems: 'flex-end', gap: 'field' }),
-    codeInput: css({ textTransform: 'uppercase' }),
-    list: css({ display: 'flex', flexDir: 'column', gap: 'field' }),
-    room: listItem(),
-    text: css({ display: 'flex', flexDir: 'column', minW: '0' }),
-    name: css({ textStyle: 'body.default', fontWeight: 'bold' }),
-    meta: css({ textStyle: 'body.small', layerStyle: 'muted' }),
-    empty: css({ textStyle: 'body.default', layerStyle: 'muted' }),
+    blocked: css({ stagePb: { _wide: 12 } }),
+    openPlace: css({ alignSelf: 'center' }),
+    open: css(CORNER_BUTTON, { textStyle: 'galaxy.section' }),
+    opening: css({ pos: 'absolute', insetBlockEnd: '12' }),
+    code: css(PAPER),
+    codeEntry: css({ gridColumn: '1 / -1', display: 'flex', gap: '12' }),
+    codeInput: css({ flex: '1', minW: '0', textTransform: 'uppercase' }),
+    picked: css({ display: { base: 'none', _wide: 'block' }, stagePt: 20 }),
+    count: css({ textStyle: 'galaxy.section' }),
+    hint: css({ textStyle: 'galaxy.lead', layerStyle: 'muted' }),
+    rooms: css({ display: { base: 'flex', _wide: 'contents' }, flexDir: 'column', gap: '20' }),
+    room: css({
+      pos: { _wide: 'absolute' },
+      start: { _wide: '0' },
+      insetBlockStart: { _wide: '0' },
+      translate: { _wide: 'var(--place)' },
+      w: { _wide: '[var(--size)]' },
+      h: { _wide: '[var(--size)]' },
+      scale: { _wide: 'var(--grown)' },
+      transitionProperty: { _wide: 'translate, scale, width, height' },
+      transitionDuration: { _wide: 'pick' },
+      transitionTimingFunction: { _wide: 'glide' },
+    }),
+    leavingRoom: css({
+      display: { base: 'none', _wide: 'block' },
+      animationStyle: { _wide: 'sweepOut' },
+      pointerEvents: 'none',
+    }),
+    link: css(link),
+    closed: css(link, { cursor: 'not-allowed' }),
+    planet: css({ stageW: { base: 104 }, w: { _wide: 'full' }, flexShrink: '0' }),
+    rowDetails: css({ srOnly: { _wide: true }, flex: '1' }),
+    message: css({
+      display: 'flex',
+      flexDir: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '8',
+      textAlign: 'center',
+      textStyle: 'galaxy.intro',
+      pos: { _wide: 'absolute' },
+      stageX: { _wide: 260 },
+      stageY: { _wide: 400 },
+      stageW: { _wide: 500 },
+      stageH: { _wide: 140 },
+      animationStyle: 'rise',
+      after: 460,
+    }),
+    looking: css({ after: 1200 }),
   };
 
   constructor() {
-    void this.rooms.watch();
+    effect(() => this.letGoOfLeavingRoom());
+    inject(Galaxy).showWhileOpen('rooms');
     inject(DestroyRef).onDestroy(() => this.rooms.unwatch());
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    if (this.backKey.handle(event, MULTIPLAYER)) return;
+    if (dialogOpen() || isTextField(event.target)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const links = this.links().map(({ nativeElement }) => nativeElement);
+    if (event.key === 'Enter' && event.target === document.body && !event.repeat) {
+      links[this.pickedAt()]?.click();
+      return;
+    }
+    if (!isArrow(event.key) || links.length === 0) return;
+    const places = this.isWide() ? this.resting() : links.map((_room, y) => ({ x: 0, y }));
+    const next = nextToward(event.key, places, this.pickedAt());
+    event.preventDefault();
+    const way = PAGE_TURNS[event.key];
+    if (way && next === this.pickedAt() && this.hasPage(this.page() + way)) {
+      this.turn(way);
+      return;
+    }
+    links[next]?.focus();
+    this.pickedId.set(this.shown()[next]?.id ?? null);
+  }
+
+  protected point(id: string | null, { pointerType }: PointerEvent, planet?: HTMLElement): void {
+    if (pointerType === 'touch') return;
+    this.pickedId.set(id);
+    if (this.focusedId() !== null) planet?.focus({ preventScroll: true });
+  }
+
+  protected turn(way: Way): void {
+    this.way.set(way);
+    this.turnedTo.set(this.page() + way);
+    afterNextRender(() => this.list()?.nativeElement.scrollIntoView(), {
+      injector: this.injector,
+    });
+  }
+
+  private letGoOfLeavingRoom(): void {
+    const focused = this.focusedId();
+    if (focused === null || this.shown().some(({ id }) => id === focused)) return;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  }
+
+  private hasPage(page: number): boolean {
+    return page >= 0 && page < this.pages();
+  }
+
+  private arrivalOf(index: number): Arrival {
+    const way = this.way();
+    const across = acrossTheField(this.resting()[index]!.x);
+    const after =
+      way === 0 ? 400 + Math.min(index, 12) * 40 : 280 + (0.5 + way * (across - 0.5)) * 200;
+    return { '--way': `${way}`, '--after': `${after}ms` };
   }
 
   protected async create(): Promise<void> {
@@ -141,14 +440,14 @@ export class RoomListingPage {
     const created = await this.rooms.create(defaultRoomSettings(this.auth.user()?.username ?? ''));
     this.creating.set(false);
     const room = this.rooms.room();
-    if (created && room) await this.router.navigate(['/rooms', room.id]);
+    if (created && room) await this.open(room.id);
   }
 
   protected joinByCode(): void {
     if (checkForm(this.code)) void this.open(this.code.value.trim().toUpperCase());
   }
 
-  protected open(roomId: string): Promise<boolean> {
+  private open(roomId: string): Promise<boolean> {
     return this.router.navigate(['/rooms', roomId]);
   }
 }

@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  inject,
   input,
   model,
   viewChildren,
@@ -13,6 +12,7 @@ import { MenuSound } from '../../core/audio/menu-sound';
 import { hasLanded } from '../../core/galaxy/has-landed';
 import type { LinkPlace } from '../../core/galaxy/sky-map';
 import { dialogOpen, isTextField } from '../../core/navigation/back-key';
+import { FirstTapPicks } from '../../core/navigation/first-tap-picks';
 
 const STEPS: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowLeft: -1 };
 
@@ -32,6 +32,7 @@ const label = css.raw({
   flexDir: 'column',
   alignItems: 'center',
   gap: '4',
+  stagePt: 12,
   whiteSpace: 'nowrap',
   textStyle: 'galaxy.planet',
   transform: 'scale(0.8)',
@@ -40,19 +41,17 @@ const label = css.raw({
   transitionDuration: 'pick',
   transitionTimingFunction: 'spring',
 });
-const far = css.raw(label, { stagePt: 28 });
-const near = css.raw(label, { stagePt: { base: 12, _wide: 26 } });
 const belowTheGlow = css.raw({
   transform: {
-    base: 'translateY(calc(var(--narrow-size) * (1.25 - var(--reach))))',
-    _wide: 'translateY(calc(var(--wide-size) * (1.25 - var(--reach))))',
+    base: 'translateY(calc(var(--narrow-size) * (var(--picked-reach) - var(--reach))))',
+    _wide: 'translateY(calc(var(--wide-size) * (var(--picked-reach) - var(--reach))))',
   },
 });
 
 @Component({
   selector: 'app-planet-nav',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuSound, RouterLink],
+  imports: [FirstTapPicks, MenuSound, RouterLink],
   template: `
     <nav [attr.aria-label]="label()">
       @for (planet of planets(); track planet.name; let index = $index) {
@@ -63,12 +62,12 @@ const belowTheGlow = css.raw({
           [class]="styles.link"
           [style]="planet.place"
           [style.--after]="480 + index * 60 + 'ms'"
-          (pointerdown)="touch(planet.name, $event)"
-          (pointercancel)="touched = null"
+          [appFirstTapPicks]="picked() === planet.name"
+          (firstTap)="picked.set(planet.name)"
           (pointermove)="point(planet.name, link, $event)"
           (focus)="picked.set(planet.name)"
         >
-          <span [class]="styles.labels[labels()][picked() === planet.name ? 'picked' : 'resting']">
+          <span [class]="picked() === planet.name ? styles.pickedLabel : styles.label">
             {{ planet.label }}
             @if (planet.tag; as tag) {
               <span [class]="styles.tag">{{ tag }}</span>
@@ -83,10 +82,8 @@ export class PlanetNav<T extends string> {
   readonly label = input.required<string>();
   readonly planets = input.required<readonly PlanetLink<T>[]>();
   readonly picked = model.required<T>();
-  readonly labels = input<'far' | 'near'>('far');
 
   private readonly links = viewChildren<ElementRef<HTMLAnchorElement>>('link');
-  protected touched: T | null = null;
 
   protected readonly styles = {
     link: css({
@@ -100,24 +97,14 @@ export class PlanetNav<T extends string> {
       animationStyle: 'pop',
       _focusVisible: { ring: 'none' },
     }),
-    labels: {
-      far: { resting: css(far), picked: css(far, { transform: 'translateY(12%)' }) },
-      near: { resting: css(near), picked: css(near, belowTheGlow) },
-    },
+    label: css(label),
+    pickedLabel: css(label, belowTheGlow),
     tag: css({
       display: { base: 'none', _wide: 'block' },
       textStyle: 'galaxy.overline',
       layerStyle: 'muted',
     }),
   };
-
-  constructor() {
-    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.addEventListener(
-      'click',
-      (event) => this.pickBeforeOpening(event),
-      { capture: true },
-    );
-  }
 
   onKey(event: KeyboardEvent): void {
     if (dialogOpen() || isTextField(event.target)) return;
@@ -133,13 +120,8 @@ export class PlanetNav<T extends string> {
     const onAPlanet = links.some((link) => link === event.target);
     if (event.key !== 'Enter' || (event.target !== document.body && !onAPlanet)) return;
     event.preventDefault();
-    this.touched = null;
     const link = links[at];
     if (link && !event.repeat && hasLanded(link)) link.click();
-  }
-
-  protected touch(name: T, { pointerType }: PointerEvent): void {
-    this.touched = pointerType === 'touch' && this.picked() !== name ? name : null;
   }
 
   protected point(name: T, link: HTMLElement, { pointerType }: PointerEvent): void {
@@ -147,13 +129,5 @@ export class PlanetNav<T extends string> {
     this.picked.set(name);
     const focused = document.activeElement;
     if (this.links().some(({ nativeElement }) => nativeElement === focused)) link.focus();
-  }
-
-  private pickBeforeOpening(event: MouseEvent): void {
-    if (this.touched === null) return;
-    event.preventDefault();
-    event.stopPropagation();
-    this.picked.set(this.touched);
-    this.touched = null;
   }
 }

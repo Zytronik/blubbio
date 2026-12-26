@@ -101,8 +101,12 @@ function fakeApi(answers: FakeApi): HttpInterceptorFn {
 function fakeSocket(acks: FakeSocket, events: FakeEvents): SocketService {
   const pushed = new Map<string, unknown>(Object.entries(events));
   listening = new Map();
-  const emitWithAck = (event: ClientEvent): Promise<unknown> =>
-    event in acks ? Promise.resolve(acks[event]) : new Promise<never>(() => undefined);
+  const emitWithAck = (event: ClientEvent): Promise<unknown> => {
+    const given = event in acks ? acks[event] : PENDING;
+    const answer: unknown = typeof given === 'function' ? given() : given;
+    if (answer === PENDING) return new Promise<never>(() => undefined);
+    return answer instanceof ApiError ? Promise.reject(answer) : Promise.resolve(answer);
+  };
   const socket = {
     connected: true,
     on: (event: string, handler: Listener): void => {

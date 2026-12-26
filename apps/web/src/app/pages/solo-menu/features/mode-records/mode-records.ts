@@ -9,32 +9,17 @@ import {
 } from '@angular/core';
 import type { SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { spinner } from 'styled-system/recipes';
 import { loaded } from '../../../../core/api/loaded';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { formatResult } from '../../../../core/game/format-result';
 import { type SoloRecords, SoloRecordsService } from '../../../../core/game/solo-records';
+import { StatBox } from '../../../../ui/stat-box/stat-box';
 import { TryAgain } from '../../../../ui/try-again/try-again';
-
-const box = css.raw({
-  display: 'flex',
-  flexDir: 'column',
-  justifyContent: 'space-between',
-  flex: '1',
-  minW: '0',
-  stagePt: { base: 12, _wide: 10 },
-  stagePb: { base: 12, _wide: 10 },
-  px: { base: '12', _wide: '16' },
-  rounded: 'toast',
-  borderWidth: 'thick',
-  borderStyle: 'solid',
-  borderColor: 'fg.default',
-});
 
 @Component({
   selector: 'app-mode-records',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TryAgain],
+  imports: [StatBox, TryAgain],
   host: { '[class]': 'styles.root', '[attr.aria-busy]': 'current().isLoading() || null' },
   template: `
     @if (current().error()) {
@@ -43,24 +28,11 @@ const box = css.raw({
         <app-try-again [pending]="current().isLoading()" (retry)="current().reload()" />
       </p>
     } @else {
-      <div [class]="styles.world">
-        <span [class]="styles.label">World #1</span>
-        @if (records(); as records) {
-          <span [class]="styles.result">{{ shown(records.world?.result) }}</span>
-          <span [class]="styles.name">{{ records.world?.username ?? 'Be the first!' }}</span>
-        } @else {
-          <span [class]="spinnerStyles" role="status" aria-label="Loading the records"></span>
-        }
-      </div>
-      <div [class]="styles.yours">
-        <span [class]="styles.label">Your best</span>
-        @if (records(); as records) {
-          <span [class]="styles.result">{{ shown(records.yours?.result) }}</span>
-          <span [class]="styles.name">{{ note() }}</span>
-        } @else {
-          <span [class]="spinnerStyles" aria-hidden="true"></span>
-        }
-      </div>
+      <app-stat-box label="World #1" tone="filled" [stat]="world()" />
+      <app-stat-box label="Your best" [stat]="yours()" />
+      @if (records() === undefined) {
+        <span [class]="styles.loading" role="status" aria-label="Loading the records"></span>
+      }
     }
   `,
 })
@@ -77,23 +49,29 @@ export class ModeRecords {
   };
   protected readonly current = computed(() => this.all[this.mode()]);
   protected readonly records = computed(() => loaded(this.current()));
-  protected readonly note = computed(() => {
-    if (this.records()?.yours === null) return 'No games yet';
-    return this.auth.isGuest() ? 'In this browser' : 'This season';
+  protected readonly world = computed(() => {
+    const records = this.records();
+    if (records === undefined) return null;
+    const { world } = records;
+    return { value: this.shown(world?.result), note: world?.username ?? 'Be the first!' };
+  });
+  protected readonly yours = computed(() => {
+    const records = this.records();
+    if (records === undefined) return null;
+    const recent = this.auth.isGuest() ? 'In this browser' : 'This season';
+    return {
+      value: this.shown(records.yours?.result),
+      note: records.yours === null ? 'No games yet' : recent,
+    };
   });
 
-  protected readonly spinnerStyles = spinner();
   protected readonly styles = {
     root: css({ display: 'flex', gap: '12', w: 'full', minH: 'records' }),
-    world: css(box, { bg: 'fg.default', color: 'bg.canvas' }),
-    yours: css(box),
-    label: css({ textStyle: 'galaxy.overline', whiteSpace: 'nowrap' }),
-    result: css({ textStyle: 'galaxy.action' }),
-    name: css({ textStyle: 'galaxy.label', truncate: true }),
+    loading: css({ srOnly: true }),
     failed: css({ alignSelf: 'center', textStyle: 'galaxy.label' }),
   };
 
-  protected shown(result: number | undefined): string {
+  private shown(result: number | undefined): string {
     return result === undefined ? '–' : formatResult(this.mode(), result);
   }
 

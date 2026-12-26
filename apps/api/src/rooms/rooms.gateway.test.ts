@@ -10,10 +10,12 @@ import {
   type MatchStart,
   type ModeSettings,
   type Room,
+  type RankId,
   type RoomClientEvents,
   type RoomResult,
   type RoomServerEvents,
   type RoomSettings,
+  type RoomSummary,
   type SessionUser,
 } from '@blubbio/shared';
 import { type Socket, io } from 'socket.io-client';
@@ -53,6 +55,8 @@ const recordMatch = vi.fn((..._match: Parameters<GamesService['recordMatch']>): 
   Promise.resolve(),
 );
 
+const rankOfPlayer = vi.fn((_userId: string): Promise<RankId | null> => Promise.resolve(null));
+
 @Module({
   providers: [
     RoomsGateway,
@@ -83,7 +87,7 @@ const recordMatch = vi.fn((..._match: Parameters<GamesService['recordMatch']>): 
           Promise.resolve({ friends: [], incoming: [], outgoing: [] }),
       },
     },
-    { provide: RankedService, useValue: {} },
+    { provide: RankedService, useValue: { rank: rankOfPlayer } },
     {
       provide: getRepositoryToken(UserEntity),
       useValue: { update: (): Promise<void> => Promise.resolve() },
@@ -150,6 +154,20 @@ function nextRoom(client: Client, wanted: (room: Room) => boolean): Promise<Room
   });
 }
 
+function nextListing(
+  client: Client,
+  wanted: (rooms: RoomSummary[]) => boolean,
+): Promise<RoomSummary[]> {
+  return new Promise((resolve) => {
+    const listener = (rooms: RoomSummary[]): void => {
+      if (!wanted(rooms)) return;
+      client.off('rooms:list', listener);
+      resolve(rooms);
+    };
+    client.on('rooms:list', listener);
+  });
+}
+
 function roomOf(result: RoomResult): Room {
   if (!result.ok) throw new Error(result.error);
   return result.room;
@@ -203,6 +221,51 @@ describe('rooms gateway', () => {
     expect(forBen).toEqual(forAnn);
     expect(playing.status).toBe('playing');
     expect(playing.series).toEqual({ playerIds: ['ann', 'ben'], wins: [0, 0], round: 1 });
+  });
+
+  it('lists each room with its mode and its players, their rank and who plays', async () => {
+    rankOfPlayer.mockImplementation((id) => Promise.resolve(id === 'ann' ? 's_plus' : null));
+    const ann = await signIn(ANN);
+    const ben = await signIn(BEN);
+    const handling = DEFAULT_SETTINGS.handling;
+    await ben.emitWithAck('rooms:watch');
+    const ranked = nextListing(ben, ([first]) => first?.players[0]?.rank === 's_plus');
+    const room = roomOf(await ann.emitWithAck('room:create', { settings: SETTINGS, handling }));
+    await ranked;
+    roomOf(await ben.emitWithAck('room:join', { roomId: room.id, handling, watching: true }));
+    expect(await ben.emitWithAck('rooms:watch')).toEqual([
+      {
+        id: room.id,
+        name: 'Test room',
+        mode: 'standard',
+        players: [
+          { username: 'Ann', rank: 's_plus', playing: true, host: true },
+          { username: 'Ben', rank: null, playing: false, host: false },
+        ],
+        maxPlayers: 4,
+        status: 'waiting',
+      },
+    ]);
+  });
+
+  it('forgets a rank that loads after its player left the room', async () => {
+    let answer!: (rank: RankId) => void;
+    rankOfPlayer.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    rankOfPlayer.mockImplementation(() => Promise.resolve(null));
+    const ann = await signIn(ANN);
+    const handling = DEFAULT_SETTINGS.handling;
+    roomOf(await ann.emitWithAck('room:create', { settings: SETTINGS, handling }));
+    ann.emit('room:leave');
+    await ann.emitWithAck('rooms:watch');
+    answer('s_plus');
+    roomOf(await ann.emitWithAck('room:create', { settings: SETTINGS, handling }));
+    const [listed] = await ann.emitWithAck('rooms:watch');
+    expect(listed?.players).toEqual([{ username: 'Ann', rank: null, playing: true, host: true }]);
   });
 
   it('leaves the seat free for others when a player joins to watch', async () => {

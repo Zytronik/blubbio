@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, within } from 'storybook/test';
-import { ADMIN_ROOMS } from '../../../stories/sample-data';
+import { ADMIN_ROOMS } from '../../../stories/sample-rooms';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { AdminRankedPage } from './admin-ranked-page';
 

@@ -15,7 +15,6 @@ import { hasLanded } from '../../core/galaxy/has-landed';
 import { SoloRun } from '../../core/game/solo-run';
 
 const size = css.raw({ pos: 'relative', w: 'full', h: 'full' });
-const disabled = css.raw({ _disabled: { opacity: 'muted', cursor: 'not-allowed' } });
 
 @Component({
   selector: 'app-play-button',
@@ -51,7 +50,7 @@ export class PlayButton {
   protected readonly spinnerStyles = spinner();
   protected readonly styles = {
     root: css({ display: 'grid', flexShrink: '0' }),
-    card: css(size, disabled, {
+    card: css(size, {
       display: 'grid',
       placeItems: 'center',
       rounded: 'mode',
@@ -65,6 +64,7 @@ export class PlayButton {
       after: 520,
       transitionProperty: 'transform, box-shadow, opacity',
       transitionDuration: 'fast',
+      _disabled: { opacity: 'muted', cursor: 'not-allowed' },
       _enabled: {
         _hover: {
           layerStyle: 'planetPopIn',
@@ -72,11 +72,9 @@ export class PlayButton {
         },
       },
     }),
-    round: css(ROUND_BUTTON, size, disabled, {
+    round: css(ROUND_BUTTON, size, {
       '--planet': '{colors.sky.star}',
       textStyle: { base: 'galaxy.card', _wide: 'galaxy.title' },
-      cursor: 'pointer',
-      _disabled: { _hover: { scale: 'none' } },
     }),
     starting: css({ pos: 'absolute', insetBlockEnd: '12' }),
   };

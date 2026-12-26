@@ -31,14 +31,29 @@ export const GALAXY_PAGE_STYLES = {
   }),
 };
 
+const dark = css.raw({ '--on-planet': '{colors.sky.star}' });
+const bright = css.raw({ '--on-planet': '{colors.sky.ink}' });
+
 export const PLANET_COLORS: Readonly<Record<PickablePlanet, string>> = {
-  multiplayer: css({ '--planet': '{colors.mode.multiplayer}' }),
-  singleplayer: css({ '--planet': '{colors.mode.singleplayer}' }),
-  config: css({ '--planet': '{colors.mode.config}' }),
-  sprint: css({ '--planet': '{colors.mode.sprint}' }),
-  highscore: css({ '--planet': '{colors.mode.highscore}' }),
-  survival: css({ '--planet': '{colors.mode.survival}' }),
+  multiplayer: css(dark, { '--planet': '{colors.mode.multiplayer}' }),
+  ranked: css(dark, { '--planet': '{colors.mode.ranked}' }),
+  rooms: css(dark, { '--planet': '{colors.mode.rooms}' }),
+  singleplayer: css(bright, { '--planet': '{colors.mode.singleplayer}' }),
+  config: css(bright, { '--planet': '{colors.mode.config}' }),
+  sprint: css(bright, { '--planet': '{colors.mode.sprint}' }),
+  highscore: css(bright, { '--planet': '{colors.mode.highscore}' }),
+  survival: css(bright, { '--planet': '{colors.mode.survival}' }),
 };
+
+export const PAGE_TITLE = css.raw({
+  pos: 'absolute',
+  stageX: { base: 20, _wide: 60 },
+  insetBlockStart: { base: 'greetingTop' },
+  transform: { base: 'rotate(-3deg)', _wide: 'rotate(-8deg)' },
+  transformOrigin: 'top left',
+  animationStyle: 'rise',
+  after: 320,
+});
 
 export const ROUND_BUTTON = css.raw({
   display: 'grid',
@@ -46,22 +61,29 @@ export const ROUND_BUTTON = css.raw({
   rounded: 'full',
   bg: '[var(--planet)]',
   layerStyle: 'planetRing',
-  color: 'sky.ink',
+  color: '[var(--on-planet)]',
   textStyle: 'galaxy.title',
   rotate: '-8deg',
   animationStyle: 'pop',
   after: 520,
+  cursor: 'pointer',
   transitionProperty: 'background-color, box-shadow, scale',
   transitionDuration: 'normal',
   _hover: { scale: '1.06' },
   _active: { scale: '0.98' },
+  _disabled: { opacity: 'muted', cursor: 'not-allowed', _hover: { scale: 'none' } },
 });
 
-export const PAPER_CARD = css.raw({
-  display: 'flex',
-  flexDir: 'column',
-  alignItems: 'flex-start',
-  stageGap: { base: 16, _wide: 13 },
+export const CORNER_BUTTON = css.raw(ROUND_BUTTON, {
+  flexShrink: '0',
+  pos: { base: 'relative', _wide: 'absolute' },
+  stageX: { _wide: 1210 },
+  stageY: { _wide: 626 },
+  stageW: { base: 130, _wide: 150 },
+  stageH: { base: 130, _wide: 150 },
+});
+
+export const PAPER = css.raw({
   stagePt: { base: 32, _wide: 27 },
   stagePb: { base: 32, _wide: 27 },
   stagePs: { base: 20, _wide: 27 },
@@ -70,6 +92,13 @@ export const PAPER_CARD = css.raw({
   rounded: 'card',
   rotate: { _wide: '3deg' },
   transformOrigin: 'top right',
+});
+
+export const PAPER_CARD = css.raw(PAPER, {
+  display: 'flex',
+  flexDir: 'column',
+  alignItems: 'flex-start',
+  stageGap: { base: 16, _wide: 13 },
   pos: { _wide: 'absolute' },
   stageX: { _wide: 1000 },
   insetBlockStart: { _wide: 'pickedCardTop' },

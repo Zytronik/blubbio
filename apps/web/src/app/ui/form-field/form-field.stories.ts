@@ -40,7 +40,7 @@ type Story = StoryObj<FieldArgs>;
 
 export const Empty: Story = {};
 export const WithHint: Story = {
-  args: { label: 'Email (optional)', hint: 'Only for support and password resets.' },
+  args: { label: 'Email (optional)', hint: 'For password resets.' },
 };
 export const Filled: Story = { args: { value: 'Zytronik' } };
 export const Invalid: Story = { args: { touched: true } };

@@ -1,7 +1,8 @@
 import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { type MockInstance, expect, spyOn, userEvent, within } from 'storybook/test';
-import { MATCH_SNAPSHOT, ROOM } from '../../../stories/sample-data';
+import { MATCH_SNAPSHOT } from '../../../stories/sample-data';
+import { ROOM } from '../../../stories/sample-rooms';
 import { PHONE, deviceWith } from '../../../stories/play-device';
 import { storyApp } from '../../../stories/story-app';
 import { SocketService } from '../../core/rooms/socket.service';

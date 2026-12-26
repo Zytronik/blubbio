@@ -64,8 +64,8 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 
 ## The galaxy look
 
-Pages move to it one at a time. Welcome, the Start menu, Singleplayer, Survival, Sprint,
-Highscore and the toasts have it; the rest keep the old look.
+Pages move to it one at a time. Welcome, the Start menu, Singleplayer with its three modes, the
+Multiplayer menu, its Rooms page and the toasts have it; the rest keep the old look.
 
 - **Switching a page over:** `data-galaxy` on its host gives everything inside it the galaxy's
   colors, buttons, fields, tabs and dialogs. `data-paper` inside it is a light card. The values are
@@ -76,23 +76,28 @@ Highscore and the toasts have it; the rest keep the old look.
 - **One sky:** `<app-galaxy-sky>` lives in the app shell, behind the pages. A page only says what it
   shows, with `Galaxy.showWhileOpen`. Because the planets are never rebuilt, going from Welcome to
   the Start menu moves the same planets; the old page fades over it with `animate.leave`. A new view
-  is a name in `GalaxyView`, its places in `core/galaxy/sky-map.ts`, and how the stars, horizon and
-  orbits look in `galaxy-sky.ts` (the compiler lists
-  what's missing). A page loaded up front also joins `BUNDLED_PAGE` in `page-not-loaded.ts`. A planet that isn't there on a view is `gone` in `sky-map.ts`.
-- **Zooming in:** a page inside a planet is a flight too. Singleplayer has no planet of its own: it is
-  the cluster of Sprint, Highscore and Survival (`MODES` in `sky-map.ts`), on Welcome and in the
-  Start menu. Opening it grows those three, while the rest flies out past the edges. Back is the same
-  flight in reverse. `Galaxy.pickedMode` remembers the mode while the app is open. Survival's page
+  is a name in `GalaxyView` and an entry per record in `core/galaxy/sky-map.ts`: where each body is
+  (`BODIES`), how the stars and horizon move (`BACKDROPS`) and its own orbits (`LAYERS`). The
+  compiler lists what's missing. A page loaded up front also joins `BUNDLED_PAGE` in `page-not-loaded.ts`. A planet that isn't there on a view is `gone` in `sky-map.ts`.
+- **Zooming in:** a page inside a planet is a flight too. Singleplayer and Multiplayer have
+  no planet of their own: they are the clusters of what's inside them (Sprint, Highscore and Survival;
+  Ranked and Rooms), on Welcome and in the Start menu. Opening one grows its cluster, while the rest
+  flies out past the edges. Back is the same flight in reverse. `Galaxy.pickedMode` and `pickedPlace`
+  remember the pick while the app is open. Both menus are `<app-planet-menu>`; a page passes it the
+  planets and what goes in the card: `<app-mode-records>`, or `<app-live-counts>` with who is queueing
+  and in rooms right now. Survival's page
   (view `survival`) goes on into the black hole: the hole flies to the left, and its rings and bubbles
   (`sceneOf`) burst out of it. Sprint's page (view `sprint`) flies in until its planet fills the corner.
   Highscore's (view `highscore`) flies up to the sun, which carries the time limit.
-- **Every planet looks like no other** (`planet.ts`): stripes for Multiplayer, a ring for
+- **Every planet looks like no other** (`planet.ts`): stripes for Ranked, four small rooms for Rooms (one
+  per mode, in that mode's look, with its players as moons: the color is the rank, big plays, small
+  watches; picked, they spread apart and the moons swing round), a ring for
   Configuration, thin steep lines for Sprint, a sun for Highscore, a black hole for Survival.
 - **On every galaxy page but Welcome:** the player's badge (`<app-player-badge>`, in the shell) is at the top right
   and `<app-key-hints>` at the bottom right. `<app-planet-nav>` holds the
-  planets' links: mouse, arrow keys and a first tap pick, Enter and a second tap open, and nothing
+  planets' links, each name just below what's drawn (`REACH`): mouse, arrow keys and a first tap pick, Enter and a second tap open, and nothing
   opens before the planet has landed. The page passes it the keys after its own back key.
-  `PAPER_CARD` is the light card, for the picked planet and for Sprint's leaderboard, and `PLANET_COLORS` sets `--planet`, the
+  `PAPER` is the light card's look, `PAPER_CARD` that card in its place, for the picked planet and for Sprint's leaderboard, `CORNER_BUTTON` the round button at the bottom right (go, open a room), and `PLANET_COLORS` sets `--planet`, the
   color that planets, cards, titles and rings read; on `<main>` it is the picked planet's. Every card has the same top; one with more in it grows to the left.
 - **One container:** on every galaxy page the header, the content and the footer start and end 60 stage
   units from the stage's edges (`contentEnd` on the right). Tilted cards turn around their top right
@@ -105,6 +110,20 @@ Highscore and the toasts have it; the rest keep the old look.
   leaderboards show. `<app-top-runs>` shows the top ten, and your own run below it when you are further down. On wide screens its rows shrink
   so all of them fit, and the date only shows where the list is wide enough. Its look (`LOOKS`) is `sinking` on Survival, `podium` on
   Sprint's light card, with medals for the first three, and `planets` on Highscore, where the first three are planets.
+- **The Rooms page** (`/multi/rooms`): every open room is a planet and its players are the moons. The
+  planet's color and surface say which game the room plays. Its size and the shape of its orbit say
+  nothing: they come from the room's id (`room-look.ts`), so a room keeps its look. A moon's color
+  is the player's rank, a hollow one is a guest or unranked; big moons play, small ones watch.
+  Pointing at a room says all of it in words, so there is no legend. A full or playing room is dimmed
+  and can't be opened. `placesFor` (`room-places.ts`) packs up to 20 rooms (8 in a small window, so their names stay readable) around the middle without
+  touching each other or the title; more make pages, rooms to join first,
+  with an arrow on each side that has more: turning flies the rooms off to one side and the next ones
+  in from the other. The arrow keys start in
+  the middle and go to the closest room in their direction (`nextToward`); at
+  the edge, left and right turn the page. The picked room grows and
+  pushes the ones around it aside (`placesAround`). On a touch screen the first tap picks and the second joins, as in the menus (`FirstTapPicks`). Below `wide` the rooms are
+  a list with every player's rank in words. The listing (`RoomSummary`) carries the ranks; the
+  server loads a player's rank once, when they enter a room.
 - **The moons at the bottom** (`<app-galaxy-links>`) live in the shell too, so Wiki, Desktop app
   and Patch notes stay put while the pages change. The Start menu's own moons join after them: Roadmap
   (what's next, beside what's new), Channel, Admin. All are the same size. Singleplayer has none.

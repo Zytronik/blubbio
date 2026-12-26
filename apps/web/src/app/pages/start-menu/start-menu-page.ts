@@ -11,11 +11,18 @@ import { css } from 'styled-system/css';
 import { AuthStore } from '../../core/auth/auth.store';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { isDesktopApp } from '../../core/desktop/desktop-app';
-import { GALAXY_PAGE_STYLES, PAPER_CARD, PLANET_COLORS } from '../../core/galaxy/galaxy-page';
+import {
+  GALAXY_PAGE_STYLES,
+  PAGE_TITLE,
+  PAPER_CARD,
+  PLANET_COLORS,
+} from '../../core/galaxy/galaxy-page';
 import { Galaxy, PLANET_NAMES, type PlanetName } from '../../core/galaxy/galaxy';
 import {
+  BODIES,
   type LinkPlace,
-  PLANETS as SKY_PLANETS,
+  MULTIPLAYER,
+  REACH,
   SINGLEPLAYER,
   linkPlaceOf,
 } from '../../core/galaxy/sky-map';
@@ -37,27 +44,25 @@ const PLANETS: Readonly<Record<PlanetName, PlanetInfo>> = {
   multiplayer: {
     label: 'Multiplayer',
     path: '/multi',
-    place: linkPlaceOf(SKY_PLANETS.multiplayer.start),
+    place: linkPlaceOf(MULTIPLAYER, REACH.multiplayer),
     text: 'Ranked matches, and rooms to play with friends.',
-    inside: ['Play ranked', 'Room listing'],
+    inside: ['Ranked', 'Rooms'],
   },
   singleplayer: {
     label: 'Singleplayer',
     path: '/solo',
-    place: linkPlaceOf(SINGLEPLAYER),
+    place: linkPlaceOf(SINGLEPLAYER, REACH.singleplayer),
     text: 'Sprint, Highscore and Survival on your own.',
     inside: ['Sprint', 'Highscore', 'Survival'],
   },
   config: {
     label: 'Configuration',
     path: '/settings',
-    place: linkPlaceOf(SKY_PLANETS.config.start),
+    place: linkPlaceOf(BODIES.config.start, REACH.config),
     text: 'Controls, handling, sound and your profile.',
     inside: ['Controls', 'Handling', 'Audio', 'Bubbles', 'Profile'],
   },
 };
-
-const launch = css.raw({ px: '32', bg: '[var(--planet)]' });
 
 function greeting(hour: number): string {
   if (hour < 5 || hour >= 18) return 'Good evening';
@@ -99,7 +104,7 @@ function greeting(hour: number): string {
           appButton
           [routerLink]="planets[picked].path"
           [attr.aria-label]="'Launch ' + planets[picked].label"
-          [class]="picked === 'multiplayer' ? styles.launch : styles.brightLaunch"
+          [class]="styles.launch"
         >
           launch
         </a>
@@ -147,15 +152,7 @@ export class StartMenuPage {
 
   protected readonly styles = {
     ...GALAXY_PAGE_STYLES,
-    greeting: css({
-      pos: 'absolute',
-      stageX: { base: 20, _wide: 60 },
-      insetBlockStart: 'greetingTop',
-      transform: { base: 'rotate(-3deg)', _wide: 'rotate(-6deg)' },
-      transformOrigin: 'top left',
-      animationStyle: 'rise',
-      after: 320,
-    }),
+    greeting: css(PAGE_TITLE, { transform: { _wide: 'rotate(-6deg)' } }),
     hello: css({ textStyle: 'galaxy.overline', layerStyle: 'muted' }),
     title: css({ textStyle: 'galaxy.title' }),
     planets: css({ display: 'block', stageH: { base: 526, _wide: 0 } }),
@@ -171,8 +168,7 @@ export class StartMenuPage {
       borderColor: 'fg.default',
       textStyle: 'galaxy.label',
     }),
-    launch: css(launch),
-    brightLaunch: css(launch, { color: 'sky.ink' }),
+    launch: css({ px: '32', bg: '[var(--planet)]', color: '[var(--on-planet)]' }),
     actions: css({ display: 'flex', justifyContent: 'flex-end', gap: '16' }),
   };
 

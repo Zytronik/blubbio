@@ -1,4 +1,4 @@
-import type { GameMode } from '@blubbio/shared';
+import { type GameMode, type LobbyMode, lobbyGameMode } from '@blubbio/shared';
 
 export const GAME_MODE_NAMES: Readonly<Record<GameMode, string>> = {
   sprint: 'Sprint',
@@ -6,3 +6,7 @@ export const GAME_MODE_NAMES: Readonly<Record<GameMode, string>> = {
   highscore: 'Highscore',
   survival: 'Survival',
 };
+
+export function lobbyModeName(mode: LobbyMode): string {
+  return GAME_MODE_NAMES[lobbyGameMode(mode)];
+}

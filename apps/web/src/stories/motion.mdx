@@ -1,0 +1,283 @@
+import { useEffect, useState } from 'react';
+import { Meta } from '@storybook/addon-docs/blocks';
+import { css } from 'styled-system/css';
+import { token } from 'styled-system/tokens';
+import { animationStyles } from '../../theme/animation-styles';
+import { Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawing';
+
+<Meta title="Foundations/Motion" />
+
+export const Playing = ({ name, note, className, style, leaves, children }) => {
+  const [round, setRound] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing) return undefined;
+    const timer = setTimeout(() => setPlaying(false), 1500);
+    return () => clearTimeout(timer);
+  }, [round, playing]);
+  const play = () => {
+    if (playing) return;
+    setRound(round + 1);
+    setPlaying(true);
+  };
+  return (
+    <button
+      type="button"
+      onPointerEnter={play}
+      onClick={play}
+      style={{ all: 'unset', cursor: 'pointer', minWidth: 0 }}
+    >
+      <Item name={name} note={note}>
+        <div
+          style={{
+            display: 'grid',
+            placeItems: 'center',
+            width: '100%',
+            height: '110px',
+            borderRadius: '16px',
+            outline: `1px solid ${LINE}`,
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            key={round}
+            className={playing ? className : undefined}
+            style={playing ? style : undefined}
+          >
+            {children ?? (
+              <Shape
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '50%',
+                  background: leaves ? TEAL : PINK,
+                }}
+              />
+            )}
+          </div>
+        </div>
+      </Item>
+    </button>
+  );
+};
+
+export const Always = ({ name, note, className, style, children }) => (
+  <Item name={name} note={note}>
+    <div style={{ display: 'grid', placeItems: 'center', height: '110px' }}>
+      <div
+        className={className}
+        style={{ '--float-time': '4s', '--float-to': '0 -14px', '--float-tilt': '12deg', ...style }}
+      >
+        {children ?? (
+          <Shape
+            style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '50%',
+              background: `linear-gradient(90deg, ${YELLOW} 50%, ${STAR} 50%)`,
+            }}
+          />
+        )}
+      </div>
+    </div>
+  </Item>
+);
+
+export const Curve = ({ name }) => {
+  const [x1, y1, x2, y2] = (
+    token(`easings.${name}`).match(/-?[\d.]+/g) ?? [0.25, 0.1, 0.25, 1]
+  ).map(Number);
+  return (
+    <Playing
+      name={name}
+      style={{ animation: `motionTravel var(--durations-flight) var(--easings-${name}) both` }}
+    >
+      <svg viewBox="-10 -50 120 170" width="90" height="100" style={{ overflow: 'visible' }}>
+        <path d="M0 100H100M0 100V0" stroke={LINE} strokeWidth="2" fill="none" />
+        <path
+          d={`M0 100C${x1 * 100} ${100 - y1 * 100} ${x2 * 100} ${100 - y2 * 100} 100 0`}
+          stroke={YELLOW}
+          strokeWidth="5"
+          fill="none"
+        />
+      </svg>
+    </Playing>
+  );
+};
+
+export const Race = () => {
+  const [round, setRound] = useState(0);
+  const race = () => setRound(round + 1);
+  return (
+    <button
+      type="button"
+      onPointerEnter={race}
+      onClick={race}
+      style={{ all: 'unset', cursor: 'pointer', gridColumn: '1 / -1' }}
+    >
+      {['fast', 'normal', 'pick', 'spin', 'flight'].map((name) => (
+        <div
+          key={name}
+          style={{ display: 'flex', alignItems: 'center', gap: '16px', paddingBlock: '6px' }}
+        >
+          <b style={{ width: '110px', fontSize: '13px' }}>
+            {name} · {token(`durations.${name}`)}
+          </b>
+          <div
+            style={{
+              flex: 1,
+              height: '24px',
+              borderRadius: '99px',
+              background: 'var(--colors-bg-raised)',
+            }}
+          >
+            <div
+              key={round}
+              style={{
+                width: '100%',
+                animation: `motionRace var(--durations-${name}) linear both`,
+              }}
+            >
+              <Shape
+                style={{ width: '24px', height: '24px', borderRadius: '50%', background: PINK }}
+              />
+            </div>
+          </div>
+        </div>
+      ))}
+    </button>
+  );
+};
+
+export const arrives = (name, places) => ({
+  name,
+  style: {
+    ...places,
+    animation: animationStyles[name].value.animation.replace(/\{([\w.]+)\}/g, (_match, path) =>
+      token.var(path),
+    ),
+  },
+});
+export const plays = (name) => ({ name, style: { animation: token.var(`animations.${name}`) } });
+
+<style>{`
+  @keyframes motionRace { from { transform: translateX(0) } to { transform: translateX(calc(100% - 24px)) } }
+  @keyframes motionTravel { from { transform: translateX(-60px) } to { transform: none } }
+`}</style>
+
+# Motion
+
+Point at a box, or tap it, to play it.
+
+## Arriving
+
+<Panel>
+  <Playing {...arrives('pop')} note="planets, moons" />
+  <Playing {...arrives('rise')} note="texts" />
+  <Playing {...arrives('glideIn')} note="cards, buttons" />
+  <Playing {...arrives('glideRight')} note="leaderboard rows" />
+  <Playing {...arrives('ascend')} note="the horizon">
+    <Shape
+      style={{
+        width: '200px',
+        height: '200px',
+        borderRadius: '50%',
+        translate: '0 80px',
+        background: 'var(--colors-sky-horizon)',
+      }}
+    />
+  </Playing>
+  <Playing {...plays('toast')} note="toasts" />
+  <Playing {...plays('panelIn')} note="profile preview" />
+  <Playing {...plays('fadeIn')} note="dialogs, messages" />
+  <Playing {...plays('slideIn')} note="dialogs, dropdowns" />
+  <Playing {...plays('fromLeft')} note="Welcome’s card" />
+  <Playing {...plays('fromRight')} note="Welcome’s card" />
+  <Playing {...arrives('sweepIn', { '--way': 1 })} note="next page of rooms" />
+</Panel>
+
+## Leaving
+
+<Panel>
+  <Playing leaves {...plays('fadeOut')} note="the old page" />
+  <Playing leaves {...plays('fadeOutSlow')} note="profile preview" />
+  <Playing leaves {...plays('flyPast')} note="the old page" />
+  <Playing leaves {...plays('toLeft')} note="Welcome’s card" />
+  <Playing leaves {...plays('toRight')} note="Welcome’s card" />
+  <Playing
+    leaves
+    {...arrives('sweepOut', { '--way': 1, '--across': 0.5 })}
+    note="last page of rooms"
+  />
+</Panel>
+
+## One after another
+
+<Panel columns="1fr">
+  <Playing name="after" note="each part starts 40 to 80 ms later">
+    <div style={{ display: 'flex', gap: '16px' }}>
+      {[0, 80, 160, 240, 320, 400].map((after) => (
+        <div
+          key={after}
+          className={css({ animationStyle: 'pop' })}
+          style={{ '--after': `${after}ms` }}
+        >
+          <Shape style={{ width: '44px', height: '44px', borderRadius: '50%', background: PINK }} />
+        </div>
+      ))}
+    </div>
+  </Playing>
+</Panel>
+
+## Never stopping
+
+<Panel columns="repeat(auto-fit, minmax(110px, 1fr))">
+  <Always name="drift" note="planets" className={css({ animationStyle: 'drift' })} />
+  <Always name="planet" note="tilts" className={css({ animationStyle: 'planet' })} />
+  <Always name="adrift" note="profile preview" className={css({ animationStyle: 'adrift' })} />
+  <Always
+    name="turn"
+    note="moons"
+    className={css({ animationStyle: 'turn' })}
+    style={{ '--turn': '8s' }}
+  />
+  <Always name="pulse" note="the black hole" className={css({ animationStyle: 'pulse' })} />
+  <Always name="twinkle" note="stars" style={{ animation: 'var(--animations-twinkle)' }} />
+  <Always name="spin" note="loading" style={{ animation: 'var(--animations-spin)' }}>
+    <div
+      style={{
+        width: '28px',
+        height: '28px',
+        borderRadius: '50%',
+        border: `4px solid ${STAR}`,
+        borderTopColor: 'transparent',
+      }}
+    />
+  </Always>
+</Panel>
+
+## Once, when pointed at
+
+<Panel>
+  <Playing {...plays('ring')} note="the bell">
+    <svg viewBox="0 0 24 24" width="48" fill={YELLOW}>
+      <path d="M12 2a6 6 0 0 0-6 6v5l-2 3v1h16v-1l-2-3V8a6 6 0 0 0-6-6zM9.5 19a2.5 2.5 0 0 0 5 0z" />
+    </svg>
+  </Playing>
+</Panel>
+
+## How long
+
+<Panel>
+  <Race />
+</Panel>
+
+## How it speeds up and slows down
+
+<Panel>
+  {['default', 'glide', 'spring', 'flight'].map((name) => (
+    <Curve key={name} name={name} />
+  ))}
+</Panel>
+
+Players who ask for less motion get none.
