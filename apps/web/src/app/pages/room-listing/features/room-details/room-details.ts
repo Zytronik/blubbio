@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { type RoomSummary, rankOf } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { lobbyModeName } from '../../../../core/game/mode-names';
-import { PlayerMoon } from '../player-moon/player-moon';
+import { PlayerMoon } from '../../../../features/player-moon/player-moon';
 
 const moon = css.raw({ display: 'grid', placeItems: 'center' });
 const list = css.raw({ display: 'flex', flexDir: 'column', stageGap: 9, stagePt: 10 });

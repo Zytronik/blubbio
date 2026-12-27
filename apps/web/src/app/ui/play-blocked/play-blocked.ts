@@ -11,10 +11,13 @@ const REASONS: Readonly<Record<PlayBlocker, string>> = {
 @Component({
   selector: 'app-play-blocked',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<p [class]="text">{{ reasons[blocker()] }}</p>`,
+  template: `<p [class]="text">
+    {{ canWatch() ? 'You can watch here. ' : '' }}{{ reasons[blocker()] }}
+  </p>`,
 })
 export class PlayBlocked {
   readonly blocker = input.required<PlayBlocker>();
+  readonly canWatch = input(false);
 
   protected readonly reasons = REASONS;
   protected readonly text = css({

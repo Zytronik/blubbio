@@ -138,6 +138,7 @@ const CONTROL_HOMES = [
   /^ui\//,
   /^features\/slider-field\//,
   /^pages\/profile\/ui\/season-picker\//,
+  /^pages\/room\/ui\/stepper-field\//,
   /^features\/(levels-curves|levels-editor|setting-editor)\//,
 ];
 for (const [file, text] of source) {

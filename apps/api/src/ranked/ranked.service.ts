@@ -15,7 +15,6 @@ import {
   standingOf,
   winChance,
   type LeaderboardScope,
-  type RankId,
   type RankLadder,
   type RankedLadderOverview,
   type RankedMatch,
@@ -76,12 +75,6 @@ export class RankedService implements OnModuleInit {
   async rating(userId: string): Promise<Rating> {
     const row = await this.ratings.findOneBy({ userId });
     return row ? ratingNow(row, Date.now()) : NEW_RATING;
-  }
-
-  async rank(userId: string): Promise<RankId | null> {
-    const [rating] = await Promise.all([this.rating(userId), this.freshLadder()]);
-    const { rank, unranked } = standingOf(rating, this.ladder);
-    return unranked ? null : rank;
   }
 
   async standing(userId: string): Promise<RankedStanding | null> {

@@ -125,13 +125,17 @@ function greeting(hour: number): string {
         }
       </app-key-hints>
     </main>
-    <app-dialog [open]="exiting()" title="Exit blubb.io?" (closed)="exiting.set(false)">
-      <p [class]="styles.text">This closes the app.</p>
-      <div [class]="styles.actions">
-        <button type="button" appButton tone="secondary" (click)="exiting.set(false)">Stay</button>
-        <button type="button" appButton (click)="exit()">Exit</button>
-      </div>
-    </app-dialog>
+    @if (exiting()) {
+      <app-dialog title="Exit blubb.io?" (closed)="exiting.set(false)">
+        <p [class]="styles.text">This closes the app.</p>
+        <div [class]="styles.actions">
+          <button type="button" appButton tone="secondary" (click)="exiting.set(false)">
+            Stay
+          </button>
+          <button type="button" appButton (click)="exit()">Exit</button>
+        </div>
+      </app-dialog>
+    }
   `,
 })
 export class StartMenuPage {
@@ -168,7 +172,12 @@ export class StartMenuPage {
       borderColor: 'fg.default',
       textStyle: 'galaxy.label',
     }),
-    launch: css({ px: '32', bg: '[var(--planet)]', color: '[var(--on-planet)]' }),
+    launch: css({
+      px: '32',
+      bg: '[var(--planet)]',
+      color: '[var(--on-planet)]',
+      _hover: { bg: 'fg.default', color: 'bg.canvas' },
+    }),
     actions: css({ display: 'flex', justifyContent: 'flex-end', gap: '16' }),
   };
 

@@ -30,14 +30,11 @@ export const button = defineRecipe({
         bg: 'accent.default',
         color: 'fg.onAccent',
         _galaxy: {
-          shadow: 'pop',
-          pos: 'relative',
-          _hover: {
-            transform: 'translate(3px, 3px)',
-            shadow: 'popIn',
-            _before: { content: '""', pos: 'absolute', inset: '-4', rounded: 'full' },
-          },
-          _disabled: { _hover: { transform: 'none', shadow: 'pop' } },
+          borderWidth: 'heavy',
+          borderStyle: 'solid',
+          borderColor: 'fg.default',
+          _hover: { bg: 'fg.default', color: 'bg.canvas' },
+          _disabled: { _hover: { bg: 'accent.default', color: 'fg.onAccent' } },
         },
       },
       secondary: {
@@ -57,6 +54,12 @@ export const button = defineRecipe({
     size: {
       md: { py: '8', px: '24', minH: 'control', _galaxy: { minH: 'pill' } },
       sm: { py: '4', px: '16', minH: 'controlSm', _galaxy: { textStyle: 'galaxy.label' } },
+      round: {
+        w: { base: 'controlSm', _touch: 'control' },
+        h: { base: 'controlSm', _touch: 'control' },
+        flexShrink: '0',
+        rounded: 'full',
+      },
     },
     block: {
       true: { w: 'full', _galaxy: { px: '8' } },

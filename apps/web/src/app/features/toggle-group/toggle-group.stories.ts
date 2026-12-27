@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { inBothGalaxyLooks } from '../../../stories/galaxy';
 import { ToggleGroup } from './toggle-group';
 
 const meta: Meta<ToggleGroup<string>> = {
@@ -54,4 +55,17 @@ export const Pending: Story = {
       { id: 'b', label: 'Two', on: false, disabled: false },
     ],
   },
+};
+export const InTheGalaxy: Story = {
+  args: {
+    options: [
+      { id: 'a', label: 'On', on: true, disabled: false },
+      { id: 'b', label: 'Off', on: false, disabled: false },
+      { id: 'c', label: 'Disabled', on: false, disabled: true },
+    ],
+  },
+  render: (args) => ({
+    props: args,
+    template: inBothGalaxyLooks(`<app-toggle-group labelledBy="toggles" [options]="options" />`),
+  }),
 };

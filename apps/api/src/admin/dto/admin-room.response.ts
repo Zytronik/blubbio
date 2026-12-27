@@ -1,14 +1,17 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   type AdminRoom,
+  type GlobalPlaces,
   LOBBY_MODES,
   type LobbyMode,
+  type RankId,
   type RoomGame,
   type RoomPlayer,
   type RoomSeries,
   type RoomSettings,
 } from '@blubbio/shared';
 import { GameSettingsResponse } from '../../game-settings/dto/game-settings.response';
+import { RANK_IDS } from '../../ranked/dto/ranked.response';
 import { HandlingSettingsResponse } from '../../settings/dto/settings.response';
 
 class RoomSettingsResponse implements RoomSettings {
@@ -25,10 +28,29 @@ class RoomGameResponse implements RoomGame {
   settings: GameSettingsResponse;
 }
 
+class GlobalPlacesResponse implements GlobalPlaces {
+  @ApiProperty({ type: Number, nullable: true, description: 'Place in ranked' })
+  standard: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  sprint: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  highscore: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  survival: number | null;
+}
+
 class RoomPlayerResponse implements RoomPlayer {
   id: string;
   username: string;
   isGuest: boolean;
+  @ApiProperty({ type: String, nullable: true, description: 'ISO country code' })
+  country: string | null;
+  @ApiProperty({ enum: RANK_IDS, nullable: true })
+  rank: RankId | null;
+  places: GlobalPlacesResponse;
   connected: boolean;
   @ApiProperty({ type: Number, nullable: true, description: 'Server time (ms) to be back by' })
   reconnectBy: number | null;

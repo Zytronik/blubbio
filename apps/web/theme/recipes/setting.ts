@@ -15,9 +15,15 @@ export const setting = defineSlotRecipe({
       borderBlockEndStyle: 'solid',
       borderBlockEndColor: 'border.subtle',
     },
-    text: { display: 'flex', flexDir: 'column', gap: 'field', flex: '1', minW: '0' },
-    label: { textStyle: 'body.label' },
-    hint: { textStyle: 'body.small', layerStyle: 'muted' },
+    text: {
+      display: 'flex',
+      flexDir: 'column',
+      gap: 'field',
+      flex: '1',
+      minW: 'min-content',
+    },
+    label: { textStyle: 'body.label', _galaxy: { textStyle: 'galaxy.label' } },
+    hint: { textStyle: 'body.small', layerStyle: 'muted', _galaxy: { textStyle: 'galaxy.detail' } },
     control: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'field' },
   },
   variants: {

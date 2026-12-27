@@ -64,7 +64,7 @@ export async function pointAt(element: Element): Promise<void> {
   await waitFor(() => userEvent.hover(element));
 }
 
-export function smallestGap(elements: readonly Element[]): number {
+export function smallestGap(elements: readonly (Element | Range)[]): number {
   const boxes = elements.map((element) => element.getBoundingClientRect());
   const gaps = boxes.flatMap((a, index) =>
     boxes

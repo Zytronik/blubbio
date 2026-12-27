@@ -1,5 +1,11 @@
 import { DEFAULT_HANDLING, VERSUS_SETTINGS } from '@blubbio/game';
-import { isRecord, type ModeSettings, type Room, type RoomPlayer } from '@blubbio/shared';
+import {
+  NO_PLACES,
+  isRecord,
+  type ModeSettings,
+  type Room,
+  type RoomPlayer,
+} from '@blubbio/shared';
 import { describe, expect, it } from 'vitest';
 import { MatchmakingService, type Pair } from './matchmaking.service';
 import { RoomsService } from './rooms.service';
@@ -38,6 +44,9 @@ function roomPlayer(id: PlayerId): RoomPlayer {
     id,
     username: id,
     isGuest: false,
+    rank: null,
+    country: null,
+    places: NO_PLACES,
     connected: true,
     reconnectBy: null,
     handling: DEFAULT_HANDLING,

@@ -1,9 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -22,6 +20,8 @@ import { formatPoints, formatResult } from '../../core/game/format-result';
 import { formatPlaytime } from '../../core/game/format-time';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { countryFlag, countryName } from '../../core/profiles/country';
+import { holdFocus } from '../../core/navigation/hold-focus';
+import { whenPressedBeside } from '../../core/navigation/press-beside';
 import { OpenProfile } from '../../core/profiles/open-profile';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { Avatar } from '../../ui/avatar/avatar';
@@ -44,6 +44,7 @@ const globe = css.raw({
   w: '[10cqw]',
   h: '[10cqw]',
   animationStyle: 'adrift',
+  layerStyle: 'floating',
 });
 const mode = css.raw({
   display: 'grid',
@@ -93,9 +94,7 @@ const name = css.raw({
     '[class]': 'styles.root',
     '[animate.enter]': 'styles.entering',
     '[animate.leave]': 'styles.leaving',
-    '(click)': 'closeBeside($event)',
     '(document:keydown.escape)': 'escape($event)',
-    '(document:focusin)': 'keepFocus($event)',
   },
   template: `
     <ng-template #ranks let-places>
@@ -316,6 +315,7 @@ export class ProfilePreview {
       '--float-to': '0 -4%',
       '--float-tilt': '3deg',
       animationStyle: 'adrift',
+      layerStyle: 'floating',
     }),
     modes: css({
       w: 'full',
@@ -401,23 +401,13 @@ export class ProfilePreview {
   );
 
   constructor() {
-    afterNextRender(() => this.host.focus({ preventScroll: true }));
-    inject(DestroyRef).onDestroy(() => this.host.removeAttribute('aria-modal'));
+    holdFocus(() => this.host);
+    whenPressedBeside(() => this.preview.close());
   }
 
   protected escape(event: Event): void {
     if (event instanceof KeyboardEvent && event.repeat) return;
     event.preventDefault();
     this.preview.close();
-  }
-
-  protected closeBeside({ target }: Event): void {
-    if (target === this.host) this.preview.close();
-  }
-
-  protected keepFocus({ target }: Event): void {
-    if (this.preview.shown() === null) return;
-    if (!(target instanceof Element) || this.host.contains(target)) return;
-    if (!target.closest('app-toaster')) this.host.focus({ preventScroll: true });
   }
 }

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { expect, userEvent } from 'storybook/test';
 import { RateGraph } from './rate-graph';
 
 const SHOTS = Array.from({ length: 120 }, (_, i) => i * 400 + (i % 10 < 4 ? 0 : 150 * (i % 10)));
@@ -36,3 +37,12 @@ export const GarbageAndKnockout: Story = {
 };
 export const NoShots: Story = { args: { shots: [], t: 0 } };
 export const NumberKeyMarks: Story = { args: { marks: true } };
+export const PointedAt: Story = {
+  play: async ({ canvas }) => {
+    const graph = canvas.getByRole('slider', { name: 'Seek' });
+    const { left, top, width, height } = graph.getBoundingClientRect();
+    const coords = { clientX: left + width / 2, clientY: top + height / 2 };
+    await userEvent.pointer({ target: graph, coords });
+    await expect(await canvas.findByText(/^0:25.* · /)).toBeVisible();
+  },
+};

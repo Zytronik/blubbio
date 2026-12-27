@@ -9,6 +9,7 @@ type Story = StoryObj<PlayBlocked>;
 
 export const SmallScreen: Story = { args: { blocker: 'small screen' } };
 export const NoKeyboard: Story = { args: { blocker: 'no keyboard' } };
+export const CanStillWatch: Story = { args: { blocker: 'small screen', canWatch: true } };
 export const InTheGalaxy: Story = {
   args: { blocker: 'no keyboard' },
   render: (args) => ({

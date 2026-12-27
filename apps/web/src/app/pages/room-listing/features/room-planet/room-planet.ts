@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { type LobbyMode, type RoomSummary, roomJoinable } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { lobbyModeName } from '../../../../core/game/mode-names';
+import { GOES_FIRST } from '../../../../core/galaxy/galaxy-page';
+import { PLANET_OF } from '../../../../core/galaxy/sky-map';
 import { Planet } from '../../../../features/planet/planet';
-import { ORBIT_SCALE, PLANET_OF, lookOf } from '../../room-look';
-import { PlayerMoon } from '../player-moon/player-moon';
+import { PlayerMoon } from '../../../../features/player-moon/player-moon';
+import { ORBIT_SCALE, lookOf } from '../../room-look';
 
 const PLAYS = '19%';
 const WATCHES = '10%';
@@ -14,10 +16,7 @@ const turning = css.raw(spinning, { pos: 'absolute', inset: '0' });
 const upright = css.raw(spinning, { w: 'full', h: 'full' });
 const backwards = css.raw({ animationDirection: 'reverse' });
 const all = css.raw({ pos: 'absolute', inset: '0' });
-const unfolding = css.raw({
-  animationStyle: 'unfold',
-  _flyingBack: { animation: 'fadeOut' },
-});
+const unfolding = css.raw(GOES_FIRST, { animationStyle: 'unfold' });
 const label = css.raw(unfolding, {
   pos: 'absolute',
   inset: '0',

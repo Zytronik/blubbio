@@ -148,9 +148,8 @@ const BY_ORDER: Readonly<Record<Order, (a: FeatureRequest, b: FeatureRequest) =>
       }
     </app-screen>
 
-    @let doomed = deleting();
-    <app-dialog [open]="doomed !== null" title="Delete request?" (closed)="deleting.set(null)">
-      @if (doomed) {
+    @if (deleting(); as doomed) {
+      <app-dialog title="Delete request?" (closed)="deleting.set(null)">
         <p>"{{ doomed.title }}" and its {{ doomed.votes }} votes are deleted for good.</p>
         <div [class]="styles.dialogActions">
           <button type="button" appButton tone="secondary" (click)="deleting.set(null)">
@@ -160,8 +159,8 @@ const BY_ORDER: Readonly<Record<Order, (a: FeatureRequest, b: FeatureRequest) =>
             Delete
           </button>
         </div>
-      }
-    </app-dialog>
+      </app-dialog>
+    }
   `,
 })
 export class RoadmapPage {

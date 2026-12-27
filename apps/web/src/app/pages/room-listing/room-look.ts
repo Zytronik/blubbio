@@ -1,4 +1,4 @@
-import type { LobbyMode, RoomSummary, SoloMode } from '@blubbio/shared';
+import type { LobbyMode, RoomSummary } from '@blubbio/shared';
 
 const SIZES: Readonly<Record<LobbyMode, readonly number[]>> = {
   standard: [1.06, 0.76, 0.9, 0.82],
@@ -19,13 +19,6 @@ const PLANET_RADIUS = 32;
 const CLEARANCE = 7;
 
 export const ORBIT_SCALE = ORBIT_RADIUS / CELL_RADIUS;
-
-export const PLANET_OF: Readonly<Record<LobbyMode, SoloMode | 'ranked'>> = {
-  standard: 'ranked',
-  sprint: 'sprint',
-  highscore: 'highscore',
-  survival: 'survival',
-};
 
 export interface RoomLook {
   planetShare: number;

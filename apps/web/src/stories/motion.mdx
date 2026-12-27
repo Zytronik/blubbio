@@ -188,9 +188,9 @@ Point at a box, or tap it, to play it.
     />
   </Playing>
   <Playing {...plays('toast')} note="toasts" />
-  <Playing {...plays('panelIn')} note="profile preview" />
+  <Playing {...plays('panelIn')} note="dialogs, profile preview" />
   <Playing {...plays('fadeIn')} note="dialogs, messages" />
-  <Playing {...plays('slideIn')} note="dialogs, dropdowns" />
+  <Playing {...plays('slideIn')} note="dropdowns" />
   <Playing {...plays('fromLeft')} note="Welcome’s card" />
   <Playing {...plays('fromRight')} note="Welcome’s card" />
   <Playing {...arrives('sweepIn', { '--way': 1 })} note="next page of rooms" />
@@ -205,7 +205,7 @@ Point at a box, or tap it, to play it.
 
 <Panel>
   <Playing leaves {...plays('fadeOut')} note="the old page" />
-  <Playing leaves {...plays('fadeOutSlow')} note="profile preview" />
+  <Playing leaves {...plays('fadeOutSlow')} note="dialogs and the profile preview" />
   <Playing leaves {...plays('fadeOutLast')} note="the Rooms page, once its rooms are back" />
   <Playing leaves {...plays('flyPast')} note="the old page" />
   <Playing leaves {...plays('toLeft')} note="Welcome’s card" />
@@ -244,7 +244,19 @@ Point at a box, or tap it, to play it.
 
 <Panel columns="repeat(auto-fit, minmax(110px, 1fr))">
   <Always name="drift" note="planets" className={css({ animationStyle: 'drift' })} />
+  <Always
+    name="sway"
+    note="a room’s planet"
+    className={css({ animationStyle: 'sway' })}
+    style={{ '--float-tilt': '10deg', '--float-time': '11s' }}
+  />
   <Always name="planet" note="tilts" className={css({ animationStyle: 'planet' })} />
+  <Always
+    name="clash"
+    note="the room’s VS"
+    className={css({ animationStyle: 'clash' })}
+    style={{ '--way': -1 }}
+  />
   <Always name="adrift" note="profile preview" className={css({ animationStyle: 'adrift' })} />
   <Always
     name="turn"

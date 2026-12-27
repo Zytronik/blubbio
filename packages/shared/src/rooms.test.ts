@@ -2,6 +2,7 @@ import { DEFAULT_HANDLING, SPRINT_SETTINGS, VERSUS_SETTINGS } from '@blubbio/gam
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  NO_PLACES,
   type Room,
   type RoomPlayer,
   type LobbyMode,
@@ -28,6 +29,9 @@ const player = (id: string, playing = true, ready = true): RoomPlayer => ({
   id,
   username: id,
   isGuest: false,
+  rank: null,
+  country: null,
+  places: NO_PLACES,
   connected: true,
   reconnectBy: null,
   handling: DEFAULT_HANDLING,

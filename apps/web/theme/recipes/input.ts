@@ -35,7 +35,11 @@ export const input = defineRecipe({
     '&[aria-invalid=true]': { borderColor: 'status.error' },
   },
   variants: {
-    width: { full: {}, number: { w: 'numberInput' }, auto: { w: 'auto' } },
+    width: {
+      full: {},
+      number: { w: 'numberInput', _galaxy: { h: 'control', px: '12', textStyle: 'galaxy.row' } },
+      auto: { w: 'auto' },
+    },
   },
   defaultVariants: { width: 'full' },
 });
