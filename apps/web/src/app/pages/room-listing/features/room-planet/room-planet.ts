@@ -9,7 +9,7 @@ import { PlayerMoon } from '../../../../features/player-moon/player-moon';
 import { ORBIT_SCALE, lookOf } from '../../room-look';
 
 const PLAYS = '19%';
-const WATCHES = '10%';
+const WATCHES = '12%';
 
 const spinning = css.raw({ animationStyle: 'turn', _groupHover: { animationPlayState: 'paused' } });
 const turning = css.raw(spinning, { pos: 'absolute', inset: '0' });

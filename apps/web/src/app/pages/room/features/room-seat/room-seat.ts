@@ -7,7 +7,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { type LobbyMode, type RoomPlayer, rankOf } from '@blubbio/shared';
+import type { LobbyMode, RoomPlayer } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import type { Spot } from '../../../../core/galaxy/galaxy';
 import { GOES_FIRST } from '../../../../core/galaxy/galaxy-page';
@@ -16,6 +16,7 @@ import { countryFlag, countryName } from '../../../../core/profiles/country';
 import { inkOnRank } from '../../../../core/ranked/rank-color';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { FormButton } from '../../../../ui/form-button/form-button';
+import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 import { type Entrance, SeatMoon } from '../seat-moon/seat-moon';
 
 const NAME_SIZE = { largest: 40, wholeLine: 380 };
@@ -91,7 +92,7 @@ const halo = css.raw(GOES_FIRST, {
 @Component({
   selector: 'app-room-seat',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, NgTemplateOutlet, PlayerName, SeatMoon],
+  imports: [FormButton, NgTemplateOutlet, PlayerName, RankBadge, SeatMoon],
   host: { '[class]': 'styles.root', '[style.--after]': "entrance() === 'late' ? '0ms' : null" },
   template: `
     <div [class]="player()?.playing === false ? styles.watcher : styles.seat">
@@ -110,14 +111,14 @@ const halo = css.raw(GOES_FIRST, {
           }
         </div>
         <div [class]="player.playing ? onPlanet() : styles.beside" [style.--after]="wordsAfter()">
+          @if (player.playing && player.rank) {
+            <app-rank-badge onItsColor size="inline" [rank]="player.rank" [class]="styles.rank" />
+          }
           <app-player-name
             [username]="player.username"
             [class]="player.playing ? styles.name : styles.watcherName"
             [style]="nameSize()"
           />
-          @if (rank(); as rank) {
-            <span [class]="styles.spoken">{{ rank }}</span>
-          }
           <span [class]="player.playing ? styles.note : styles.watcherNote">
             @if (player.country; as code) {
               <img [src]="countryFlag(code)" [alt]="countryName(code)" [class]="styles.flag" />
@@ -185,10 +186,6 @@ export class RoomSeat {
 
   protected readonly countryFlag = countryFlag;
   protected readonly countryName = countryName;
-  protected readonly rank = computed(() => {
-    const rank = this.player()?.rank;
-    return rank ? `Rank ${rankOf(rank).name}` : null;
-  });
   protected readonly onPlanet = computed(() => {
     const player = this.player();
     return player?.rank && player.connected && inkOnRank(player.rank)
@@ -239,7 +236,7 @@ export class RoomSeat {
       inset: '0',
       animation: 'fadeOut {durations.normal} both',
     }),
-    spoken: css({ srOnly: true }),
+    rank: css({ textStyle: { base: 'galaxy.label', _wide: 'galaxy.section' } }),
     inLight: css(onPlanet, { color: 'sky.star' }),
     inInk: css(onPlanet, { color: 'sky.ink' }),
     beside: css(words, { flex: '1', alignItems: 'center', gap: '8' }),

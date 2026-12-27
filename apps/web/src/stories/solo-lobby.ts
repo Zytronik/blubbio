@@ -11,8 +11,8 @@ export function rightOf(element: Element): number {
   return element.getBoundingClientRect().right;
 }
 
-export const showsTenRuns =
-  (heading: string): Play =>
+export const showsEveryRun =
+  (heading: string, runs = 10): Play =>
   async ({ canvas, canvasElement }) => {
     const list = await canvas.findByRole('list', { name: heading });
     const back = canvas.getByRole('link', { name: 'Back' });
@@ -22,7 +22,7 @@ export const showsTenRuns =
       const inView = within(list)
         .getAllByRole('listitem')
         .filter((run) => run.getBoundingClientRect().bottom <= bottom + 1);
-      await expect(inView).toHaveLength(10);
+      await expect(inView).toHaveLength(runs);
       await expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight + 1);
       await expect(smallestGap([you, back])).toBeGreaterThan(10);
     });

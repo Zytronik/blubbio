@@ -58,6 +58,18 @@ export const SurvivalPicked: Story = {
 };
 export const Multiplayer: Story = { decorators: [showing('multi')] };
 export const Rooms: Story = { decorators: [showing('rooms')] };
+export const Ranked: Story = {
+  decorators: [showing('ranked')],
+  play: async ({ canvasElement }) => {
+    const planet = canvasElement.querySelector('app-planet')!;
+    await waitFor(async () => {
+      const { top, bottom, width } = planet.getBoundingClientRect();
+      await expect(width).toBeGreaterThan(window.innerWidth);
+      await expect(top).toBeGreaterThan(window.innerHeight / 2);
+      await expect(bottom).toBeGreaterThan(window.innerHeight);
+    });
+  },
+};
 export const RoomsPicked: Story = {
   decorators: [showing('multi')],
   play: () => galaxy?.pickedPlace.set('rooms'),

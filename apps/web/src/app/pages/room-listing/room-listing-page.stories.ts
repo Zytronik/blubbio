@@ -575,7 +575,7 @@ export const OnAPhone: Story = {
   play: async ({ canvas }) => {
     await canvas.findByText(/too small to play/);
     await expect(canvas.queryByRole('button', { name: 'open a room' })).toBeNull();
-    await waitFor(() => expect(canvas.getByText('S+ · host')).toBeVisible());
+    await waitFor(() => expect(canvas.getAllByText('host')[0]).toBeVisible());
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth);
   },
 };

@@ -20,7 +20,7 @@ import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
           {{ profile().username }}
           @if (profile().ranked; as standing) {
             @if (!standing.unranked) {
-              <app-rank-badge [rank]="standing.rank" size="md" />
+              <app-rank-badge [rank]="standing.rank" />
             }
           }
         </span>

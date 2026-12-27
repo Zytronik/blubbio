@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { MenuSound } from '../../../../core/audio/menu-sound';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 export interface TextOption<Id> {
   id: Id;

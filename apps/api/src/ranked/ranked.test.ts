@@ -39,11 +39,12 @@ async function rankedGame(
   account: Account,
   change: number,
   minutesAgo: number,
+  stats: object = {},
 ): Promise<void> {
   await api.dataSource.query(
     `INSERT INTO "games" ("id", "user_id", "mode", "status", "duration_ms", "stats", "rating_change", "played_at")
-     VALUES (gen_random_uuid(), $1, 'versus', $2, 60000, '{}', $3, NOW() - make_interval(mins => $4))`,
-    [account.user.id, change > 0 ? 'won' : 'lost', change, minutesAgo],
+     VALUES (gen_random_uuid(), $1, 'versus', $2, 60000, $5, $3, NOW() - make_interval(mins => $4))`,
+    [account.user.id, change > 0 ? 'won' : 'lost', change, minutesAgo, stats],
   );
 }
 
@@ -80,6 +81,22 @@ describe.skipIf(!hasTestDatabase)('ranked', () => {
         nationalPlace: 1,
         played: 10,
         won: 6,
+      });
+    });
+
+    it('averages the bubbles per second and attack per minute of the ranked games', async () => {
+      const ann = await register(api(), 'Ann');
+      const pace = async (): Promise<unknown> =>
+        (await call(api(), 'GET', '/ranked/me', { token: ann.token })).body;
+      await expect(pace()).resolves.toMatchObject({
+        bubblesPerSecond: null,
+        attackPerMinute: null,
+      });
+      await rankedGame(api(), ann, 10, 1, { shots: 60, attack: 20 });
+      await rankedGame(api(), ann, -10, 2, { shots: 120, attack: 31 });
+      await expect(pace()).resolves.toMatchObject({
+        bubblesPerSecond: 1.5,
+        attackPerMinute: 25.5,
       });
     });
 
@@ -163,6 +180,7 @@ describe.skipIf(!hasTestDatabase)('ranked', () => {
       const [ann, ben, cid, dee, eve] = players;
       if (!ann || !ben || !cid || !dee || !eve) throw new Error('Five players');
       await rate(api(), ann, { rating: 1550, deviation: 60 });
+      await rankedGame(api(), ann, 10, 1, { shots: 90, attack: 40 });
       await rate(api(), ben, { rating: 1800, deviation: 60 });
       await rate(api(), cid, { rating: 1900, deviation: 300 });
       await rate(api(), dee, { rating: 2000, deviation: 60, daysAway: 400 });
@@ -181,6 +199,15 @@ describe.skipIf(!hasTestDatabase)('ranked', () => {
           [2, 'Ann', 1550],
         ],
       );
+      expect(
+        reply.body.map(({ bubblesPerSecond, attackPerMinute }) => [
+          bubblesPerSecond,
+          attackPerMinute,
+        ]),
+      ).toEqual([
+        [null, null],
+        [1.5, 40],
+      ]);
       const global = await call(api(), 'GET', '/ranked/leaderboard?scope=global', {
         token: kim.accessToken,
       });

@@ -1,44 +1,63 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  input,
+} from '@angular/core';
 import { rankOf, type RankId } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { rankColor } from '../../core/ranked/rank-color';
+import { RANK_LETTERS } from '../../core/ranked/rank-letters';
 
-type RankBadgeSize = 'sm' | 'md' | 'lg' | 'inline';
+const inText = css.raw({
+  display: 'inline-block',
+  w: '[1em]',
+  h: '[1em]',
+  verticalAlign: '[-0.14em]',
+});
 
-const GLYPHS: Readonly<Record<'sm' | 'lg', string>> = {
-  sm: css({ textStyle: 'heading.sub' }),
-  lg: css({ textStyle: 'heading.hero' }),
-};
+const SIZES = {
+  sm: css(inText, { textStyle: 'heading.sub' }),
+  lg: css(inText, { textStyle: 'heading.hero' }),
+  inline: css(inText),
+  full: css({ display: 'block', w: 'full', h: 'full' }),
+} as const;
 
 @Component({
   selector: 'app-rank-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class]': 'styles.root', '[attr.title]': 'size() === "sm" ? info().name : null' },
   template: `
-    @if (size() === 'sm' || size() === 'lg') {
-      <span [class]="glyphClass()" aria-hidden="true">{{ info().glyph }}</span>
-    }
-    <span [class]="nameClass()">{{ info().name }}</span>
+    <svg viewBox="-32 -32 64 64" aria-hidden="true" [class]="look()">
+      <path [attr.d]="letter().line" stroke-width="11" [class]="styles.line" />
+      <circle
+        [attr.cx]="letter().bubble.x"
+        [attr.cy]="letter().bubble.y"
+        [attr.r]="letter().bubble.r"
+        fill="currentColor"
+      />
+    </svg>
+    <span [class]="styles.spoken">{{ spoken() }}</span>
   `,
 })
 export class RankBadge {
   readonly rank = input.required<RankId>();
-  readonly size = input<RankBadgeSize>('sm');
+  readonly size = input<keyof typeof SIZES>('sm');
+  readonly onItsColor = input(false, { transform: booleanAttribute });
 
-  protected readonly info = computed(() => rankOf(this.rank()));
-  private readonly tier = computed(() => rankColor(this.rank()));
-  protected readonly glyphClass = computed(() =>
-    cx(GLYPHS[this.size() === 'lg' ? 'lg' : 'sm'], this.tier()),
-  );
-  protected readonly nameClass = computed(() =>
-    this.size() === 'sm'
-      ? this.styles.srName
-      : cx(this.size() !== 'inline' && this.styles.name, this.tier()),
+  protected readonly letter = computed(() => RANK_LETTERS[this.rank()]);
+  protected readonly spoken = computed(() => rankOf(this.rank()).spoken);
+  protected readonly look = computed(() =>
+    cx(SIZES[this.size()], !this.onItsColor() && rankColor(this.rank())),
   );
 
   protected readonly styles = {
-    root: css({ display: 'inline-flex', flexDir: 'column', alignItems: 'center' }),
-    name: css({ textStyle: 'body.label' }),
-    srName: css({ srOnly: true }),
+    line: css({
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    }),
+    spoken: css({ srOnly: true }),
   };
 }

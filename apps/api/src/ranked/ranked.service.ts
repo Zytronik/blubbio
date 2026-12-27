@@ -15,7 +15,9 @@ import {
   standingOf,
   winChance,
   type LeaderboardScope,
+  type OwnRankedStanding,
   type RankLadder,
+  type RankedPace,
   type RankedLadderOverview,
   type RankedMatch,
   type RankedGame,
@@ -34,12 +36,17 @@ import { RankedRatingEntity } from './ranked-rating.entity';
 
 const DAY_MS = 86_400_000;
 const LADDER_REFRESH_MS = 3_600_000;
+const NO_PACE: RankedPace = { bubblesPerSecond: null, attackPerMinute: null };
 
 const DEVIATION_NOW = idleDeviationSql(
   'ranked.deviation',
   'ranked.volatility',
   `FLOOR(EXTRACT(EPOCH FROM (NOW() - ranked.lastPlayedAt)) / ${DAY_MS / 1000})`,
 );
+
+function perMsSql(stat: 'shots' | 'attack'): string {
+  return `SUM((game.stats->>'${stat}')::numeric) / NULLIF(SUM(game.durationMs), 0)`;
+}
 
 function result(won: boolean, before: RankedStanding, after: RankedStanding): RankedResult {
   return { won, change: after.rating - before.rating, before, after };
@@ -82,8 +89,12 @@ export class RankedService implements OnModuleInit {
     return row && row.played > 0 ? this.standingOf(row) : null;
   }
 
-  async standingOrNew(userId: string): Promise<RankedStanding> {
-    return this.standingOf(await this.row(userId));
+  async ownStanding(userId: string): Promise<OwnRankedStanding> {
+    const [standing, paces] = await Promise.all([
+      this.row(userId).then((row) => this.standingOf(row)),
+      this.paces([userId]),
+    ]);
+    return { ...standing, ...(paces.get(userId) ?? NO_PACE) };
   }
 
   async matchFound(playerIds: string[]): Promise<Omit<RankedMatchFound, 'roomId'>> {
@@ -145,6 +156,7 @@ export class RankedService implements OnModuleInit {
       .take(RANKED_LEADERBOARD_SIZE);
     if (scope === 'national') query.andWhere('user.country = :country', { country });
     const rows = await query.getMany();
+    const paces = await this.paces(rows.map(({ userId }) => userId));
     return rows.map((row, index) => ({
       place: index + 1,
       player: toPlayerCard(row.user),
@@ -152,6 +164,7 @@ export class RankedService implements OnModuleInit {
       rank: RANKS[rankIndex(row.rating, this.ladder)]?.id ?? 'e_minus',
       played: row.played,
       won: row.won,
+      ...(paces.get(row.userId) ?? NO_PACE),
     }));
   }
 
@@ -228,6 +241,21 @@ export class RankedService implements OnModuleInit {
       matches.set(key, match);
     }
     return matchIds.flatMap((match) => matches.get(match) ?? []);
+  }
+
+  private async paces(userIds: string[]): Promise<ReadonlyMap<string, RankedPace>> {
+    if (userIds.length === 0) return new Map();
+    const rows = await this.gameRows
+      .createQueryBuilder('game')
+      .select('game.userId', 'userId')
+      .addSelect(`ROUND(${perMsSql('shots')} * 1000, 2)::float`, 'bubblesPerSecond')
+      .addSelect(`ROUND(${perMsSql('attack')} * 60000, 1)::float`, 'attackPerMinute')
+      .where('game.userId IN (:...userIds)', { userIds })
+      .andWhere("game.mode = 'versus'")
+      .andWhere('game.ratingChange IS NOT NULL')
+      .groupBy('game.userId')
+      .getRawMany<RankedPace & { userId: string }>();
+    return new Map(rows.map(({ userId, ...pace }) => [userId, pace]));
   }
 
   private async row(userId: string): Promise<RankedRatingEntity> {

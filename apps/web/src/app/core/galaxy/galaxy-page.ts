@@ -78,6 +78,29 @@ export const ROUND_BUTTON = css.raw({
   _disabled: { opacity: 'muted', cursor: 'not-allowed', _hover: { scale: 'none' } },
 });
 
+export const CARD_BUTTON = css.raw({
+  display: 'grid',
+  placeItems: 'center',
+  rounded: 'mode',
+  bg: 'sky.star',
+  color: 'sky.ink',
+  layerStyle: 'planetPop',
+  '--pop': 'var(--planet)',
+  textStyle: 'galaxy.card',
+  cursor: 'pointer',
+  animationStyle: 'pop',
+  after: 520,
+  transitionProperty: 'transform, box-shadow, opacity',
+  transitionDuration: 'fast',
+  _disabled: { opacity: 'muted', cursor: 'not-allowed' },
+  _enabled: {
+    _hover: {
+      layerStyle: 'planetPopIn',
+      _before: { content: '""', pos: 'absolute', inset: '-8', rounded: 'mode' },
+    },
+  },
+});
+
 export const CORNER = { x: 1285, y: 701, size: 150 };
 
 export const CORNER_BUTTON = css.raw(ROUND_BUTTON, {

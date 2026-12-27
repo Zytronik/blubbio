@@ -65,8 +65,8 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 ## The galaxy look
 
 Pages move to it one at a time. Welcome, the Start menu, Singleplayer with its three modes, the
-Multiplayer menu, its Rooms page, a room's lobby and the toasts have it; the rest, matches too, keep
-the old look.
+Multiplayer menu, its Ranked and Rooms pages, a room's lobby and the toasts have it; the rest, matches
+too, keep the old look.
 
 - **Switching a page over:** `data-galaxy` on its host gives everything inside it the galaxy's
   colors, buttons, fields, tabs and dialogs. `data-paper` inside it is a light card. The values are
@@ -98,7 +98,7 @@ the old look.
   and `<app-key-hints>` at the bottom right. `<app-planet-nav>` holds the
   planets' links, each name just below what's drawn (`REACH`): mouse, arrow keys and a first tap pick, Enter and a second tap open, and nothing
   opens before the planet has landed. The page passes it the keys after its own back key.
-  `PAPER` is the light card's look, `PAPER_CARD` that card in its place, for the picked planet and for Sprint's leaderboard, `CORNER_BUTTON` the round button at the bottom right (go, open a room), and `PLANET_COLORS` sets `--planet`, the
+  `PAPER` is the light card's look, `PAPER_CARD` that card in its place, for the picked planet and for the leaderboards of Sprint and Ranked, `CORNER_BUTTON` the round button at the bottom right (go, open a room), and `PLANET_COLORS` sets `--planet`, the
   color that planets, cards, titles and rings read; on `<main>` it is the picked planet's. Every card has the same top; one with more in it grows to the left.
 - **One container:** on every galaxy page the header, the content and the footer start and end 60 stage
   units from the stage's edges (`contentEnd` on the right). Tilted cards turn around their top right
@@ -111,10 +111,22 @@ the old look.
   leaderboards show. `<app-top-runs>` shows the top ten, and your own run below it when you are further down. On wide screens its rows shrink
   so all of them fit, and the date only shows where the list is wide enough. Its look (`LOOKS`) is `sinking` on Survival, `podium` on
   Sprint's light card, with medals for the first three, and `planets` on Highscore, where the first three are planets.
+- **The Ranked page** (`/multi/ranked`, `<app-ranked-lobby>` in `<app-mode-lobby>`): the 16 ranks climb across
+  the page (`<app-rank-climb>`, places in `climb.ts`: a zigzag along a curve, its swings growing with the rank), reached ones in their color, the others hollow; the line
+  ends where the rating is on the way to the next rank. The ranked planet is a horizon along the bottom, still so the page can stand
+  on it. Its animations are paused, as moving something this big costs every frame, and its
+  class stays the same: a new layer hides it for a moment in Firefox. On its top stands `<app-match-search>`: the
+  card button (`CARD_BUTTON`, as on Survival), which leaves
+  the queue again while queueing, with the time waited above it and rings going out from it (`signal`), and below it, on a dark pill so they
+  read well on the planet, how many are in the queue and playing. A lobby's Enter does
+  what its `EnterAction` says; with none, the key hint is gone. A result shows beside the rating until the next
+  search. The win rate, BPS and APM (`ranked-stats.ts`) are over all ranked matches; leaderboard rows show the last
+  two on wide screens only. The card, its head and its rows are Sprint's (`LEADERBOARD`, `LOOKS.podium`), so both
+  leaderboards keep the same spacing. The found match (`<app-vs-screen>`) has the two players' planets around the room's VS.
 - **The Rooms page** (`/multi/rooms`): every open room is a planet and its players are the moons. The
   planet's color and surface say which game the room plays. Its size and the shape of its orbit say
   nothing: they come from the room's id (`room-look.ts`), so a room keeps its look. A moon's color
-  is the player's rank, a hollow one is a guest or unranked; big moons play, small ones watch.
+  and Greek letter are the player's rank, a hollow one is a guest or unranked; big moons play, small ones watch.
   Pointing at a room says all of it in words, so there is no legend. A full or playing room is dimmed
   and can't be opened. `placesFor` (`room-places.ts`) packs up to 20 rooms (8 in a small window, so their names stay readable) around the middle without
   touching each other or the title. On the way in, on a wide screen, every room flies out of the small planet of its game mode in the
@@ -125,7 +137,7 @@ the old look.
   the middle and go to the closest room in their direction (`nextToward`); at
   the edge, left and right turn the page. The picked room grows and
   pushes the ones around it aside (`placesAround`). On a touch screen the first tap picks and the second joins, as in the menus (`FirstTapPicks`). Below `wide` the rooms are
-  a list with every player's rank in words. The listing (`RoomSummary`) carries the ranks; the
+  a list with every player's rank as its letter on their moon. The listing (`RoomSummary`) carries the ranks; the
   server loads a player's rank once, when they enter a room.
 - **A room's lobby** (`/rooms/:id`, `<app-room-lobby>`): the two players' planets with a VS between them,
   their name, place and ready state inside it and the options button like a small moon on its rim.
@@ -141,7 +153,7 @@ the old look.
   you in, the name and planet come from the listing. A room you open yourself
   flies out of the button. Without a spot to fly from (a link, a code, a phone, a player who came
   later) things just appear. A ready player's planet gets a bright ring. Below a name are the player's flag and global place in the room's game
-  (`RoomPlayer.places`, loaded with the rank when they enter); the rank itself is only the moon's color.
+  (`RoomPlayer.places`, loaded with the rank when they enter); the rank is the moon's color and its Greek letter.
 - **The moons at the bottom** (`<app-galaxy-links>`) live in the shell too, so Wiki, Desktop app
   and Patch notes stay put while the pages change. The Start menu's own moons join after them: Roadmap
   (what's next, beside what's new), Channel, Admin. All are the same size. Singleplayer has none.

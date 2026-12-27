@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fireEvent, fn, userEvent } from 'storybook/test';
 import { css, cx } from 'styled-system/css';
-import { inBothGalaxyLooks, onPaper } from '../../../../../stories/galaxy';
-import { PLANET_COLORS } from '../../../../core/galaxy/galaxy-page';
+import { inBothGalaxyLooks, onPaper } from '../../../stories/galaxy';
+import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import { TextSelect } from './text-select';
 
 const meta: Meta<TextSelect<string>> = {
-  title: 'Features/Top runs/UI/Text select',
+  title: 'UI/Text select',
   component: TextSelect,
   args: {
     label: 'Players',

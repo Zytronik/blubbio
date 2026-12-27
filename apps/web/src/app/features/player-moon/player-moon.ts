@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   type ElementRef,
-  computed,
   input,
   viewChild,
 } from '@angular/core';
@@ -11,6 +10,7 @@ import { css } from 'styled-system/css';
 import { glide } from '../../core/motion/glide';
 import { rankColor } from '../../core/ranked/rank-color';
 import { Ball } from '../../ui/ball/ball';
+import { RankStar } from '../rank-star/rank-star';
 
 function ringWidth(large: boolean): string {
   return large ? '8' : '32';
@@ -19,13 +19,17 @@ function ringWidth(large: boolean): string {
 @Component({
   selector: 'app-player-moon',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Ball],
-  host: { '[class]': 'styles.root', 'aria-hidden': 'true' },
+  imports: [Ball, RankStar],
+  host: { '[class]': 'styles.root' },
   template: `
-    @if (color(); as color) {
-      <app-ball [class]="color" [underText]="underText()" />
+    @if (rank(); as rank) {
+      @if (underText()) {
+        <app-ball underText [class]="rankColor(rank)" />
+      } @else {
+        <app-rank-star [rank]="rank" />
+      }
     } @else {
-      <svg viewBox="0 0 100 100" [class]="styles.ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true" [class]="styles.ring">
         <circle #ring cx="50" cy="50" r="50" [attr.stroke-width]="ringWidth(underText())" />
       </svg>
     }
@@ -38,10 +42,7 @@ export class PlayerMoon {
   private readonly ring = viewChild<ElementRef<SVGCircleElement>>('ring');
 
   protected readonly ringWidth = ringWidth;
-  protected readonly color = computed(() => {
-    const rank = this.rank();
-    return rank && rankColor(rank);
-  });
+  protected readonly rankColor = rankColor;
   protected readonly styles = {
     root: css({ display: 'block', w: 'full', h: 'full' }),
     ring: css({

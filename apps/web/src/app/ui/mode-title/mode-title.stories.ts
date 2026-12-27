@@ -22,3 +22,4 @@ export const Sprint: Story = { args: { menu: 'Singleplayer', name: 'sprint' } };
 export const Highscore: Story = { args: { menu: 'Singleplayer', name: 'highscore' } };
 export const Survival: Story = { args: { menu: 'Singleplayer', name: 'survival' } };
 export const Rooms: Story = { args: { menu: 'Multiplayer', name: 'rooms' } };
+export const Ranked: Story = { args: { menu: 'Multiplayer', name: 'ranked' } };

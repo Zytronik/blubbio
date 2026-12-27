@@ -42,6 +42,7 @@ export const animationStyles = defineAnimationStyles({
   glideRight: {
     value: { animation: 'glideRight {durations.pick} {easings.glide} var(--after, 0s) backwards' },
   },
+  signal: { value: { animation: 'signal 2.4s ease-out var(--after, 0s) infinite backwards' } },
   pulse: { value: { animation: 'pulse 3s ease-in-out {durations.flight} infinite' } },
   drift: { value: { animation: 'float var(--float-time) ease-in-out 1s infinite' } },
   sway: { value: { animation: 'tilt var(--float-time) ease-in-out infinite' } },

@@ -1,7 +1,8 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import type { SoloMode } from '@blubbio/shared';
 
-export type GalaxyView = 'welcome' | 'start' | 'solo' | 'multi' | 'rooms' | 'room' | SoloMode;
+export type GalaxyView =
+  'welcome' | 'start' | 'solo' | 'multi' | 'rooms' | 'room' | 'ranked' | SoloMode;
 export const PLANET_NAMES = ['multiplayer', 'singleplayer', 'config'] as const;
 export type PlanetName = (typeof PLANET_NAMES)[number];
 export const MULTI_PLACES = ['ranked', 'rooms'] as const;

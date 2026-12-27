@@ -21,7 +21,7 @@ import {
   HIGHSCORE_SEASONS,
 } from '../../../../../stories/sample-data';
 import { PHONE, TABLET, deviceWith } from '../../../../../stories/play-device';
-import { cannotPlay, rightOf, showsTenRuns } from '../../../../../stories/solo-lobby';
+import { cannotPlay, rightOf, showsEveryRun } from '../../../../../stories/solo-lobby';
 import { ApiError, PENDING, storyApp } from '../../../../../stories/story-app';
 import { SoloRun } from '../../../../core/game/solo-run';
 import { WikiSettingsStore } from '../../../../core/wiki/wiki-settings.store';
@@ -67,19 +67,19 @@ export const Loaded: Story = {
 export const OnATabletSideways: Story = {
   globals: ON_A_TABLET_SIDEWAYS,
   decorators: lobby(),
-  play: showsTenRuns('Highest scores'),
+  play: showsEveryRun('Highest scores'),
 };
 export const YouAreFurtherDown: Story = {
   decorators: lobby({ [BOARD]: HIGHSCORE_BELOW_THE_LIST }),
   play: async (context) => {
     await context.canvas.findByText('#64 global');
-    await showsTenRuns('Highest scores')(context);
+    await showsEveryRun('Highest scores')(context);
   },
 };
 export const YouAreFurtherDownInALowWindow: Story = {
   globals: IN_A_LOW_WINDOW,
   decorators: lobby({ [BOARD]: HIGHSCORE_BELOW_THE_LIST }),
-  play: showsTenRuns('Highest scores'),
+  play: showsEveryRun('Highest scores'),
 };
 export const Loading: Story = {
   decorators: lobby({ [BOARD]: PENDING }),
@@ -151,7 +151,7 @@ export const OnATablet: Story = {
 export const InALowWindow: Story = {
   globals: IN_A_LOW_WINDOW,
   decorators: lobby(),
-  play: showsTenRuns('Highest scores'),
+  play: showsEveryRun('Highest scores'),
 };
 
 export const PhoneWithAKeyboard: Story = {

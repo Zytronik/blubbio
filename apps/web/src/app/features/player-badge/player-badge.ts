@@ -113,7 +113,7 @@ const admin = css.raw({
                       <span [class]="spinnerStyles" aria-hidden="true"></span>
                       <span [class]="spare()">Loading your rank</span>
                     } @else if (standing(); as ranked) {
-                      <app-rank-badge [rank]="ranked.rank" size="md" /> · {{ ranked.rating }}
+                      <app-rank-badge [rank]="ranked.rank" size="inline" /> · {{ ranked.rating }}
                     } @else {
                       Unranked
                     }

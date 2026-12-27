@@ -71,6 +71,17 @@ export const Survival: Story = {
     await canvas.findByRole('heading', { name: 'survival' });
   },
 };
+export const Ranked: Story = {
+  render: () => ({ template: `<app-mode-lobby mode="ranked" />` }),
+  play: async ({ canvas }) => {
+    const title = await canvas.findByRole('heading', { name: 'ranked' });
+    await expect(title.previousElementSibling).toHaveTextContent('Multiplayer');
+    await expect(canvas.getByRole('link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/multi$/),
+    );
+  },
+};
 export const WithoutAPlayButton: Story = {
   render: () => ({ template: `<app-mode-lobby mode="sprint" />` }),
   play: async ({ canvas }) => {

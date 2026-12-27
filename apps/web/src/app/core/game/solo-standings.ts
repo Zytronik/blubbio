@@ -35,7 +35,7 @@ const EMPTY: Readonly<Record<SoloMode, Readonly<Record<StandingsScope, string>>>
   },
 };
 
-const COUNTRY_UNKNOWN = "We couldn't tell which country you're playing from.";
+export const COUNTRY_UNKNOWN = "We couldn't tell which country you're playing from.";
 const ONLY_IN_THIS_BROWSER = 'Saved in this browser only. Register to get on the leaderboards.';
 
 export interface SoloStandings {

@@ -6,12 +6,15 @@ import {
   RANKED_ME,
   RANKED_RIVAL,
 } from '../../../../../stories/sample-data';
+import { GALAXY_PAGE, ON_A_PHONE, inTheGalaxy } from '../../../../../stories/galaxy';
+import { storyApp } from '../../../../../stories/story-app';
 import { VsScreen } from './vs-screen';
 
 const meta: Meta<VsScreen> = {
   title: 'Pages/Ranked/Features/VS screen',
   component: VsScreen,
-  parameters: { layout: 'fullscreen' },
+  parameters: GALAXY_PAGE,
+  decorators: [storyApp(), ...inTheGalaxy],
 };
 export default meta;
 
@@ -35,3 +38,15 @@ export const AgainstAReturningPlayer: Story = {
     },
   },
 };
+export const LongNames: Story = {
+  args: {
+    found: {
+      ...MATCH_FOUND,
+      players: [
+        { ...RANKED_ME, username: 'WWWWWWWWWWWWWWWWWWWW' },
+        { ...RANKED_RIVAL, username: 'iiiiiiiiiiiiiiiiiiii' },
+      ],
+    },
+  },
+};
+export const OnAPhone: Story = { globals: ON_A_PHONE, args: { found: MATCH_FOUND } };

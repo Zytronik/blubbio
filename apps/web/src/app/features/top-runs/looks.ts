@@ -1,4 +1,5 @@
 import { css } from 'styled-system/css';
+import { LISTS_ARRIVE_MS } from '../../core/motion/arrivals';
 
 const arriving = css.raw({ animationStyle: 'glideRight' });
 const LEVEL = css(arriving, { '--depth': '12%', gridColumn: '1 / -1' });
@@ -22,6 +23,25 @@ export const detail = css.raw({
   whiteSpace: 'nowrap',
   fontVariantNumeric: 'tabular-nums',
 });
+
+export const LEADERBOARD = {
+  root: css({ display: 'flex', flexDir: 'column', stageGap: 6 }),
+  head: css({
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '8',
+    flexShrink: '0',
+    stagePb: 6,
+    color: 'fg.muted',
+    textStyle: 'galaxy.label',
+    animationStyle: 'rise',
+    after: LISTS_ARRIVE_MS,
+  }),
+  heading: css({ textStyle: 'galaxy.section', color: 'fg.default', flexGrow: '1' }),
+  note: css({ textStyle: 'galaxy.label', animationStyle: 'rise' }),
+  name: css({ minW: '0' }),
+};
 
 const runs = css.raw({
   gridArea: '1 / 1',

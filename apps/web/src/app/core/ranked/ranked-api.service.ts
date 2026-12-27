@@ -1,11 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type {
-  LeaderboardScope,
-  RankedGame,
-  RankedLeaderboardEntry,
-  RankedStanding,
-} from '@blubbio/shared';
+import type { LeaderboardScope, RankedLeaderboardEntry, OwnRankedStanding } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../api/api-url';
 
@@ -13,12 +8,8 @@ import { apiUrl } from '../api/api-url';
 export class RankedApiService {
   private readonly http = inject(HttpClient);
 
-  standing(): Promise<RankedStanding> {
-    return firstValueFrom(this.http.get<RankedStanding>(apiUrl('ranked/me')));
-  }
-
-  games(): Promise<RankedGame[]> {
-    return firstValueFrom(this.http.get<RankedGame[]>(apiUrl('ranked/games')));
+  standing(): Promise<OwnRankedStanding> {
+    return firstValueFrom(this.http.get<OwnRankedStanding>(apiUrl('ranked/me')));
   }
 
   leaderboard(scope: LeaderboardScope): Promise<RankedLeaderboardEntry[]> {

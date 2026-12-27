@@ -111,6 +111,7 @@ export default defineConfig({
         '70%': { rotate: '7deg' },
         '88%': { rotate: '-3deg' },
       },
+      signal: { from: { opacity: '0.8' }, to: { opacity: '0', scale: '1.9' } },
       pulse: { '50%': { scale: '1.18' } },
       float: { '50%': { translate: 'var(--float-to)' } },
       tilt: { '50%': { rotate: 'var(--float-tilt)' } },

@@ -1,12 +1,14 @@
 import {
   RANKS,
+  type OwnRankedStanding,
   type RankId,
   type RankStep,
+  type RankedPace,
   type RankedGame,
   type RankedLeaderboardEntry,
   type RankedStanding,
 } from '@blubbio/shared';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, IntersectionType } from '@nestjs/swagger';
 import { PlayerCardResponse } from '../../users/dto/player-card.response';
 
 export const RANK_IDS = RANKS.map((rank) => rank.id);
@@ -53,7 +55,30 @@ export class RankedStandingResponse implements RankedStanding {
   won: number;
 }
 
-export class RankedLeaderboardEntryResponse implements RankedLeaderboardEntry {
+class RankedPaceResponse implements RankedPace {
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Bubbles shot per second over all their ranked matches, null before the first',
+  })
+  bubblesPerSecond: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Attack sent per minute over all their ranked matches, null before the first',
+  })
+  attackPerMinute: number | null;
+}
+
+export class OwnRankedStandingResponse
+  extends IntersectionType(RankedStandingResponse, RankedPaceResponse)
+  implements OwnRankedStanding {}
+
+export class RankedLeaderboardEntryResponse
+  extends RankedPaceResponse
+  implements RankedLeaderboardEntry
+{
   place: number;
 
   player: PlayerCardResponse;

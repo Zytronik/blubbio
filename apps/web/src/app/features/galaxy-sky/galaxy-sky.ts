@@ -245,18 +245,23 @@ function around(mode: SoloMode, degrees: number): Scene {
           </div>
           @for (body of bodies; track body) {
             @let picked = pickedBodies().includes(body);
+            @let resting = body === 'ranked' && view === body;
             <div
               [class]="
                 body === 'rooms' && view === 'multi' ? styles.roomsBack : styles.bodies[body]
               "
               [style]="bodyAt[body][view]"
+              [style.animation-play-state]="resting ? 'paused' : null"
             >
               <div
                 [class]="styles.pick"
                 [style.scale]="picked ? (body === 'config' ? pickedAlone : pickedInAGroup) : null"
               >
                 <div [class]="view === 'survival' && body === view ? styles.pulsing : styles.still">
-                  <div [class]="styles.floating[body]">
+                  <div
+                    [class]="styles.floating[body]"
+                    [style.animation-play-state]="resting ? 'running, running, paused' : null"
+                  >
                     <app-planet [name]="body" [picked]="picked" [closeUp]="view === body" />
                   </div>
                 </div>

@@ -7,7 +7,7 @@ import { RankedLeaderboardQueryParams } from './dto/ranked-leaderboard.query';
 import {
   RankedGameResponse,
   RankedLeaderboardEntryResponse,
-  RankedStandingResponse,
+  OwnRankedStandingResponse,
 } from './dto/ranked.response';
 import { RankedService } from './ranked.service';
 
@@ -18,8 +18,8 @@ export class RankedController {
 
   @Get('me')
   @UsersOnly()
-  me(@CurrentUser() user: SessionUser): Promise<RankedStandingResponse> {
-    return this.ranked.standingOrNew(user.id);
+  me(@CurrentUser() user: SessionUser): Promise<OwnRankedStandingResponse> {
+    return this.ranked.ownStanding(user.id);
   }
 
   @Get('games')

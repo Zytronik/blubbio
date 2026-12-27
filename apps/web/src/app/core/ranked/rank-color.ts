@@ -1,4 +1,4 @@
-import { rankOf, type RankId } from '@blubbio/shared';
+import type { RankId } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 
 const TIERS: Readonly<Record<string, string>> = {
@@ -12,7 +12,7 @@ const TIERS: Readonly<Record<string, string>> = {
   p: css({ color: 'rank.p' }),
 };
 
-const tierOf = (rank: RankId): string => rankOf(rank).name.charAt(0).toLowerCase();
+const tierOf = (rank: RankId): string => rank.charAt(0);
 
 export function rankColor(rank: RankId): string {
   return TIERS[tierOf(rank)] ?? '';
