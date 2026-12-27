@@ -11,6 +11,7 @@ import {
   type ModeSettings,
   type Room,
   type RankId,
+  type RankedStanding,
   type RoomClientEvents,
   type RoomResult,
   type RoomServerEvents,
@@ -25,6 +26,7 @@ import { SocketAdapter } from '../common/socket-adapter';
 import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
 import { GamesService } from '../games/games.service';
+import { ProfileRecordsService } from '../games/profile-records.service';
 import { RankedService } from '../ranked/ranked.service';
 import { UserEntity } from '../users/user.entity';
 import { MatchService } from './match.service';
@@ -55,7 +57,29 @@ const recordMatch = vi.fn((..._match: Parameters<GamesService['recordMatch']>): 
   Promise.resolve(),
 );
 
+const UNRANKED: RankedStanding = {
+  rating: 1500,
+  deviation: 350,
+  unranked: true,
+  rank: 'c_minus',
+  rankAt: 0,
+  previous: null,
+  next: null,
+  wasRanked: false,
+  globalPlace: null,
+  nationalPlace: null,
+  played: 1,
+  won: 0,
+};
 const rankOfPlayer = vi.fn((_userId: string): Promise<RankId | null> => Promise.resolve(null));
+
+const bestsOf = vi.fn((): ReturnType<ProfileRecordsService['bests']> =>
+  Promise.resolve({
+    sprint: { result: 40_000, globalPlace: 12, nationalPlace: null },
+    highscore: null,
+    survival: null,
+  }),
+);
 
 @Module({
   providers: [
@@ -87,7 +111,21 @@ const rankOfPlayer = vi.fn((_userId: string): Promise<RankId | null> => Promise.
           Promise.resolve({ friends: [], incoming: [], outgoing: [] }),
       },
     },
-    { provide: RankedService, useValue: { rank: rankOfPlayer } },
+    {
+      provide: RankedService,
+      useValue: {
+        standing: async (id: string): Promise<RankedStanding> => {
+          const rank = await rankOfPlayer(id);
+          return rank ? { ...UNRANKED, unranked: false, rank, globalPlace: 7 } : UNRANKED;
+        },
+      },
+    },
+    {
+      provide: ProfileRecordsService,
+      useValue: {
+        bests: bestsOf,
+      },
+    },
     {
       provide: getRepositoryToken(UserEntity),
       useValue: { update: (): Promise<void> => Promise.resolve() },
@@ -247,6 +285,62 @@ describe('rooms gateway', () => {
       },
     ]);
   });
+
+  it("tells the room a player's rank and global places once they have loaded", async () => {
+    rankOfPlayer.mockImplementation((id) => Promise.resolve(id === 'ben' ? 's_plus' : null));
+    const ann = await signIn(ANN);
+    const ben = await signIn(BEN);
+    const handling = DEFAULT_SETTINGS.handling;
+    const room = roomOf(await ann.emitWithAck('room:create', { settings: SETTINGS, handling }));
+    const ranked = nextRoom(ann, ({ players }) => players[1]?.rank === 's_plus');
+    roomOf(await ben.emitWithAck('room:join', { roomId: room.id, handling }));
+    const { players } = await ranked;
+    expect(players.map(({ rank }) => rank)).toEqual([null, 's_plus']);
+    expect(players[1]?.country).toBe('CH');
+    expect(players[1]?.places).toEqual({
+      standard: 7,
+      sprint: 12,
+      highscore: null,
+      survival: null,
+    });
+  });
+
+  it("shows a player's rank when their solo places can't load", async () => {
+    rankOfPlayer.mockImplementation(() => Promise.resolve('s_plus'));
+    bestsOf.mockRejectedValueOnce(new Error('The database is away.'));
+    const ann = await signIn(ANN);
+    const handling = DEFAULT_SETTINGS.handling;
+    const ranked = nextRoom(ann, ({ players }) => players[0]?.rank === 's_plus');
+    roomOf(await ann.emitWithAck('room:create', { settings: SETTINGS, handling }));
+    const { players } = await ranked;
+    expect(players[0]?.places).toEqual({
+      standard: 7,
+      sprint: null,
+      highscore: null,
+      survival: null,
+    });
+  });
+
+  it('keeps both of two settings changed at once', async () => {
+    const ann = await signIn(ANN);
+    const handling = DEFAULT_SETTINGS.handling;
+    roomOf(await ann.emitWithAck('room:create', { settings: SETTINGS, handling }));
+    const [, second] = await Promise.all([
+      ann.emitWithAck('room:settings', { name: 'Renamed' }),
+      ann.emitWithAck('room:settings', { maxPlayers: 5 }),
+    ]);
+    expect(roomOf(second).settings).toEqual({ ...SETTINGS, name: 'Renamed', maxPlayers: 5 });
+  });
+
+  it.each([[null], [{ maxPlayers: 9 }], [{ name: ' ' }]])(
+    'refuses to change the settings to %j',
+    async (changes) => {
+      const ann = await signIn(ANN);
+      const handling = DEFAULT_SETTINGS.handling;
+      roomOf(await ann.emitWithAck('room:create', { settings: SETTINGS, handling }));
+      expect(await ann.emitWithAck('room:settings', changes as never)).toMatchObject({ ok: false });
+    },
+  );
 
   it('forgets a rank that loads after its player left the room', async () => {
     let answer!: (rank: RankId) => void;

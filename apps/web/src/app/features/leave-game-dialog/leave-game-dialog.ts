@@ -9,20 +9,17 @@ import { FormButton } from '../../ui/form-button/form-button';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Dialog, FormButton],
   template: `
-    @let question = activeGame.question();
-    <app-dialog
-      [open]="question !== null"
-      title="Leave the game?"
-      (closed)="activeGame.reply(false)"
-    >
-      <p [class]="styles.text">{{ question }}</p>
-      <div [class]="styles.actions">
-        <button type="button" appButton tone="secondary" (click)="activeGame.reply(false)">
-          Stay
-        </button>
-        <button type="button" appButton (click)="activeGame.reply(true)">Leave</button>
-      </div>
-    </app-dialog>
+    @if (activeGame.question(); as question) {
+      <app-dialog title="Leave the game?" (closed)="activeGame.reply(false)">
+        <p [class]="styles.text">{{ question }}</p>
+        <div [class]="styles.actions">
+          <button type="button" appButton tone="secondary" (click)="activeGame.reply(false)">
+            Stay
+          </button>
+          <button type="button" appButton (click)="activeGame.reply(true)">Leave</button>
+        </div>
+      </app-dialog>
+    }
   `,
 })
 export class LeaveGameDialog {

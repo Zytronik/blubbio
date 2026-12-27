@@ -54,6 +54,7 @@ import {
   type WatchServerEvents,
   type WatchEditResult,
   type WatchSoloResult,
+  NO_PLACES,
   ROUND_PAUSE_MS,
   type AdminMessage,
   type FriendNoticeKind,
@@ -64,6 +65,7 @@ import { KeyedTimers } from '../common/keyed-timers';
 import { TokenService } from '../auth/token.service';
 import { FriendshipsService } from '../friends/friendships.service';
 import { GameSettingsService } from '../game-settings/game-settings.service';
+import { ProfileRecordsService } from '../games/profile-records.service';
 import { RankedService } from '../ranked/ranked.service';
 import { MatchService } from './match.service';
 import { MatchmakingService, type Pair } from './matchmaking.service';
@@ -110,6 +112,9 @@ function matchWatchers(roomId: string): string {
 function toPlayer(user: SessionUser, handling: HandlingSettings): RoomPlayer {
   return {
     ...playerIdentity(user),
+    country: user.country,
+    rank: null,
+    places: NO_PLACES,
     connected: true,
     reconnectBy: null,
     handling,
@@ -144,6 +149,7 @@ export class RoomsGateway
     private readonly friendships: FriendshipsService,
     private readonly matchmaking: MatchmakingService,
     private readonly ranked: RankedService,
+    private readonly records: ProfileRecordsService,
   ) {}
 
   afterInit(server: RoomServer): void {
@@ -285,11 +291,9 @@ export class RoomsGateway
   @SubscribeMessage('room:settings')
   updateSettings(
     @ConnectedSocket() socket: RoomSocket,
-    @MessageBody() settings: unknown,
+    @MessageBody() changes: unknown,
   ): RoomResult {
-    const parsed = parseRoomSettings(settings);
-    if (!parsed.ok) return parsed;
-    return this.changed(this.rooms.updateSettings(socket.data.user, parsed.value));
+    return this.changed(this.rooms.updateSettings(socket.data.user, changes));
   }
 
   @SubscribeMessage('room:mode')
@@ -634,18 +638,35 @@ export class RoomsGateway
     if (result.ok) {
       this.server.in(playerChannel(player.id)).socketsJoin(roomChannel(result.room.id));
       this.broadcast(result.room);
-      if (!player.isGuest) {
-        this.listRank(player.id).catch((error: unknown) =>
-          this.logger.error("A player's rank didn't load", error),
-        );
-      }
+      if (!player.isGuest) void this.showStanding(player.id);
     }
     return result;
   }
 
-  private async listRank(playerId: string): Promise<void> {
-    const rank = await this.ranked.rank(playerId);
-    if (rank && this.rooms.setRank(playerId, rank)) this.broadcastListing();
+  private async showStanding(playerId: string): Promise<void> {
+    const [standing, bests] = await Promise.all([
+      this.orNull('rank', this.ranked.standing(playerId)),
+      this.orNull('solo places', this.records.bests(playerId)),
+    ]);
+    const room = this.rooms.setStanding(playerId, {
+      rank: standing && !standing.unranked ? standing.rank : null,
+      places: {
+        standard: standing?.globalPlace ?? null,
+        sprint: bests?.sprint?.globalPlace ?? null,
+        highscore: bests?.highscore?.globalPlace ?? null,
+        survival: bests?.survival?.globalPlace ?? null,
+      },
+    });
+    if (room) this.broadcast(room);
+  }
+
+  private async orNull<T>(what: string, loading: Promise<T>): Promise<T | null> {
+    try {
+      return await loading;
+    } catch (error) {
+      this.logger.error(`A player's ${what} didn't load`, error);
+      return null;
+    }
   }
 
   private leaveRoom(playerId: string): void {

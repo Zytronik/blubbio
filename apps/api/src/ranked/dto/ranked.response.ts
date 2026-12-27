@@ -9,7 +9,7 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 import { PlayerCardResponse } from '../../users/dto/player-card.response';
 
-const RANK_IDS = RANKS.map((rank) => rank.id);
+export const RANK_IDS = RANKS.map((rank) => rank.id);
 
 class RankStepResponse implements RankStep {
   @ApiProperty({ enum: RANK_IDS })

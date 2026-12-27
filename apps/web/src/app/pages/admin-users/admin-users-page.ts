@@ -177,13 +177,11 @@ const ROLE_DELAY = 'It can take up to 15 minutes to reach them.';
       }
     </app-screen>
 
-    @let confirm = confirming();
-    <app-dialog
-      [open]="confirm !== null"
-      [title]="confirm?.action === 'delete' ? 'Delete account?' : 'Ban player?'"
-      (closed)="confirming.set(null)"
-    >
-      @if (confirm) {
+    @if (confirming(); as confirm) {
+      <app-dialog
+        [title]="confirm.action === 'delete' ? 'Delete account?' : 'Ban player?'"
+        (closed)="confirming.set(null)"
+      >
         <p [class]="styles.text">
           @if (confirm.action === 'delete') {
             {{ confirm.user.username }}'s account, games and leaderboard times are deleted for good.
@@ -201,12 +199,11 @@ const ROLE_DELAY = 'It can take up to 15 minutes to reach them.';
             {{ confirm.action === 'delete' ? 'Delete' : 'Ban' }}
           </button>
         </div>
-      }
-    </app-dialog>
+      </app-dialog>
+    }
 
-    @let link = resetLink();
-    <app-dialog [open]="link !== null" title="Reset link" (closed)="resetLink.set(null)">
-      @if (link) {
+    @if (resetLink(); as link) {
+      <app-dialog title="Reset link" (closed)="resetLink.set(null)">
         <p [class]="styles.text">
           Send this link to {{ link.username }}. It sets a new password and works until
           {{ link.expiresAt | date: 'medium' }}.
@@ -217,8 +214,8 @@ const ROLE_DELAY = 'It can take up to 15 minutes to reach them.';
         <div [class]="styles.dialogActions">
           <button type="button" appButton (click)="copy(link.url)">Copy</button>
         </div>
-      }
-    </app-dialog>
+      </app-dialog>
+    }
   `,
 })
 export class AdminUsersPage {

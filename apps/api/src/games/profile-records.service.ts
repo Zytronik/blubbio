@@ -19,13 +19,20 @@ export class ProfileRecordsService {
 
   async of(username: string): Promise<ProfileRecords> {
     const { id: userId, country } = await this.players.player(username);
-    const [sprint, highscore, survival, playtimeMs] = await Promise.all([
+    const [bests, playtimeMs] = await Promise.all([
+      this.bests(userId),
+      this.games.sum('durationMs', { userId }),
+    ]);
+    return { bests, playtimeMs: playtimeMs ?? 0, country };
+  }
+
+  async bests(userId: string): Promise<ProfileRecords['bests']> {
+    const [sprint, highscore, survival] = await Promise.all([
       this.best(userId, 'sprint'),
       this.best(userId, 'highscore'),
       this.best(userId, 'survival'),
-      this.games.sum('durationMs', { userId }),
     ]);
-    return { bests: { sprint, highscore, survival }, playtimeMs: playtimeMs ?? 0, country };
+    return { sprint, highscore, survival };
   }
 
   private best(userId: string, mode: SoloMode): Promise<ProfileBest | null> {

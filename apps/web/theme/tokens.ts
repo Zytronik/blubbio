@@ -203,6 +203,7 @@ export const tokens = defineTokens({
     hidden: { value: '0' },
     glow: { value: '0.25' },
     inactive: { value: '0.4' },
+    haze: { value: '0.55' },
     muted: { value: '0.75' },
   },
   durations: {

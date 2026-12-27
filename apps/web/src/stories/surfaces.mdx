@@ -12,8 +12,6 @@ import { INK, Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawi
 
 <Panel columns="repeat(auto-fit, minmax(180px, 1fr))">
   {[
-    ['pop', 'a button'],
-    ['popIn', 'pointed at'],
     ['toastSuccess', 'good news'],
     ['toastError', 'bad news'],
     ['raised', 'panels, dialogs'],
@@ -24,7 +22,7 @@ import { INK, Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawi
           width: '130px',
           height: '56px',
           borderRadius: name === 'raised' ? '8px' : '24px',
-          background: name.startsWith('pop') ? TEAL : 'var(--colors-bg-raised)',
+          background: 'var(--colors-bg-raised)',
           boxShadow: token.var(`shadows.${name}`),
         }}
       />
@@ -128,6 +126,7 @@ import { INK, Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawi
   {[
     ['muted', 'pointed at'],
     ['inactive', 'disabled'],
+    ['haze', 'dark veil over a planet in the background'],
     ['glow', 'around a picked planet'],
     ['hidden', 'gone'],
   ].map(([name, use]) => (

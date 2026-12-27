@@ -10,6 +10,7 @@ export const modal = defineSlotRecipe({
       zIndex: 'overlay',
       display: 'grid',
       placeItems: 'center',
+      gridTemplateColumns: 'minmax(0, 1fr)',
       p: 'gutter',
       layerStyle: 'backdrop',
       animation: 'fadeIn',
@@ -23,8 +24,9 @@ export const modal = defineSlotRecipe({
       bg: 'bg.surface',
       rounded: 'md',
       shadow: 'raised',
+      outline: 'none',
       _galaxy: { rounded: 'card' },
-      animation: 'slideIn',
+      animation: 'panelIn',
     },
     header: {
       display: 'flex',
@@ -42,5 +44,8 @@ export const modal = defineSlotRecipe({
       overflowY: 'auto',
       p: 'section',
     },
+  },
+  variants: {
+    wide: { true: { content: { maxW: 'page' } } },
   },
 });

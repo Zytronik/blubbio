@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { inBothGalaxyLooks } from '../../../stories/galaxy';
 import { VERSUS_SETTINGS } from '@blubbio/game';
 import { usesSetting } from '@blubbio/shared';
 import { settingGroups } from '../../core/game/setting-groups';
@@ -25,4 +26,11 @@ export const GlobalSettings: Story = {
     groups: settingGroups((field) => field.scope === 'global'),
     settings: VERSUS_SETTINGS,
   },
+};
+export const InTheGalaxy: Story = {
+  args: ModeSettings.args,
+  render: (args) => ({
+    props: args,
+    template: inBothGalaxyLooks(`<app-settings-form [groups]="groups" [settings]="settings" />`),
+  }),
 };

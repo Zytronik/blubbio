@@ -3,7 +3,7 @@ import { button, spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 
 type ButtonTone = 'primary' | 'secondary' | 'ghost';
-type ButtonSize = 'md' | 'sm';
+type ButtonSize = 'md' | 'sm' | 'round';
 
 @Component({
   selector: 'button[appButton], a[appButton]',
@@ -38,6 +38,10 @@ export class FormButton {
         button({ tone: 'primary', size: 'sm' }),
         button({ tone: 'primary', size: 'sm', block: true }),
       ],
+      round: [
+        button({ tone: 'primary', size: 'round' }),
+        button({ tone: 'primary', size: 'round', block: true }),
+      ],
     },
     secondary: {
       md: [
@@ -48,6 +52,10 @@ export class FormButton {
         button({ tone: 'secondary', size: 'sm' }),
         button({ tone: 'secondary', size: 'sm', block: true }),
       ],
+      round: [
+        button({ tone: 'secondary', size: 'round' }),
+        button({ tone: 'secondary', size: 'round', block: true }),
+      ],
     },
     ghost: {
       md: [
@@ -57,6 +65,10 @@ export class FormButton {
       sm: [
         button({ tone: 'ghost', size: 'sm' }),
         button({ tone: 'ghost', size: 'sm', block: true }),
+      ],
+      round: [
+        button({ tone: 'ghost', size: 'round' }),
+        button({ tone: 'ghost', size: 'round', block: true }),
       ],
     },
   } satisfies Record<ButtonTone, Record<ButtonSize, [string, string]>>;

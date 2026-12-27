@@ -65,7 +65,8 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 ## The galaxy look
 
 Pages move to it one at a time. Welcome, the Start menu, Singleplayer with its three modes, the
-Multiplayer menu, its Rooms page and the toasts have it; the rest keep the old look.
+Multiplayer menu, its Rooms page, a room's lobby and the toasts have it; the rest, matches too, keep
+the old look.
 
 - **Switching a page over:** `data-galaxy` on its host gives everything inside it the galaxy's
   colors, buttons, fields, tabs and dialogs. `data-paper` inside it is a light card. The values are
@@ -126,9 +127,27 @@ Multiplayer menu, its Rooms page and the toasts have it; the rest keep the old l
   pushes the ones around it aside (`placesAround`). On a touch screen the first tap picks and the second joins, as in the menus (`FirstTapPicks`). Below `wide` the rooms are
   a list with every player's rank in words. The listing (`RoomSummary`) carries the ranks; the
   server loads a player's rank once, when they enter a room.
+- **A room's lobby** (`/rooms/:id`, `<app-room-lobby>`): the two players' planets with a VS between them,
+  their name, place and ready state inside it and the options button like a small moon on its rim.
+  The score of the last match is under the VS, the buttons below it, and the watchers' two columns start at
+  the edges of the two planets. The host is named above the room's name. The planet of the room's game waits small in the
+  bottom left corner under a dark veil (`opacity.haze`); each player sits on
+  an orbit around it. Phones leave out both. The V and the S fly in from the two sides and
+  hit each other (`clash`). The settings are on a card. A player's moon has the color
+  it has on the Rooms page. The picked room's planet flies to its corner and its players' moons fly
+  from their orbit to their seats; leaving is the same flight in reverse. The Rooms page hands over
+  where they were (`RoomFlight`, in units of the stage, so a resized window doesn't matter; a reload keeps the way out in the tab's session storage),
+  and everything flies in only once, not again after a match. Taking or leaving a seat, the moon flies between the seat and the watchers, and whoever stays keeps their side; `RoomLobby` measures where everything was before the change (`moonsBefore`). A player who is kicked keeps seeing the room until its page is gone (`RoomPage.shownRoom`). Until the server has let
+  you in, the name and planet come from the listing. A room you open yourself
+  flies out of the button. Without a spot to fly from (a link, a code, a phone, a player who came
+  later) things just appear. A ready player's planet gets a bright ring. Below a name are the player's flag and global place in the room's game
+  (`RoomPlayer.places`, loaded with the rank when they enter); the rank itself is only the moon's color.
 - **The moons at the bottom** (`<app-galaxy-links>`) live in the shell too, so Wiki, Desktop app
   and Patch notes stay put while the pages change. The Start menu's own moons join after them: Roadmap
   (what's next, beside what's new), Channel, Admin. All are the same size. Singleplayer has none.
+- **Never put another property into a flight's keyframes.** One such property (`pointer-events` once)
+  makes the browser run the whole flight on the page's own thread, where it stutters. What can't be
+  clicked yet is its own animation, `untouchable`.
 - **Only `transform` and `opacity` move** during the flight, so the browser doesn't lay the page out
   again for each frame. Players who ask for less motion get no flight. An endless animation goes on a `div`, never on an `svg`: browsers
   run the latter on the page's own thread, which makes everything else stutter.
@@ -144,6 +163,16 @@ Multiplayer menu, its Rooms page and the toasts have it; the rest keep the old l
 - **Nothing jumps:** messages have their place before they show. A field's
   is beside its label, and a refused sign-in is a toast. Parts that fly in or out never add a
   scrollbar (`app-root` clips them).
+
+- **Floating things** (`animationStyle: 'drift'`, `'adrift'`, `'clash'`) also take `layerStyle: 'floating'`. Firefox
+  draws anything that only slides on whole pixels, so a slow planet waits and hops; a filter that
+  changes nothing visible makes it draw in between.
+- **Dialogs** (`<app-dialog>`) fade and grow like the profile preview, and show inside an `@if`. The
+  `@if` holds the `<app-dialog>` itself, never a component around it: Angular removes that one at once,
+  with no fade.
+- **An endless animation without that filter starts at once** (`'sway'`): with a delay, Firefox stops
+  drawing the element the moment the delay ends. Its screenshots repaint the page, so they never show
+  it; a Firefox profile with the `screenshots` feature does.
 
 ## Matches and replays
 

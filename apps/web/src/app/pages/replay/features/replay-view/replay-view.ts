@@ -30,7 +30,7 @@ import { replayDownload } from '../../../../core/replays/replay-download';
 import { type ReplayEngine, loadReplayEngine } from '../../../../core/replays/replay-engines';
 import { type ReplayFrame, ReplayPlayer, SPEEDS } from '../../../../core/replays/replay-player';
 import type { LoadedReplay } from '../../../../core/replays/replays-api.service';
-import { BackKey, isTextField } from '../../../../core/navigation/back-key';
+import { BackKey, dialogOpen, isTextField } from '../../../../core/navigation/back-key';
 import { scoreLine } from '../../../../core/rooms/series-score';
 import { readText, writeText } from '../../../../core/storage/storage';
 import { RateGraph } from '../rate-graph/rate-graph';
@@ -555,7 +555,7 @@ export class ReplayView {
   protected onKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
     if (this.backKeyHandler.handle(event, this.exit())) return;
-    if (isTextField(event.target) || document.querySelector('[aria-modal="true"]') !== null) return;
+    if (isTextField(event.target) || dialogOpen()) return;
     const change = this.keyAction(event);
     if (!change) return;
     event.preventDefault();

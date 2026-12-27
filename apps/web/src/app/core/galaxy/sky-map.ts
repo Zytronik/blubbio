@@ -1,16 +1,11 @@
-import type { SoloMode } from '@blubbio/shared';
-import type { GalaxyView, SkyBody } from './galaxy';
+import type { LobbyMode, SoloMode } from '@blubbio/shared';
+import type { GalaxyView, SkyBody, Spot } from './galaxy';
 
 type Shape = 'wide' | 'narrow';
 
-interface Spot {
-  x: number;
-  y: number;
-  size: number;
-}
-
 type Stop = Readonly<Record<Shape, Spot>> & { gone?: true };
-type MenuView = Exclude<GalaxyView, SoloMode | 'rooms'>;
+type RoomView = 'rooms' | 'room';
+type MenuView = Exclude<GalaxyView, SoloMode | RoomView>;
 type Spots = Readonly<Record<MenuView, Stop> & Partial<Record<GalaxyView, Stop>>>;
 
 export const CLOSE_UPS: Readonly<Record<SoloMode, Spot>> = {
@@ -23,7 +18,7 @@ export const HOME_SIZE = 260;
 
 type Bodies = Readonly<
   Record<Exclude<SkyBody, SoloMode>, Spots> &
-    Record<SoloMode, Readonly<Record<Exclude<GalaxyView, 'rooms'>, Stop>>>
+    Record<SoloMode, Readonly<Record<Exclude<GalaxyView, RoomView>, Stop>>>
 >;
 
 const ROOMS_CLUSTER: Spot = { x: 670, y: 540, size: 220 };
@@ -260,6 +255,10 @@ export const ORBITS: readonly Orbits[] = [
   },
 ];
 
+function isRoomView(view: GalaxyView): view is RoomView {
+  return view === 'rooms' || view === 'room';
+}
+
 function perView<T>(at: (view: GalaxyView) => T): Readonly<Record<GalaxyView, T>> {
   return {
     welcome: at('welcome'),
@@ -267,6 +266,7 @@ function perView<T>(at: (view: GalaxyView) => T): Readonly<Record<GalaxyView, T>
     solo: at('solo'),
     multi: at('multi'),
     rooms: at('rooms'),
+    room: at('room'),
     sprint: at('sprint'),
     highscore: at('highscore'),
     survival: at('survival'),
@@ -299,6 +299,11 @@ export const BACKDROPS: Readonly<Record<GalaxyView, Backdrop>> = {
   rooms: {
     farStars: 'translate(2%, 3%) scale(1.7)',
     nearStars: 'translate(6%, 8%) scale(3)',
+    horizon: 'translateY(400%)',
+  },
+  room: {
+    farStars: 'translate(1%, 2%) scale(2.1)',
+    nearStars: 'translate(3%, 4%) scale(4)',
     horizon: 'translateY(400%)',
   },
   sprint: {
@@ -349,7 +354,10 @@ export const LAYERS = {
     highscore: 'translate(-17%, -20%) scale(2)',
     survival: 'translate(-31%, -8%) scale(2)',
   }),
-  multi: layerOf('multi', zoomedAt(20, 29, 0.2), { rooms: zoomedAt(46.5, 60, 4) }),
+  multi: layerOf('multi', zoomedAt(20, 29, 0.2), {
+    rooms: zoomedAt(46.5, 60, 4),
+    room: zoomedAt(46.5, 60, 4),
+  }),
 } as const;
 
 export const MENU_ORBITS = [
@@ -359,6 +367,10 @@ export const MENU_ORBITS = [
 
 export const units = (count: number): string => `calc(var(--stage) * ${count})`;
 
+export function fitted(text: string, size: { largest: number; wholeLine: number }): number {
+  return Math.min(size.largest, size.wholeLine / (text.length || 1));
+}
+
 function move({ x, y, size }: Spot, drawn: number): string {
   return `translate(${units(x - drawn / 2)}, ${units(y - drawn / 2)}) scale(${size / drawn})`;
 }
@@ -367,7 +379,8 @@ type Place = Readonly<Record<'--wide' | '--narrow' | 'opacity', string>>;
 
 export function placeOf(spots: Spots, drawn: number): Readonly<Record<GalaxyView, Place>> {
   return perView((view) => {
-    const { wide, narrow, gone } = spots[view] ?? (view === 'rooms' ? spots.multi : spots.solo);
+    const { wide, narrow, gone } =
+      spots[view] ?? (isRoomView(view) ? (spots.rooms ?? spots.multi) : spots.solo);
     return {
       '--wide': move(wide, drawn),
       '--narrow': move(narrow, drawn),
@@ -379,6 +392,13 @@ export function placeOf(spots: Spots, drawn: number): Readonly<Record<GalaxyView
 const FAR_OFF = 0.3;
 
 type RoomKind = SoloMode | 'ranked';
+
+export const PLANET_OF: Readonly<Record<LobbyMode, RoomKind>> = {
+  standard: 'ranked',
+  sprint: 'sprint',
+  highscore: 'highscore',
+  survival: 'survival',
+};
 
 export const SMALL_ROOMS: Readonly<Record<RoomKind, Record<'resting' | 'picked', Spot>>> = {
   ranked: { resting: { x: -18, y: -17, size: 36 }, picked: { x: -23, y: -22, size: 40 } },
@@ -449,7 +469,7 @@ export function sceneOf(mode: SoloMode): Readonly<Record<GalaxyView, ScenePlace>
       const scale = (size / closeUp.size) * (open ? 1 : FAR_OFF);
       return `translate(${units(x - closeUp.x)}, ${units(y - closeUp.y)}) scale(${scale})`;
     };
-    const { wide, narrow } = BODIES[mode][view === 'rooms' ? 'multi' : view];
+    const { wide, narrow } = BODIES[mode][isRoomView(view) ? 'multi' : view];
     return {
       '--wide': around(wide),
       '--narrow': around(narrow),

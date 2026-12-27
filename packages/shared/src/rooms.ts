@@ -72,10 +72,24 @@ export function roundSettings({ mode, settings }: RoomGame): GameSettings {
   };
 }
 
+export type GlobalPlaces = Readonly<Record<LobbyMode, number | null>>;
+
+export const NO_PLACES: GlobalPlaces = {
+  standard: null,
+  sprint: null,
+  highscore: null,
+  survival: null,
+};
+
+export type PlayerStanding = Pick<RoomPlayer, 'rank' | 'places'>;
+
 export interface RoomPlayer {
   id: string;
   username: string;
   isGuest: boolean;
+  country: string | null;
+  rank: RankId | null;
+  places: GlobalPlaces;
   connected: boolean;
   reconnectBy: Ms | null;
   handling: HandlingSettings;
@@ -149,7 +163,7 @@ export interface RoomClientEvents {
   'room:create': (request: RoomCreateRequest, ack: RoomAck) => void;
   'room:join': (request: RoomJoinRequest, ack: RoomAck) => void;
   'room:leave': () => void;
-  'room:settings': (settings: RoomSettings, ack: RoomAck) => void;
+  'room:settings': (changes: Partial<RoomSettings>, ack: RoomAck) => void;
   'room:mode': (mode: LobbyMode, ack: RoomAck) => void;
   'room:game': (game: RoomGame, ack: RoomAck) => void;
   'room:kick': (playerId: string, ack: RoomAck) => void;

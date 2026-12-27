@@ -15,7 +15,7 @@ const SEEN_KEY = 'blubbio.seenVersion';
   imports: [Dialog, PatchNoteView, FormButton, RouterLink],
   template: `
     @if (note(); as note) {
-      <app-dialog [open]="true" title="What's new" (closed)="close()">
+      <app-dialog title="What's new" (closed)="close()">
         <app-patch-note [note]="note" />
         <div [class]="actions">
           <button type="button" appButton (click)="close()">Got it!</button>

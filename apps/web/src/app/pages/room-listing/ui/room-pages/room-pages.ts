@@ -12,10 +12,11 @@ import {
 } from '@angular/core';
 import { css } from 'styled-system/css';
 import { MenuSound } from '../../../../core/audio/menu-sound';
+import { GOES_FIRST } from '../../../../core/galaxy/galaxy-page';
 
 export type Way = 1 | -1;
 
-const turn = css.raw({
+const turn = css.raw(GOES_FIRST, {
   display: 'grid',
   placeItems: 'center',
   stageW: { base: 44, _wide: 56 },
@@ -25,7 +26,6 @@ const turn = css.raw({
   rounded: 'full',
   cursor: 'pointer',
   animationStyle: 'pop',
-  _flyingBack: { animation: 'fadeOut' },
   transitionProperty: 'scale',
   transitionDuration: 'pick',
   transitionTimingFunction: 'spring',
@@ -123,7 +123,7 @@ export class RoomPages {
       strokeLinejoin: 'round',
     }),
     shadow: css({ fill: '[var(--planet)]', stroke: '[var(--planet)]' }),
-    dots: css({
+    dots: css(GOES_FIRST, {
       gridColumn: '2',
       gridRow: '1',
       display: 'flex',
@@ -136,7 +136,6 @@ export class RoomPages {
       insetBlockEnd: { _wide: '32' },
       h: 'control',
       animationStyle: 'rise',
-      _flyingBack: { animation: 'fadeOut' },
     }),
     dot: css(dot),
     dotHere: css(dot, { bg: 'fg.default' }),

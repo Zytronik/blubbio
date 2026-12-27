@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { PROFILE, PROFILE_GAMES, STANDING } from '../../../stories/sample-data';
+import { FRIENDS, PROFILE, PROFILE_GAMES, STANDING } from '../../../stories/sample-data';
+import { expect } from 'storybook/test';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { ProfilePage } from './profile-page';
 
@@ -33,6 +34,21 @@ export const Ranked: Story = {
       },
     }),
   ],
+};
+export const AnotherPlayer: Story = {
+  args: { username: 'stranger' },
+  decorators: [
+    storyApp({
+      api: {
+        'GET friends': FRIENDS,
+        'GET profiles/stranger': { ...PROFILE, username: 'stranger' },
+        'GET profiles/stranger/games': PROFILE_GAMES,
+      },
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('button', { name: 'Add friend' })).toBeEnabled();
+  },
 };
 export const NotFound: Story = {
   args: { username: 'nobody' },

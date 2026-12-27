@@ -94,8 +94,8 @@ export const RoomsStore = signalStore(
           socket.emit('room:leave');
           patchState(store, { room: null });
         },
-        updateSettings: (settings: RoomSettings): Promise<boolean> =>
-          settle(NOT_CHANGED, () => sockets.ask('room:settings', settings)),
+        updateSettings: (changes: Partial<RoomSettings>): Promise<boolean> =>
+          settle(NOT_CHANGED, () => sockets.ask('room:settings', changes)),
         changeMode: (mode: LobbyMode): Promise<boolean> =>
           settle(NOT_CHANGED, () => sockets.ask('room:mode', mode)),
         updateGame: (game: RoomGame): Promise<boolean> =>

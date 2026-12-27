@@ -22,15 +22,18 @@ import { spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { checkForm, rule } from '../../core/forms/validators';
-import { Galaxy } from '../../core/galaxy/galaxy';
+import { Galaxy, type Spot, onScreen } from '../../core/galaxy/galaxy';
 import {
+  CORNER,
   CORNER_BUTTON,
+  GOES_FIRST,
   GALAXY_PAGE_STYLES,
   LEAVING,
   PAPER,
   PLANET_COLORS,
 } from '../../core/galaxy/galaxy-page';
-import { smallRoomInTheMenu, units } from '../../core/galaxy/sky-map';
+import { RoomFlight, onStage } from '../../core/galaxy/room-flight';
+import { PLANET_OF, smallRoomInTheMenu, units } from '../../core/galaxy/sky-map';
 import { PlayDevice } from '../../core/game/play-device';
 import { mediaMatches } from '../../core/media/media-matches';
 import { BackKey, dialogOpen, isTextField } from '../../core/navigation/back-key';
@@ -55,15 +58,15 @@ import {
   placesAround,
   placesFor,
 } from './room-places';
-import { PLANET_OF, lookOf } from './room-look';
+import { lookOf } from './room-look';
 
 const MULTIPLAYER = '/multi';
+const ROOM = '/rooms/';
 const ROOMS_PER_PAGE = 20;
 const ROOMS_PER_SMALL_PAGE = 8;
 const SMALL_WINDOW = '(max-width: 1199px), (max-height: 700px)';
 const PAGE_TURNS: Readonly<Record<string, Way>> = { ArrowRight: 1, ArrowLeft: -1 };
 
-const goesFirst = css.raw({ _flyingBack: { animation: 'fadeOut' } });
 const link = css.raw({
   display: { base: 'flex', _wide: 'block' },
   alignItems: 'center',
@@ -127,7 +130,7 @@ function shownAt({ x, y, radius }: RoomPlace, shownRadius: number, room: RoomSum
       <app-mode-title menu="Multiplayer" name="rooms" [class]="styles.goesFirst" />
       <div [class]="styles.side">
         @if (device.blocker(); as blocker) {
-          <app-play-blocked [blocker]="blocker" [class]="styles.blocked" />
+          <app-play-blocked [blocker]="blocker" [canWatch]="true" [class]="styles.blocked" />
         }
         <form data-paper [class]="styles.code" (submit)="$event.preventDefault(); joinByCode()">
           <app-form-field label="Room code">
@@ -159,6 +162,7 @@ function shownAt({ x, y, radius }: RoomPlace, shownRadius: number, room: RoomSum
       @if (device.canPlay()) {
         <div [class]="styles.openPlace">
           <button
+            #openButton
             type="button"
             appMenuSound
             [disabled]="creating()"
@@ -268,11 +272,16 @@ export class RoomListingPage {
   protected readonly pickedId = signal<string | null>(null);
   protected readonly focusedId = signal<string | null>(null);
   private readonly turnedTo = signal(0);
+  private readonly leftRoom = roomIdIn(
+    this.router.currentNavigation()?.previousNavigation?.finalUrl?.toString() ?? '',
+  );
   protected readonly way = linkedSignal<readonly RoomSummary[] | null, Way | 0 | null>({
     source: this.listing,
-    computation: (_listing, before) => (before?.source ? 0 : null),
+    computation: (_listing, before) => (before?.source || this.leftRoom ? 0 : null),
   });
   protected readonly creating = signal(false);
+  private readonly openButton = viewChild<ElementRef<HTMLElement>>('openButton');
+  private opensItsOwn = false;
   protected readonly isWide = mediaMatches(WIDE_SCREEN);
   private readonly isSmallWindow = mediaMatches(SMALL_WINDOW);
   private readonly perPage = computed(() =>
@@ -308,7 +317,9 @@ export class RoomListingPage {
     source: this.shown,
     computation: (shown, before) =>
       new Map(
-        shown.map(({ id }, index) => [id, before?.value.get(id) ?? this.arrivalOf(index)] as const),
+        shown.map(
+          ({ id }, index) => [id, before?.value.get(id) ?? this.arrivalOf(index, id)] as const,
+        ),
       ),
   });
   protected readonly picked = computed(() => this.shown().find(({ id }) => id === this.pickedId()));
@@ -336,8 +347,8 @@ export class RoomListingPage {
   protected readonly styles = {
     ...GALAXY_PAGE_STYLES,
     flyingBack: cx('flying-back', css(LEAVING, { animation: 'fadeOutLast' })),
-    goesFirst: css(goesFirst),
-    side: css(goesFirst, {
+    goesFirst: css(GOES_FIRST),
+    side: css(GOES_FIRST, {
       display: 'flex',
       flexDir: 'column',
       stageGap: { base: 24, _wide: 22 },
@@ -351,7 +362,7 @@ export class RoomListingPage {
       after: 400,
     }),
     blocked: css({ stagePb: { _wide: 12 } }),
-    openPlace: css(goesFirst, { alignSelf: 'center' }),
+    openPlace: css(GOES_FIRST, { alignSelf: 'center' }),
     open: css(CORNER_BUTTON, { textStyle: 'galaxy.section' }),
     opening: css({ pos: 'absolute', insetBlockEnd: '12' }),
     code: css(PAPER),
@@ -387,7 +398,7 @@ export class RoomListingPage {
     sweepingIn: css({ animationStyle: { base: 'pop', _wide: 'sweepIn' } }),
     planet: css({ stageW: { base: 104 }, w: { _wide: 'full' }, flexShrink: '0' }),
     rowDetails: css({ srOnly: { _wide: true }, flex: '1' }),
-    message: css(goesFirst, {
+    message: css(GOES_FIRST, {
       display: 'flex',
       flexDir: 'column',
       alignItems: 'center',
@@ -412,8 +423,10 @@ export class RoomListingPage {
     galaxy.showWhileOpen('rooms');
     galaxy.pickedPlace.set('rooms');
     const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const flight = inject(RoomFlight);
     inject(DestroyRef).onDestroy(() => {
       page.inert = true;
+      this.zoomInto(page, flight);
       this.rooms.unwatch();
     });
   }
@@ -464,13 +477,16 @@ export class RoomListingPage {
     return page >= 0 && page < this.pages();
   }
 
-  private arrivalOf(index: number): Arrival {
+  private arrivalOf(index: number, id: string): Arrival {
     if (this.way() === null && this.isWide())
       return { flies: true, style: { '--after': `${index * 12}ms` } };
     const way = this.way() ?? 0;
     const across = acrossTheField(this.resting()[index]!.x);
+    const start = this.leftRoom && this.leftRoom !== id ? 60 : 400;
     const after =
-      way === 0 ? 400 + Math.min(index, 12) * 40 : 280 + (0.5 + way * (across - 0.5)) * 200;
+      way === 0
+        ? start + (this.leftRoom === id ? 0 : Math.min(index, 12) * 40)
+        : 280 + (0.5 + way * (across - 0.5)) * 200;
     return { flies: false, style: { '--way': `${way}`, '--after': `${after}ms` } };
   }
 
@@ -484,7 +500,32 @@ export class RoomListingPage {
     );
   }
 
+  private zoomInto(page: HTMLElement, flight: RoomFlight): void {
+    const roomId = roomIdIn(this.router.url);
+    if (!roomId || !this.isWide()) return;
+    const at = performance.now();
+    const openButton = this.openButton()?.nativeElement;
+    if (this.opensItsOwn && openButton) {
+      growAround(page, openButton);
+      const button = { planet: CORNER, moons: new Map() };
+      flight.leaveFor(roomId, { at, ...button }, button);
+      return;
+    }
+    const index = this.shown().findIndex(({ id }) => id === roomId);
+    const element = this.links()[index]?.nativeElement;
+    if (!element) return;
+    const { x, y, radius } = placesAround(this.resting(), this.pickedAt())[index]!;
+    const room = this.shown()[index]!;
+    growAround(page, element);
+    const planet = { x, y, size: 2 * radius * lookOf(room).planetShare };
+    const moons = moonsOf(room, element);
+    element.animate({ opacity: 0 }, { duration: 200, fill: 'forwards' });
+    for (const turn of endlessAnimations(element)) turn.currentTime = 0;
+    flight.leaveFor(roomId, { at, planet, moons }, { planet, moons: moonsOf(room, element) });
+  }
+
   protected leaving(): string {
+    if (this.router.url.startsWith(ROOM)) return this.styles.flyingPast;
     const flies = this.isWide() && this.router.url === MULTIPLAYER && !this.stillArriving();
     return flies ? this.styles.flyingBack : this.styles.fadingOut;
   }
@@ -494,7 +535,9 @@ export class RoomListingPage {
     const created = await this.rooms.create(defaultRoomSettings(this.auth.user()?.username ?? ''));
     this.creating.set(false);
     const room = this.rooms.room();
-    if (created && room) await this.open(room.id);
+    if (!created || !room) return;
+    this.opensItsOwn = true;
+    await this.open(room.id);
   }
 
   protected joinByCode(): void {
@@ -504,4 +547,29 @@ export class RoomListingPage {
   private open(roomId: string): Promise<boolean> {
     return this.router.navigate(['/rooms', roomId]);
   }
+}
+
+function roomIdIn(url: string): string | null {
+  return url.startsWith(ROOM) ? url.slice(ROOM.length).toUpperCase() : null;
+}
+
+function growAround(page: HTMLElement, element: HTMLElement): void {
+  const { x, y } = onScreen(element);
+  page.style.transformOrigin = `${x}px ${y}px`;
+}
+
+function moonsOf({ players }: RoomSummary, element: HTMLElement): Map<string, Spot> {
+  const moons = element.querySelectorAll('app-room-planet app-player-moon');
+  return new Map(
+    players.flatMap(({ username }, index) => {
+      const moon = moons[index];
+      return moon ? [[username, onStage(moon)] as const] : [];
+    }),
+  );
+}
+
+function endlessAnimations(element: HTMLElement): Animation[] {
+  return element
+    .getAnimations({ subtree: true })
+    .filter((animation) => animation.effect?.getComputedTiming().endTime === Infinity);
 }

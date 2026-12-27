@@ -1,7 +1,7 @@
 import { DEFAULT_HANDLING, VERSUS_SETTINGS } from '@blubbio/game';
 import { describe, expect, it } from 'vitest';
 import { discordActivity } from './discord';
-import type { Room, RoomPlayer } from './rooms';
+import { NO_PLACES, type Room, type RoomPlayer } from './rooms';
 
 const SITE = 'https://blubb.io';
 
@@ -9,6 +9,9 @@ const player = (id: string): RoomPlayer => ({
   id,
   username: id,
   isGuest: false,
+  rank: null,
+  country: null,
+  places: NO_PLACES,
   connected: true,
   reconnectBy: null,
   handling: DEFAULT_HANDLING,

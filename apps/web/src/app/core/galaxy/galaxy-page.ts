@@ -8,14 +8,18 @@ export const LEAVING = css.raw({
   pointerEvents: 'none',
 });
 
+export const GOES_FIRST = css.raw({ _flyingBack: { animation: 'fadeOut' } });
+
 export const GALAXY_PAGE_STYLES = {
   page: css({
     display: 'flex',
     justifyContent: 'center',
-    alignItems: { base: 'flex-start', _wide: 'center' },
+    alignItems: 'flex-start',
     w: 'full',
     minH: { _wide: 'screen' },
+    paddingBlockStart: { _wide: '[calc(({sizes.screen} - {sizes.stage}) / 2)]' },
     overflowX: 'clip',
+    overflowY: { _wide: 'clip' },
   }),
   flyingPast: css(LEAVING, { animation: 'flyPast' }),
   fadingOut: css(LEAVING, { animation: 'fadeOut' }),
@@ -74,13 +78,15 @@ export const ROUND_BUTTON = css.raw({
   _disabled: { opacity: 'muted', cursor: 'not-allowed', _hover: { scale: 'none' } },
 });
 
+export const CORNER = { x: 1285, y: 701, size: 150 };
+
 export const CORNER_BUTTON = css.raw(ROUND_BUTTON, {
   flexShrink: '0',
   pos: { base: 'relative', _wide: 'absolute' },
-  stageX: { _wide: 1210 },
-  stageY: { _wide: 626 },
-  stageW: { base: 130, _wide: 150 },
-  stageH: { base: 130, _wide: 150 },
+  stageX: { _wide: CORNER.x - CORNER.size / 2 },
+  stageY: { _wide: CORNER.y - CORNER.size / 2 },
+  stageW: { base: 130, _wide: CORNER.size },
+  stageH: { base: 130, _wide: CORNER.size },
 });
 
 export const PAPER = css.raw({

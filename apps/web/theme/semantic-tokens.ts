@@ -173,20 +173,6 @@ export const semanticTokens = defineSemanticTokens({
     wordmark: { value: 'calc(var(--stage) * 10) calc(var(--stage) * 10) 0 {colors.magenta.500}' },
     toastSuccess: { value: '6px 6px 0 {colors.status.successBg}' },
     toastError: { value: '6px 6px 0 {colors.status.errorBg}' },
-    pop: {
-      value: {
-        base: '6px 6px 0 {colors.gray.50}',
-        _galaxy: '6px 6px 0 {colors.paper.50}',
-        _paper: '6px 6px 0 {colors.space.950}',
-      },
-    },
-    popIn: {
-      value: {
-        base: '3px 3px 0 {colors.gray.50}',
-        _galaxy: '3px 3px 0 {colors.paper.50}',
-        _paper: '3px 3px 0 {colors.space.950}',
-      },
-    },
   },
   spacing: {
     gutter: { value: '{spacing.20}' },

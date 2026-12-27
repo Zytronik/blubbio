@@ -88,6 +88,7 @@ const planet = css.raw({
   h: '[var(--size)]',
   rounded: 'full',
   animationStyle: 'adrift',
+  layerStyle: 'floating',
 });
 const PLANETS = [
   css(planet, {

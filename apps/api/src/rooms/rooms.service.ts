@@ -11,7 +11,7 @@ import {
   type AdminRoom,
   type MatchEnd,
   type ModeSettings,
-  type RankId,
+  type PlayerStanding,
   type Room,
   type RoomPlayer,
   type RoomResult,
@@ -22,6 +22,8 @@ import {
   type SeriesNext,
   type SessionUser,
   type BySeat,
+  isRecord,
+  parseRoomSettings,
 } from '@blubbio/shared';
 import { randomInt } from 'node:crypto';
 
@@ -49,7 +51,6 @@ function succeed(room: Room): RoomResult {
 export class RoomsService {
   private readonly entries = new Map<string, Entry>();
   private readonly roomOf = new Map<string, string>();
-  private readonly ranks = new Map<string, RankId>();
 
   get(roomId: string): Room | null {
     return this.entries.get(roomId)?.room ?? null;
@@ -67,21 +68,15 @@ export class RoomsService {
         id: room.id,
         name: room.settings.name,
         mode: room.game.mode,
-        players: room.players.map(({ id, username, playing }) => ({
+        players: room.players.map(({ id, username, rank, playing }) => ({
           username,
-          rank: this.ranks.get(id) ?? null,
+          rank,
           playing,
           host: id === room.hostId,
         })),
         maxPlayers: room.settings.maxPlayers,
         status: room.status,
       }));
-  }
-
-  setRank(playerId: string, rank: RankId): boolean {
-    const inRoom = this.roomOf.has(playerId);
-    if (inRoom) this.ranks.set(playerId, rank);
-    return inRoom;
   }
 
   playersInMatches(rankedOnly = false): number {
@@ -153,7 +148,6 @@ export class RoomsService {
     const room = this.roomFor(playerId);
     if (!room) return null;
     this.roomOf.delete(playerId);
-    this.ranks.delete(playerId);
     room.players = room.players.filter((player) => player.id !== playerId);
     const [first] = room.players;
     if (!first) {
@@ -173,16 +167,26 @@ export class RoomsService {
     return membership?.room ?? null;
   }
 
+  setStanding(playerId: string, standing: PlayerStanding): Room | null {
+    const membership = this.member(playerId);
+    if (membership) Object.assign(membership.player, standing);
+    return membership?.room ?? null;
+  }
+
   setHandling(playerId: string, handling: HandlingSettings): Room | null {
     const membership = this.member(playerId);
     if (membership) membership.player.handling = handling;
     return membership?.room ?? null;
   }
 
-  updateSettings(actor: SessionUser, settings: RoomSettings): RoomResult {
+  updateSettings(actor: SessionUser, changes: unknown): RoomResult {
     const room = this.managedRoom(actor);
     if (!room) return fail('Only the host can change the settings.');
     if (room.status !== 'waiting') return fail('Settings can only change between games.');
+    if (!isRecord(changes)) return fail('Room settings are missing.');
+    const parsed = parseRoomSettings({ ...room.settings, ...changes });
+    if (!parsed.ok) return parsed;
+    const settings = parsed.value;
     if (settings.maxPlayers < room.players.length) {
       return fail(`There are already ${room.players.length} players in the room.`);
     }

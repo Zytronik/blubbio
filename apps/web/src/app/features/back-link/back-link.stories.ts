@@ -9,10 +9,10 @@ const meta: Meta<BackLink> = {
   title: 'Features/Back link',
   component: BackLink,
   decorators: [storyApp()],
-  args: { path: '/solo' },
+  args: { path: '/solo', label: 'Back' },
   render: (args) => ({
     props: { ...args, space: css({ bg: 'bg.canvas', p: 'section' }) },
-    template: `<div data-galaxy [class]="space"><app-back-link [path]="path" /></div>`,
+    template: `<div data-galaxy [class]="space"><app-back-link [path]="path" [label]="label" /></div>`,
   }),
 };
 export default meta;
@@ -25,6 +25,12 @@ export const Back: Story = {
       'href',
       expect.stringMatching(/\/solo$/),
     );
+  },
+};
+export const WithAnotherLabel: Story = {
+  args: { path: '/multi/rooms', label: 'Leave' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Leave' })).toBeVisible();
   },
 };
 export const OnAPhone: Story = { globals: ON_A_PHONE };

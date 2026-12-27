@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   SPRINT_REPLAY,
   VERSUS_MATCH_REPLAY,
@@ -29,6 +29,19 @@ export const AtTheEnd: Story = { args: { startAt: SPRINT_REPLAY.file.rounds[0]?.
 export const Versus: Story = { args: { replay: VERSUS_REPLAY, startAt: 15_000 } };
 export const Match: Story = { args: { replay: VERSUS_MATCH_REPLAY } };
 export const LaterRound: Story = { args: { replay: VERSUS_MATCH_REPLAY, startRound: 2 } };
+export const BetweenRounds: Story = {
+  args: {
+    replay: VERSUS_MATCH_REPLAY,
+    startAt: VERSUS_MATCH_REPLAY.file.rounds[0]!.duration - 100,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const play = await canvas.findByRole('button', { name: 'Play' });
+    await waitFor(() => expect(play).toBeEnabled(), { timeout: 5000 });
+    await userEvent.click(play);
+    const over = (): Element | null => canvasElement.querySelector('p[role="status"]');
+    await waitFor(() => expect(over()).toBeVisible(), { timeout: 5000 });
+  },
+};
 export const OpponentsSide: Story = { args: { replay: { ...VERSUS_REPLAY, seat: 1 } } };
 export const MatchFromTheOtherSide: Story = {
   args: { replay: { ...VERSUS_MATCH_REPLAY, seat: 1 } },

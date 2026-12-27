@@ -38,7 +38,12 @@ const placed = css.raw(flight, {
   transform: { base: 'var(--narrow)', _wide: 'var(--wide)' },
 });
 const sceneAround = css.raw(placed, { stageW: 1440, stageH: 900 });
-const planet = css.raw(placed, { stageW: 200, stageH: 200, animationStyle: 'drift' });
+const planet = css.raw(placed, {
+  stageW: 200,
+  stageH: 200,
+  animationStyle: 'drift',
+  layerStyle: 'floating',
+});
 const RANKED = css.raw({
   '--float-time': '6.5s',
   '--float-to': '0 -11px',

@@ -12,6 +12,12 @@ const TIERS: Readonly<Record<string, string>> = {
   p: css({ color: 'rank.p' }),
 };
 
+const tierOf = (rank: RankId): string => rankOf(rank).name.charAt(0).toLowerCase();
+
 export function rankColor(rank: RankId): string {
-  return TIERS[rankOf(rank).name.charAt(0).toLowerCase()] ?? '';
+  return TIERS[tierOf(rank)] ?? '';
+}
+
+export function inkOnRank(rank: RankId): boolean {
+  return tierOf(rank) !== 'w';
 }

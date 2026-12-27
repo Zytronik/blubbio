@@ -4,6 +4,9 @@ export const layerStyles = defineLayerStyles({
   muted: {
     value: { color: 'fg.muted' },
   },
+  floating: {
+    value: { filter: { _firefox: 'brightness(1.001)' } },
+  },
   backdrop: {
     value: { bg: 'bg.overlay' },
   },

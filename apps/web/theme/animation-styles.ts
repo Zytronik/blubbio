@@ -8,16 +8,27 @@ export const animationStyles = defineAnimationStyles({
   ascend: {
     value: { animation: 'ascend {durations.flight} {easings.glide} var(--after, 0s) backwards' },
   },
-  pop: { value: { animation: 'pop {durations.pick} {easings.glide} var(--after, 0s) backwards' } },
+  pop: {
+    value: {
+      animation:
+        'pop {durations.pick} {easings.glide} var(--after, 0s) backwards, untouchable {durations.fast} linear var(--after, 0s) backwards',
+    },
+  },
   unfold: {
     value: { animation: 'fadeIn {durations.pick} {easings.default} var(--unfolds, 0s) backwards' },
   },
   flyOut: {
-    value: { animation: 'flyOut {durations.flight} {easings.flight} var(--after, 0s) backwards' },
+    value: {
+      animation:
+        'flyOut {durations.flight} {easings.flight} var(--after, 0s) backwards, untouchable {durations.flight} linear var(--after, 0s) backwards',
+    },
   },
   flyBack: { value: { animation: 'flyBack {durations.flight} {easings.flight} both' } },
   sweepIn: {
-    value: { animation: 'sweepIn {durations.pick} {easings.glide} var(--after, 0s) backwards' },
+    value: {
+      animation:
+        'sweepIn {durations.pick} {easings.glide} var(--after, 0s) backwards, untouchable {durations.fast} linear var(--after, 0s) backwards',
+    },
   },
   sweepOut: {
     value: {
@@ -33,16 +44,23 @@ export const animationStyles = defineAnimationStyles({
   },
   pulse: { value: { animation: 'pulse 3s ease-in-out {durations.flight} infinite' } },
   drift: { value: { animation: 'float var(--float-time) ease-in-out 1s infinite' } },
+  sway: { value: { animation: 'tilt var(--float-time) ease-in-out infinite' } },
   adrift: {
     value: {
       animation:
-        'pop {durations.pick} {easings.glide} var(--after, 0s) backwards, float var(--float-time) ease-in-out infinite, tilt calc(var(--float-time) * 1.4) ease-in-out infinite',
+        'pop {durations.pick} {easings.glide} var(--after, 0s) backwards, untouchable {durations.fast} linear var(--after, 0s) backwards, float var(--float-time) ease-in-out infinite, tilt calc(var(--float-time) * 1.4) ease-in-out infinite',
+    },
+  },
+  clash: {
+    value: {
+      animation:
+        'clash 0.8s ease-out var(--after, 0s) backwards, float var(--float-time) ease-in-out calc(var(--after, 0s) + 0.8s) infinite, tilt calc(var(--float-time) * 1.4) ease-in-out calc(var(--after, 0s) + 0.8s) infinite',
     },
   },
   planet: {
     value: {
       animation:
-        'pop {durations.pick} {easings.glide} var(--after, 0s) backwards, tilt var(--float-time) ease-in-out calc(var(--after, 0s) + 1s) infinite',
+        'pop {durations.pick} {easings.glide} var(--after, 0s) backwards, untouchable {durations.fast} linear var(--after, 0s) backwards, tilt var(--float-time) ease-in-out calc(var(--after, 0s) + 1s) infinite',
     },
   },
 });

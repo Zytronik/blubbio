@@ -128,15 +128,15 @@ export const BehindADialog: Story = {
   decorators: [storyApp({ api: RANKED })],
   render: () => ({
     moduleMetadata: { imports: [Dialog] },
-    template: '<app-start-menu-page /><app-dialog [open]="true" title="What\'s new" />',
+    template: '<app-start-menu-page /><app-dialog title="What\'s new" />',
   }),
   play: async ({ canvas }) => {
-    await canvas.findByRole('dialog', { name: "What's new" });
+    const dialog = await canvas.findByRole('dialog', { name: "What's new" });
     const { href } = location;
     await userEvent.keyboard('{Enter}{ArrowRight}');
     await wait(100);
     await expect(location.href).toBe(href);
-    await expect(document.body).toHaveFocus();
+    await expect(dialog).toHaveFocus();
   },
 };
 export const Guest: Story = { decorators: [storyApp({ session: 'guest' })] };
@@ -182,7 +182,7 @@ export const InTheDesktopApp: Story = {
     await expect(canvas.queryByRole('link', { name: 'Desktop app' })).toBeNull();
     await userEvent.click(exit);
     await userEvent.click(canvas.getByRole('button', { name: 'Stay' }));
-    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
     await expect(closed).toBe(0);
     await userEvent.click(exit);
     const dialog = within(canvas.getByRole('dialog', { name: 'Exit blubb.io?' }));
@@ -203,8 +203,7 @@ export const EscapeInTheDesktopApp: Story = {
     await wait(50);
     await expect(canvas.queryByRole('dialog')).not.toBeNull();
     await userEvent.keyboard('{Escape}');
-    await wait(50);
-    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
   },
 };
 

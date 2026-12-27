@@ -19,6 +19,7 @@ import { MenuSound } from '../../core/audio/menu-sound';
 import { AuthStore } from '../../core/auth/auth.store';
 import { GALAXY_PAGE_STYLES, PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import { Galaxy } from '../../core/galaxy/galaxy';
+import { glide } from '../../core/motion/glide';
 import { FormButton } from '../../ui/form-button/form-button';
 import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { LoginForm } from './features/login-form/login-form';
@@ -28,8 +29,6 @@ type Way = 'login' | 'register';
 type View = 'forgot' | Way;
 
 const VIEWS: readonly View[] = ['forgot', 'login', 'register'];
-
-const SLIDE = { duration: 550, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 
 const away = css.raw({ pos: 'absolute', insetBlockStart: '0', pointerEvents: 'none' });
 
@@ -150,7 +149,7 @@ export class WelcomePage {
   });
   protected readonly leaving = computed(() => this.styles.away[this.slide() ?? 'forward']);
   private readonly panes = viewChild.required<ElementRef<HTMLElement>>('panes');
-  private growing: Animation | undefined;
+  private growing: Animation | null = null;
 
   protected readonly styles = {
     ...GALAXY_PAGE_STYLES,
@@ -249,14 +248,13 @@ export class WelcomePage {
   }
 
   private growPanes(): void {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const panes = this.panes().nativeElement;
     const from = panes.offsetHeight;
     this.growing?.cancel();
     afterNextRender(
       () => {
         const height = [from, panes.offsetHeight].map((px) => `${px}px`);
-        this.growing = panes.animate({ height }, SLIDE);
+        this.growing = glide(panes, { height });
       },
       { injector: this.injector },
     );

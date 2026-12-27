@@ -8,7 +8,6 @@ import { ActiveGameService } from '../game/active-game.service';
 export class OpenProfile {
   private readonly opened = signal<string | null>(null);
   readonly shown = this.opened.asReadonly();
-  private opener: HTMLElement | null = null;
 
   constructor() {
     const { playing } = inject(ActiveGameService);
@@ -25,15 +24,12 @@ export class OpenProfile {
 
   openOnClick(event: MouseEvent, username: string): void {
     const inANewTab = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
-    const opener = event.currentTarget;
-    if (inANewTab || !(opener instanceof HTMLElement)) return;
+    if (inANewTab) return;
     event.preventDefault();
-    this.opener = opener;
     this.opened.set(username);
   }
 
   close(): void {
     this.opened.set(null);
-    this.opener?.focus({ preventScroll: true });
   }
 }

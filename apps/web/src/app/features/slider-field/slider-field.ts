@@ -16,7 +16,7 @@ let nextSliderId = 0;
   host: { '[class]': 'styles().root' },
   template: `
     <div [class]="styles().text">
-      <label [for]="id" [class]="styles().label">{{ label() }}</label>
+      <label [for]="id" [class]="styles().label + ' ' + unbroken">{{ label() }}</label>
       @if (hint()) {
         <span [class]="styles().hint">{{ hint() }}</span>
       }
@@ -74,13 +74,18 @@ export class SliderField {
     return format ? format(this.value()) : `${this.value()}${this.unit()}`;
   });
   protected readonly styles = computed(() => (this.inline() ? INLINE : ROW));
+  protected readonly unbroken = css({ whiteSpace: 'nowrap' });
   protected readonly slider = css({
     w: 'slider',
+    _galaxy: { _wide: { stageW: 120 } },
     accentColor: 'accent.default',
     cursor: 'pointer',
     _disabled: { opacity: 'inactive', cursor: 'not-allowed' },
   });
-  protected readonly number = css({ textStyle: 'body.label' });
+  protected readonly number = css({
+    textStyle: 'body.label',
+    _galaxy: { textStyle: 'galaxy.label' },
+  });
   protected readonly spinnerStyles = spinner();
 
   protected set(event: Event): void {

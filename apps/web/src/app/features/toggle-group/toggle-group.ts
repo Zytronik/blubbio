@@ -39,5 +39,10 @@ export class ToggleGroup<Id extends string | number> {
   readonly pending = input<Id | null>(null);
   readonly toggled = output<Id>();
 
-  protected readonly list = css({ display: 'flex', flexWrap: 'wrap', gap: 'field' });
+  protected readonly list = css({
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 'field',
+    _galaxy: { rowGap: '12' },
+  });
 }

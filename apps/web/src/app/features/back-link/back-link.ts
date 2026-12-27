@@ -8,14 +8,23 @@ import { FormButton } from '../../ui/form-button/form-button';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormButton, RouterLink],
   template: `
-    <a appButton tone="secondary" size="sm" sound="back" aria-label="Back" [routerLink]="path()">
-      <span [class]="escape">esc</span> back
+    <a
+      appButton
+      tone="secondary"
+      size="sm"
+      sound="back"
+      [attr.aria-label]="label()"
+      [routerLink]="path()"
+    >
+      <span [class]="escape">esc</span> <span [class]="text">{{ label() }}</span>
     </a>
   `,
 })
 export class BackLink {
   readonly path = input.required<string>();
+  readonly label = input('Back');
 
+  protected readonly text = css({ textTransform: 'lowercase' });
   protected readonly escape = css({
     display: { base: 'none', _wide: { base: 'inline', _touch: 'none' } },
   });
