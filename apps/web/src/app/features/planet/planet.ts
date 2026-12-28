@@ -8,10 +8,8 @@ import { rankPlanet } from '../../core/ranked/rank-planets';
 import { Ball } from '../../ui/ball/ball';
 
 interface RoomMoon {
-  x: number;
-  y: number;
-  size: number;
   planet: string;
+  place: Readonly<Record<'left' | 'top' | 'width', string>>;
 }
 
 const LINES = [-20, -6, 8, 22, 36, 50, 64, 78, 92, 106];
@@ -29,17 +27,16 @@ const room = css({
   transitionTimingFunction: 'var(--swell, {easings.spring})',
 });
 const orbit = css.raw({ pos: 'absolute', inset: '0', animationStyle: 'turn' });
-const backwards = css.raw(orbit, { animationDirection: 'reverse' });
+const moon = css.raw({ pos: 'absolute', aspectRatio: 'round', animationStyle: 'turn' });
+const backwards = css.raw({ animationDirection: 'reverse' });
 const roomMoon = (x: number, y: number, radius: number, rank: RankId): RoomMoon => ({
-  x: x - 2 * radius,
-  y: y - 2 * radius,
-  size: 4 * radius,
   planet: rankPlanet(rank),
+  place: { left: `${x - 2 * radius}%`, top: `${y - 2 * radius}%`, width: `${4 * radius}%` },
 });
 const ROOMS = [
   {
     name: 'ranked',
-    orbit: css(orbit),
+    backwards: false,
     moons: [
       roomMoon(50, -20, PLAYS, 'b_plus'),
       roomMoon(110.6, 85, PLAYS, 'p_plus'),
@@ -48,12 +45,12 @@ const ROOMS = [
   },
   {
     name: 'sprint',
-    orbit: css(backwards),
+    backwards: true,
     moons: [roomMoon(99.5, 0.5, PLAYS, 'a_plus')],
   },
   {
     name: 'survival',
-    orbit: css(orbit),
+    backwards: false,
     moons: [
       roomMoon(0.5, 0.5, PLAYS, 'w_plus'),
       roomMoon(99.5, 99.5, PLAYS, 'e_minus'),
@@ -62,14 +59,12 @@ const ROOMS = [
   },
   {
     name: 'highscore',
-    orbit: css(backwards),
+    backwards: true,
     moons: [roomMoon(-20, 50, PLAYS, 'p_plus')],
   },
 ] as const;
 
 const swing = css.raw({
-  pos: 'absolute',
-  inset: '0',
   transitionProperty: 'rotate',
   transitionDuration: 'flight',
   transitionTimingFunction: 'var(--swell, {easings.glide})',
@@ -139,7 +134,7 @@ const light = css.raw({
         <div [class]="styles.room" [style.transform]="placed(room.name)">
           <app-planet [name]="room.name" [closeUp]="true" />
           <div [class]="picked() ? styles.swung : styles.swing">
-            <div [class]="room.orbit">
+            <div [class]="room.backwards ? styles.turningBack : styles.turning">
               <svg viewBox="0 0 100 100" [class]="styles.around">
                 <circle
                   cx="50"
@@ -149,16 +144,19 @@ const light = css.raw({
                   stroke-dasharray="7 7"
                   [class]="styles.orbit"
                 />
-                @for (moon of room.moons; track moon) {
-                  <image
-                    [attr.href]="moon.planet"
-                    [attr.x]="moon.x"
-                    [attr.y]="moon.y"
-                    [attr.width]="moon.size"
-                    [attr.height]="moon.size"
-                  />
-                }
               </svg>
+              @for (moon of room.moons; track moon) {
+                <img
+                  [src]="moon.planet"
+                  alt=""
+                  [style]="moon.place"
+                  [class]="
+                    (picked() ? styles.moonsPicked : styles.moons)[
+                      room.backwards ? 'forwards' : 'backwards'
+                    ]
+                  "
+                />
+              }
             </div>
           </div>
         </div>
@@ -232,8 +230,15 @@ export class Planet {
     corona: css({ fill: 'currentColor', opacity: 'inactive' }),
     orbit: css({ fill: 'none', stroke: 'sky.name' }),
     room,
-    swing: css(swing),
-    swung: css(swing, { rotate: '220deg' }),
+    swing: css(swing, { pos: 'absolute', inset: '0' }),
+    swung: css(swing, { pos: 'absolute', inset: '0', rotate: '220deg' }),
+    turning: css(orbit),
+    turningBack: css(orbit, backwards),
+    moons: { forwards: css(moon, swing), backwards: css(moon, swing, backwards) },
+    moonsPicked: {
+      forwards: css(moon, swing, { rotate: '-220deg' }),
+      backwards: css(moon, swing, backwards, { rotate: '-220deg' }),
+    },
     pull: css({ fill: 'none', stroke: 'currentColor', opacity: 'inactive' }),
     farPull: css({ opacity: 'inactive' }),
     hole: css({ fill: 'sky.hole', stroke: 'currentColor' }),
