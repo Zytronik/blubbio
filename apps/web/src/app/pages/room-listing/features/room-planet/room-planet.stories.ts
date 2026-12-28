@@ -16,21 +16,56 @@ const [VERSUS, FULL, PLAYING, HIGHSCORE] = ROOMS as [
 const meta: Meta<RoomPlanet> = {
   title: 'Pages/Room listing/Features/Room planet',
   component: RoomPlanet,
+  args: { still: false, landing: false },
   render: (args) => ({
-    props: { ...args, space: css({ w: 'sidebar', p: 'section' }) },
-    template: `<div data-galaxy [class]="space"><app-room-planet [room]="room" /></div>`,
+    props: {
+      ...args,
+      space: css({ w: 'sidebar', p: 'section', bg: 'bg.canvas' }),
+    },
+    template: `<div data-galaxy [class]="space"><app-room-planet [room]="room" [still]="still" [landing]="landing" /></div>`,
   }),
 };
 export default meta;
 
 type Story = StoryObj<RoomPlanet>;
 
-export const Versus: Story = { args: { room: VERSUS } };
+export const Versus: Story = {
+  args: { room: VERSUS },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('app-rank-badge image')).toBeInTheDocument();
+    await expect(canvasElement.querySelector('app-rank-badge path')).toBeNull();
+  },
+};
 export const Sprint: Story = { args: { room: { ...FULL, maxPlayers: 8 } } };
 export const Survival: Story = { args: { room: { ...PLAYING, status: 'waiting' } } };
 export const Highscore: Story = { args: { room: HIGHSCORE } };
 export const Full: Story = { args: { room: FULL } };
 export const PlayingNow: Story = { args: { room: PLAYING } };
+function animationOf(element: Element, name: string): Animation | undefined {
+  return element
+    .getAnimations({ subtree: true })
+    .find((animation) => animation instanceof CSSAnimation && animation.animationName === name);
+}
+export const Still: Story = {
+  args: { room: VERSUS, still: true },
+  play: async ({ canvasElement }) => {
+    await expect(animationOf(canvasElement, 'spin')?.playState).toBe('paused');
+  },
+};
+export const Landing: Story = {
+  args: { room: VERSUS, landing: true },
+  play: async ({ canvasElement }) => {
+    const moon = canvasElement.querySelector('app-player-moon')!;
+    const unfolding = canvasElement
+      .getAnimations({ subtree: true })
+      .filter(
+        (animation) => animation instanceof CSSAnimation && animation.animationName === 'fadeIn',
+      )
+      .map((animation) => (animation.effect as KeyframeEffect).target!);
+    await expect(unfolding).not.toHaveLength(0);
+    await expect(unfolding.some((part) => part.contains(moon))).toBe(false);
+  },
+};
 export const PlayersAreBiggerThanWatchers: Story = {
   args: { room: PLAYING },
   play: async ({ canvasElement }) => {

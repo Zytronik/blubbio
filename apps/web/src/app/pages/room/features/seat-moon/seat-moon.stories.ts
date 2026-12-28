@@ -12,10 +12,10 @@ const meta: Meta<SeatMoon> = {
   component: SeatMoon,
   decorators: [storyApp()],
   render: (args) => ({
-    props: { ...args, place: css({ w: '[12rem]', h: '[12rem]' }) },
+    props: { ...args, space: css({ w: '[12rem]', h: '[12rem]' }) },
     template: `
       <div data-galaxy>
-        <div [class]="place"><app-seat-moon [player]="player" [moonsBefore]="moonsBefore" /></div>
+        <div [class]="space"><app-seat-moon [player]="player" [moonsBefore]="moonsBefore" /></div>
       </div>
     `,
   }),

@@ -1,14 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  linkedSignal,
-  resource,
-} from '@angular/core';
-import type { OwnRankedStanding, RankedResult } from '@blubbio/shared';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal, resource } from '@angular/core';
+import type { OwnRankedStanding, RankedResult, RankedStanding } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { lastLoaded } from '../../../../core/api/last-loaded';
+import { loaded } from '../../../../core/api/loaded';
 import { AuthStore } from '../../../../core/auth/auth.store';
 import { Galaxy } from '../../../../core/galaxy/galaxy';
 import { PAPER_CARD } from '../../../../core/galaxy/galaxy-page';
@@ -71,11 +64,14 @@ export class RankedLobby {
     params: () => (this.auth.hasAccount() ? this.version() : undefined),
     loader: () => this.api.standing(),
   });
-  private readonly lastStanding = lastLoaded(this.standing);
-  protected readonly shown = computed((): OwnRankedStanding | null => {
-    const standing = this.lastStanding();
-    return standing ? { ...standing, ...this.ranked.result()?.after } : null;
-  });
+  protected readonly shown = linkedSignal<
+    { fresh?: OwnRankedStanding; after?: RankedStanding },
+    OwnRankedStanding | null
+  >({
+    source: () => ({ fresh: loaded(this.standing), after: this.ranked.result()?.after }),
+    computation: ({ fresh, after }, before) =>
+      fresh ?? (before?.value ? { ...before.value, ...after } : null),
+  }).asReadonly();
 
   protected readonly styles = {
     words: css({

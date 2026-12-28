@@ -3,18 +3,17 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { css } from 'styled-system/css';
 import { STANDING } from '../../../../../stories/sample-data';
-import { IN_THE_QUEUE } from '../../../../../stories/ranked-queue';
+import {
+  IN_THE_QUEUE,
+  NOT_QUEUED,
+  joinsTheQueue,
+  onTheRankedPage,
+} from '../../../../../stories/ranked-queue';
 import { storyApp } from '../../../../../stories/story-app';
 import { withToaster } from '../../../../../stories/toaster';
 import { RankedStore } from '../../../../core/ranked/ranked.store';
 import { hasLanded } from '../../../../core/galaxy/has-landed';
 import { MatchSearch } from './match-search';
-
-const NOT_QUEUED = { 'ranked:watch': { queued: 3, playing: 4, waited: null } };
-
-async function watching(): Promise<void> {
-  await inject(RankedStore).watch();
-}
 
 const meta: Meta<MatchSearch> = {
   title: 'Pages/Ranked/UI/Match search',
@@ -30,7 +29,7 @@ export default meta;
 type Story = StoryObj<MatchSearch>;
 
 export const NotSearching: Story = {
-  decorators: [storyApp({ socket: NOT_QUEUED, init: watching })],
+  decorators: [storyApp({ socket: NOT_QUEUED, init: onTheRankedPage })],
   play: async ({ canvas }) => {
     await canvas.findByRole('button', { name: 'find a match' });
     await expect(canvas.queryByRole('timer')).toBeNull();
@@ -49,7 +48,7 @@ export const Joining: Story = {
   },
 };
 export const Searching: Story = {
-  decorators: [storyApp(IN_THE_QUEUE)],
+  decorators: [storyApp({ ...IN_THE_QUEUE, init: onTheRankedPage })],
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('timer')).toHaveTextContent(/^0:4\d$/);
     await expect(canvas.getAllByRole('button')).toHaveLength(1);
@@ -58,7 +57,7 @@ export const Searching: Story = {
   },
 };
 export const LeavingTheQueue: Story = {
-  decorators: [storyApp(IN_THE_QUEUE)],
+  decorators: [storyApp({ ...IN_THE_QUEUE, init: onTheRankedPage })],
   play: async ({ canvas }) => {
     const button = await canvas.findByRole('button', { name: 'leave queue' });
     await waitFor(() => expect(hasLanded(button)).toBe(true));
@@ -72,7 +71,7 @@ export const LeavingTheQueue: Story = {
 };
 export const ADoubleClickJoinsOnce: Story = {
   decorators: [
-    storyApp({ socket: { ...NOT_QUEUED, 'ranked:join': { ok: true } }, init: watching }),
+    storyApp({ socket: { ...NOT_QUEUED, 'ranked:join': joinsTheQueue }, init: onTheRankedPage }),
   ],
   play: async ({ canvas }) => {
     const button = await canvas.findByRole('button', { name: 'find a match' });

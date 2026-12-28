@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -20,6 +21,7 @@ import { GameLoader } from '../../core/game/game-loader';
 import { allowedInRoom } from '../../core/rooms/allowed-in-room';
 import { awayOpponent } from '../../core/rooms/away-opponent';
 import { MatchService } from '../../core/rooms/match.service';
+import { holdMidway } from '../../core/motion/hold-midway';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { seriesScore } from '../../core/rooms/series-score';
 import { VersusView } from '../../features/versus-view/versus-view';
@@ -81,7 +83,7 @@ export class RoomPage implements OnInit {
     ...GALAXY_PAGE_STYLES,
     flyingBack: cx(
       'flying-back',
-      css(LEAVING, { animation: 'fadeOutLast {durations.pick} {easings.default} both' }),
+      css(LEAVING, { animation: 'fadeOut {durations.fast} linear {durations.pick} both' }),
     ),
   };
 
@@ -92,7 +94,9 @@ export class RoomPage implements OnInit {
     effect(() => {
       if (this.rooms.room() === null && this.joined()) this.toTheRooms();
     });
+    const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     inject(DestroyRef).onDestroy(() => {
+      if (this.router.url === ROOMS) holdMidway(page);
       this.flight.leave();
       if (this.rooms.room()?.id === this.roomId().toUpperCase()) this.rooms.leave();
     });

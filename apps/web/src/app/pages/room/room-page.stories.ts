@@ -12,6 +12,7 @@ import { type Spot, onScreen } from '../../core/galaxy/galaxy';
 import { RoomFlight, offStage } from '../../core/galaxy/room-flight';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { SocketService } from '../../core/rooms/socket.service';
+import { FLIGHT_MS } from '../../../../theme/durations';
 import { RoomPage } from './room-page';
 
 const meta: Meta<RoomPage> = {
@@ -133,6 +134,9 @@ export const FliesBackAfterAReload: Story = {
   }),
   play: async ({ canvas, canvasElement }) => {
     await canvas.findByRole('list', { name: 'Seats' });
+    const [swaying] = flightsNamed('tilt', canvasElement.querySelector('app-room-backdrop')!);
+    const swayed = targetOf(swaying!)!;
+    swaying!.currentTime = Number(swaying!.effect!.getComputedTiming().duration) / 2;
     await router.navigateByUrl('/multi/rooms');
     pageShown.set(false);
     const flights = await waitFor(() => {
@@ -148,7 +152,57 @@ export const FliesBackAfterAReload: Story = {
     const stage = canvasElement.querySelector('app-room-lobby main')!;
     await expect(landed).toContainEqual(closeTo(offStage(POPCORN_WAS, stage)));
     const planet = flights.find((flight) => targetOf(flight)?.querySelector('app-planet'));
+    for (const straightening of swayed.getAnimations()) straightening.finish();
     await expect(onScreen(targetOf(planet!)!)).toEqual(closeTo(offStage(PLANET_WAS, stage)));
+    await expect(['none', '0deg']).toContain(getComputedStyle(swayed).rotate);
+    for (const flight of flights) flight.play();
+  },
+};
+export const FliesBackWhileItStillArrives: Story = {
+  decorators: joined(
+    {},
+    {
+      init: () => {
+        router = inject(Router);
+        inject(RoomFlight).leaveFor(ROOM.id, { at: performance.now(), ...PLACES }, PLACES);
+      },
+    },
+  ),
+  beforeEach: () => pageShown.set(true),
+  render: (args) => ({
+    props: { ...args, pageShown },
+    template: '@if (pageShown()) { <app-room-page [roomId]="roomId" /> }',
+  }),
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByRole('list', { name: 'Seats' });
+    const flying = await waitFor(() => {
+      const found = flightsNamed('flyOut', canvasElement);
+      if (found.length < 2) throw new Error('The planet and the moon do not fly in.');
+      return found;
+    });
+    for (const animation of canvasElement.getAnimations({ subtree: true })) animation.pause();
+    for (const flight of flying) {
+      flight.currentTime = Number(flight.effect!.getTiming().delay) + FLIGHT_MS / 2;
+    }
+    const title = canvasElement.querySelector('app-room-title')!;
+    for (const arriving of title.getAnimations()) arriving.currentTime = 0;
+    await expect(getComputedStyle(title).opacity).toBe('0');
+    const parts = flying.map((flight) => targetOf(flight)!);
+    const midway = parts.map(onScreen);
+
+    await router.navigateByUrl('/multi/rooms');
+    pageShown.set(false);
+    const flights = await waitFor(() => {
+      const found = flightsNamed('flyBack', canvasElement);
+      if (found.length < parts.length) throw new Error('They do not fly back.');
+      return found;
+    });
+    for (const flight of flights) {
+      flight.pause();
+      flight.currentTime = 0;
+    }
+    await expect(getComputedStyle(title).opacity).toBe('0');
+    await expect(parts.map(onScreen)).toEqual(midway.map(closeTo));
     for (const flight of flights) flight.play();
   },
 };

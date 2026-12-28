@@ -157,17 +157,20 @@ export class MatchService {
     return { winner: null, reason: 'host', record: recordMatch(refereeReplay(match.referee)) };
   }
 
-  closeSeries(
+  async closeSeries(
     roomId: string,
     winner: number | null,
     ratingChanges: BySeat<number> | null = null,
-  ): void {
+  ): Promise<void> {
     const series = this.series.get(roomId);
     this.series.delete(roomId);
     if (!series || series.rounds.length === 0) return;
-    this.games
-      .recordMatch(series.players, series.rounds, { winner, season: series.season, ratingChanges })
-      .catch((error: unknown) => this.logger.error('Recording a versus match failed', error));
+    const outcome = { winner, season: series.season, ratingChanges };
+    try {
+      await this.games.recordMatch(series.players, series.rounds, outcome);
+    } catch (error) {
+      this.logger.error('Recording a versus match failed', error);
+    }
   }
 
   private playing(roomId: string): Playing | null {

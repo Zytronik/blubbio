@@ -11,6 +11,9 @@ import {
   type ModeSettings,
   type Room,
   type RankId,
+  type RankedClientEvents,
+  type RankedResult,
+  type RankedServerEvents,
   type RankedStanding,
   type RoomClientEvents,
   type RoomResult,
@@ -19,6 +22,7 @@ import {
   type RoomSummary,
   type SessionUser,
 } from '@blubbio/shared';
+import { EventEmitter, once } from 'node:events';
 import { type Socket, io } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TokenService } from '../auth/token.service';
@@ -36,7 +40,10 @@ import { RoomsGateway } from './rooms.gateway';
 import { RoomsService } from './rooms.service';
 import { RunningGamesService } from './running-games.service';
 
-type Client = Socket<RoomServerEvents & MatchServerEvents, RoomClientEvents & MatchClientEvents>;
+type Client = Socket<
+  RoomServerEvents & MatchServerEvents & RankedServerEvents,
+  RoomClientEvents & MatchClientEvents & RankedClientEvents
+>;
 
 const ANN: SessionUser = { id: 'ann', username: 'Ann', role: 'user', country: 'CH' };
 const BEN: SessionUser = { id: 'ben', username: 'Ben', role: 'user', country: 'CH' };
@@ -71,6 +78,7 @@ const UNRANKED: RankedStanding = {
   played: 1,
   won: 0,
 };
+const RESULT: RankedResult = { won: true, change: 14, before: UNRANKED, after: UNRANKED };
 const rankOfPlayer = vi.fn((_userId: string): Promise<RankId | null> => Promise.resolve(null));
 
 const bestsOf = vi.fn((): ReturnType<ProfileRecordsService['bests']> =>
@@ -118,6 +126,11 @@ const bestsOf = vi.fn((): ReturnType<ProfileRecordsService['bests']> =>
           const rank = await rankOfPlayer(id);
           return rank ? { ...UNRANKED, unranked: false, rank, globalPlace: 7 } : UNRANKED;
         },
+        rating: (): ReturnType<RankedService['rating']> =>
+          Promise.resolve({ rating: 1500, deviation: 350, volatility: 0.06 }),
+        matchFound: (): ReturnType<RankedService['matchFound']> =>
+          Promise.resolve({ players: [], firstWinChance: 0.5 }),
+        settle: (): ReturnType<RankedService['settle']> => Promise.resolve([RESULT, RESULT]),
       },
     },
     {
@@ -259,6 +272,28 @@ describe('rooms gateway', () => {
     expect(forBen).toEqual(forAnn);
     expect(playing.status).toBe('playing');
     expect(playing.series).toEqual({ playerIds: ['ann', 'ben'], wins: [0, 0], round: 1 });
+  });
+
+  it('sends a ranked result only once the match is saved', { timeout: 15_000 }, async () => {
+    const saving = new EventEmitter();
+    recordMatch.mockImplementationOnce(async () => {
+      await once(saving, 'saved');
+    });
+    const ann = await signIn(ANN);
+    const ben = await signIn(BEN);
+    const handling = DEFAULT_SETTINGS.handling;
+    const result = vi.fn();
+    ann.on('ranked:result', result);
+    const started = nextStart(ann);
+    expect(await ann.emitWithAck('ranked:join', { handling })).toEqual({ ok: true });
+    expect(await ben.emitWithAck('ranked:join', { handling })).toEqual({ ok: true });
+    await started;
+    ben.emit('room:leave');
+    await vi.waitFor(() => expect(recordMatch).toHaveBeenCalledOnce());
+    await ann.emitWithAck('rooms:watch');
+    expect(result).not.toHaveBeenCalled();
+    saving.emit('saved');
+    await vi.waitFor(() => expect(result).toHaveBeenCalledWith(RESULT));
   });
 
   it('lists each room with its mode and its players, their rank and who plays', async () => {

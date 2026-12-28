@@ -1,10 +1,11 @@
-import { signal } from '@angular/core';
+import { inject, provideAppInitializer, signal } from '@angular/core';
 import { SOLO_MODES, type SoloMode } from '@blubbio/shared';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { type Meta, type StoryObj, applicationConfig } from '@storybook/angular-vite';
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { css } from 'styled-system/css';
 import { GALAXY_PAGE, pointAt } from '../../../stories/galaxy';
 import { storyApp } from '../../../stories/story-app';
+import { Galaxy } from '../../core/galaxy/galaxy';
 import { BODIES, REACH, linkPlaceOf } from '../../core/galaxy/sky-map';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { PlanetNav, type PlanetLink } from './planet-nav';
@@ -19,6 +20,7 @@ const TAGS = ['100 bubbles', '2 minutes on the clock', 'No refills'];
 
 let picked = signal<SoloMode>('sprint');
 let opened: string[] = [];
+let galaxy: Galaxy;
 
 const meta: Meta<PlanetNav<SoloMode>> = {
   title: 'UI/Planet nav',
@@ -50,6 +52,19 @@ const meta: Meta<PlanetNav<SoloMode>> = {
 export default meta;
 
 type Story = StoryObj<PlanetNav<SoloMode>>;
+
+const landing: Story = {
+  decorators: [
+    applicationConfig({
+      providers: [
+        provideAppInitializer(() => {
+          galaxy = inject(Galaxy);
+          galaxy.show('solo');
+        }),
+      ],
+    }),
+  ],
+};
 
 async function landed(link: HTMLElement): Promise<void> {
   await waitFor(() => expect(getComputedStyle(link).pointerEvents).not.toBe('none'));
@@ -146,6 +161,28 @@ export const TouchCutShort: Story = {
     await userEvent.keyboard('{Enter}');
     await expect(picked()).toBe('sprint');
     await expect(opened).toEqual(Array(2).fill(expect.stringMatching(/\/solo\/sprint$/)));
+  },
+};
+export const KeysAfterTheMouseOnTheWayIn: Story = {
+  ...landing,
+  play: async ({ canvas }) => {
+    const survival = await canvas.findByRole('link', { name: 'Survival' });
+    await fireEvent.pointerMove(survival, { pointerType: 'mouse' });
+    await userEvent.keyboard('{ArrowRight}');
+    const chosen = picked();
+    await expect(chosen).toBe('highscore');
+    await waitFor(() => expect(galaxy.settled()).toBe(true), { timeout: 4000 });
+    await expect(picked()).toBe(chosen);
+  },
+};
+export const TheMouseAfterKeysOnTheWayIn: Story = {
+  ...landing,
+  play: async ({ canvas }) => {
+    const survival = await canvas.findByRole('link', { name: 'Survival' });
+    await userEvent.keyboard('{ArrowRight}');
+    await fireEvent.pointerMove(survival, { pointerType: 'mouse' });
+    await waitFor(() => expect(survival).toHaveFocus(), { timeout: 3000 });
+    await expect(picked()).toBe('survival');
   },
 };
 export const BackToTheWindow: Story = {

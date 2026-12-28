@@ -69,7 +69,7 @@ const signalRing = css.raw({
         [class]="ranked.queued() ? styles.searching : styles.notSearching"
       >
         <span role="status">searching</span>
-        <span role="timer" [class]="styles.waited">{{ waited() }}</span>
+        <span role="timer" [class]="styles.waited">{{ ranked.waited() }}</span>
       </p>
       <button
         #button
@@ -116,10 +116,6 @@ export class MatchSearch implements EnterAction {
       if (queued && before) return before.value;
       return this.ranked.result() ? 'play again' : 'find a match';
     },
-  });
-  protected readonly waited = linkedSignal<string | null, string>({
-    source: this.ranked.waited,
-    computation: (waited, before) => waited ?? before?.value ?? '',
   });
   readonly does = computed(() => (this.ranked.queued() ? this.LEAVE : this.way()));
 

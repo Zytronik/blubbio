@@ -5,9 +5,14 @@ import { PlayerMoon } from './player-moon';
 const meta: Meta<PlayerMoon> = {
   title: 'Features/Player moon',
   component: PlayerMoon,
+  args: { letter: true },
   render: (args) => ({
-    props: { ...args, space: css({ w: 'control', h: 'control' }) },
-    template: `<div data-galaxy [class]="space"><app-player-moon [rank]="rank" [underText]="underText" /></div>`,
+    props: {
+      ...args,
+      space: css({ p: 'section', bg: 'bg.canvas' }),
+      place: css({ w: 'control', h: 'control' }),
+    },
+    template: `<div data-galaxy [class]="space"><div [class]="place"><app-player-moon [rank]="rank" [underText]="underText" [letter]="letter" /></div></div>`,
   }),
 };
 export default meta;
@@ -23,5 +28,6 @@ export const S: Story = { args: { rank: 's_minus' } };
 export const W: Story = { args: { rank: 'w_minus' } };
 export const P: Story = { args: { rank: 'p_minus' } };
 export const UnrankedOrGuest: Story = { args: { rank: null } };
+export const WithoutTheLetter: Story = { args: { rank: 'a_minus', letter: false } };
 export const UnderText: Story = { args: { rank: 'a_minus', underText: true } };
 export const UnrankedUnderText: Story = { args: { rank: null, underText: true } };

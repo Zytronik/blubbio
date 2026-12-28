@@ -24,7 +24,7 @@ const meta: Meta<RoomDetails> = {
   title: 'Pages/Room listing/Features/Room details',
   component: RoomDetails,
   render: (args) => ({
-    props: { ...args, space: css({ w: 'full', maxW: 'panel' }) },
+    props: { ...args, space: css({ w: 'full', maxW: 'panel', p: 'section', bg: 'bg.canvas' }) },
     template: `<div data-galaxy [class]="space"><app-room-details [room]="room" /></div>`,
   }),
 };

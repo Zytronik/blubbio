@@ -1,5 +1,6 @@
 import { css } from 'styled-system/css';
 import type { PickablePlanet } from './galaxy';
+import { fitted, units } from './sky-map';
 
 export const LEAVING = css.raw({
   pos: 'absolute',
@@ -9,6 +10,27 @@ export const LEAVING = css.raw({
 });
 
 export const GOES_FIRST = css.raw({ _flyingBack: { animation: 'fadeOut' } });
+
+export const SWELLS_SOFTLY = css({ '--swell': '{easings.flight}' });
+
+export const NAME_ON_PLANET = css.raw({
+  textStyle: 'galaxy.roomName',
+  fontSize: { base: '[var(--name-small)]', _wide: '[var(--name)]' },
+});
+
+const LARGEST_NAME = 40;
+const NAME_ON_A_PHONE = 0.52;
+
+export function nameOnPlanet(
+  username: string,
+  wholeLine: number,
+): Readonly<Record<'--name' | '--name-small', string>> {
+  const size = fitted(username, { largest: LARGEST_NAME, wholeLine });
+  return {
+    '--name': units(size),
+    '--name-small': `max(0.8125rem, ${units(size * NAME_ON_A_PHONE)})`,
+  };
+}
 
 export const GALAXY_PAGE_STYLES = {
   page: css({

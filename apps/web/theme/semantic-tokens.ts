@@ -76,16 +76,6 @@ export const semanticTokens = defineSemanticTokens({
       rooms: { value: { base: '{colors.plum.700}', _galaxy: '{colors.orchid.500}' } },
       roadmap: { value: '{colors.sky.500}' },
     },
-    rank: {
-      e: { value: '{colors.gray.500}' },
-      d: { value: '{colors.green.500}' },
-      c: { value: '{colors.sky.500}' },
-      b: { value: '{colors.yellow.400}' },
-      a: { value: '{colors.orange.500}' },
-      s: { value: '{colors.red.400}' },
-      w: { value: '{colors.magenta.500}' },
-      p: { value: '{colors.tint.cyan}' },
-    },
     accent: {
       default: { value: { base: '{colors.teal.500}', _galaxy: '{colors.magenta.500}' } },
       focus: {
@@ -188,7 +178,5 @@ export const semanticTokens = defineSemanticTokens({
     leaderboardEnd: { value: 'max({spacing.aboveKeyHints}, calc(var(--stage) * 170))' },
     contentEnd: { value: 'calc(var(--stage) * 60)' },
     pickedCardTop: { value: 'max(104px, calc(var(--stage) * 112))' },
-    queueBottom: { value: { base: '{spacing.16}', _wide: 'calc(var(--stage) * 48 + 84px)' } },
-    queueStart: { value: { base: '{spacing.16}', _wide: 'calc(50vw - var(--stage) * 660)' } },
   },
 });

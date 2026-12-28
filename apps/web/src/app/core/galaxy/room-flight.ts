@@ -20,6 +20,7 @@ interface Arrival extends RoomPlaces {
 export class RoomFlight {
   private arriving: Arrival | null = null;
   private wayBack: RoomPlaces | null = null;
+  private inOrbit = false;
 
   get arrival(): Arrival | null {
     return this.arriving;
@@ -27,6 +28,10 @@ export class RoomFlight {
 
   get home(): RoomPlaces | null {
     return this.wayBack;
+  }
+
+  get landsInOrbit(): boolean {
+    return this.inOrbit;
   }
 
   leaveFor(roomId: string, arrival: Arrival, home: RoomPlaces): void {
@@ -45,6 +50,7 @@ export class RoomFlight {
 
   leave(): void {
     this.landed();
+    this.inOrbit = !!this.wayBack?.moons.size;
     this.wayBack = null;
     removeStored(KEY, 'session');
   }

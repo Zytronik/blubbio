@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RANKS, type RankedStanding, rankProgress } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { RankStar } from '../../../../features/rank-star/rank-star';
+import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 import { PLACES, climbsTo } from './climb';
 
 const FIRST_STAR_MS = 300;
@@ -22,7 +22,7 @@ const moon = css.raw({ w: 'full', h: 'full', rounded: 'full', animationStyle: 'p
 @Component({
   selector: 'app-rank-climb',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RankStar],
+  imports: [RankBadge],
   host: { '[class]': 'styles.root' },
   template: `
     @for (climb of climbs(); track climb.shape) {
@@ -43,7 +43,7 @@ const moon = css.raw({ w: 'full', h: 'full', rounded: 'full', animationStyle: 'p
           [attr.aria-current]="here || null"
         >
           <div [class]="here ? styles.yours : styles.moon">
-            <app-rank-star [rank]="rank.id" [reached]="$index <= place()" />
+            <app-rank-badge size="full" [rank]="rank.id" [ahead]="$index > place()" />
           </div>
         </li>
       }

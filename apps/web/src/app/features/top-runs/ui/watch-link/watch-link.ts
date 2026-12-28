@@ -49,7 +49,7 @@ export class WatchLink {
     icon: css({
       w: '24',
       h: '24',
-      maxH: { _wide: '[var(--run)]' },
+      maxH: { _wide: 'calc(var(--run) - 2 * {borderWidths.thick})' },
       fill: 'none',
       stroke: 'currentColor',
       strokeWidth: 'thick',

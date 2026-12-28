@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { OwnRankedStanding, RankedResult } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { averageApm, averageBps, winRate } from '../../../../core/ranked/ranked-stats';
-import { RankStar } from '../../../../features/rank-star/rank-star';
 import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 
 const headline = css.raw({ textStyle: 'galaxy.section' });
@@ -10,13 +9,13 @@ const headline = css.raw({ textStyle: 'galaxy.section' });
 @Component({
   selector: 'app-your-rank',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RankBadge, RankStar],
+  imports: [RankBadge],
   host: { role: 'region', 'aria-label': 'Your rank', '[class]': 'styles.root' },
   template: `
     @let shown = standing();
     <div [class]="styles.head">
       @if (!shown.unranked) {
-        <div [class]="styles.star"><app-rank-star [rank]="shown.rank" /></div>
+        <div [class]="styles.star"><app-rank-badge size="full" [rank]="shown.rank" /></div>
       }
       <div [class]="styles.words">
         <div [class]="styles.line">
@@ -92,7 +91,7 @@ export class YourRank {
     }),
     won: css(headline, { color: 'status.success' }),
     lost: css(headline, { color: 'status.error' }),
-    head: css({ display: 'flex', alignItems: 'center', stageGap: { base: 12, _wide: 14 } }),
+    head: css({ display: 'flex', alignItems: 'center', stageGap: { base: 20, _wide: 26 } }),
     star: css({
       flexShrink: '0',
       stageW: { base: 60, _wide: 78 },

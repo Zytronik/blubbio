@@ -424,9 +424,9 @@ export const SMALL_ROOMS: Readonly<Record<RoomKind, Record<'resting' | 'picked',
 };
 export const PICKED_IN_A_GROUP = 1.2;
 
-export function smallRoomInTheMenu(kind: RoomKind): Spot {
-  const unit = (ROOMS_CLUSTER.size * PICKED_IN_A_GROUP) / 100;
-  const { x, y, size } = SMALL_ROOMS[kind].picked;
+export function smallRoomInTheMenu(kind: RoomKind, look: 'resting' | 'picked'): Spot {
+  const unit = (ROOMS_CLUSTER.size * (look === 'picked' ? PICKED_IN_A_GROUP : 1)) / 100;
+  const { x, y, size } = SMALL_ROOMS[kind][look];
   return { x: ROOMS_CLUSTER.x + x * unit, y: ROOMS_CLUSTER.y + y * unit, size: size * unit };
 }
 

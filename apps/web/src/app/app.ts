@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { AudioService } from './core/audio/audio.service';
 import { DiscordStatus, canShowOnDiscord } from './core/desktop/discord-status';
 import { DevtoolsLink, inDevtoolsWindow } from './core/devtools/devtools-link';
+import { PlayDevice } from './core/game/play-device';
 import { OpenProfile } from './core/profiles/open-profile';
 import { AuthStore } from './core/auth/auth.store';
 import { GalaxyLinks } from './features/galaxy-links/galaxy-links';
@@ -60,6 +61,7 @@ export class App {
   constructor() {
     inject(SettingsStore);
     inject(DevtoolsLink);
+    inject(PlayDevice);
     if (!this.devtoolsWindow && canShowOnDiscord()) inject(DiscordStatus);
     const auth = inject(AuthStore);
     const audio = inject(AudioService);

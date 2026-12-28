@@ -18,8 +18,8 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 - **Who can play** (`PlayDevice`): no phone, turned or with a keyboard or mouse: a touch screen
   whose shorter side is under 600 px. A computer never counts as small, since Firefox divides the
   screen's size by the zoom. It also needs a keyboard, which no browser reports: a mouse or
-  trackpad (`any-hover`; a pen counts as `any-pointer: fine`) stands for one, or a first real key
-  press. Others look around and watch: they join a room without taking a seat.
+  trackpad that comes first (`pointer: fine`) stands for one. On a touch screen only a first real
+  key press does, whatever else is connected. Others look around and watch: they join a room without taking a seat.
 - **Injection context:** after an `await` there is none, so the guards inject everything first.
 
 ## Loading
@@ -91,9 +91,22 @@ too, keep the old look.
   (`sceneOf`) burst out of it. Sprint's page (view `sprint`) flies in until its planet fills the corner.
   Highscore's (view `highscore`) flies up to the sun, which carries the time limit.
 - **Every planet looks like no other** (`planet.ts`): stripes for Ranked, four small rooms for Rooms (one
-  per mode, in that mode's look, with its players as moons: the color is the rank, big plays, small
+  per mode, in that mode's look, with its players as moons: the planet is the rank, big plays, small
   watches; picked, they spread apart and the moons swing round), a ring for
   Configuration, thin steep lines for Sprint, a sun for Highscore, a black hole for Survival.
+- **The picked planet lights up on arrival** (`Galaxy.arrived`): its glow, its size and its name's place wait
+  until the flight between two pages is over, so nothing changes shape on the way. It then swells
+  softly (`--swell`, until `Galaxy.settled`); a planet picked later springs.
+  A mouse that moves on the way only counts on arrival (`PlanetNav`), unless a key or a tap picks after it; on the Rooms page
+  once it has settled, as its rooms land one after the other. The menu's small rooms float; once hidden behind the Rooms page their float
+  starts over (`roomsFloatStartsOver`), so rooms flying back land exactly on them. The flights' times are in `theme/durations.ts`.
+- **Waiting for a ranked match away from its page:** `<app-ranked-queue>` is a pill to the left of the player's
+  badge, which holds one, so the two always line up and nothing moves between menus. The pill, the bell and the badge are all `pill` high,
+  which grows with the browser's text size. The shell holds a second one for the bottom left
+  corner: on phones, in games and on pages with the old look. Only one shows at a time. It slides in and out with transitions
+  (`_starting`, `animate.leave`), so it can turn around halfway. On phones the page gets room below it, which stays until the
+  next page so nothing jumps when the player leaves the queue. Whether a player
+  is queued comes from the server (`ranked:queue`, to all of the player's tabs), when it changes and on every connection.
 - **On every galaxy page but Welcome:** the player's badge (`<app-player-badge>`, in the shell) is at the top right
   and `<app-key-hints>` at the bottom right. `<app-planet-nav>` holds the
   planets' links, each name just below what's drawn (`REACH`): mouse, arrow keys and a first tap pick, Enter and a second tap open, and nothing
@@ -108,11 +121,11 @@ too, keep the old look.
   `highscore-lobby` only lay out shared parts: `<app-mode-lobby>` (the title, Enter, Escape, the key hints),
   `<app-play-button>`, `<app-your-best>` and `<app-top-runs>`. Enter starts a run; nothing else does,
   there is no restart key before a game. `soloStandings` and `SoloRecordsService` load what the lobbies, menus and
-  leaderboards show. `<app-top-runs>` shows the top ten, and your own run below it when you are further down. On wide screens its rows shrink
+  leaderboards show. `<app-top-runs>` shows the top ten, and your own run below it when you are further down. While a list loads, ten faint rows (`<app-runs-to-come>`) hold its place and fade out under the real ones. On wide screens its rows shrink
   so all of them fit, and the date only shows where the list is wide enough. Its look (`LOOKS`) is `sinking` on Survival, `podium` on
   Sprint's light card, with medals for the first three, and `planets` on Highscore, where the first three are planets.
 - **The Ranked page** (`/multi/ranked`, `<app-ranked-lobby>` in `<app-mode-lobby>`): the 16 ranks climb across
-  the page (`<app-rank-climb>`, places in `climb.ts`: a zigzag along a curve, its swings growing with the rank), reached ones in their color, the others hollow; the line
+  the page (`<app-rank-climb>`, places in `climb.ts`: a zigzag along a curve, its swings growing with the rank), reached ones in color, the others grey; the line
   ends where the rating is on the way to the next rank. The ranked planet is a horizon along the bottom, still so the page can stand
   on it. Its animations are paused, as moving something this big costs every frame, and its
   class stays the same: a new layer hides it for a moment in Firefox. On its top stands `<app-match-search>`: the
@@ -122,16 +135,19 @@ too, keep the old look.
   what its `EnterAction` says; with none, the key hint is gone. A result shows beside the rating until the next
   search. The win rate, BPS and APM (`ranked-stats.ts`) are over all ranked matches; leaderboard rows show the last
   two on wide screens only. The card, its head and its rows are Sprint's (`LEADERBOARD`, `LOOKS.podium`), so both
-  leaderboards keep the same spacing. The found match (`<app-vs-screen>`) has the two players' planets around the room's VS.
+  leaderboards keep the same spacing. The found match (`<app-vs-screen>`) has the two players' planets around the room's VS
+  and only shows while its match is on, so leaving one never brings it back.
 - **The Rooms page** (`/multi/rooms`): every open room is a planet and its players are the moons. The
   planet's color and surface say which game the room plays. Its size and the shape of its orbit say
-  nothing: they come from the room's id (`room-look.ts`), so a room keeps its look. A moon's color
-  and Greek letter are the player's rank, a hollow one is a guest or unranked; big moons play, small ones watch.
+  nothing: they come from the room's id (`room-look.ts`), so a room keeps its look. A moon's planet
+  is the player's rank, its Greek letter only shows in the picked room's list of players; a hollow one is a guest or unranked; big moons play, small ones watch.
   Pointing at a room says all of it in words, so there is no legend. A full or playing room is dimmed
   and can't be opened. `placesFor` (`room-places.ts`) packs up to 20 rooms (8 in a small window, so their names stay readable) around the middle without
   touching each other or the title. On the way in, on a wide screen, every room flies out of the small planet of its game mode in the
   Rooms cluster (`SMALL_ROOMS`), so the flight fits any list; its name and moons unfold on arrival (`unfold`). Back to the menu
-  is the same flight in reverse once they have all arrived; before that, on phones and to anywhere else the page just fades. A room that opens later just appears. More make pages, rooms to join first,
+  is the same flight in reverse, onto the cluster's unpicked look, which only swells after they land. It starts wherever each
+  room is at that moment (`holdMidway`), so it never has to wait for a room that still arrives. On phones and to anywhere
+  else the page just fades. A room that opens once the flight is over just appears. More make pages, rooms to join first,
   with an arrow on each side that has more: turning flies the rooms off to one side and the next ones
   in from the other. The arrow keys start in
   the middle and go to the closest room in their direction (`nextToward`); at
@@ -145,15 +161,17 @@ too, keep the old look.
   the edges of the two planets. The host is named above the room's name. The planet of the room's game waits small in the
   bottom left corner under a dark veil (`opacity.haze`); each player sits on
   an orbit around it. Phones leave out both. The V and the S fly in from the two sides and
-  hit each other (`clash`). The settings are on a card. A player's moon has the color
-  it has on the Rooms page. The picked room's planet flies to its corner and its players' moons fly
-  from their orbit to their seats; leaving is the same flight in reverse. The Rooms page hands over
+  hit each other (`clash`). The settings are on a card. A player's moon is the
+  planet it is on the Rooms page. The picked room's planet flies to its corner and its players' moons fly
+  from their orbit to their seats; leaving is the same flight in reverse, from wherever everything is at that moment (`holdMidway`, as on the Rooms page). It lands where the room rests, not where
+  it was while pointed at (`movedTo`), and only then does the real planet take over (its entrance is `landing`, `appear`), so nothing moves at
+  the handover; a room that lands under a resting mouse isn't picked until the mouse moves, as in the menus. The Rooms page hands over
   where they were (`RoomFlight`, in units of the stage, so a resized window doesn't matter; a reload keeps the way out in the tab's session storage),
   and everything flies in only once, not again after a match. Taking or leaving a seat, the moon flies between the seat and the watchers, and whoever stays keeps their side; `RoomLobby` measures where everything was before the change (`moonsBefore`). A player who is kicked keeps seeing the room until its page is gone (`RoomPage.shownRoom`). Until the server has let
   you in, the name and planet come from the listing. A room you open yourself
   flies out of the button. Without a spot to fly from (a link, a code, a phone, a player who came
   later) things just appear. A ready player's planet gets a bright ring. Below a name are the player's flag and global place in the room's game
-  (`RoomPlayer.places`, loaded with the rank when they enter); the rank is the moon's color and its Greek letter.
+  (`RoomPlayer.places`, loaded with the rank when they enter); the rank is the planet itself and its Greek letter. Words on a planet are dark or light by its rank (`wordsOnRank`).
 - **The moons at the bottom** (`<app-galaxy-links>`) live in the shell too, so Wiki, Desktop app
   and Patch notes stay put while the pages change. The Start menu's own moons join after them: Roadmap
   (what's next, beside what's new), Channel, Admin. All are the same size. Singleplayer has none.

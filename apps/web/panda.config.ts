@@ -130,7 +130,10 @@ export default defineConfig({
         },
         '30%': { opacity: '1' },
       },
-      flyBack: { to: { translate: 'var(--from)', scale: 'var(--from-scale)' } },
+      flyBack: {
+        '30%': { opacity: '1' },
+        to: { opacity: '1', translate: 'var(--from)', scale: 'var(--from-scale)' },
+      },
       fadeOutLast: { '75%': { opacity: '1' }, to: { opacity: '0' } },
       sweepIn: {
         from: {

@@ -24,7 +24,14 @@ const meta: Meta<TextSelect<string>> = {
       ...args,
       space: cx(
         PLANET_COLORS.survival,
-        css({ bg: 'bg.canvas', p: 'section', minH: 'practiceBoard' }),
+        css({
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'flex-start',
+          bg: 'bg.canvas',
+          p: 'section',
+          minH: 'practiceBoard',
+        }),
       ),
     },
     template: `
@@ -48,10 +55,11 @@ export const Closed: Story = {};
 export const Open: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('combobox', { name: 'Players' }));
-    await expect(canvas.getByRole('option', { name: 'Global' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    const option = canvas.getByRole('option', { name: 'Global' });
+    await expect(option).toHaveAttribute('aria-selected', 'true');
+    await expect(option.getBoundingClientRect().left).toBeGreaterThan(0);
+    const button = canvas.getByRole('combobox', { name: 'Players' });
+    await expect(button.clientHeight).toBeLessThan(60);
   },
 };
 export const ClosedByItsOwnButton: Story = {
@@ -110,7 +118,18 @@ export const OnlyOneToChoose: Story = {
 export const OpenOnACard: Story = {
   decorators: onPaper,
   render: (args) => ({
-    props: { ...args, space: cx(PLANET_COLORS.sprint, css({ minH: 'practiceBoard' })) },
+    props: {
+      ...args,
+      space: cx(
+        PLANET_COLORS.sprint,
+        css({
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'flex-start',
+          minH: 'practiceBoard',
+        }),
+      ),
+    },
     template: `
       <div [class]="space">
         <app-text-select [label]="label" [options]="options" [(selected)]="selected" />

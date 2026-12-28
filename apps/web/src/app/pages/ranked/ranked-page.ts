@@ -49,9 +49,10 @@ export class RankedPage {
     return room?.ranked ? room : null;
   });
   protected readonly inMatch = computed(() => this.room()?.status === 'playing');
-  protected readonly vs = computed(() =>
-    this.ranked.result() === null ? this.ranked.found() : null,
-  );
+  protected readonly vs = computed(() => {
+    const found = this.ranked.found();
+    return this.inMatch() && found?.roomId === this.room()?.id ? found : null;
+  });
   protected readonly score = computed(() => seriesScore(this.room()));
   protected readonly away = awayOpponent(this.room);
 
@@ -74,7 +75,6 @@ export class RankedPage {
 
   protected closeMatch(): void {
     this.matches.close();
-    this.ranked.found.set(null);
     this.leaveFinishedMatch();
   }
 

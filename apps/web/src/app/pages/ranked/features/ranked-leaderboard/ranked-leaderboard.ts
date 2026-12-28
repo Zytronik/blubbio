@@ -17,23 +17,22 @@ import { RankedApiService } from '../../../../core/ranked/ranked-api.service';
 import { averageApm, averageBps, winRate } from '../../../../core/ranked/ranked-stats';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { LEADERBOARD, LOOKS, detail } from '../../../../features/top-runs/looks';
+import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
+import { RunsToCome, TOP } from '../../../../ui/runs-to-come/runs-to-come';
 import { TextSelect } from '../../../../ui/text-select/text-select';
 import { TryAgain } from '../../../../ui/try-again/try-again';
-import { RankStar } from '../../../../features/rank-star/rank-star';
 
 type Row = Omit<RankedLeaderboardEntry, 'player'> & { username: string };
 
-const TOP = 10;
 const average = css.raw(detail, {
   display: { base: 'none', _wide: 'block' },
   textAlign: 'end',
 });
-const NOT_LOADED = Array.from({ length: TOP }, () => null);
 
 @Component({
   selector: 'app-ranked-leaderboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName, RankStar, TextSelect, TryAgain],
+  imports: [PlayerName, RankBadge, RunsToCome, TextSelect, TryAgain],
   host: { role: 'region', 'aria-labelledby': 'ranked-board', '[class]': 'styles.root' },
   template: `
     <div [class]="styles.head">
@@ -60,19 +59,24 @@ const NOT_LOADED = Array.from({ length: TOP }, () => null);
       @if (!shown() || switching()) {
         <span [class]="styles.hidden" role="status" aria-label="Loading the leaderboard"></span>
       }
-      <div [class]="styles.place">
-        <div
-          [class]="youBelow() ? look.boardAndYou : look.board"
-          [attr.data-waiting]="switching() || null"
-        >
-          <ol role="list" aria-labelledby="ranked-board" [class]="look.list">
-            @for (row of rows(); track $index) {
-              <li [class]="look.otherPlaces" [style.--after]="arrival($index)">
-                <div
-                  [attr.aria-current]="(row && isYou(row)) || null"
-                  [class]="row && isYou(row) ? look.you : look.run"
-                >
-                  @if (row) {
+      <div [class]="styles.boards">
+        @if (rows().length) {
+          <div
+            [class]="youBelow() ? look.boardAndYou : look.board"
+            [attr.data-waiting]="switching() || null"
+          >
+            <ol
+              role="list"
+              aria-labelledby="ranked-board"
+              [attr.aria-busy]="switching() || null"
+              [class]="look.list"
+            >
+              @for (row of rows(); track $index) {
+                <li [class]="look.otherPlaces" [style.--after]="arrival($index)">
+                  <div
+                    [attr.aria-current]="isYou(row) || null"
+                    [class]="isYou(row) ? look.you : look.run"
+                  >
                     <span [class]="look.medals[row.place - 1] ?? look.noMedal">{{
                       row.place
                     }}</span>
@@ -82,14 +86,18 @@ const NOT_LOADED = Array.from({ length: TOP }, () => null);
                     </span>
                     <span [class]="styles.bps">{{ averageBps(row) }} bps</span>
                     <span [class]="styles.apm">{{ averageApm(row) }} apm</span>
-                    <span [class]="styles.star"><app-rank-star [rank]="row.rank" /></span>
+                    <span [class]="styles.star"
+                      ><app-rank-badge size="full" [rank]="row.rank"
+                    /></span>
                     <span [class]="styles.rating">{{ row.rating }}</span>
-                  }
-                </div>
-              </li>
-            }
-          </ol>
-        </div>
+                  </div>
+                </li>
+              }
+            </ol>
+          </div>
+        } @else {
+          <app-runs-to-come [look]="look" [animate.leave]="styles.leaving" />
+        }
       </div>
     }
   `,
@@ -128,9 +136,9 @@ export class RankedLeaderboard {
     const place = this.scope() === 'national' ? standing.nationalPlace : standing.globalPlace;
     return place !== null && place > TOP ? { ...standing, place, username } : null;
   });
-  protected readonly rows = computed((): readonly (Row | null)[] => {
-    const top = this.shown()?.slice(0, TOP);
-    if (!top) return NOT_LOADED;
+  protected readonly rows = computed((): readonly Row[] => {
+    const top = this.shown()?.slice(0, TOP) ?? [];
+    if (top.length === 0) return [];
     const you = this.youBelow();
     return [
       ...top.map(({ player, ...entry }) => ({ ...entry, username: player.username })),
@@ -146,11 +154,10 @@ export class RankedLeaderboard {
   protected readonly styles = {
     ...LEADERBOARD,
     hidden: css({ srOnly: true }),
-    place: css({ display: 'grid', flex: '1', minH: '0' }),
     winRate: css(detail, { minW: '[2.3em]', textAlign: 'end' }),
     bps: css(average, { minW: '[4.2em]' }),
     apm: css(average, { minW: '[3.4em]' }),
-    star: css({ w: 'iconLg', h: 'iconLg', maxW: '[var(--run)]', maxH: '[var(--run)]' }),
+    star: css({ w: '40', h: 'iconLg', maxH: '[var(--run)]' }),
     rating: css({
       minW: '[2.6em]',
       pe: { base: '8', _wide: '0' },

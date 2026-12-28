@@ -206,6 +206,30 @@ import { INK, Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawi
       button
     </Shape>
   </Item>
+  <Item name="overLight" note="light text on a light planet">
+    <Shape
+      style={{
+        width: '80px',
+        height: '80px',
+        borderRadius: '50%',
+        background: YELLOW,
+        color: STAR,
+      }}
+    >
+      <b className={css({ layerStyle: 'overLight' })}>1512</b>
+    </Shape>
+  </Item>
+  <Item name="floating" note="no look, moves smoothly in Firefox">
+    <div
+      className={css({ animationStyle: 'drift' })}
+      style={{ '--float-time': '4s', '--float-to': '0 -14px' }}
+    >
+      <Shape
+        className={css({ layerStyle: 'floating' })}
+        style={{ width: '64px', height: '64px', borderRadius: '50%', background: TEAL }}
+      />
+    </div>
+  </Item>
   <Item name="muted" note="less important text">
     <span className={css({ layerStyle: 'muted' })}>2 weeks ago</span>
   </Item>

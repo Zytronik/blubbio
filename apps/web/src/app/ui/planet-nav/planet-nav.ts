@@ -2,13 +2,18 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  effect,
+  inject,
   input,
   model,
+  signal,
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
 import { MenuSound } from '../../core/audio/menu-sound';
+import { Galaxy } from '../../core/galaxy/galaxy';
+import { SWELLS_SOFTLY } from '../../core/galaxy/galaxy-page';
 import { hasLanded } from '../../core/galaxy/has-landed';
 import type { LinkPlace } from '../../core/galaxy/sky-map';
 import { dialogOpen, isTextField } from '../../core/navigation/back-key';
@@ -39,7 +44,7 @@ const label = css.raw({
   transformOrigin: 'top',
   transitionProperty: 'transform',
   transitionDuration: 'pick',
-  transitionTimingFunction: 'spring',
+  transitionTimingFunction: 'var(--swell, {easings.spring})',
 });
 const belowTheGlow = css.raw({
   transform: {
@@ -53,7 +58,7 @@ const belowTheGlow = css.raw({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FirstTapPicks, MenuSound, RouterLink],
   template: `
-    <nav [attr.aria-label]="label()">
+    <nav [attr.aria-label]="label()" [class]="galaxy.settled() ? '' : swellsSoftly">
       @for (planet of planets(); track planet.name; let index = $index) {
         <a
           #link
@@ -63,11 +68,15 @@ const belowTheGlow = css.raw({
           [style]="planet.place"
           [style.--after]="480 + index * 60 + 'ms'"
           [appFirstTapPicks]="picked() === planet.name"
-          (firstTap)="picked.set(planet.name)"
+          (firstTap)="pick(planet.name)"
           (pointermove)="point(planet.name, link, $event)"
-          (focus)="picked.set(planet.name)"
+          (focus)="pick(planet.name)"
         >
-          <span [class]="picked() === planet.name ? styles.pickedLabel : styles.label">
+          <span
+            [class]="
+              galaxy.arrived() && picked() === planet.name ? styles.pickedLabel : styles.label
+            "
+          >
             {{ planet.label }}
             @if (planet.tag; as tag) {
               <span [class]="styles.tag">{{ tag }}</span>
@@ -83,6 +92,9 @@ export class PlanetNav<T extends string> {
   readonly planets = input.required<readonly PlanetLink<T>[]>();
   readonly picked = model.required<T>();
 
+  protected readonly galaxy = inject(Galaxy);
+  protected readonly swellsSoftly = SWELLS_SOFTLY;
+  private readonly pointedEarly = signal<{ name: T; link: HTMLElement } | null>(null);
   private readonly links = viewChildren<ElementRef<HTMLAnchorElement>>('link');
 
   protected readonly styles = {
@@ -106,6 +118,13 @@ export class PlanetNav<T extends string> {
     }),
   };
 
+  constructor() {
+    effect(() => {
+      const pointed = this.pointedEarly();
+      if (pointed && this.galaxy.arrived()) this.pointTo(pointed.name, pointed.link);
+    });
+  }
+
   onKey(event: KeyboardEvent): void {
     if (dialogOpen() || isTextField(event.target)) return;
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
@@ -126,7 +145,17 @@ export class PlanetNav<T extends string> {
 
   protected point(name: T, link: HTMLElement, { pointerType }: PointerEvent): void {
     if (pointerType === 'touch') return;
+    if (this.galaxy.arrived()) this.pointTo(name, link);
+    else this.pointedEarly.set({ name, link });
+  }
+
+  protected pick(name: T): void {
+    this.pointedEarly.set(null);
     this.picked.set(name);
+  }
+
+  private pointTo(name: T, link: HTMLElement): void {
+    this.pick(name);
     const focused = document.activeElement;
     if (this.links().some(({ nativeElement }) => nativeElement === focused)) link.focus();
   }

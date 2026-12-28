@@ -32,6 +32,17 @@ function middleOf(shape: SVGGraphicsElement): number {
   return x + width / 2;
 }
 
+function litPlanets(sky: HTMLElement): Element[] {
+  return [...sky.querySelectorAll('app-planet > svg > g:first-of-type')].filter(
+    (glow) => Number(getComputedStyle(glow).opacity) > 0.05,
+  );
+}
+
+function widestPlanet(sky: HTMLElement): number {
+  const planets = [...sky.querySelectorAll('app-planet')];
+  return Math.max(...planets.map((planet) => planet.getBoundingClientRect().width));
+}
+
 const meta: Meta<GalaxySky> = {
   title: 'Features/Galaxy sky',
   component: GalaxySky,
@@ -188,7 +199,23 @@ export const ZoomIntoHighscore: Story = {
     await waitFor(() => expect(inView()).toHaveLength(SOLO_MODES.length));
     galaxy?.show('highscore');
     await waitFor(() => expect(inView()).toHaveLength(1), { timeout: 3000 });
-    await expect(inView()[0]!.getBoundingClientRect().width / innerWidth).toBeGreaterThan(0.17);
+    await waitFor(() =>
+      expect(inView()[0]!.getBoundingClientRect().width / innerWidth).toBeGreaterThan(0.17),
+    );
     await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
+  },
+};
+export const LightsUpOnceItHasLanded: Story = {
+  decorators: [showing('sprint', 'singleplayer', 'sprint')],
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(widestPlanet(canvasElement) / innerWidth).toBeGreaterThan(0.38));
+    const close = widestPlanet(canvasElement);
+    galaxy?.show('solo');
+    await waitFor(() => expect(widestPlanet(canvasElement)).toBeLessThan(close * 0.6), {
+      timeout: 3000,
+      interval: 10,
+    });
+    await expect(litPlanets(canvasElement)).toHaveLength(0);
+    await waitFor(() => expect(litPlanets(canvasElement)).toHaveLength(1), { timeout: 3000 });
   },
 };

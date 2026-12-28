@@ -1,4 +1,5 @@
 import { defineTokens } from '@pandacss/dev';
+import { FLIGHT_MS, PICK_MS } from './durations';
 
 export const tokens = defineTokens({
   colors: {
@@ -108,7 +109,7 @@ export const tokens = defineTokens({
     sidebar: { value: '300px' },
     avatar: { value: '96px' },
     avatarSm: { value: '32px' },
-    avatarBadge: { value: '44px' },
+    avatarBadge: { value: 'calc({sizes.pill} - 12px)' },
     notice: { value: 'max(68px, calc(var(--stage) * 68))' },
     hardShadow: { value: 'min(16px, calc(var(--stage) * 16))' },
     yourBest: { value: 'max(93px, calc(var(--stage) * 127))' },
@@ -129,7 +130,7 @@ export const tokens = defineTokens({
         'max(20px, min(calc(var(--stage) * 46), calc((100cqh - {sizes.topPlanets} - var(--stage) * 68) / 8)))',
     },
     records: { value: 'clamp(88px, calc(var(--stage) * 116), 104px)' },
-    pill: { value: 'max(44px, calc(var(--stage) * 50))' },
+    pill: { value: 'max(44px, 2.75rem, calc(var(--stage) * 50))' },
   },
   aspectRatios: {
     round: { value: '1' },
@@ -210,8 +211,8 @@ export const tokens = defineTokens({
     fast: { value: '0.15s' },
     normal: { value: '0.3s' },
     spin: { value: '0.8s' },
-    pick: { value: '0.55s' },
-    flight: { value: '1.25s' },
+    pick: { value: `${PICK_MS}ms` },
+    flight: { value: `${FLIGHT_MS}ms` },
   },
   easings: {
     default: { value: 'ease' },

@@ -170,6 +170,7 @@ export interface RankedClientEvents {
 
 export interface RankedServerEvents {
   'ranked:status': (status: RankedQueueStatus) => void;
+  'ranked:queue': (waited: Ms | null) => void;
   'ranked:found': (found: RankedMatchFound) => void;
   'ranked:result': (result: RankedResult) => void;
 }

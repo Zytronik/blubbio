@@ -1,4 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import { RANKS } from '@blubbio/shared';
 import { token } from 'styled-system/tokens';
 import { INK, Item, LINE, Panel, PINK, STAR, TEAL, YELLOW } from './drawing';
 
@@ -436,20 +437,13 @@ The moons at the bottom of the Start menu:
 
 ## Ranks and medals
 
-Worst to best, also on a player's moon:
+Lowest to highest. A rank has no color of its own, it has its planet:
 
 <Panel columns="repeat(8, minmax(64px, 1fr))">
-  {['e', 'd', 'c', 'b', 'a', 's', 'w', 'p'].map((name, index) => (
-    <div key={name} style={{ display: 'grid', justifyItems: 'center', gap: '8px' }}>
-      <Ball color={paint(`rank.${name}`)} size={40} />
-      <div style={{ color: paint(`rank.${name}`), fontSize: '30px', fontWeight: 800 }}>
-        {name.toUpperCase()}
-      </div>
-      <div
-        style={{ width: '100%', height: `${12 + index * 10}px`, background: paint(`rank.${name}`) }}
-      />
-      <b style={{ fontSize: '13px' }}>rank.{name}</b>
-    </div>
+  {RANKS.map(({ id, spoken }) => (
+    <Item key={id} name={spoken}>
+      <img src={`/images/ranks/${id}.svg`} alt="" width="96" height="96" />
+    </Item>
   ))}
 </Panel>
 

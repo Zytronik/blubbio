@@ -23,6 +23,7 @@ export const animationStyles = defineAnimationStyles({
         'flyOut {durations.flight} {easings.flight} var(--after, 0s) backwards, untouchable {durations.flight} linear var(--after, 0s) backwards',
     },
   },
+  appear: { value: { animation: 'fadeIn {durations.pick} steps(1) backwards' } },
   flyBack: { value: { animation: 'flyBack {durations.flight} {easings.flight} both' } },
   sweepIn: {
     value: {

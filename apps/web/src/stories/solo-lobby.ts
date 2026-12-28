@@ -28,6 +28,18 @@ export const showsEveryRun =
     });
   };
 
+export const showsRowsToCome: Play = async ({ canvas, canvasElement }) => {
+  await canvas.findByRole('status', { name: 'Loading the leaderboard' });
+  await expect(canvas.queryByRole('listitem')).toBeNull();
+  const rows = [...canvasElement.querySelectorAll('app-runs-to-come > * > * > *')];
+  await expect(rows).toHaveLength(10);
+  for (const row of rows) {
+    const { backgroundColor, borderWidth } = getComputedStyle(row);
+    await expect(backgroundColor !== 'rgba(0, 0, 0, 0)' || borderWidth !== '0px').toBe(true);
+    await expect(row.getBoundingClientRect().height).toBeGreaterThan(20);
+  }
+};
+
 export const cannotPlay: Play = async ({ canvas }) => {
   await canvas.findByText('simitomorrow');
   await expect(canvas.queryByRole('button', { name: 'play' })).toBeNull();

@@ -21,6 +21,7 @@ import { flag, whilePending } from '../../core/pending/pending';
 import { ProfileLink } from '../../core/profiles/profile-link';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { PlayerName } from '../player-name/player-name';
+import { RankedQueue } from '../ranked-queue/ranked-queue';
 import { RankBadge } from '../../ui/rank-badge/rank-badge';
 import { TryAgain } from '../../ui/try-again/try-again';
 
@@ -49,13 +50,14 @@ const admin = css.raw({
 @Component({
   selector: 'app-player-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuSound, PlayerName, ProfileLink, RankBadge, RouterLink, TryAgain],
+  imports: [MenuSound, PlayerName, ProfileLink, RankBadge, RankedQueue, RouterLink, TryAgain],
   template: `
     @if (shown()) {
       @if (auth.user(); as user) {
         <div data-galaxy [class]="styles.place" [animate.leave]="styles.leaving">
           <div [class]="styles.stage">
             <div [class]="besideBack() ? styles.rootBesideBack : styles.root">
+              <app-ranked-queue besideName />
               @if (auth.hasAccount()) {
                 <a
                   class="group"
@@ -134,10 +136,7 @@ export class PlayerBadge {
   private readonly profiles = inject(ProfileService);
   private readonly router = inject(Router);
 
-  protected readonly shown = computed(() => {
-    const view = this.galaxy.view();
-    return view !== null && view !== 'welcome';
-  });
+  protected readonly shown = this.galaxy.showsBadge;
   protected readonly besideBack = computed(() => this.galaxy.view() !== 'start');
   protected readonly leaving = signal(false);
   protected readonly profile = resource({
@@ -227,7 +226,7 @@ export class PlayerBadge {
       display: 'flex',
       alignItems: 'center',
       gap: '12',
-      py: '4',
+      h: 'pill',
       ps: { base: '12', _wide: '20' },
       pe: '8',
       rounded: 'full',

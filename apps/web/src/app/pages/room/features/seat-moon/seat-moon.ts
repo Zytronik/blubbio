@@ -14,6 +14,7 @@ import { css } from 'styled-system/css';
 import { type Spot, onScreen } from '../../../../core/galaxy/galaxy';
 import { RoomFlight, type RoomPlaces, offStage } from '../../../../core/galaxy/room-flight';
 import { glide } from '../../../../core/motion/glide';
+import { holdMidway } from '../../../../core/motion/hold-midway';
 import { PlayerMoon } from '../../../../features/player-moon/player-moon';
 
 export type Entrance = 'popping' | 'flying' | 'late' | 'changing';
@@ -77,6 +78,7 @@ export class SeatMoon {
       }
     });
     inject(DestroyRef).onDestroy(() => {
+      holdMidway(this.place);
       if (home && this.flyFrom(home)) {
         this.place.style.setProperty('--way-back', 'flyBack');
       }

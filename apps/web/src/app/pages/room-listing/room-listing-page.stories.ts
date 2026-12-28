@@ -2,7 +2,15 @@ import { inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { LOBBY_MODES, RANKS, type RoomSummary } from '@blubbio/shared';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
+import {
+  type MockInstance,
+  expect,
+  fireEvent,
+  spyOn,
+  userEvent,
+  waitFor,
+  within,
+} from 'storybook/test';
 import {
   GALAXY_PAGE,
   IN_A_LOW_WINDOW,
@@ -18,9 +26,12 @@ import { failsOnce, startOver } from '../../../stories/fails-once';
 import { PHONE, TABLET, deviceWith } from '../../../stories/play-device';
 import { ROOM, ROOMS } from '../../../stories/sample-rooms';
 import { ApiError, PENDING, serverSends, storyApp } from '../../../stories/story-app';
-import { Galaxy } from '../../core/galaxy/galaxy';
+import { AudioService } from '../../core/audio/audio.service';
+import { Galaxy, type Spot, onScreen } from '../../core/galaxy/galaxy';
 import { CORNER } from '../../core/galaxy/galaxy-page';
-import { RoomFlight } from '../../core/galaxy/room-flight';
+import { RoomFlight, onStage } from '../../core/galaxy/room-flight';
+import { FLIGHT_MS, PICK_MS } from '../../../../theme/durations';
+import { wait } from '../../core/time/timers';
 import { ToastStore } from '../../core/toasts/toast.store';
 import { RoomListingPage } from './room-listing-page';
 
@@ -48,6 +59,7 @@ function manyRooms(count: number): RoomSummary[] {
 const listed = (rooms: readonly RoomSummary[]): ReturnType<typeof storyApp> =>
   storyApp({ socket: { 'rooms:watch': rooms } });
 
+let played: MockInstance<AudioService['play']>;
 let router: Router | null = null;
 let galaxy: Galaxy | null = null;
 let roomFlight: RoomFlight;
@@ -151,29 +163,102 @@ async function everyRoomArrived(canvas: ReturnType<typeof within>): Promise<void
   await Promise.all(arriving.map(({ finished }) => finished));
 }
 
+const untilLeft = (): { template: string; props: object } => ({
+  template: '@if (pageShown()) { <app-room-listing-page /> }',
+  props: { pageShown },
+});
+
+async function goIntoTheRoom(canvas: ReturnType<typeof within>, index: number): Promise<void> {
+  const room = canvas.getByRole('link', { name: new RegExp(`Player ${index}-0`) });
+  await router!.navigateByUrl(`/rooms/ROOM${index}`);
+  pageShown.set(false);
+  await waitFor(() => expect(roomFlight.home).not.toBeNull());
+  await expect(room.closest('[inert]')).not.toBeNull();
+}
+
+async function comeBackFromTheRoom(
+  canvas: ReturnType<typeof within>,
+  index: number,
+): Promise<HTMLElement> {
+  const name = new RegExp(`Player ${index}-0`);
+  await waitFor(() => expect(canvas.queryByRole('link', { name })).toBeNull(), { timeout: 3000 });
+  roomFlight.leave();
+  const navigation = spyOn(router!, 'currentNavigation').mockReturnValue({
+    previousNavigation: { finalUrl: router!.parseUrl(`/rooms/ROOM${index}`) },
+  } as ReturnType<Router['currentNavigation']>);
+  pageShown.set(true);
+  const room = await canvas.findByRole('link', { name });
+  navigation.mockRestore();
+  return room;
+}
+
+const samePlace = ({ x, y, size }: Spot): Record<keyof Spot, unknown> => ({
+  x: expect.closeTo(x, 0),
+  y: expect.closeTo(y, 0),
+  size: expect.closeTo(size, 0),
+});
+
+const theyLanded = (): Promise<void> =>
+  waitFor(() => expect(galaxy!.arrived()).toBe(true), { timeout: 3000 });
+
+async function halfwayThere(canvas: ReturnType<typeof within>): Promise<void> {
+  for (const room of canvas.getAllByRole('link', { name: /Player \d+-0/ }))
+    for (const animation of room.getAnimations()) {
+      animation.pause();
+      animation.currentTime = FLIGHT_MS / 2;
+    }
+}
+
+async function aRoomJustOpened(canvas: ReturnType<typeof within>): Promise<void> {
+  await everyRoomArrived(canvas);
+  serverSends('rooms:list', manyRooms(20).with(19, { ...manyRooms(1)[0]!, id: 'OPENED' }));
+  await waitFor(() => expect(canvas.queryByRole('link', { name: /Player 19-0/ })).toBeNull());
+}
+
+function flightOf(room: HTMLElement): Animation {
+  const flight = room
+    .getAnimations()
+    .find(
+      (animation) => animation instanceof CSSAnimation && animation.animationName === 'flyBack',
+    );
+  if (!flight) throw new Error('The room is not flying back');
+  flight.pause();
+  return flight;
+}
+
+async function fliesFrom(start: Spot, room: HTMLElement): Promise<void> {
+  const flight = await waitFor(() => flightOf(room));
+  flight.currentTime = 0;
+  await expect(onScreen(room)).toEqual(samePlace(start));
+  flight.currentTime = FLIGHT_MS;
+  const end = onScreen(room);
+  await expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeGreaterThan(40);
+  await expect(getComputedStyle(room).opacity).toBe('1');
+  flight.play();
+}
+
 interface Leaving {
   path: string;
-  arrived: boolean;
+  when: (canvas: ReturnType<typeof within>) => Promise<void>;
   flies: boolean;
 }
 
-const leavingFor = ({ path, arrived, flies }: Leaving): Story => ({
+const leavingFor = ({ path, when, flies }: Leaving): Story => ({
   decorators: [listedWithRouter(manyRooms(20))],
-  render: (): { template: string; props: object } => ({
-    template: '@if (pageShown()) { <app-room-listing-page /> }',
-    props: { pageShown },
-  }),
+  render: untilLeft,
   play: async ({ canvas }): Promise<void> => {
     pageShown.set(true);
     const room = await canvas.findByRole('link', { name: /Player 0-0/ });
-    if (arrived) await everyRoomArrived(canvas);
+    await when(canvas);
+    const start = onScreen(room);
     await router!.navigateByUrl(path);
     pageShown.set(false);
     await waitFor(() => expect(router!.url).toBe(path));
     await waitFor(() =>
       expect(getComputedStyle(room.closest('[data-galaxy]')!).animationName).toMatch(/^fadeOut/),
     );
-    await expect(getComputedStyle(room).animationName === 'flyBack').toBe(flies);
+    if (flies) await fliesFrom(start, room);
+    else await expect(getComputedStyle(room).animationName).not.toBe('flyBack');
     await expect(room.closest('[inert]')).not.toBeNull();
     await expect(galaxy!.pickedPlace()).toBe('rooms');
     await waitFor(() => expect(room).not.toBeInTheDocument(), { timeout: 3000 });
@@ -181,32 +266,161 @@ const leavingFor = ({ path, arrived, flies }: Leaving): Story => ({
 });
 export const FlyingBackToTheMenu: Story = leavingFor({
   path: '/multi',
-  arrived: true,
+  when: everyRoomArrived,
   flies: true,
 });
-export const FadingOutWhileTheyArrive: Story = leavingFor({
+export const LandingOnTheMenusSmallRooms: Story = {
+  decorators: [listedWithRouter(manyRooms(3))],
+  render: untilLeft,
+  play: async ({ canvas }): Promise<void> => {
+    pageShown.set(true);
+    const links = await canvas.findAllByRole('link', { name: /Player \d-0/ });
+    await everyRoomArrived(canvas);
+    await router!.navigateByUrl('/multi');
+    pageShown.set(false);
+    const flights = await waitFor(() => links.map(flightOf));
+    for (const flight of flights) flight.currentTime = FLIGHT_MS;
+    const planets = links.map((link) => onScreen(link.querySelector('app-planet')!));
+    galaxy!.show('multi');
+    const order = ['ranked', 'sprint', 'survival', 'highscore'];
+    const smallRooms = (): Element[] =>
+      [...document.querySelectorAll('app-galaxy-sky app-planet app-planet')].slice(-order.length);
+    for (const [index, planet] of planets.entries()) {
+      const { mode } = manyRooms(3)[index]!;
+      const kind = order.indexOf(mode === 'standard' ? 'ranked' : mode);
+      await waitFor(() => {
+        const { x, y } = onScreen(smallRooms()[kind]!);
+        return expect(Math.hypot(x - planet.x, y - planet.y)).toBeLessThan(15);
+      });
+    }
+    await expect(galaxy!.arrived()).toBe(false);
+  },
+};
+export const FlyingBackWhileTheyArrive: Story = leavingFor({
   path: '/multi',
-  arrived: false,
-  flies: false,
+  when: halfwayThere,
+  flies: true,
+});
+export const NothingFlashesWhenYouLeaveAtOnce: Story = {
+  decorators: [listedWithRouter(manyRooms(3))],
+  render: untilLeft,
+  play: async ({ canvas }): Promise<void> => {
+    pageShown.set(true);
+    await canvas.findByRole('link', { name: /Player 0-0/ });
+    const title = canvas.getByRole('heading', { level: 1 }).closest('app-mode-title')!;
+    for (const arriving of title.getAnimations()) {
+      arriving.pause();
+      arriving.currentTime = 0;
+    }
+    await expect(getComputedStyle(title).opacity).toBe('0');
+    await router!.navigateByUrl('/multi');
+    pageShown.set(false);
+    await waitFor(() => expect(title.closest('[inert]')).not.toBeNull());
+    await expect(getComputedStyle(title).opacity).toBe('0');
+  },
+};
+export const FlyingBackAsARoomOpens: Story = leavingFor({
+  path: '/multi',
+  when: aRoomJustOpened,
+  flies: true,
 });
 export const FadingOutToAnotherPage: Story = leavingFor({
   path: '/wiki',
-  arrived: true,
+  when: everyRoomArrived,
   flies: false,
 });
-export const ANewRoomStaysOutOfTheWay: Story = {
+export const TheRoomYouLeaveIsWhereItsPlanetLands: Story = {
+  decorators: [listedWithRouter(manyRooms(3))],
+  render: untilLeft,
+  play: async ({ canvas }): Promise<void> => {
+    pageShown.set(true);
+    const room = await canvas.findByRole('link', { name: /Player 2-0/ });
+    await everyRoomArrived(canvas);
+    for (const animation of room.getAnimations({ subtree: true })) {
+      if (animation.effect!.getComputedTiming().endTime === Infinity) {
+        animation.currentTime = PICK_MS;
+      }
+    }
+    const planet = onStage(room.querySelector('app-planet')!);
+    const moon = onStage(room.querySelector('app-player-moon')!);
+    await pointAt(room);
+    await waitFor(() =>
+      expect(onStage(room.querySelector('app-planet')!).size).toBeGreaterThan(planet.size * 1.1),
+    );
+    await goIntoTheRoom(canvas, 2);
+    await expect(roomFlight.home!.planet).toEqual(samePlace(planet));
+    await expect(roomFlight.home!.moons.get('Player 2-0')).toEqual(samePlace(moon));
+
+    const back = await comeBackFromTheRoom(canvas, 2);
+    const [landing] = back.getAnimations();
+    landing!.pause();
+    landing!.currentTime = PICK_MS - 1;
+    await expect(getComputedStyle(back).opacity).toBe('0');
+    landing!.finish();
+    await expect(getComputedStyle(back).opacity).toBe('1');
+  },
+};
+export const FlyingBackAfterARoom: Story = {
+  decorators: [listedWithRouter(manyRooms(3))],
+  render: untilLeft,
+  play: async ({ canvas }): Promise<void> => {
+    pageShown.set(true);
+    await canvas.findByRole('link', { name: /Player 2-0/ });
+    await everyRoomArrived(canvas);
+    await goIntoTheRoom(canvas, 2);
+    const room = await comeBackFromTheRoom(canvas, 2);
+    await everyRoomArrived(canvas);
+    const start = onScreen(room);
+    await router!.navigateByUrl('/multi');
+    pageShown.set(false);
+    await fliesFrom(start, room);
+  },
+};
+export const LandingOnlyOnce: Story = {
+  decorators: [listedWithRouter(manyRooms(45))],
+  render: untilLeft,
+  play: async ({ canvas }): Promise<void> => {
+    pageShown.set(true);
+    await canvas.findByRole('link', { name: /Player 2-0/ });
+    await everyRoomArrived(canvas);
+    await goIntoTheRoom(canvas, 2);
+    await comeBackFromTheRoom(canvas, 2);
+    await turnThePage(canvas);
+    const back = await canvas.findByRole('button', { name: 'Previous rooms' });
+    await waitFor(() => userEvent.click(back));
+    const room = await canvas.findByRole('link', { name: /Player 2-0/ });
+    await expect(getComputedStyle(room).animationName).toMatch(/^sweepIn/);
+  },
+};
+export const RoomsThatChangedSinceTheLastVisit: Story = {
   decorators: [listed(manyRooms(3))],
   play: async ({ canvas }) => {
+    const closed = await canvas.findByRole('link', { name: /Player 0-0/ });
+    serverSends('rooms:list', manyRooms(6).slice(3));
+    await waitFor(() =>
+      expect(getComputedStyle(closed.closest('li')!).animationName).toBe('sweepOut'),
+    );
+    for (const player of [/Player 3-0/, /Player 4-0/, /Player 5-0/]) {
+      const room = await canvas.findByRole('link', { name: player });
+      await expect(getComputedStyle(room).animationName).toMatch(/^flyOut/);
+    }
+  },
+};
+export const ANewRoomStaysOutOfTheWay: Story = {
+  decorators: [listedWithRouter(manyRooms(3))],
+  play: async ({ canvas }) => {
     await canvas.findByRole('link', { name: /Player 2-0/ });
+    await theyLanded();
     serverSends('rooms:list', manyRooms(4));
     const opened = await canvas.findByRole('link', { name: /Player 3-0/ });
     await expect(getComputedStyle(opened).animationName).toMatch(/^sweepIn/);
   },
 };
 export const TheFirstRoomOfAnEmptyList: Story = {
-  decorators: [listed([])],
+  decorators: [listedWithRouter([])],
   play: async ({ canvas }) => {
     await canvas.findByText('No open rooms');
+    await theyLanded();
     serverSends('rooms:list', manyRooms(1));
     const opened = await canvas.findByRole('link', { name: /Player 0-0/ });
     await expect(getComputedStyle(opened).animationName).toMatch(/^sweepIn/);
@@ -219,6 +433,49 @@ export const PointedAt: Story = {
     await pointAt(within(list).getAllByRole('link')[3]!);
     const [details] = await canvas.findAllByText('Highscore · 3 of 6 players');
     await expect(details).toBeVisible();
+  },
+};
+export const LandingUnderARestingMouse: Story = {
+  decorators: [
+    storyApp({
+      socket: { 'rooms:watch': ROOMS },
+      init: () => void (played = spyOn(inject(AudioService), 'play')),
+    }),
+  ],
+  play: async ({ canvas }) => {
+    const list = await canvas.findByRole('list', { name: 'Open rooms' });
+    await everyRoomArrived(canvas);
+    const [room] = within(list).getAllByRole('link');
+    await fireEvent.pointerEnter(room!, { pointerType: 'mouse' });
+    await fireEvent.mouseEnter(room!);
+    await wait(100);
+    await expect(played).not.toHaveBeenCalled();
+    await expect(canvas.getByText('Pick a room to see who is in it.')).toBeVisible();
+    await fireEvent.pointerMove(room!, { pointerType: 'mouse' });
+    await fireEvent.mouseMove(room!);
+    await fireEvent.mouseMove(room!);
+    await expect(played).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(canvas.queryByText('Pick a room to see who is in it.')).toBeNull());
+  },
+};
+export const AMouseMovingWhileTheyLand: Story = {
+  decorators: [listedWithRouter(ROOMS)],
+  play: async ({ canvas }) => {
+    const list = await canvas.findByRole('list', { name: 'Open rooms' });
+    await everyRoomArrived(canvas);
+    const [room] = within(list).getAllByRole('link');
+    const orbit = room!
+      .getAnimations({ subtree: true })
+      .find(
+        (animation) => animation instanceof CSSAnimation && animation.animationName === 'spin',
+      )!;
+    await fireEvent.pointerMove(room!, { pointerType: 'mouse' });
+    await wait(100);
+    await expect(galaxy!.settled()).toBe(false);
+    await expect(canvas.getByText('Pick a room to see who is in it.')).toBeVisible();
+    await expect(orbit.playState).toBe('running');
+    await waitFor(() => expect(canvas.queryByText('Pick a room to see who is in it.')).toBeNull());
+    await waitFor(() => expect(orbit.playState).toBe('paused'));
   },
 };
 export const PointedAtMakesRoom: Story = {
@@ -500,10 +757,7 @@ export const OpeningFliesOutOfTheButton: Story = {
       init: () => void (roomFlight = inject(RoomFlight)),
     }),
   ],
-  render: (): { template: string; props: object } => ({
-    template: '@if (pageShown()) { <app-room-listing-page /> }',
-    props: { pageShown },
-  }),
+  render: untilLeft,
   play: async ({ canvas }): Promise<void> => {
     pageShown.set(true);
     const open = await canvas.findByRole('button', { name: 'open a room' });
@@ -519,10 +773,7 @@ export const OpeningFliesOutOfTheButton: Story = {
 };
 export const ARoomNotDrawnYet: Story = {
   decorators: [listedWithRouter(manyRooms(3))],
-  render: (): { template: string; props: object } => ({
-    template: '@if (pageShown()) { <app-room-listing-page /> }',
-    props: { pageShown },
-  }),
+  render: untilLeft,
   play: async ({ canvas }): Promise<void> => {
     pageShown.set(true);
     const room = await canvas.findByRole('link', { name: /Player 2-0/ });

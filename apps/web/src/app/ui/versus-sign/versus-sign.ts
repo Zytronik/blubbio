@@ -21,7 +21,7 @@ const letter = css.raw({
 })
 export class VersusSign {
   protected readonly styles = {
-    tilted: css({ display: 'block', rotate: '-8deg' }),
+    tilted: css({ display: 'block', pos: 'relative', zIndex: 'raised', rotate: '-8deg' }),
     versus: css(GOES_FIRST, {
       whiteSpace: 'nowrap',
       textStyle: { base: 'galaxy.heading', _wide: 'galaxy.page' },

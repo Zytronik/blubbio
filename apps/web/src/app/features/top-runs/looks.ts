@@ -1,5 +1,6 @@
 import { css } from 'styled-system/css';
 import { LISTS_ARRIVE_MS } from '../../core/motion/arrivals';
+import type { RowsLook } from '../../ui/runs-to-come/runs-to-come';
 
 const arriving = css.raw({ animationStyle: 'glideRight' });
 const LEVEL = css(arriving, { '--depth': '12%', gridColumn: '1 / -1' });
@@ -41,6 +42,14 @@ export const LEADERBOARD = {
   heading: css({ textStyle: 'galaxy.section', color: 'fg.default', flexGrow: '1' }),
   note: css({ textStyle: 'galaxy.label', animationStyle: 'rise' }),
   name: css({ minW: '0' }),
+  boards: css({
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    gridTemplateRows: { _wide: 'minmax(0, 1fr)' },
+    flex: { _wide: '1' },
+    minH: '0',
+  }),
+  leaving: css({ animation: 'fadeOut', pointerEvents: 'none' }),
 };
 
 const runs = css.raw({
@@ -70,6 +79,7 @@ const row = css.raw({
 });
 
 const podiumRow = css.raw(row, { px: { base: '4', _wide: '16' } });
+const podiumToCome = css.raw(podiumRow, { bg: 'bg.surface', opacity: 'haze' });
 const filled = css.raw({
   bg: 'fg.default',
   color: 'bg.canvas',
@@ -154,13 +164,8 @@ const list = css.raw({
 const TEN = css(runs, { '--run': 'token(sizes.runOfTen)' });
 const TEN_AND_YOU = css(runs, { '--run': 'token(sizes.runOfEleven)' });
 
-interface Look {
-  planets: number;
-  board: string;
+interface Look extends RowsLook {
   boardAndYou: string;
-  list: string;
-  places: readonly string[];
-  otherPlaces: string;
   run: string;
   you: string;
   medals: readonly string[];
@@ -176,6 +181,7 @@ export const LOOKS: Readonly<Record<'sinking' | 'podium' | 'planets', Look>> = {
     places: DEPTHS,
     otherPlaces: DEEPEST,
     run: css(row, { layerStyle: 'run' }),
+    toCome: css(row, { layerStyle: 'run' }),
     you: css(row, { layerStyle: 'yourRun' }),
     medals: [],
     noMedal: '',
@@ -188,6 +194,7 @@ export const LOOKS: Readonly<Record<'sinking' | 'podium' | 'planets', Look>> = {
     places: [],
     otherPlaces: LEVEL,
     run: css(podiumRow),
+    toCome: css(podiumToCome),
     you: css(podiumRow, filled),
     medals: MEDALS,
     noMedal: NO_MEDAL,
@@ -206,6 +213,7 @@ export const LOOKS: Readonly<Record<'sinking' | 'podium' | 'planets', Look>> = {
     places: PLANETS,
     otherPlaces: LEVEL,
     run: css(outlined),
+    toCome: css(outlined),
     you: css(outlined, filled),
     medals: [],
     noMedal: '',

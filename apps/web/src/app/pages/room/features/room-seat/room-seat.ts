@@ -8,20 +8,18 @@ import {
   viewChild,
 } from '@angular/core';
 import type { LobbyMode, RoomPlayer } from '@blubbio/shared';
-import { css } from 'styled-system/css';
+import { css, cx } from 'styled-system/css';
 import type { Spot } from '../../../../core/galaxy/galaxy';
-import { GOES_FIRST } from '../../../../core/galaxy/galaxy-page';
-import { fitted, units } from '../../../../core/galaxy/sky-map';
+import { GOES_FIRST, NAME_ON_PLANET, nameOnPlanet } from '../../../../core/galaxy/galaxy-page';
 import { countryFlag, countryName } from '../../../../core/profiles/country';
-import { inkOnRank } from '../../../../core/ranked/rank-color';
+import { wordsOnRank } from '../../../../core/ranked/rank-planets';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { FormButton } from '../../../../ui/form-button/form-button';
 import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 import { type Entrance, SeatMoon } from '../seat-moon/seat-moon';
 
-const NAME_SIZE = { largest: 40, wholeLine: 380 };
+const WHOLE_NAME = 380;
 const ON_RIM = { base: 118, _wide: 256 };
-const SMALL_SHARE = 0.52;
 
 const WORDS_AFTER: Readonly<Record<Entrance, string | null>> = {
   popping: null,
@@ -67,13 +65,6 @@ const note = css.raw({
   flexShrink: '0',
   whiteSpace: 'nowrap',
 });
-const status = css.raw({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '4',
-  textStyle: { base: 'galaxy.detail', _wide: 'galaxy.label' },
-  whiteSpace: 'nowrap',
-});
 const halo = css.raw(GOES_FIRST, {
   animationStyle: 'unfold',
   '--unfolds': '850ms',
@@ -112,7 +103,12 @@ const halo = css.raw(GOES_FIRST, {
         </div>
         <div [class]="player.playing ? onPlanet() : styles.beside" [style.--after]="wordsAfter()">
           @if (player.playing && player.rank) {
-            <app-rank-badge onItsColor size="inline" [rank]="player.rank" [class]="styles.rank" />
+            <app-rank-badge
+              part="letter"
+              size="inline"
+              [rank]="player.rank"
+              [class]="styles.rank"
+            />
           }
           <app-player-name
             [username]="player.username"
@@ -126,7 +122,7 @@ const halo = css.raw(GOES_FIRST, {
             {{ note() }}
           </span>
           @if (player.playing) {
-            <span [class]="isReady() ? styles.ready : styles.notReady" role="status">
+            <span [class]="styles.status" role="status">
               @if (isReady()) {
                 <svg viewBox="0 0 24 24" aria-hidden="true" [class]="styles.check">
                   <path d="M5 13l5 5L19 7" />
@@ -188,21 +184,15 @@ export class RoomSeat {
   protected readonly countryName = countryName;
   protected readonly onPlanet = computed(() => {
     const player = this.player();
-    return player?.rank && player.connected && inkOnRank(player.rank)
-      ? this.styles.inInk
-      : this.styles.inLight;
+    return cx(this.styles.onPlanet, wordsOnRank(player?.connected ? player.rank : null));
   });
   protected readonly isReady = computed(() => {
     const player = this.player();
     return !!player?.connected && player.ready;
   });
-  protected readonly nameSize = computed(() => {
-    const size = fitted(this.player()?.username ?? '', NAME_SIZE);
-    return {
-      '--name': units(size),
-      '--name-small': `max(0.8125rem, ${units(size * SMALL_SHARE)})`,
-    };
-  });
+  protected readonly nameSize = computed(() =>
+    nameOnPlanet(this.player()?.username ?? '', WHOLE_NAME),
+  );
   protected readonly note = computed(() => {
     const player = this.player();
     const globalPlace = player?.places[this.mode()];
@@ -228,6 +218,7 @@ export class RoomSeat {
       layerStyle: 'floating',
       '--float-to': '0 calc(var(--stage) * -7)',
       '--float-time': '7.5s',
+      _flyingBack: { animationPlayState: 'paused' },
     }),
     watcherPlace: css({ w: 'iconLg', h: 'iconLg', flexShrink: '0' }),
     open: css(openSeat, GOES_FIRST, { animationStyle: 'pop' }),
@@ -237,17 +228,15 @@ export class RoomSeat {
       animation: 'fadeOut {durations.normal} both',
     }),
     rank: css({ textStyle: { base: 'galaxy.label', _wide: 'galaxy.section' } }),
-    inLight: css(onPlanet, { color: 'sky.star' }),
-    inInk: css(onPlanet, { color: 'sky.ink' }),
+    onPlanet: css(onPlanet),
     beside: css(words, { flex: '1', alignItems: 'center', gap: '8' }),
-    name: css({
-      textStyle: 'galaxy.roomName',
-      fontSize: { base: '[var(--name-small)]', _wide: '[var(--name)]' },
-      maxW: 'full',
-    }),
+    name: css(NAME_ON_PLANET, { maxW: 'full' }),
     watcherName: css({ textStyle: 'galaxy.row', minW: '0' }),
     flag: css({ w: '[1.5em]', h: '[1em]', flexShrink: '0', objectFit: 'contain' }),
-    note: css(note, { textStyle: { base: 'galaxy.detail', _wide: 'galaxy.label' } }),
+    note: css(note, {
+      gap: { base: '4', _wide: '8' },
+      textStyle: { base: 'galaxy.detail', _wide: 'galaxy.label' },
+    }),
     watcherNote: css(note, { flexGrow: '1', textStyle: 'galaxy.label', layerStyle: 'muted' }),
     satellite: css(GOES_FIRST, {
       pos: 'absolute',
@@ -261,8 +250,13 @@ export class RoomSeat {
     }),
     halo: css(halo, { scale: '1.08' }),
     noHalo: css(halo, { scale: '0.94', opacity: 'hidden' }),
-    ready: css(status),
-    notReady: css(status, { opacity: 'muted' }),
+    status: css({
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4',
+      textStyle: { base: 'galaxy.detail', _wide: 'galaxy.label' },
+      whiteSpace: 'nowrap',
+    }),
     check: css({
       w: 'spinner',
       h: 'spinner',

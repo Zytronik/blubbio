@@ -20,7 +20,7 @@ import {
   HIGHSCORE_MODE_SETTINGS,
   HIGHSCORE_SEASONS,
 } from '../../../../../stories/sample-data';
-import { PHONE, TABLET, deviceWith } from '../../../../../stories/play-device';
+import { PHONE, TABLET, TABLET_WITH_A_MOUSE, deviceWith } from '../../../../../stories/play-device';
 import { cannotPlay, rightOf, showsEveryRun } from '../../../../../stories/solo-lobby';
 import { ApiError, PENDING, storyApp } from '../../../../../stories/story-app';
 import { SoloRun } from '../../../../core/game/solo-run';
@@ -187,9 +187,9 @@ export const ComputerZoomedIn: Story = {
     await expect(canvas.queryByText(/too small to play/)).toBeNull();
   },
 };
-export const TabletWithAPen: Story = {
+export const TabletWithAMouse: Story = {
   decorators: lobby(),
-  beforeEach: () => deviceWith({ ...TABLET, 'any-pointer': true }),
+  beforeEach: () => deviceWith(TABLET_WITH_A_MOUSE),
   play: async (context) => {
     await context.canvas.findByText(/need a keyboard/);
     await cannotPlay(context);

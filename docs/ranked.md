@@ -19,9 +19,12 @@ A settled player at ±50 needs about 345 days away to become unranked again.
 16 ranks by the share of ranked players a player beats, as in v1. Each rank starts at the
 rating of the player at its share. Below 20 ranked players (`MIN_LADDER_PLAYERS`), the fixed
 ladder applies instead (normal spread around 1500, σ 300). Players only ever see a rank as its
-Greek letter in its color (`<app-rank-badge>`, `<app-rank-star>`). The letters are our own drawings
-(`rank-letters.ts`): in each, one piece is a bubble. The middle of what is drawn is at 0, 0, whatever
-the letter's height, so it sits in the middle of its ball.
+Greek letter on its planet (`<app-rank-badge>`): rock, moon, earth, ringed planet, sun, supernova,
+black hole, galaxy, each stronger for the capital, which is the higher rank. The planets are pictures
+(`public/images/ranks/<id>.svg`), so a browser draws their glow once and only moves it. In every file
+the body's radius is a quarter of the width. The letters are our own drawings (`rank-letters.ts`), the
+same light color with the same dark border on every rank: in each, one piece is a bubble. The middle
+of what is drawn is at 0, 0, whatever the letter's height, so it sits in the middle of its planet.
 
 | Id        | Letter | Top % | Fixed ladder from |
 | --------- | ------ | ----- | ----------------- |

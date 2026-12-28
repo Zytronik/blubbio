@@ -2,17 +2,20 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import type { RankedMatchFound, RankedStanding } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { Galaxy } from '../../../../core/galaxy/galaxy';
-import { GALAXY_PAGE_STYLES, PLANET_COLORS } from '../../../../core/galaxy/galaxy-page';
-import { fitted, units } from '../../../../core/galaxy/sky-map';
-import { inkOnRank } from '../../../../core/ranked/rank-color';
+import {
+  GALAXY_PAGE_STYLES,
+  NAME_ON_PLANET,
+  PLANET_COLORS,
+  nameOnPlanet,
+} from '../../../../core/galaxy/galaxy-page';
+import { wordsOnRank } from '../../../../core/ranked/rank-planets';
 import { PlayerMoon } from '../../../../features/player-moon/player-moon';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { ModeTitle } from '../../../../ui/mode-title/mode-title';
 import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 import { VersusSign } from '../../../../ui/versus-sign/versus-sign';
 
-const NAME_SIZE = { largest: 40, wholeLine: 250 };
-const SMALL_SHARE = 0.52;
+const WHOLE_NAME = 250;
 
 const planet = css.raw({
   pos: 'relative',
@@ -58,11 +61,11 @@ const words = css.raw({
             <div [class]="first ? styles.floating : styles.floatingToo">
               <app-player-moon [rank]="rankShown(player.standing)" [underText]="true" />
             </div>
-            <div [class]="wordsOn(player.standing)">
+            <div [class]="styles.words + ' ' + wordsOnRank(rankShown(player.standing))">
               @let standing = player.standing;
               @if (!standing.unranked) {
                 <app-rank-badge
-                  onItsColor
+                  part="letter"
                   size="inline"
                   [rank]="standing.rank"
                   [class]="styles.rank"
@@ -97,6 +100,7 @@ const words = css.raw({
 export class VsScreen {
   readonly found = input.required<RankedMatchFound>();
 
+  protected readonly wordsOnRank = wordsOnRank;
   protected readonly chances = computed(() => {
     const first = Math.round(this.found().firstWinChance * 100);
     return [first, 100 - first];
@@ -130,14 +134,9 @@ export class VsScreen {
       '--float-to': '0 calc(var(--stage) * 6)',
       '--float-time': '6.2s',
     }),
-    inInk: css(words, { color: 'sky.ink' }),
-    inLight: css(words, { color: 'sky.star' }),
+    words: css(words),
     rank: css({ textStyle: { base: 'galaxy.label', _wide: 'galaxy.section' } }),
-    name: css({
-      textStyle: 'galaxy.roomName',
-      fontSize: { base: '[var(--name-small)]', _wide: '[var(--name)]' },
-      maxW: '4/5',
-    }),
+    name: css(NAME_ON_PLANET, { maxW: '4/5' }),
     soon: css({
       stagePt: { base: 20, _wide: 50 },
       textAlign: 'center',
@@ -155,15 +154,7 @@ export class VsScreen {
     return unranked ? null : rank;
   }
 
-  protected wordsOn({ unranked, rank }: RankedStanding): string {
-    return !unranked && inkOnRank(rank) ? this.styles.inInk : this.styles.inLight;
-  }
-
-  protected nameSize(username: string): Record<string, string> {
-    const size = fitted(username, NAME_SIZE);
-    return {
-      '--name': units(size),
-      '--name-small': `max(0.8125rem, ${units(size * SMALL_SHARE)})`,
-    };
+  protected nameSize(username: string): ReturnType<typeof nameOnPlanet> {
+    return nameOnPlanet(username, WHOLE_NAME);
   }
 }

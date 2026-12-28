@@ -92,6 +92,15 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
     return { ...made, room: playing };
   }
 
+  async function twoTabs(): Promise<{ ann: Player; toldInTheOther: (boolean | null)[] }> {
+    const ann = await player('Ann');
+    const other = await connect(ann.account.token);
+    await other.emitWithAck('clock:sync');
+    const toldInTheOther: (boolean | null)[] = [];
+    other.on('ranked:queue', (waited) => toldInTheOther.push(waited !== null));
+    return { ann, toldInTheOther };
+  }
+
   describe('socket friends', () => {
     it('tells a player who asked them and who accepted, once each', async () => {
       const ann = await player('Ann');
@@ -932,6 +941,31 @@ describe.skipIf(!hasTestDatabase)('sockets', () => {
       const dee = await player('Dee');
       refused(await dee.socket.emitWithAck('ranked:join', { handling: { aimSpeed: 0 } } as never));
       refused(await dee.socket.emitWithAck('ranked:join', undefined as never));
+    });
+  });
+
+  describe('socket ranked:queue', () => {
+    it("tells all of a player's tabs that they joined and left the queue", async () => {
+      const { ann, toldInTheOther } = await twoTabs();
+      await ann.socket.emitWithAck('ranked:join', { handling });
+      await vi.waitFor(() => expect(toldInTheOther).toEqual([true]));
+      ann.socket.emit('ranked:leave');
+      await vi.waitFor(() => expect(toldInTheOther).toEqual([true, false]));
+    });
+
+    it('tells a player who makes a room that they left the queue', async () => {
+      const { ann, toldInTheOther } = await twoTabs();
+      await ann.socket.emitWithAck('ranked:join', { handling });
+      roomOf(await ann.socket.emitWithAck('room:create', { settings: SETTINGS, handling }));
+      await vi.waitFor(() => expect(toldInTheOther).toEqual([true, false]));
+    });
+
+    it('tells a tab that connects whether its player is queued', async () => {
+      const ann = await player('Ann');
+      await ann.socket.emitWithAck('ranked:join', { handling });
+      const told = new Promise((resolve) => ann.socket.once('ranked:queue', resolve));
+      ann.socket.disconnect().connect();
+      expect(await told).toEqual(expect.any(Number));
     });
   });
 

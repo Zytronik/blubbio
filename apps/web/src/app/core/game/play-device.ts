@@ -6,7 +6,7 @@ export type PlayBlocker = 'small screen' | 'no keyboard';
 
 const TABLET_OR_LARGER = '(min-device-width: 600px) and (min-device-height: 600px)';
 const TOUCH_FIRST = '(pointer: coarse)';
-const MOUSE_OR_TRACKPAD = '(any-hover: hover)';
+const MOUSE_FIRST = '(pointer: fine)';
 const PHONE_OR_TABLET_BROWSER = /Android|iPhone|iPod/;
 
 function realKeyPressed(): Signal<boolean> {
@@ -30,12 +30,12 @@ function realKeyPressed(): Signal<boolean> {
 export class PlayDevice {
   private readonly largeEnough = mediaMatches(TABLET_OR_LARGER);
   private readonly touchFirst = mediaMatches(TOUCH_FIRST);
-  private readonly hasPointer = mediaMatches(MOUSE_OR_TRACKPAD);
+  private readonly mouseFirst = mediaMatches(MOUSE_FIRST);
   private readonly hasPressedKey = realKeyPressed();
 
   readonly blocker = computed<PlayBlocker | null>(() => {
     if (!this.largeEnough() && this.isHandheld()) return 'small screen';
-    return this.hasPointer() || this.hasPressedKey() ? null : 'no keyboard';
+    return this.mouseFirst() || this.hasPressedKey() ? null : 'no keyboard';
   });
   readonly canPlay = computed(() => this.blocker() === null);
 

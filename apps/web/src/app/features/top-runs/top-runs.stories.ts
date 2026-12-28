@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { cx, css } from 'styled-system/css';
 import { failsOnce, startOver } from '../../../stories/fails-once';
-import { ON_A_PHONE, onPaper } from '../../../stories/galaxy';
+import { ON_A_PHONE } from '../../../stories/galaxy';
 import {
   HIGHSCORE_BELOW_THE_LIST,
   HIGHSCORE_FULL_LEADERBOARD,
@@ -18,7 +18,7 @@ import {
   SURVIVAL_SEASONS,
   SURVIVAL_TWO_SEASONS,
 } from '../../../stories/sample-data';
-import { withGuestBest } from '../../../stories/solo-lobby';
+import { showsRowsToCome, withGuestBest } from '../../../stories/solo-lobby';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { withToaster } from '../../../stories/toaster';
 import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
@@ -107,7 +107,7 @@ export const YouAreJustOutsideTheTopTen: Story = {
   decorators: [showing(withYouAt(12, SURVIVAL_FULL_LEADERBOARD))],
   play: async ({ canvas }) => {
     const you = await canvas.findByText('Zytronik');
-    const list = canvas.getByRole('list', { name: 'Deepest runs' });
+    const list = await canvas.findByRole('list', { name: 'Deepest runs' });
     await expect(within(list).getAllByRole('listitem')).toHaveLength(10);
     await expect(you.closest('[aria-current]')).toHaveTextContent(/^\s*12/);
     await expect(you.closest('li')).toBeNull();
@@ -128,7 +128,7 @@ export const OneAfterAnother: Story = {
   decorators: [showing(SURVIVAL_FULL_LEADERBOARD)],
   play: async ({ canvas }) => {
     await canvas.findByText('simitomorrow');
-    const rows = within(canvas.getByRole('list')).getAllByRole('listitem');
+    const rows = within(canvas.getByRole('list', { busy: false })).getAllByRole('listitem');
     const seen = (): number[] => rows.map((row) => Number(getComputedStyle(row).opacity));
     await waitFor(() => {
       const [first, last] = [seen()[0], seen().at(-1)];
@@ -143,7 +143,7 @@ export const NobodyYet: Story = {
   decorators: [showing({ entries: [], you: null })],
   play: async ({ canvas }) => {
     await canvas.findByText('No runs yet. Be the first!');
-    await expect(canvas.queryByRole('list', { name: 'Deepest runs' })).toBeNull();
+    await waitFor(() => expect(canvas.queryByRole('list', { name: 'Deepest runs' })).toBeNull());
   },
 };
 export const AnotherSeason: Story = {
@@ -185,9 +185,9 @@ export const GuestsOwnRuns: Story = {
 };
 export const Loading: Story = {
   decorators: [showing(PENDING)],
-  play: async ({ canvas }) => {
-    await canvas.findByRole('status', { name: 'Loading the leaderboard' });
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(10);
+  play: async (context) => {
+    const { canvas } = context;
+    await showsRowsToCome(context);
     await expect(canvas.getByRole('combobox', { name: 'Players' })).not.toHaveAttribute(
       'aria-busy',
     );
@@ -207,7 +207,7 @@ export const LoadingAnotherList: Story = {
   play: async ({ canvas }) => {
     await canvas.findByText('simitomorrow');
     await pick(canvas, 'Players', 'Me');
-    await expect(canvas.getByRole('list', { name: 'Deepest runs' })).toHaveAttribute(
+    await expect(await canvas.findByRole('list', { name: 'Deepest runs' })).toHaveAttribute(
       'aria-busy',
       'true',
     );
@@ -228,11 +228,11 @@ export const LoadingAfterAnEmptyList: Story = {
       },
     }),
   ],
-  play: async ({ canvas }) => {
+  play: async (context) => {
+    const { canvas } = context;
     await canvas.findByText('No runs yet. Be the first!');
     await pick(canvas, 'Players', 'Me');
-    await canvas.findByRole('status', { name: 'Loading the leaderboard' });
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(10);
+    await showsRowsToCome(context);
   },
 };
 export const SwitchingLists: Story = {
@@ -288,9 +288,13 @@ export const TryingAgain: Story = {
 };
 const onACard: Partial<Story> = {
   render: () => ({
-    props: { color: PLANET_COLORS.sprint },
+    props: { card: cx(PLANET_COLORS.sprint, WIDE_SPACE), fill: css({ flex: '1', minH: '0' }) },
     template: `
-      <app-top-runs mode="sprint" heading="Fastest sprints" look="podium" [class]="color" />
+      <div data-galaxy>
+        <div data-paper [class]="card">
+          <app-top-runs mode="sprint" heading="Fastest sprints" look="podium" [class]="fill" />
+        </div>
+      </div>
     `,
   }),
 };
@@ -299,7 +303,7 @@ function sprints(board: unknown): Story['decorators'] {
     storyApp({
       api: { 'GET solo/sprint/seasons': SPRINT_SEASONS, 'GET solo/sprint/leaderboard': board },
     }),
-    ...onPaper,
+    ...withToaster,
   ];
 }
 export const Podium: Story = {
@@ -308,6 +312,7 @@ export const Podium: Story = {
   play: async ({ canvas }) => {
     const you = (await canvas.findByText('Zytronik')).closest('[aria-current]');
     await expect(you).toHaveTextContent(/^\s*6.* bps.* ago.*0:50\.162/);
+    await expect((await canvas.findByRole('list')).clientHeight).toBeGreaterThan(300);
   },
 };
 export const PodiumFocusOnYourRow: Story = {
@@ -358,10 +363,7 @@ export const PodiumOnAPhone: Story = {
 export const PodiumLoading: Story = {
   ...onACard,
   decorators: sprints(PENDING),
-  play: async ({ canvas }) => {
-    await canvas.findByRole('status', { name: 'Loading the leaderboard' });
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(10);
-  },
+  play: showsRowsToCome,
 };
 export const PodiumNotLoaded: Story = {
   ...onACard,
@@ -412,7 +414,7 @@ export const PlanetsOnlyYourRun: Story = {
   decorators: scores({ entries: [{ ...HIGHSCORE_BELOW_THE_LIST.you, rank: 1 }], you: null }),
   play: async ({ canvas, canvasElement }) => {
     await canvas.findByRole('link', { name: 'Zytronik' });
-    const list = canvas.getByRole('list', { name: 'Highest scores' });
+    const list = await canvas.findByRole('list', { name: 'Highest scores' });
     const planet = canvasElement.querySelector('li app-ball')!;
     const ring = Math.max(
       ...[...getComputedStyle(planet).boxShadow.matchAll(/([\d.]+)px/g)].map(([, px]) =>
@@ -441,7 +443,7 @@ export const PlanetsLoadingAnotherList: Story = {
   play: async ({ canvas }) => {
     await canvas.findByText('#1');
     await pick(canvas, 'Players', 'Me');
-    await expect(canvas.getByRole('list', { name: 'Highest scores' })).toHaveAttribute(
+    await expect(await canvas.findByRole('list', { name: 'Highest scores' })).toHaveAttribute(
       'aria-busy',
       'true',
     );
@@ -489,7 +491,7 @@ export const PlanetsOnlyOneRun: Story = {
   decorators: scores({ entries: HIGHSCORE_FULL_LEADERBOARD.entries.slice(0, 1), you: null }),
   play: async ({ canvas }) => {
     await canvas.findByText('#1');
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(1);
+    await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(1));
   },
 };
 export const PlanetsNoReplay: Story = {
@@ -519,10 +521,7 @@ export const PlanetsOnAPhone: Story = {
 export const PlanetsLoading: Story = {
   ...onPlanets,
   decorators: scores(PENDING),
-  play: async ({ canvas }) => {
-    await canvas.findByRole('status', { name: 'Loading the leaderboard' });
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(10);
-  },
+  play: showsRowsToCome,
 };
 export const PlanetsNotLoaded: Story = {
   ...onPlanets,

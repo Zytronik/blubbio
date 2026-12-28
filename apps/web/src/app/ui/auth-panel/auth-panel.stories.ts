@@ -9,10 +9,10 @@ const meta: Meta<AuthPanel> = {
   parameters: { layout: 'fullscreen' },
   args: { title: 'Welcome!' },
   render: (args) => ({
-    props: { ...args, styles: AUTH_STYLES },
+    props: { ...args, form: AUTH_STYLES },
     template: `
       <app-auth-panel [title]="title">
-        <p [class]="styles.text">Enter your username to log in or to claim it.</p>
+        <p [class]="form.text">Enter your username to log in or to claim it.</p>
         <button type="button" appButton [block]="true">Continue</button>
       </app-auth-panel>
     `,

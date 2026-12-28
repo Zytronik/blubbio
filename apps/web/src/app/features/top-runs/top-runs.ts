@@ -10,13 +10,11 @@ import { soloStandings } from '../../core/game/solo-standings';
 import { arrivals } from '../../core/motion/arrivals';
 import { PlayerName } from '../player-name/player-name';
 import { Ball } from '../../ui/ball/ball';
+import { RunsToCome, TOP } from '../../ui/runs-to-come/runs-to-come';
 import { TextSelect } from '../../ui/text-select/text-select';
 import { TryAgain } from '../../ui/try-again/try-again';
 import { WatchLink } from './ui/watch-link/watch-link';
 import { LEADERBOARD, LOOKS, detail } from './looks';
-
-const TOP = 10;
-const NOT_LOADED = Array.from({ length: TOP }, () => null);
 
 interface Details {
   detail: string;
@@ -39,7 +37,7 @@ const DETAILS: Readonly<Record<SoloMode, (entry: SoloLeaderboardEntry) => Detail
 @Component({
   selector: 'app-top-runs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Ball, NgTemplateOutlet, PlayerName, TextSelect, TryAgain, WatchLink],
+  imports: [Ball, NgTemplateOutlet, PlayerName, RunsToCome, TextSelect, TryAgain, WatchLink],
   host: {
     role: 'region',
     'aria-labelledby': 'top-runs',
@@ -85,33 +83,29 @@ const DETAILS: Readonly<Record<SoloMode, (entry: SoloLeaderboardEntry) => Detail
         <span [class]="styles.hidden" role="status" aria-label="Loading the leaderboard"></span>
       }
       <div [class]="styles.boards">
-        @for (board of [shown()]; track board) {
+        @for (board of boards(); track board) {
           <div
             [class]="belowTheList() ? shape().boardAndYou : shape().board"
             [attr.data-waiting]="switching() || null"
-            [animate.leave]="board ? styles.leaving : ''"
+            [animate.leave]="styles.leaving"
           >
             <ol
               role="list"
               aria-labelledby="top-runs"
-              [attr.aria-busy]="!entries() || switching() || null"
+              [attr.aria-busy]="switching() || null"
               [class]="shape().list"
             >
-              @for (entry of rows(); track $index) {
+              @for (entry of entries(); track $index) {
                 <li [class]="placeOf($index)" [style.--after]="arrival($index)">
-                  @if (entry) {
-                    <ng-container
-                      [ngTemplateOutlet]="onAPlanet($index) ? planet : run"
-                      [ngTemplateOutletContext]="{ $implicit: entry }"
-                    />
-                  } @else {
-                    <div [class]="onAPlanet($index) ? styles.planetToCome : shape().run"></div>
-                  }
+                  <ng-container
+                    [ngTemplateOutlet]="onAPlanet($index) ? planet : run"
+                    [ngTemplateOutletContext]="{ $implicit: entry }"
+                  />
                 </li>
               }
             </ol>
             @if (belowTheList(); as you) {
-              <div [class]="shape().otherPlaces" [style.--after]="arrival(rows().length)">
+              <div [class]="shape().otherPlaces" [style.--after]="arrival(entries()!.length)">
                 <ng-container
                   [ngTemplateOutlet]="run"
                   [ngTemplateOutletContext]="{ $implicit: you }"
@@ -119,6 +113,8 @@ const DETAILS: Readonly<Record<SoloMode, (entry: SoloLeaderboardEntry) => Detail
               </div>
             }
           </div>
+        } @empty {
+          <app-runs-to-come [look]="shape()" [animate.leave]="styles.leaving" />
         }
       </div>
     }
@@ -182,10 +178,7 @@ export class TopRuns {
   protected readonly switching = computed(
     () => this.shown() !== undefined && this.standings.board.isLoading(),
   );
-  protected readonly rows = computed(() => {
-    const entries = this.entries();
-    return entries?.length ? entries : NOT_LOADED;
-  });
+  protected readonly boards = computed(() => (this.entries()?.length ? [this.shown()] : []));
   protected readonly belowTheList = computed(
     () =>
       this.shown()?.you ??
@@ -209,12 +202,6 @@ export class TopRuns {
       layerStyle: 'planetRing',
       '--sizes-hard-shadow': { base: '6px', _wide: 'calc(var(--stage) * 10)' },
       '--planet': '{colors.sky.star}',
-    }),
-    planetToCome: css({
-      rounded: 'full',
-      borderWidth: 'thick',
-      borderStyle: 'solid',
-      borderColor: 'sky.line',
     }),
     onPlanet: css({
       gridArea: '1 / 1',
@@ -249,14 +236,6 @@ export class TopRuns {
       stageW: 96,
       textAlign: 'end',
     }),
-    boards: css({
-      display: 'grid',
-      gridTemplateColumns: 'minmax(0, 1fr)',
-      gridTemplateRows: { _wide: 'minmax(0, 1fr)' },
-      flex: { _wide: '1' },
-      minH: '0',
-    }),
-    leaving: css({ animation: 'fadeOut', pointerEvents: 'none' }),
     hidden: css({ srOnly: true }),
   };
 

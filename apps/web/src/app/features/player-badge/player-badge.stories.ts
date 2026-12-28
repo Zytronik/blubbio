@@ -1,9 +1,14 @@
 import { inject, provideAppInitializer } from '@angular/core';
-import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular-vite';
+import {
+  applicationConfig,
+  type Meta,
+  type StoryContext,
+  type StoryObj,
+} from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { css } from 'styled-system/css';
 import { failsOnce, startOver } from '../../../stories/fails-once';
-import { ON_A_PHONE } from '../../../stories/galaxy';
+import { ON_A_PHONE, sameHeight } from '../../../stories/galaxy';
 import {
   LONG_NAMED_ADMIN,
   NOTICES,
@@ -44,6 +49,18 @@ type Story = StoryObj<PlayerBadge>;
 
 let openProfile: OpenProfile;
 
+async function hasOneHeight({
+  canvas,
+  canvasElement,
+}: Pick<StoryContext, 'canvas' | 'canvasElement'>): Promise<void> {
+  await canvas.findByText(new RegExp(String(STANDING.rating)));
+  const badge = canvas.getByRole('link', { name: 'Your profile' }).parentElement!;
+  await sameHeight([canvas.getByRole('link', { name: 'Notifications' }), badge]);
+  await expect(badge.scrollHeight).toBeLessThanOrEqual(badge.clientHeight);
+  const picture = canvasElement.querySelector('app-avatar')!;
+  await expect(picture.getBoundingClientRect().height).toBeLessThan(badge.clientHeight);
+}
+
 export const Ranked: Story = {
   decorators: [
     storyApp({
@@ -77,6 +94,14 @@ export const Unranked: Story = {
 };
 export const Admin: Story = {
   decorators: [storyApp({ session: 'admin', api: { 'GET profiles/Zytronik': RANKED } })],
+  play: hasOneHeight,
+};
+export const LargeBrowserText: Story = {
+  ...Admin,
+  beforeEach: () => {
+    document.documentElement.style.fontSize = '24px';
+    return () => document.documentElement.style.removeProperty('font-size');
+  },
 };
 export const LongNameOnAPhone: Story = {
   globals: ON_A_PHONE,
@@ -91,6 +116,7 @@ export const LongNameOnAPhone: Story = {
     await canvas.findByText(new RegExp(String(STANDING.rating)));
     const picture = canvasElement.querySelector('app-avatar img')?.getBoundingClientRect();
     await expect(picture?.width).toBeCloseTo(picture?.height ?? 0, 0);
+    await hasOneHeight({ canvas, canvasElement });
     const bell = canvas.getByRole('link', { name: 'Notifications' });
     await waitFor(() => expect(bell.getBoundingClientRect().left).toBeGreaterThanOrEqual(0));
     const profile = canvas.getByRole('link', { name: 'Your profile' });
@@ -146,6 +172,12 @@ export const Loading: Story = {
 };
 
 export const NotLoaded: Story = {
+  decorators: [storyApp({ api: { 'GET profiles/Zytronik': new ApiError(503, 'Back soon.') } })],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'try again' });
+  },
+};
+export const LoadedOnTheSecondTry: Story = {
   beforeEach: startOver,
   decorators: [
     storyApp({
@@ -161,7 +193,7 @@ export const NotLoaded: Story = {
 };
 export const LoadedOnReturn: Story = {
   beforeEach: startOver,
-  decorators: NotLoaded.decorators,
+  decorators: LoadedOnTheSecondTry.decorators,
   play: async ({ canvas }) => {
     await canvas.findByRole('button', { name: 'try again' });
     galaxy?.show('welcome');
@@ -186,7 +218,7 @@ export const TryingAgain: Story = {
     await expect(retry).toHaveFocus();
   },
 };
-export const BesideBackOnAPhone: Story = {
+export const RoomForBackOnAPhone: Story = {
   globals: ON_A_PHONE,
   parameters: { layout: 'fullscreen' },
   decorators: [storyApp({ session: 'admin', api: { 'GET profiles/Zytronik': RANKED } })],
