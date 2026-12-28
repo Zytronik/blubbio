@@ -463,6 +463,7 @@ export const AMouseMovingWhileTheyLand: Story = {
   play: async ({ canvas }) => {
     const list = await canvas.findByRole('list', { name: 'Open rooms' });
     await everyRoomArrived(canvas);
+    galaxy!.show('rooms');
     const [room] = within(list).getAllByRole('link');
     const orbit = room!
       .getAnimations({ subtree: true })
