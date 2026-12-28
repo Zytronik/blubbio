@@ -4,11 +4,11 @@ import {
   STANDING,
   TOP_STANDING,
   UNRANKED_STANDING,
-} from '../../../stories/sample-data';
+} from '../../../../../stories/sample-data';
 import { RankedStanding } from './ranked-standing';
 
 const meta: Meta<RankedStanding> = {
-  title: 'Features/Ranked standing',
+  title: 'Pages/Profile/Features/Ranked standing',
   component: RankedStanding,
 };
 export default meta;

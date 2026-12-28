@@ -5,22 +5,22 @@ import type { Ms } from '@blubbio/game';
 import type { BySeat, IsoTime } from './units';
 
 export const RANKS = [
-  { id: 'e_minus', glyph: 'ε', name: 'E-', top: 100 },
-  { id: 'e_plus', glyph: 'Ε', name: 'E+', top: 95 },
-  { id: 'd_minus', glyph: 'δ', name: 'D-', top: 90 },
-  { id: 'd_plus', glyph: 'Δ', name: 'D+', top: 84 },
-  { id: 'c_minus', glyph: 'γ', name: 'C-', top: 78 },
-  { id: 'c_plus', glyph: 'Γ', name: 'C+', top: 70 },
-  { id: 'b_minus', glyph: 'β', name: 'B-', top: 62 },
-  { id: 'b_plus', glyph: 'Β', name: 'B+', top: 54 },
-  { id: 'a_minus', glyph: 'α', name: 'A-', top: 46 },
-  { id: 'a_plus', glyph: 'Α', name: 'A+', top: 38 },
-  { id: 's_minus', glyph: 'σ', name: 'S-', top: 30 },
-  { id: 's_plus', glyph: 'Σ', name: 'S+', top: 23 },
-  { id: 'w_minus', glyph: 'ω', name: 'W-', top: 17 },
-  { id: 'w_plus', glyph: 'Ω', name: 'W+', top: 11 },
-  { id: 'p_minus', glyph: 'π', name: 'P-', top: 5 },
-  { id: 'p_plus', glyph: 'Π', name: 'P+', top: 1 },
+  { id: 'e_minus', spoken: 'small epsilon', top: 100 },
+  { id: 'e_plus', spoken: 'capital Epsilon', top: 95 },
+  { id: 'd_minus', spoken: 'small delta', top: 90 },
+  { id: 'd_plus', spoken: 'capital Delta', top: 84 },
+  { id: 'c_minus', spoken: 'small gamma', top: 78 },
+  { id: 'c_plus', spoken: 'capital Gamma', top: 70 },
+  { id: 'b_minus', spoken: 'small beta', top: 62 },
+  { id: 'b_plus', spoken: 'capital Beta', top: 54 },
+  { id: 'a_minus', spoken: 'small alpha', top: 46 },
+  { id: 'a_plus', spoken: 'capital Alpha', top: 38 },
+  { id: 's_minus', spoken: 'small sigma', top: 30 },
+  { id: 's_plus', spoken: 'capital Sigma', top: 23 },
+  { id: 'w_minus', spoken: 'small omega', top: 17 },
+  { id: 'w_plus', spoken: 'capital Omega', top: 11 },
+  { id: 'p_minus', spoken: 'small pi', top: 5 },
+  { id: 'p_plus', spoken: 'capital Pi', top: 1 },
 ] as const;
 export type RankId = (typeof RANKS)[number]['id'];
 
@@ -88,6 +88,13 @@ export interface RankedStanding {
   played: number;
   won: number;
 }
+
+export interface RankedPace {
+  bubblesPerSecond: number | null;
+  attackPerMinute: number | null;
+}
+
+export interface OwnRankedStanding extends RankedStanding, RankedPace {}
 
 export function standingOf(
   { rating, deviation }: { rating: number; deviation: number },
@@ -163,6 +170,7 @@ export interface RankedClientEvents {
 
 export interface RankedServerEvents {
   'ranked:status': (status: RankedQueueStatus) => void;
+  'ranked:queue': (waited: Ms | null) => void;
   'ranked:found': (found: RankedMatchFound) => void;
   'ranked:result': (result: RankedResult) => void;
 }
@@ -171,7 +179,7 @@ export interface RankedLeaderboardQuery {
   scope: LeaderboardScope;
 }
 
-export interface RankedLeaderboardEntry {
+export interface RankedLeaderboardEntry extends RankedPace {
   place: number;
   player: PlayerCard;
   rating: number;

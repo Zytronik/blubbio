@@ -23,6 +23,7 @@ export const animationStyles = defineAnimationStyles({
         'flyOut {durations.flight} {easings.flight} var(--after, 0s) backwards, untouchable {durations.flight} linear var(--after, 0s) backwards',
     },
   },
+  appear: { value: { animation: 'fadeIn {durations.pick} steps(1) backwards' } },
   flyBack: { value: { animation: 'flyBack {durations.flight} {easings.flight} both' } },
   sweepIn: {
     value: {
@@ -42,6 +43,7 @@ export const animationStyles = defineAnimationStyles({
   glideRight: {
     value: { animation: 'glideRight {durations.pick} {easings.glide} var(--after, 0s) backwards' },
   },
+  signal: { value: { animation: 'signal 2.4s ease-out var(--after, 0s) infinite backwards' } },
   pulse: { value: { animation: 'pulse 3s ease-in-out {durations.flight} infinite' } },
   drift: { value: { animation: 'float var(--float-time) ease-in-out 1s infinite' } },
   sway: { value: { animation: 'tilt var(--float-time) ease-in-out infinite' } },

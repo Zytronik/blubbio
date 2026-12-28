@@ -31,11 +31,11 @@ import type {
   LiveSolo,
   ProfileRecords,
   PublicProfile,
-  RankedGame,
   RankedLeaderboardEntry,
   RankedMatchFound,
   RankedPlayer,
-  RankedStanding,
+  OwnRankedStanding,
+  RankedPace,
   Role,
   RunningGame,
   SoloLeaderboard,
@@ -734,7 +734,10 @@ export const NEWS: NewsItem[] = [
   },
 ];
 
-export const STANDING: RankedStanding = {
+const PACE: RankedPace = { bubblesPerSecond: 1.42, attackPerMinute: 28.4 };
+
+export const STANDING: OwnRankedStanding = {
+  ...PACE,
   rating: 1512,
   deviation: 64,
   unranked: false,
@@ -749,7 +752,7 @@ export const STANDING: RankedStanding = {
   won: 21,
 };
 
-export const UNRANKED_STANDING: RankedStanding = {
+export const UNRANKED_STANDING: OwnRankedStanding = {
   ...STANDING,
   rating: 1688,
   deviation: 241,
@@ -765,7 +768,7 @@ export const UNRANKED_STANDING: RankedStanding = {
   wasRanked: false,
 };
 
-export const RETURNING_STANDING: RankedStanding = {
+export const RETURNING_STANDING: OwnRankedStanding = {
   ...UNRANKED_STANDING,
   rating: 1540,
   deviation: 203,
@@ -778,7 +781,7 @@ export const RETURNING_STANDING: RankedStanding = {
   wasRanked: true,
 };
 
-export const TOP_STANDING: RankedStanding = {
+export const TOP_STANDING: OwnRankedStanding = {
   ...STANDING,
   rating: 2286,
   deviation: 52,
@@ -811,39 +814,67 @@ export const MATCH_FOUND: RankedMatchFound = {
   firstWinChance: 0.41,
 };
 
-export const RANKED_GAMES: RankedGame[] = [
+export const RANKED_LEADERBOARD: RankedLeaderboardEntry[] = [
   {
-    gameId: 'game-r1',
-    opponent: GAINZ,
-    won: true,
-    score: [2, 1],
-    change: 14,
-    playedAt: minutesAgo(12),
+    place: 1,
+    player: QUEEN,
+    rating: 2286,
+    rank: 'p_plus',
+    played: 412,
+    won: 301,
+    bubblesPerSecond: 1.84,
+    attackPerMinute: 41.5,
   },
   {
-    gameId: 'game-r2',
-    opponent: QUEEN,
-    won: false,
-    score: [0, 2],
-    change: -11,
-    playedAt: minutesAgo(40),
+    place: 2,
+    player: GAINZ,
+    rating: 2101,
+    rank: 'p_minus',
+    played: 198,
+    won: 120,
+    bubblesPerSecond: 1.84,
+    attackPerMinute: 41.5,
   },
   {
-    gameId: 'game-r3',
-    opponent: null,
-    won: true,
-    score: [2, 0],
-    change: 9,
-    playedAt: minutesAgo(60 * 26),
+    place: 3,
+    player: SIMI,
+    rating: 1844,
+    rank: 'w_minus',
+    played: 77,
+    won: 41,
+    bubblesPerSecond: 1.84,
+    attackPerMinute: 41.5,
+  },
+  {
+    place: 4,
+    player: POPCORN,
+    rating: 1512,
+    rank: 'b_plus',
+    played: 38,
+    won: 21,
+    bubblesPerSecond: 1.84,
+    attackPerMinute: 41.5,
   },
 ];
 
-export const RANKED_LEADERBOARD: RankedLeaderboardEntry[] = [
-  { place: 1, player: QUEEN, rating: 2286, rank: 'p_plus', played: 412, won: 301 },
-  { place: 2, player: GAINZ, rating: 2101, rank: 'p_minus', played: 198, won: 120 },
-  { place: 3, player: SIMI, rating: 1844, rank: 'w_minus', played: 77, won: 41 },
-  { place: 4, player: POPCORN, rating: 1512, rank: 'b_plus', played: 38, won: 21 },
-];
+const TOP_RANKS = ['p_plus', 'p_minus', 'w_plus', 'w_minus'] as const;
+
+export const RANKED_FULL_LEADERBOARD: RankedLeaderboardEntry[] = DEEP_RUNS.map(
+  ([username], index) => ({
+    bubblesPerSecond: 2.31 - index * 0.09,
+    attackPerMinute: 64 - index * 3.4,
+    place: index + 1,
+    player: { ...GAINZ, id: `ranked-${index}`, username },
+    rating: 2286 - index * 61,
+    rank: TOP_RANKS[Math.floor(index / 2)] ?? 's_plus',
+    played: 412 - index * 31,
+    won: 301 - index * 24,
+  }),
+);
+
+export const RANKED_BELOW_THE_LIST = RANKED_FULL_LEADERBOARD.filter(
+  ({ player }) => player.username !== 'Zytronik',
+).map((entry, index) => ({ ...entry, place: index + 1 }));
 
 export const WIKI_SETTINGS = {
   'GET game-settings/highscore': HIGHSCORE_MODE_SETTINGS,

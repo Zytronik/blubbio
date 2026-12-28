@@ -4,8 +4,8 @@ import type { GalaxyView, SkyBody, Spot } from './galaxy';
 type Shape = 'wide' | 'narrow';
 
 type Stop = Readonly<Record<Shape, Spot>> & { gone?: true };
-type RoomView = 'rooms' | 'room';
-type MenuView = Exclude<GalaxyView, SoloMode | RoomView>;
+type InMultiplayer = 'rooms' | 'room' | 'ranked';
+type MenuView = Exclude<GalaxyView, SoloMode | InMultiplayer>;
 type Spots = Readonly<Record<MenuView, Stop> & Partial<Record<GalaxyView, Stop>>>;
 
 export const CLOSE_UPS: Readonly<Record<SoloMode, Spot>> = {
@@ -18,7 +18,7 @@ export const HOME_SIZE = 260;
 
 type Bodies = Readonly<
   Record<Exclude<SkyBody, SoloMode>, Spots> &
-    Record<SoloMode, Readonly<Record<Exclude<GalaxyView, RoomView>, Stop>>>
+    Record<SoloMode, Readonly<Record<Exclude<GalaxyView, InMultiplayer>, Stop>>>
 >;
 
 const ROOMS_CLUSTER: Spot = { x: 670, y: 540, size: 220 };
@@ -46,6 +46,10 @@ export const BODIES: Bodies = {
       narrow: { x: -400, y: 160, size: 400 },
       gone: true,
     },
+    ranked: {
+      wide: { x: 500, y: 1655, size: 1760 },
+      narrow: { x: 330, y: 200, size: 110 },
+    },
   },
   rooms: {
     welcome: {
@@ -68,6 +72,11 @@ export const BODIES: Bodies = {
     rooms: {
       wide: ROOMS_CLUSTER,
       narrow: { x: 195, y: 420, size: 500 },
+      gone: true,
+    },
+    ranked: {
+      wide: { x: 1700, y: 900, size: 370 },
+      narrow: { x: 560, y: 300, size: 120 },
       gone: true,
     },
   },
@@ -255,8 +264,8 @@ export const ORBITS: readonly Orbits[] = [
   },
 ];
 
-function isRoomView(view: GalaxyView): view is RoomView {
-  return view === 'rooms' || view === 'room';
+function isInMultiplayer(view: GalaxyView): view is InMultiplayer {
+  return view === 'rooms' || view === 'room' || view === 'ranked';
 }
 
 function perView<T>(at: (view: GalaxyView) => T): Readonly<Record<GalaxyView, T>> {
@@ -267,6 +276,7 @@ function perView<T>(at: (view: GalaxyView) => T): Readonly<Record<GalaxyView, T>
     multi: at('multi'),
     rooms: at('rooms'),
     room: at('room'),
+    ranked: at('ranked'),
     sprint: at('sprint'),
     highscore: at('highscore'),
     survival: at('survival'),
@@ -305,6 +315,11 @@ export const BACKDROPS: Readonly<Record<GalaxyView, Backdrop>> = {
     farStars: 'translate(1%, 2%) scale(2.1)',
     nearStars: 'translate(3%, 4%) scale(4)',
     horizon: 'translateY(400%)',
+  },
+  ranked: {
+    farStars: 'translate(4%, -4%) scale(1.7)',
+    nearStars: 'translate(12%, -10%) scale(3)',
+    horizon: 'translateY(100%)',
   },
   sprint: {
     farStars: 'translate(-2%, -10%) scale(1.7)',
@@ -357,6 +372,7 @@ export const LAYERS = {
   multi: layerOf('multi', zoomedAt(20, 29, 0.2), {
     rooms: zoomedAt(46.5, 60, 4),
     room: zoomedAt(46.5, 60, 4),
+    ranked: zoomedAt(16.7, 51.8, 2),
   }),
 } as const;
 
@@ -380,7 +396,7 @@ type Place = Readonly<Record<'--wide' | '--narrow' | 'opacity', string>>;
 export function placeOf(spots: Spots, drawn: number): Readonly<Record<GalaxyView, Place>> {
   return perView((view) => {
     const { wide, narrow, gone } =
-      spots[view] ?? (isRoomView(view) ? (spots.rooms ?? spots.multi) : spots.solo);
+      spots[view] ?? (isInMultiplayer(view) ? (spots.rooms ?? spots.multi) : spots.solo);
     return {
       '--wide': move(wide, drawn),
       '--narrow': move(narrow, drawn),
@@ -408,9 +424,9 @@ export const SMALL_ROOMS: Readonly<Record<RoomKind, Record<'resting' | 'picked',
 };
 export const PICKED_IN_A_GROUP = 1.2;
 
-export function smallRoomInTheMenu(kind: RoomKind): Spot {
-  const unit = (ROOMS_CLUSTER.size * PICKED_IN_A_GROUP) / 100;
-  const { x, y, size } = SMALL_ROOMS[kind].picked;
+export function smallRoomInTheMenu(kind: RoomKind, look: 'resting' | 'picked'): Spot {
+  const unit = (ROOMS_CLUSTER.size * (look === 'picked' ? PICKED_IN_A_GROUP : 1)) / 100;
+  const { x, y, size } = SMALL_ROOMS[kind][look];
   return { x: ROOMS_CLUSTER.x + x * unit, y: ROOMS_CLUSTER.y + y * unit, size: size * unit };
 }
 
@@ -469,7 +485,7 @@ export function sceneOf(mode: SoloMode): Readonly<Record<GalaxyView, ScenePlace>
       const scale = (size / closeUp.size) * (open ? 1 : FAR_OFF);
       return `translate(${units(x - closeUp.x)}, ${units(y - closeUp.y)}) scale(${scale})`;
     };
-    const { wide, narrow } = BODIES[mode][isRoomView(view) ? 'multi' : view];
+    const { wide, narrow } = BODIES[mode][isInMultiplayer(view) ? 'multi' : view];
     return {
       '--wide': around(wide),
       '--narrow': around(narrow),
@@ -595,6 +611,22 @@ export const CONSTELLATIONS: readonly Constellation[] = [
       [0, 40],
     ],
     line: '0,0 80,40 40,20 80,0 0,40',
+  },
+  {
+    name: 'The crown',
+    view: 'ranked',
+    x: 644,
+    y: 84,
+    stars: [
+      [0, 8],
+      [16, 28],
+      [32, 0],
+      [48, 28],
+      [64, 8],
+      [56, 48],
+      [8, 48],
+    ],
+    line: '0,8 16,28 32,0 48,28 64,8 56,48 8,48 0,8',
   },
   {
     name: 'Bounce',

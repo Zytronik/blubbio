@@ -1,10 +1,5 @@
-import {
-  componentWrapperDecorator,
-  moduleMetadata,
-  type Meta,
-  type StoryObj,
-} from '@storybook/angular-vite';
-import { expect, waitFor } from 'storybook/test';
+import { type Meta, type StoryObj } from '@storybook/angular-vite';
+import { expect, fireEvent, waitFor } from 'storybook/test';
 import {
   GALAXY_PAGE,
   IN_A_LOW_WINDOW,
@@ -19,7 +14,6 @@ import { IN_THE_QUEUE } from '../../../stories/ranked-queue';
 import { PROFILE, STANDING } from '../../../stories/sample-data';
 import { ROOMS } from '../../../stories/sample-rooms';
 import { ApiError, storyApp } from '../../../stories/story-app';
-import { RankedQueue } from '../../features/ranked-queue/ranked-queue';
 import { MultiMenuPage } from './multi-menu-page';
 
 const API = { 'GET profiles/Zytronik': { ...PROFILE, ranked: STANDING } };
@@ -65,6 +59,16 @@ export const RoomsPicked: Story = {
     );
   },
 };
+export const AMouseMovingOnTheWayIn: Story = {
+  decorators: [storyApp(LIVE)],
+  play: async ({ canvas }) => {
+    const rooms = await canvas.findByRole('link', { name: /^Rooms/ });
+    await fireEvent.pointerMove(rooms, { pointerType: 'mouse' });
+    await new Promise(requestAnimationFrame);
+    await expect(canvas.getByRole('heading', { name: 'Ranked' })).toBeInTheDocument();
+    await canvas.findByRole('heading', { name: 'Rooms' }, { timeout: 3000 });
+  },
+};
 export const Guest: Story = { decorators: [storyApp({ ...LIVE, session: 'guest' })] };
 export const CountsLoading: Story = {
   decorators: [storyApp({ api: API })],
@@ -101,12 +105,10 @@ export const RoomsInALowWindow: Story = {
 export const WaitingForARankedMatch: Story = {
   globals: ON_A_PHONE,
   decorators: [
-    componentWrapperDecorator((story) => `${story}<app-ranked-queue />`),
-    moduleMetadata({ imports: [RankedQueue] }),
     storyApp({ ...IN_THE_QUEUE, api: API, socket: { ...LIVE.socket, ...IN_THE_QUEUE.socket } }),
   ],
   play: async ({ canvas }) => {
-    const bar = (await canvas.findByRole('button', { name: /leave/i })).closest('[role=status]')!;
+    const bar = (await canvas.findByRole('status')).closest('[data-galaxy]')!;
     const go = canvas.getByRole('link', { name: 'Open Ranked' });
     await waitFor(() => {
       scrollTo(0, document.documentElement.scrollHeight);

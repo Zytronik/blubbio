@@ -196,6 +196,10 @@ Point at a box, or tap it, to play it.
   <Playing {...arrives('sweepIn', { '--way': 1 })} note="next page of rooms" />
   <Playing {...arrives('unfold')} note="a room’s name and moons" />
   <Playing
+    {...arrives('appear')}
+    note="the room you come back from, once its planet has flown home"
+  />
+  <Playing
     {...arrives('flyOut', { '--from': '-60px 20px', '--from-scale': 0.3 })}
     note="rooms, out of the menu’s small ones"
   />
@@ -265,6 +269,11 @@ Point at a box, or tap it, to play it.
     style={{ '--turn': '8s' }}
   />
   <Always name="pulse" note="the black hole" className={css({ animationStyle: 'pulse' })} />
+  <Always
+    name="signal"
+    note="searching for a match"
+    className={css({ animationStyle: 'signal' })}
+  />
   <Always name="twinkle" note="stars" style={{ animation: 'var(--animations-twinkle)' }} />
   <Always name="spin" note="loading" style={{ animation: 'var(--animations-spin)' }}>
     <div

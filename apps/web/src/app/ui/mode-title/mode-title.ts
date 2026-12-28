@@ -16,7 +16,7 @@ const overline = css.raw({ textStyle: 'galaxy.overline', layerStyle: 'muted' });
 })
 export class ModeTitle {
   readonly menu = input.required<string>();
-  readonly name = input.required<SoloMode | 'rooms'>();
+  readonly name = input.required<SoloMode | 'rooms' | 'ranked'>();
 
   protected readonly styles = {
     root: css(PAGE_TITLE, { insetBlockStart: { _wide: 'modeTitleTop' } }),
@@ -30,6 +30,7 @@ export class ModeTitle {
       }),
       survival: css(overline),
       rooms: css(overline),
+      ranked: css(overline),
     },
     name: css({ textStyle: 'galaxy.mode', layerStyle: 'planetTitle' }),
   };

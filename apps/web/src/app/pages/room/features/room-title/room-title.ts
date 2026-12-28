@@ -24,16 +24,17 @@ export interface AboutRoom {
   host: { '[class]': 'styles.root' },
   template: `
     <p [class]="styles.overline">
-      {{ modeName(about().mode) }} · {{ about().players }} of {{ about().maxPlayers }} players
+      <span [class]="styles.mode">{{ modeName(about().mode) }}</span>
+      <span>{{ about().players }} of {{ about().maxPlayers }} players</span>
       @if (hostName(); as name) {
-        · <span [class]="styles.host">host {{ name }}</span>
+        <span>host {{ name }}</span>
       }
     </p>
     <h1 [class]="styles.name" [style.--name]="nameSize()">{{ about().name }}</h1>
     @if (room(); as room) {
       <div [class]="styles.invite">
         <span>
-          {{ room.settings.isPrivate ? 'Private · code' : 'Code' }}
+          {{ room.settings.isPrivate ? 'Private code' : 'Code' }}
           <span [class]="styles.code">{{ room.id }}</span>
         </span>
         <button type="button" appButton tone="secondary" size="sm" (click)="copyInvite(room.id)">
@@ -61,7 +62,7 @@ export class RoomTitle {
       flexDir: 'column',
       alignItems: 'flex-start',
       stageGap: { base: 10, _wide: 12 },
-      stagePt: { base: 74, _wide: 0 },
+      stagePt: { base: 86, _wide: 0 },
       pos: { _wide: 'absolute' },
       stageX: { _wide: 60 },
       insetBlockStart: { _wide: 'modeTitleTop' },
@@ -71,8 +72,14 @@ export class RoomTitle {
       animationStyle: 'rise',
       after: 320,
     }),
-    overline: css({ textStyle: 'galaxy.overline', layerStyle: 'muted' }),
-    host: css({ display: 'inline-block' }),
+    overline: css({
+      display: 'flex',
+      flexWrap: 'wrap',
+      columnGap: '16',
+      textStyle: 'galaxy.overline',
+      color: 'fg.muted',
+    }),
+    mode: css({ color: 'fg.default' }),
     name: css({
       textStyle: { base: 'galaxy.heading', _wide: 'galaxy.title' },
       fontSize: { _wide: '[var(--name)]' },

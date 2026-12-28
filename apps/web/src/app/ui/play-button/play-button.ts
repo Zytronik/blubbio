@@ -2,16 +2,19 @@ import {
   ChangeDetectionStrategy,
   Component,
   type ElementRef,
+  forwardRef,
   inject,
   input,
+  signal,
   viewChild,
 } from '@angular/core';
 import type { SoloMode } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { MenuSound } from '../../core/audio/menu-sound';
-import { ROUND_BUTTON } from '../../core/galaxy/galaxy-page';
+import { CARD_BUTTON, ROUND_BUTTON } from '../../core/galaxy/galaxy-page';
 import { hasLanded } from '../../core/galaxy/has-landed';
+import { EnterAction } from '../../core/navigation/enter-action';
 import { SoloRun } from '../../core/game/solo-run';
 
 const size = css.raw({ pos: 'relative', w: 'full', h: 'full' });
@@ -20,6 +23,7 @@ const size = css.raw({ pos: 'relative', w: 'full', h: 'full' });
   selector: 'app-play-button',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MenuSound],
+  providers: [{ provide: EnterAction, useExisting: forwardRef(() => PlayButton) }],
   host: { '[class]': 'styles.root' },
   template: `
     <button
@@ -40,7 +44,8 @@ const size = css.raw({ pos: 'relative', w: 'full', h: 'full' });
     </button>
   `,
 })
-export class PlayButton {
+export class PlayButton implements EnterAction {
+  readonly does = signal('play').asReadonly();
   readonly mode = input.required<SoloMode>();
   readonly look = input<'card' | 'round'>('card');
 
@@ -50,28 +55,7 @@ export class PlayButton {
   protected readonly spinnerStyles = spinner();
   protected readonly styles = {
     root: css({ display: 'grid', flexShrink: '0' }),
-    card: css(size, {
-      display: 'grid',
-      placeItems: 'center',
-      rounded: 'mode',
-      bg: 'sky.star',
-      color: 'sky.ink',
-      layerStyle: 'planetPop',
-      '--pop': 'var(--planet)',
-      textStyle: 'galaxy.card',
-      cursor: 'pointer',
-      animationStyle: 'pop',
-      after: 520,
-      transitionProperty: 'transform, box-shadow, opacity',
-      transitionDuration: 'fast',
-      _disabled: { opacity: 'muted', cursor: 'not-allowed' },
-      _enabled: {
-        _hover: {
-          layerStyle: 'planetPopIn',
-          _before: { content: '""', pos: 'absolute', inset: '-8', rounded: 'mode' },
-        },
-      },
-    }),
+    card: css(CARD_BUTTON, size),
     round: css(ROUND_BUTTON, size, {
       '--planet': '{colors.sky.star}',
       textStyle: { base: 'galaxy.card', _wide: 'galaxy.title' },

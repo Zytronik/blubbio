@@ -24,7 +24,7 @@ const meta: Meta<RoomDetails> = {
   title: 'Pages/Room listing/Features/Room details',
   component: RoomDetails,
   render: (args) => ({
-    props: { ...args, space: css({ w: 'full', maxW: 'panel' }) },
+    props: { ...args, space: css({ w: 'full', maxW: 'panel', p: 'section', bg: 'bg.canvas' }) },
     template: `<div data-galaxy [class]="space"><app-room-details [room]="room" /></div>`,
   }),
 };
@@ -36,7 +36,8 @@ export const Open: Story = {
   args: { room: ONE_PLAYER },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Versus · 1 of 8 players')).toBeVisible();
-    await expect(canvas.getByText('S+ · host')).toBeVisible();
+    await expect(canvas.getByText('capital Sigma')).toBeInTheDocument();
+    await expect(canvas.getByText('host')).toBeVisible();
   },
 };
 export const OnlyWatching: Story = {
@@ -57,7 +58,7 @@ export const Full: Story = {
 export const Many: Story = {
   args: { room: CROWDED },
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByText(/^A\+/)).toHaveLength(8);
+    await expect(canvas.getAllByText('capital Alpha')).toHaveLength(8);
   },
 };
 export const ManyInALowWindow: Story = {

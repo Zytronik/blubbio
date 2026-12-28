@@ -16,7 +16,7 @@ import {
   SURVIVAL_SEASONS,
 } from '../../../../../stories/sample-data';
 import { PHONE, TABLET, deviceWith } from '../../../../../stories/play-device';
-import { cannotPlay, rightOf, showsTenRuns } from '../../../../../stories/solo-lobby';
+import { cannotPlay, rightOf, showsEveryRun } from '../../../../../stories/solo-lobby';
 import { ApiError, PENDING, storyApp } from '../../../../../stories/story-app';
 import { SoloRun } from '../../../../core/game/solo-run';
 import { SurvivalLobby } from './survival-lobby';
@@ -59,19 +59,19 @@ export const Loaded: Story = {
 export const OnATabletSideways: Story = {
   globals: ON_A_TABLET_SIDEWAYS,
   decorators: lobby(),
-  play: showsTenRuns('Deepest runs'),
+  play: showsEveryRun('Deepest runs'),
 };
 export const YouAreFurtherDown: Story = {
   decorators: lobby({ [BOARD]: SURVIVAL_BELOW_THE_LIST }),
   play: async (context) => {
     await context.canvas.findByText('#73 global');
-    await showsTenRuns('Deepest runs')(context);
+    await showsEveryRun('Deepest runs')(context);
   },
 };
 export const YouAreFurtherDownInALowWindow: Story = {
   globals: IN_A_LOW_WINDOW,
   decorators: lobby({ [BOARD]: SURVIVAL_BELOW_THE_LIST }),
-  play: showsTenRuns('Deepest runs'),
+  play: showsEveryRun('Deepest runs'),
 };
 export const Loading: Story = {
   decorators: lobby({ [BOARD]: PENDING }),
@@ -112,5 +112,5 @@ export const OnATablet: Story = { globals: ON_A_TABLET, decorators: lobby() };
 export const InALowWindow: Story = {
   globals: IN_A_LOW_WINDOW,
   decorators: lobby(),
-  play: showsTenRuns('Deepest runs'),
+  play: showsEveryRun('Deepest runs'),
 };

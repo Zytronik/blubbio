@@ -36,6 +36,7 @@ import type { PerformanceTime } from '../../../../core/time/performance-time';
 import { BackLink } from '../../../../features/back-link/back-link';
 import { Dialog } from '../../../../features/dialog/dialog';
 import { KeyHints } from '../../../../ui/key-hints/key-hints';
+import { VersusSign } from '../../../../ui/versus-sign/versus-sign';
 import { PlayerOptions } from '../player-options/player-options';
 import { RoomActions } from '../room-actions/room-actions';
 import { RoomBackdrop } from '../room-backdrop/room-backdrop';
@@ -46,13 +47,6 @@ import { type AboutRoom, RoomTitle } from '../room-title/room-title';
 
 const ROOMS = '/multi/rooms';
 const ENTRANCE_MS = 1400;
-
-const letter = css.raw({
-  display: 'inline-block',
-  animationStyle: 'clash',
-  layerStyle: 'floating',
-  after: 750,
-});
 
 @Component({
   selector: 'app-room-lobby',
@@ -68,6 +62,7 @@ const letter = css.raw({
     RoomSeat,
     RoomSettings,
     RoomTitle,
+    VersusSign,
   ],
   host: {
     'data-galaxy': '',
@@ -97,11 +92,7 @@ const letter = css.raw({
                   }
                 </ul>
                 <div [class]="styles.middle">
-                  <div aria-hidden="true" [class]="styles.tilted">
-                    <div [class]="styles.versus">
-                      <span [class]="styles.v">V</span><span [class]="styles.s">S</span>
-                    </div>
-                  </div>
+                  <app-versus-sign />
                   <span [class]="styles.firstTo">first to {{ room.settings.firstTo }}</span>
                   @if (lastMatch(); as last) {
                     <p role="status" [class]="styles.last">
@@ -283,22 +274,6 @@ export class RoomLobby {
       alignItems: 'center',
       justifyContent: 'center',
       pointerEvents: 'none',
-    }),
-    tilted: css({ rotate: '-8deg' }),
-    versus: css(GOES_FIRST, {
-      textStyle: { base: 'galaxy.heading', _wide: 'galaxy.page' },
-    }),
-    v: css(letter, {
-      '--way': '-1',
-      '--float-to': '0 calc(var(--stage) * -6)',
-      '--float-tilt': '-4deg',
-      '--float-time': '3.4s',
-    }),
-    s: css(letter, {
-      '--way': '1',
-      '--float-to': '0 calc(var(--stage) * 6)',
-      '--float-tilt': '5deg',
-      '--float-time': '4.1s',
     }),
     firstTo: css(GOES_FIRST, {
       textStyle: { base: 'galaxy.detail', _wide: 'galaxy.label' },

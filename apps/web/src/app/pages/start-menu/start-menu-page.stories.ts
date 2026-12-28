@@ -1,11 +1,5 @@
 import { signal } from '@angular/core';
-import {
-  applicationConfig,
-  componentWrapperDecorator,
-  moduleMetadata,
-  type Meta,
-  type StoryObj,
-} from '@storybook/angular-vite';
+import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
 import {
@@ -21,9 +15,9 @@ import { IN_THE_QUEUE } from '../../../stories/ranked-queue';
 import { PROFILE, STANDING } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { DESKTOP_SYSTEM } from '../../core/desktop/desktop-app';
+import { FLIGHT_MS } from '../../../../theme/durations';
 import { wait } from '../../core/time/timers';
 import { Dialog } from '../../features/dialog/dialog';
-import { RankedQueue } from '../../features/ranked-queue/ranked-queue';
 import { StartMenuPage } from './start-menu-page';
 
 const RANKED = { 'GET profiles/Zytronik': { ...PROFILE, ranked: STANDING } };
@@ -72,6 +66,8 @@ export const ConfigurationPicked: Story = {
 export const NamesClearOfTheGlow: Story = {
   decorators: [storyApp({ api: RANKED })],
   play: async ({ canvas, canvasElement }) => {
+    await canvas.findByRole('link', { name: 'Configuration' });
+    await wait(FLIGHT_MS);
     for (const name of ['Configuration', 'Singleplayer']) {
       const link = await canvas.findByRole('link', { name });
       await pointAt(link);
@@ -104,23 +100,21 @@ export const WhileLeaving: Story = {
 };
 export const WaitingForARankedMatch: Story = {
   decorators: [
-    componentWrapperDecorator((story) => `${story}<app-ranked-queue />`),
-    moduleMetadata({ imports: [RankedQueue] }),
     storyApp({
       api: RANKED,
       ...IN_THE_QUEUE,
     }),
   ],
   play: async ({ canvas }) => {
-    const bar = await canvas.findByRole('status');
+    const pill = (await canvas.findByRole('status')).closest('[data-galaxy]')!;
     const links = ['Wiki', 'Patch notes', 'Configuration'].map((name) =>
       canvas.getByRole('link', { name }),
     );
     await waitFor(() => {
       scrollTo(0, document.documentElement.scrollHeight);
-      const { top, bottom } = bar.getBoundingClientRect();
+      const { top, bottom } = pill.getBoundingClientRect();
       const inView = top > 0 && bottom <= innerHeight;
-      return expect(inView && links.every((link) => smallestGap([bar, link]) >= 0)).toBe(true);
+      return expect(inView && links.every((link) => smallestGap([pill, link]) >= 0)).toBe(true);
     });
   },
 };

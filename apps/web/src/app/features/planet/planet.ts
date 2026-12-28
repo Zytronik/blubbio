@@ -1,9 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import type { RankId } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import type { SkyBody } from '../../core/galaxy/galaxy';
 import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import { SMALL_ROOMS } from '../../core/galaxy/sky-map';
+import { rankPlanet } from '../../core/ranked/rank-planets';
 import { Ball } from '../../ui/ball/ball';
+
+interface RoomMoon {
+  planet: string;
+  place: Readonly<Record<'left' | 'top' | 'width', string>>;
+}
 
 const LINES = [-20, -6, 8, 22, 36, 50, 64, 78, 92, 106];
 const CORONA = [
@@ -17,53 +24,50 @@ const room = css({
   inset: '0',
   transitionProperty: 'transform',
   transitionDuration: 'pick',
-  transitionTimingFunction: 'spring',
+  transitionTimingFunction: 'var(--swell, {easings.spring})',
 });
 const orbit = css.raw({ pos: 'absolute', inset: '0', animationStyle: 'turn' });
-const backwards = css.raw(orbit, { animationDirection: 'reverse' });
-const moon = css.raw({ stroke: 'none' });
-const E = css(moon, { fill: 'rank.e' });
-const B = css(moon, { fill: 'rank.b' });
-const A = css(moon, { fill: 'rank.a' });
-const W = css(moon, { fill: 'rank.w' });
-const P = css(moon, { fill: 'rank.p' });
+const moon = css.raw({ pos: 'absolute', aspectRatio: 'round', animationStyle: 'turn' });
+const backwards = css.raw({ animationDirection: 'reverse' });
+const roomMoon = (x: number, y: number, radius: number, rank: RankId): RoomMoon => ({
+  planet: rankPlanet(rank),
+  place: { left: `${x - 2 * radius}%`, top: `${y - 2 * radius}%`, width: `${4 * radius}%` },
+});
 const ROOMS = [
   {
     name: 'ranked',
-    orbit: css(orbit),
+    backwards: false,
     moons: [
-      { x: 50, y: -20, r: PLAYS, rank: B },
-      { x: 110.6, y: 85, r: PLAYS, rank: P },
-      { x: -10.6, y: 85, r: WATCHES, rank: E },
+      roomMoon(50, -20, PLAYS, 'b_plus'),
+      roomMoon(110.6, 85, PLAYS, 'p_plus'),
+      roomMoon(-10.6, 85, WATCHES, 'e_minus'),
     ],
   },
   {
     name: 'sprint',
-    orbit: css(backwards),
-    moons: [{ x: 99.5, y: 0.5, r: PLAYS, rank: A }],
+    backwards: true,
+    moons: [roomMoon(99.5, 0.5, PLAYS, 'a_plus')],
   },
   {
     name: 'survival',
-    orbit: css(orbit),
+    backwards: false,
     moons: [
-      { x: 0.5, y: 0.5, r: PLAYS, rank: W },
-      { x: 99.5, y: 99.5, r: PLAYS, rank: E },
-      { x: 0.5, y: 99.5, r: WATCHES, rank: B },
+      roomMoon(0.5, 0.5, PLAYS, 'w_plus'),
+      roomMoon(99.5, 99.5, PLAYS, 'e_minus'),
+      roomMoon(0.5, 99.5, WATCHES, 'b_plus'),
     ],
   },
   {
     name: 'highscore',
-    orbit: css(backwards),
-    moons: [{ x: -20, y: 50, r: PLAYS, rank: P }],
+    backwards: true,
+    moons: [roomMoon(-20, 50, PLAYS, 'p_plus')],
   },
 ] as const;
 
 const swing = css.raw({
-  pos: 'absolute',
-  inset: '0',
   transitionProperty: 'rotate',
   transitionDuration: 'flight',
-  transitionTimingFunction: 'glide',
+  transitionTimingFunction: 'var(--swell, {easings.glide})',
 });
 const STRIPES = [-6, 12, 30, 48, 66, 84, 102];
 
@@ -130,7 +134,7 @@ const light = css.raw({
         <div [class]="styles.room" [style.transform]="placed(room.name)">
           <app-planet [name]="room.name" [closeUp]="true" />
           <div [class]="picked() ? styles.swung : styles.swing">
-            <div [class]="room.orbit">
+            <div [class]="room.backwards ? styles.turningBack : styles.turning">
               <svg viewBox="0 0 100 100" [class]="styles.around">
                 <circle
                   cx="50"
@@ -140,15 +144,19 @@ const light = css.raw({
                   stroke-dasharray="7 7"
                   [class]="styles.orbit"
                 />
-                @for (moon of room.moons; track moon) {
-                  <circle
-                    [attr.cx]="moon.x"
-                    [attr.cy]="moon.y"
-                    [attr.r]="moon.r"
-                    [class]="moon.rank"
-                  />
-                }
               </svg>
+              @for (moon of room.moons; track moon) {
+                <img
+                  [src]="moon.planet"
+                  alt=""
+                  [style]="moon.place"
+                  [class]="
+                    (picked() ? styles.moonsPicked : styles.moons)[
+                      room.backwards ? 'forwards' : 'backwards'
+                    ]
+                  "
+                />
+              }
             </div>
           </div>
         </div>
@@ -222,8 +230,15 @@ export class Planet {
     corona: css({ fill: 'currentColor', opacity: 'inactive' }),
     orbit: css({ fill: 'none', stroke: 'sky.name' }),
     room,
-    swing: css(swing),
-    swung: css(swing, { rotate: '220deg' }),
+    swing: css(swing, { pos: 'absolute', inset: '0' }),
+    swung: css(swing, { pos: 'absolute', inset: '0', rotate: '220deg' }),
+    turning: css(orbit),
+    turningBack: css(orbit, backwards),
+    moons: { forwards: css(moon, swing), backwards: css(moon, swing, backwards) },
+    moonsPicked: {
+      forwards: css(moon, swing, { rotate: '-220deg' }),
+      backwards: css(moon, swing, backwards, { rotate: '-220deg' }),
+    },
     pull: css({ fill: 'none', stroke: 'currentColor', opacity: 'inactive' }),
     farPull: css({ opacity: 'inactive' }),
     hole: css({ fill: 'sky.hole', stroke: 'currentColor' }),

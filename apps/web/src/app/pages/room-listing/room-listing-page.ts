@@ -11,11 +11,13 @@ import {
   linkedSignal,
   resource,
   signal,
+  untracked,
   viewChild,
   viewChildren,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import type { Ms } from '@blubbio/game';
 import { type RoomSummary, defaultRoomSettings, roomJoinable } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
@@ -32,10 +34,11 @@ import {
   PAPER,
   PLANET_COLORS,
 } from '../../core/galaxy/galaxy-page';
-import { RoomFlight, onStage } from '../../core/galaxy/room-flight';
+import { RoomFlight, type RoomPlaces, onStage } from '../../core/galaxy/room-flight';
 import { PLANET_OF, smallRoomInTheMenu, units } from '../../core/galaxy/sky-map';
 import { PlayDevice } from '../../core/game/play-device';
 import { mediaMatches } from '../../core/media/media-matches';
+import { holdMidway, isEndless } from '../../core/motion/hold-midway';
 import { BackKey, dialogOpen, isTextField } from '../../core/navigation/back-key';
 import { FirstTapPicks } from '../../core/navigation/first-tap-picks';
 import { RoomsStore } from '../../core/rooms/rooms.store';
@@ -46,6 +49,7 @@ import { KeyHints } from '../../ui/key-hints/key-hints';
 import { ModeTitle } from '../../ui/mode-title/mode-title';
 import { PlayBlocked } from '../../ui/play-blocked/play-blocked';
 import { TryAgain } from '../../ui/try-again/try-again';
+import { PICK_MS } from '../../../../theme/durations';
 import { WIDE_SCREEN } from '../../../../theme/screens';
 import { RoomDetails } from './features/room-details/room-details';
 import { RoomPages, type Way } from './ui/room-pages/room-pages';
@@ -74,24 +78,32 @@ const link = css.raw({
   w: 'full',
   h: 'full',
   rounded: { _wide: 'full' },
-  _flyingBack: { animationStyle: 'flyBack' },
+  _flyingBack: {
+    animationStyle: 'flyBack',
+    '--from': 'var(--home)',
+    '--from-scale': 'var(--home-scale)',
+  },
 });
 
-type ShownPlace = Readonly<
-  Record<'--place' | '--size' | '--grown' | '--across' | '--from' | '--from-scale', string>
->;
+type ShownPlace = Readonly<Record<`--${string}`, string>>;
 
 interface Arrival {
-  flies: boolean;
+  entrance: 'flyingOut' | 'sweepingIn' | 'landing';
   style: Readonly<Partial<Record<'--way' | '--after', string>>>;
 }
 
 function shownAt({ x, y, radius }: RoomPlace, shownRadius: number, room: RoomSummary): ShownPlace {
-  const from = smallRoomInTheMenu(PLANET_OF[room.mode]);
   const grown = radius / shownRadius;
+  const away = (spot: Spot): string =>
+    `${units((spot.x - x) / grown)} ${units((spot.y - y) / grown)}`;
+  const scaled = ({ size }: Spot): string => `${size / (2 * radius * lookOf(room).planetShare)}`;
+  const from = smallRoomInTheMenu(PLANET_OF[room.mode], 'picked');
+  const home = smallRoomInTheMenu(PLANET_OF[room.mode], 'resting');
   return {
-    '--from': `${units((from.x - x) / grown)} ${units((from.y - y) / grown)}`,
-    '--from-scale': `${from.size / (2 * radius * lookOf(room).planetShare)}`,
+    '--from': away(from),
+    '--from-scale': scaled(from),
+    '--home': away(home),
+    '--home-scale': scaled(home),
     '--place': `${units(x - shownRadius)} ${units(y - shownRadius)}`,
     '--size': units(2 * shownRadius),
     '--grown': `${grown}`,
@@ -180,7 +192,7 @@ function shownAt({ x, y, radius }: RoomPlace, shownRadius: number, room: RoomSum
         </div>
       }
       @if (listing(); as listing) {
-        <ul #list aria-label="Open rooms" [class]="styles.rooms" [style.--way]="way()">
+        <ul #list aria-label="Open rooms" [class]="styles.rooms" [style.--way]="way() ?? 0">
           @for (room of shown(); track room.id; let index = $index) {
             <li
               [class]="styles.room"
@@ -195,20 +207,25 @@ function shownAt({ x, y, radius }: RoomPlace, shownRadius: number, room: RoomSum
                 [routerLink]="joinable(room) ? ['/rooms', room.id] : null"
                 [attr.aria-disabled]="!joinable(room) || null"
                 [class]="
-                  'group ' +
                   (joinable(room) ? styles.link : styles.closed) +
                   ' ' +
-                  (arrivals().get(room.id)?.flies ? styles.flyingOut : styles.sweepingIn)
+                  styles[arrivals().get(room.id)?.entrance ?? 'sweepingIn']
                 "
                 [style]="arrivals().get(room.id)?.style"
                 [appFirstTapPicks]="!isWide() || pickedId() === room.id"
-                (firstTap)="pickedId.set(room.id)"
-                (pointerenter)="point(room.id, $event, roomLink)"
+                (firstTap)="pointedId.set(room.id)"
+                (pointermove)="point(room.id, $event, roomLink)"
                 (pointerleave)="point(focusedId(), $event)"
-                (focus)="focusedId.set(room.id); pickedId.set(room.id)"
-                (blur)="focusedId.set(null); pickedId.set(null)"
+                (focus)="focusedId.set(room.id); pointedId.set(room.id)"
+                (blur)="focusedId.set(null); pointedId.set(null)"
               >
-                <div [class]="styles.planet"><app-room-planet [room]="room" /></div>
+                <div [class]="styles.planet">
+                  <app-room-planet
+                    [room]="room"
+                    [still]="pickedId() === room.id"
+                    [landing]="arrivals().get(room.id)?.entrance === 'landing'"
+                  />
+                </div>
                 <app-room-details [room]="room" [class]="styles.rowDetails" />
               </a>
             </li>
@@ -261,6 +278,8 @@ export class RoomListingPage {
   private readonly router = inject(Router);
   private readonly backKey = inject(BackKey);
   private readonly injector = inject(Injector);
+  private readonly flight = inject(RoomFlight);
+  private readonly galaxy = inject(Galaxy);
   private readonly links = viewChildren<ElementRef<HTMLAnchorElement>>('roomLink');
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   protected readonly device = inject(PlayDevice);
@@ -269,15 +288,21 @@ export class RoomListingPage {
   protected readonly failed = computed(() => this.asking.value() === false);
   protected readonly listing = this.rooms.listing;
   protected readonly joinable = roomJoinable;
-  protected readonly pickedId = signal<string | null>(null);
+  protected readonly pointedId = signal<string | null>(null);
   protected readonly focusedId = signal<string | null>(null);
+  protected readonly pickedId = computed(() =>
+    this.galaxy.settled() ? this.pointedId() : this.focusedId(),
+  );
   private readonly turnedTo = signal(0);
   private readonly leftRoom = roomIdIn(
     this.router.currentNavigation()?.previousNavigation?.finalUrl?.toString() ?? '',
   );
   protected readonly way = linkedSignal<readonly RoomSummary[] | null, Way | 0 | null>({
     source: this.listing,
-    computation: (_listing, before) => (before?.source || this.leftRoom ? 0 : null),
+    computation: (_listing, before) => {
+      const theyArrive = !before?.source || !untracked(this.galaxy.arrived);
+      return theyArrive && !this.leftRoom ? null : 0;
+    },
   });
   protected readonly creating = signal(false);
   private readonly openButton = viewChild<ElementRef<HTMLElement>>('openButton');
@@ -371,7 +396,12 @@ export class RoomListingPage {
     picked: css({ display: { base: 'none', _wide: 'block' }, stagePt: 20 }),
     count: css({ textStyle: 'galaxy.section' }),
     hint: css({ textStyle: 'galaxy.lead', layerStyle: 'muted' }),
-    rooms: css({ display: { base: 'flex', _wide: 'contents' }, flexDir: 'column', gap: '20' }),
+    rooms: css({
+      display: { base: 'flex', _wide: 'contents' },
+      flexDir: 'column',
+      gap: '20',
+      animation: 'untouchable {durations.pick} linear',
+    }),
     room: css({
       pos: { _wide: 'absolute' },
       start: { _wide: '0' },
@@ -396,6 +426,10 @@ export class RoomListingPage {
       animationStyle: { base: 'pop', _wide: 'flyOut' },
     }),
     sweepingIn: css({ animationStyle: { base: 'pop', _wide: 'sweepIn' } }),
+    landing: css({
+      '--unfolds': '{durations.pick}',
+      animationStyle: { base: 'pop', _wide: 'appear' },
+    }),
     planet: css({ stageW: { base: 104 }, w: { _wide: 'full' }, flexShrink: '0' }),
     rowDetails: css({ srOnly: { _wide: true }, flex: '1' }),
     message: css(GOES_FIRST, {
@@ -419,14 +453,13 @@ export class RoomListingPage {
 
   constructor() {
     effect(() => this.letGoOfLeavingRoom());
-    const galaxy = inject(Galaxy);
-    galaxy.showWhileOpen('rooms');
-    galaxy.pickedPlace.set('rooms');
+    this.galaxy.showWhileOpen('rooms');
+    this.galaxy.pickedPlace.set('rooms');
     const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const flight = inject(RoomFlight);
     inject(DestroyRef).onDestroy(() => {
       page.inert = true;
-      this.zoomInto(page, flight);
+      this.zoomInto(page);
+      if (this.fliesBack()) holdMidway(page);
       this.rooms.unwatch();
     });
   }
@@ -450,12 +483,12 @@ export class RoomListingPage {
       return;
     }
     links[next]?.focus();
-    this.pickedId.set(this.shown()[next]?.id ?? null);
+    this.pointedId.set(this.shown()[next]?.id ?? null);
   }
 
   protected point(id: string | null, { pointerType }: PointerEvent, planet?: HTMLElement): void {
     if (pointerType === 'touch') return;
-    this.pickedId.set(id);
+    this.pointedId.set(id);
     if (this.focusedId() !== null) planet?.focus({ preventScroll: true });
   }
 
@@ -478,29 +511,21 @@ export class RoomListingPage {
   }
 
   private arrivalOf(index: number, id: string): Arrival {
-    if (this.way() === null && this.isWide())
-      return { flies: true, style: { '--after': `${index * 12}ms` } };
-    const way = this.way() ?? 0;
+    const way = this.way();
     const across = acrossTheField(this.resting()[index]!.x);
-    const start = this.leftRoom && this.leftRoom !== id ? 60 : 400;
-    const after =
-      way === 0
-        ? start + (this.leftRoom === id ? 0 : Math.min(index, 12) * 40)
-        : 280 + (0.5 + way * (across - 0.5)) * 200;
-    return { flies: false, style: { '--way': `${way}`, '--after': `${after}ms` } };
+    if (way) return sweepingIn(way, 280 + (0.5 + way * (across - 0.5)) * 200);
+    if (way === null && this.isWide())
+      return { entrance: 'flyingOut', style: { '--after': `${index * 12}ms` } };
+    if (this.leftRoom === id)
+      return this.flight.landsInOrbit ? { entrance: 'landing', style: {} } : sweepingIn(0, 400);
+    return sweepingIn(0, (this.leftRoom ? 60 : 400) + Math.min(index, 12) * 40);
   }
 
-  private stillArriving(): boolean {
-    const running = this.list()?.nativeElement.getAnimations({ subtree: true }) ?? [];
-    return running.some(
-      (animation) =>
-        animation instanceof CSSAnimation &&
-        animation.playState === 'running' &&
-        animation.effect?.getComputedTiming().endTime !== Infinity,
-    );
+  private fliesBack(): boolean {
+    return this.isWide() && this.router.url === MULTIPLAYER;
   }
 
-  private zoomInto(page: HTMLElement, flight: RoomFlight): void {
+  private zoomInto(page: HTMLElement): void {
     const roomId = roomIdIn(this.router.url);
     if (!roomId || !this.isWide()) return;
     const at = performance.now();
@@ -508,26 +533,25 @@ export class RoomListingPage {
     if (this.opensItsOwn && openButton) {
       growAround(page, openButton);
       const button = { planet: CORNER, moons: new Map() };
-      flight.leaveFor(roomId, { at, ...button }, button);
+      this.flight.leaveFor(roomId, { at, ...button }, button);
       return;
     }
     const index = this.shown().findIndex(({ id }) => id === roomId);
     const element = this.links()[index]?.nativeElement;
     if (!element) return;
-    const { x, y, radius } = placesAround(this.resting(), this.pickedAt())[index]!;
     const room = this.shown()[index]!;
     growAround(page, element);
-    const planet = { x, y, size: 2 * radius * lookOf(room).planetShare };
-    const moons = moonsOf(room, element);
+    const seen = placesOf(room, element);
     element.animate({ opacity: 0 }, { duration: 200, fill: 'forwards' });
-    for (const turn of endlessAnimations(element)) turn.currentTime = 0;
-    flight.leaveFor(roomId, { at, planet, moons }, { planet, moons: moonsOf(room, element) });
+    turnToWhereItLands(element);
+    const { x, y, radius } = this.resting()[index]!;
+    const home = movedTo({ x, y, size: 2 * radius }, onStage(element), placesOf(room, element));
+    this.flight.leaveFor(roomId, { at, ...seen }, home);
   }
 
   protected leaving(): string {
     if (this.router.url.startsWith(ROOM)) return this.styles.flyingPast;
-    const flies = this.isWide() && this.router.url === MULTIPLAYER && !this.stillArriving();
-    return flies ? this.styles.flyingBack : this.styles.fadingOut;
+    return this.fliesBack() ? this.styles.flyingBack : this.styles.fadingOut;
   }
 
   protected async create(): Promise<void> {
@@ -549,6 +573,10 @@ export class RoomListingPage {
   }
 }
 
+function sweepingIn(way: Way | 0, after: Ms): Arrival {
+  return { entrance: 'sweepingIn', style: { '--way': `${way}`, '--after': `${after}ms` } };
+}
+
 function roomIdIn(url: string): string | null {
   return url.startsWith(ROOM) ? url.slice(ROOM.length).toUpperCase() : null;
 }
@@ -558,18 +586,34 @@ function growAround(page: HTMLElement, element: HTMLElement): void {
   page.style.transformOrigin = `${x}px ${y}px`;
 }
 
-function moonsOf({ players }: RoomSummary, element: HTMLElement): Map<string, Spot> {
+function placesOf(room: RoomSummary, element: HTMLElement): RoomPlaces {
+  const { x, y, size } = onStage(element);
   const moons = element.querySelectorAll('app-room-planet app-player-moon');
-  return new Map(
-    players.flatMap(({ username }, index) => {
-      const moon = moons[index];
-      return moon ? [[username, onStage(moon)] as const] : [];
-    }),
-  );
+  return {
+    planet: { x, y, size: size * lookOf(room).planetShare },
+    moons: new Map(
+      room.players.flatMap(({ username }, index) => {
+        const moon = moons[index];
+        return moon ? [[username, onStage(moon)] as const] : [];
+      }),
+    ),
+  };
 }
 
-function endlessAnimations(element: HTMLElement): Animation[] {
-  return element
-    .getAnimations({ subtree: true })
-    .filter((animation) => animation.effect?.getComputedTiming().endTime === Infinity);
+function movedTo(to: Spot, from: Spot, { planet, moons }: RoomPlaces): RoomPlaces {
+  const grows = to.size / from.size;
+  const moved = ({ x, y, size }: Spot): Spot => ({
+    x: to.x + (x - from.x) * grows,
+    y: to.y + (y - from.y) * grows,
+    size: size * grows,
+  });
+  return {
+    planet: moved(planet),
+    moons: new Map([...moons].map(([username, moon]) => [username, moved(moon)])),
+  };
+}
+
+function turnToWhereItLands(element: HTMLElement): void {
+  for (const animation of element.getAnimations({ subtree: true }))
+    if (isEndless(animation)) animation.currentTime = PICK_MS;
 }

@@ -12,6 +12,8 @@ import type { SkyBody, Spot } from '../../../../core/galaxy/galaxy';
 import { GOES_FIRST } from '../../../../core/galaxy/galaxy-page';
 import { RoomFlight } from '../../../../core/galaxy/room-flight';
 import { units } from '../../../../core/galaxy/sky-map';
+import { glide } from '../../../../core/motion/glide';
+import { holdMidway } from '../../../../core/motion/hold-midway';
 import { Planet } from '../../../../features/planet/planet';
 
 const PLANET = { x: -45, y: 895, size: 150 };
@@ -37,8 +39,8 @@ const orbit = css.raw(GOES_FIRST, {
     <div [class]="styles.leftOrbit"></div>
     <div [class]="styles.rightOrbit"></div>
     <div #place [class]="styles.planet" [style]="landing">
-      <div [class]="styles.swaying">
-        <app-planet [name]="planet()" [closeUp]="true" />
+      <div #swaying [class]="styles.swaying">
+        <app-planet [name]="planet()" [closeUp]="true" [underText]="true" />
         <div [class]="styles.haze"></div>
       </div>
     </div>
@@ -48,6 +50,7 @@ export class RoomBackdrop {
   readonly planet = input.required<SkyBody>();
 
   private readonly place = viewChild.required<ElementRef<HTMLElement>>('place');
+  private readonly swaying = viewChild.required<ElementRef<HTMLElement>>('swaying');
   protected readonly landing = flightFrom(inject(RoomFlight).arrival?.planet);
 
   protected readonly styles = {
@@ -96,9 +99,15 @@ export class RoomBackdrop {
   constructor() {
     const { home } = inject(RoomFlight);
     inject(DestroyRef).onDestroy(() => {
+      const place = this.place().nativeElement;
+      holdMidway(place);
       for (const [name, value] of Object.entries(flightFrom(home?.planet))) {
-        this.place().nativeElement.style.setProperty(name, value);
+        place.style.setProperty(name, value);
       }
+      const swaying = this.swaying().nativeElement;
+      const { rotate } = getComputedStyle(swaying);
+      swaying.style.animation = 'none';
+      glide(swaying, { rotate: [rotate, '0deg'] });
     });
   }
 }

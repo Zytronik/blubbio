@@ -8,7 +8,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import { type HandlingSettings, applyOptions, parsePlayerInput } from '@blubbio/game';
+import { type HandlingSettings, type Ms, applyOptions, parsePlayerInput } from '@blubbio/game';
 import {
   MATCH_TICK_MS,
   VS_SCREEN_MS,
@@ -181,6 +181,7 @@ export class RoomsGateway
     const room = this.rooms.setConnected(id, null);
     if (!room) socket.emit('room:update', null);
     await socket.join(playerChannel(id));
+    this.sendWaited(id);
     if (room) {
       await socket.join(roomChannel(room.id));
       this.broadcast(room);
@@ -348,7 +349,7 @@ export class RoomsGateway
     await socket.join(RANKED);
     return {
       ...this.queueStatus(),
-      waited: this.matchmaking.waited(socket.data.user.id, Date.now()),
+      waited: this.waited(socket.data.user.id),
     };
   }
 
@@ -368,7 +369,7 @@ export class RoomsGateway
     if (!handling.ok) return handling;
     this.matchmaking.startJoining(user.id);
     const result = await this.queueRanked(toPlayer(user, handling.value));
-    if (result.ok) this.broadcastQueue();
+    if (result.ok) this.queueChanged(user.id);
     else this.leaveQueue(user.id);
     return result;
   }
@@ -566,10 +567,10 @@ export class RoomsGateway
     if (room?.ranked && winner !== null && !this.matches.edited(roomId)) {
       this.settleRanked(roomId, playerIds, winner).catch((error: unknown) => {
         this.logger.error('Settling a ranked match failed', error);
-        this.matches.closeSeries(roomId, winner);
+        return this.matches.closeSeries(roomId, winner);
       });
     } else {
-      this.matches.closeSeries(roomId, winner);
+      void this.matches.closeSeries(roomId, winner);
     }
     if (room) this.broadcast(room);
     if (room?.ranked) this.broadcastQueue();
@@ -581,7 +582,7 @@ export class RoomsGateway
     if (winnerId === undefined || loserId === undefined) return;
     const [won, lost] = await this.ranked.settle(winnerId, loserId);
     const changes = playerIds.map((id) => (id === winnerId ? won.change : lost.change));
-    this.matches.closeSeries(roomId, winner, changes);
+    await this.matches.closeSeries(roomId, winner, changes);
     this.server.to(playerChannel(winnerId)).emit('ranked:result', won);
     this.server.to(playerChannel(loserId)).emit('ranked:result', lost);
   }
@@ -620,7 +621,20 @@ export class RoomsGateway
   }
 
   private leaveQueue(playerId: string): void {
-    if (this.matchmaking.leave(playerId)) this.broadcastQueue();
+    if (this.matchmaking.leave(playerId)) this.queueChanged(playerId);
+  }
+
+  private queueChanged(playerId: string): void {
+    this.sendWaited(playerId);
+    this.broadcastQueue();
+  }
+
+  private sendWaited(playerId: string): void {
+    this.server.to(playerChannel(playerId)).emit('ranked:queue', this.waited(playerId));
+  }
+
+  private waited(playerId: string): Ms | null {
+    return this.matchmaking.waited(playerId, Date.now());
   }
 
   private queueStatus(): RankedQueueStatus {

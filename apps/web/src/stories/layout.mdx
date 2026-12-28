@@ -7,7 +7,6 @@ import { INK, Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawi
 <Meta title="Foundations/Layout" />
 
 export const greetingTop = semanticTokens.spacing.greetingTop.value;
-export const queueBottom = semanticTokens.spacing.queueBottom.value;
 
 export const valueOf = (path) => {
   const value = token(path);
@@ -376,20 +375,7 @@ Yellow is the distance to the edge of the screen.
   </Screen>
   <Screen name="Start menu">
     <Title top={greetingTop._wide}>where to?</Title>
-    <Part
-      style={{
-        left: '60px',
-        bottom: queueBottom._wide,
-        width: '420px',
-        height: '70px',
-        background: PINK,
-      }}
-    >
-      ranked queue
-    </Part>
     <Measure edge="top" at="60px" size={greetingTop._wide} name="greetingTop" />
-    <Measure edge="bottom" at="500px" size={queueBottom._wide} name="queueBottom" />
-    <Measure edge="left" at="620px" size="60px" name="queueStart" />
   </Screen>
   <Screen name="Welcome" footer={false}>
     <Title top="250px">blubb</Title>
@@ -536,8 +522,8 @@ Real size:
     <Item key={name} name={name} note={valueOf(`sizes.${name}`)}>
       <Shape
         style={{
-          width: token(`sizes.${name}`),
-          height: token(`sizes.${name}`),
+          width: token.var(`sizes.${name}`),
+          height: token.var(`sizes.${name}`),
           borderRadius: '50%',
           overflow: 'hidden',
           background: LINE,

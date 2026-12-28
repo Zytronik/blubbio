@@ -3,7 +3,7 @@ import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
 import { errorMessage } from '../../core/api/error-message';
 import { FriendButton } from '../../features/friend-button/friend-button';
-import { RankedStanding } from '../../features/ranked-standing/ranked-standing';
+import { RankedStanding } from './features/ranked-standing/ranked-standing';
 import { Screen } from '../../ui/screen/screen';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { ProfileService } from '../../core/profiles/profile.service';

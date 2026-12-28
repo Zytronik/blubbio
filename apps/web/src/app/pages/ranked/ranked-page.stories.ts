@@ -1,109 +1,118 @@
 import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import {
   MATCH_FOUND,
+  MATCH_RECORD,
   MATCH_SNAPSHOT,
-  UNRANKED_STANDING,
-  RANKED_GAMES,
+  PROFILE,
   RANKED_LEADERBOARD,
   STANDING,
 } from '../../../stories/sample-data';
 import { ROOM } from '../../../stories/sample-rooms';
-import { PHONE, deviceWith } from '../../../stories/play-device';
-import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
-import { withToaster } from '../../../stories/toaster';
+import { NOT_QUEUED } from '../../../stories/ranked-queue';
+import { serverSends, storyApp } from '../../../stories/story-app';
+import { GALAXY_PAGE, inTheGalaxy } from '../../../stories/galaxy';
 import { RankedPage } from './ranked-page';
+
+const RANKED_ROOM = {
+  ...ROOM,
+  id: MATCH_FOUND.roomId,
+  status: 'playing' as const,
+  ranked: true,
+};
+
+const FIRST_ROUND_SOON = /first round starts/i;
 
 const API = {
   'GET ranked/me': STANDING,
-  'GET ranked/games': RANKED_GAMES,
   'GET ranked/leaderboard': RANKED_LEADERBOARD,
 };
-const OVERVIEW = { queued: 3, playing: 4, waited: null };
 
 const meta: Meta<RankedPage> = {
   title: 'Pages/Ranked/Page',
   component: RankedPage,
-  parameters: { layout: 'fullscreen' },
+  parameters: GALAXY_PAGE,
+  decorators: inTheGalaxy,
 };
 export default meta;
 
 type Story = StoryObj<RankedPage>;
 
 export const Lobby: Story = {
-  decorators: [storyApp({ api: API, socket: { 'ranked:watch': OVERVIEW } })],
-};
-
-export const OnAPhone: Story = {
-  beforeEach: () => deviceWith(PHONE),
-  decorators: [storyApp({ api: API, socket: { 'ranked:watch': OVERVIEW } })],
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/too small to play/)).toBeInTheDocument();
-    await expect(canvas.queryByRole('button', { name: 'Find a match' })).toBeNull();
-  },
-};
-
-export const InTheQueue: Story = {
-  decorators: [storyApp({ api: API, socket: { 'ranked:watch': { ...OVERVIEW, waited: 42_000 } } })],
-};
-
-export const NewPlayer: Story = {
-  decorators: [
-    storyApp({
-      api: { ...API, 'GET ranked/me': UNRANKED_STANDING, 'GET ranked/games': [] },
-      socket: { 'ranked:watch': OVERVIEW },
-    }),
-  ],
-};
-
-export const AfterAMatch: Story = {
-  decorators: [
-    storyApp({
-      api: API,
-      socket: { 'ranked:watch': OVERVIEW },
-      init: () => {
-        inject(RankedStore).result.set({
-          won: true,
-          change: 14,
-          before: { ...STANDING, rating: STANDING.rating - 14 },
-          after: STANDING,
-        });
-      },
-    }),
-  ],
+  decorators: [storyApp({ api: API, socket: NOT_QUEUED })],
 };
 
 export const MatchFound: Story = {
   decorators: [
     storyApp({
       api: API,
-      socket: { 'ranked:watch': OVERVIEW },
+      socket: NOT_QUEUED,
+      events: { 'room:update': RANKED_ROOM },
       init: () => inject(RankedStore).found.set(MATCH_FOUND),
     }),
   ],
+  play: async ({ canvas }) => {
+    await canvas.findByText(FIRST_ROUND_SOON);
+  },
 };
 
-export const Guest: Story = {
-  decorators: [
-    storyApp({
-      session: 'guest',
-      api: { 'GET ranked/leaderboard': RANKED_LEADERBOARD },
-      socket: { 'ranked:watch': OVERVIEW },
-    }),
-  ],
+export const LeftBeforeTheResult: Story = {
+  ...MatchFound,
+  play: async ({ canvas }) => {
+    await canvas.findByText(FIRST_ROUND_SOON);
+    serverSends('room:update', null);
+    await canvas.findByRole('button', { name: 'find a match' });
+    await waitFor(() => expect(canvas.queryByText(FIRST_ROUND_SOON)).toBeNull());
+  },
 };
 
-const RANKED_ROOM = { ...ROOM, status: 'playing' as const, ranked: true };
 const IN_MATCH = {
-  'ranked:watch': OVERVIEW,
+  ...NOT_QUEUED,
   'match:sync': { ok: true, snapshot: MATCH_SNAPSHOT },
   'clock:sync': 0,
 };
 
 export const InAMatch: Story = {
   decorators: [storyApp({ api: API, socket: IN_MATCH, events: { 'room:update': RANKED_ROOM } })],
+};
+
+let rating = STANDING.rating;
+
+const ratedAfterwards = (init?: () => void): ReturnType<typeof storyApp> =>
+  storyApp({
+    api: {
+      ...API,
+      'GET profiles/Zytronik': () => ({ ...PROFILE, ranked: { ...STANDING, rating } }),
+    },
+    socket: IN_MATCH,
+    events: { 'room:update': RANKED_ROOM },
+    init,
+  });
+
+export const ClosedBeforeTheResult: Story = {
+  beforeEach: () => {
+    rating = STANDING.rating;
+  },
+  decorators: [ratedAfterwards(() => inject(RankedStore).found.set(MATCH_FOUND))],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: /leave/i });
+    serverSends('match:end', { winner: 0, reason: 'knockout', record: MATCH_RECORD });
+    serverSends('room:update', { ...RANKED_ROOM, status: 'waiting' });
+    await userEvent.click(await canvas.findByRole('button', { name: /back to/i }));
+    const badge = (await canvas.findByRole('link', { name: 'Your profile' })).parentElement!;
+    await waitFor(() => expect(badge).toHaveTextContent(String(STANDING.rating)));
+    rating = 2222;
+    const after = { ...STANDING, rating };
+    serverSends('ranked:result', { won: true, change: 52, before: STANDING, after });
+    await waitFor(() => expect(badge).toHaveTextContent('2222'));
+  },
+};
+
+export const ReloadedDuringTheMatch: Story = {
+  ...ClosedBeforeTheResult,
+  decorators: [ratedAfterwards()],
 };
 
 export const OpponentDropped: Story = {
@@ -121,42 +130,6 @@ export const OpponentDropped: Story = {
       },
     }),
   ],
-};
-
-export const Loading: Story = {
-  decorators: [
-    storyApp({
-      api: {
-        'GET ranked/me': PENDING,
-        'GET ranked/games': PENDING,
-        'GET ranked/leaderboard': PENDING,
-      },
-    }),
-  ],
-  play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole('status', { name: 'Loading your rank' }),
-    ).toBeInTheDocument();
-    await expect(canvas.getByRole('status', { name: 'Loading your matches' })).toBeInTheDocument();
-  },
-};
-
-export const Failed: Story = {
-  decorators: [
-    storyApp({
-      api: {
-        ...API,
-        'GET ranked/me': new ApiError(500, 'Something went wrong.'),
-        'GET ranked/games': new ApiError(500, 'Something went wrong.'),
-      },
-      socket: { 'ranked:watch': OVERVIEW },
-    }),
-    ...withToaster,
-  ],
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Your rank couldn't load")).toBeInTheDocument();
-    await expect(await canvas.findByText("Your matches couldn't load")).toBeInTheDocument();
-  },
 };
 
 export const JoiningTheMatch: Story = {

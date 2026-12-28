@@ -1,9 +1,4 @@
-import {
-  componentWrapperDecorator,
-  moduleMetadata,
-  type Meta,
-  type StoryObj,
-} from '@storybook/angular-vite';
+import { type Meta, type StoryObj } from '@storybook/angular-vite';
 import { expect, waitFor } from 'storybook/test';
 import {
   GALAXY_PAGE,
@@ -27,7 +22,6 @@ import {
 } from '../../../stories/sample-data';
 import { IN_THE_QUEUE } from '../../../stories/ranked-queue';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
-import { RankedQueue } from '../../features/ranked-queue/ranked-queue';
 import { SoloMenuPage } from './solo-menu-page';
 
 const RECORDS = {
@@ -125,13 +119,9 @@ export const SettingsNotLoaded: Story = {
 };
 export const WaitingForARankedMatch: Story = {
   globals: ON_A_PHONE,
-  decorators: [
-    componentWrapperDecorator((story) => `${story}<app-ranked-queue />`),
-    moduleMetadata({ imports: [RankedQueue] }),
-    storyApp({ api: RECORDS, ...IN_THE_QUEUE }),
-  ],
+  decorators: [storyApp({ api: RECORDS, ...IN_THE_QUEUE })],
   play: async ({ canvas }) => {
-    const bar = await canvas.findByRole('status');
+    const bar = (await canvas.findByRole('status')).closest('[data-galaxy]')!;
     const go = canvas.getByRole('link', { name: 'Play Sprint' });
     await waitFor(() => {
       scrollTo(0, document.documentElement.scrollHeight);

@@ -5,7 +5,13 @@ import {
   withInterceptors,
   type HttpInterceptorFn,
 } from '@angular/common/http';
-import { InjectionToken, inject, provideAppInitializer } from '@angular/core';
+import {
+  InjectionToken,
+  Injector,
+  inject,
+  provideAppInitializer,
+  runInInjectionContext,
+} from '@angular/core';
 import {
   provideRouter,
   withComponentInputBinding,
@@ -62,7 +68,7 @@ type ServerEvents = RoomServerEvents &
   SocialServerEvents &
   MatchServerEvents &
   RankedServerEvents & { connect: () => void };
-type FakeEvents = Partial<Record<keyof RoomServerEvents, unknown>>;
+type FakeEvents = { [E in keyof ServerEvents]?: Parameters<ServerEvents[E]>[0] };
 type Listener = (payload: unknown) => void;
 
 let listening = new Map<string, Listener[]>();
@@ -156,9 +162,9 @@ export function storyApp({
         if (inject(STORY_APPS).length > 1) {
           throw new Error('Two storyApp() decorators: the one in meta wins. Keep one per story.');
         }
-        const auth = inject(AuthStore);
-        await init?.();
-        if (session !== null) await auth.login({ username: '', password: '' });
+        const injector = inject(Injector);
+        if (session !== null) await inject(AuthStore).login({ username: '', password: '' });
+        if (init) await runInInjectionContext(injector, init);
       }),
     ],
   });

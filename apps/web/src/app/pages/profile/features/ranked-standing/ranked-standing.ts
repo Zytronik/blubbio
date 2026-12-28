@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { rankProgress, type RankedStanding as Standing } from '@blubbio/shared';
 import { css } from 'styled-system/css';
-import { RankBadge } from '../../ui/rank-badge/rank-badge';
+import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 
 @Component({
   selector: 'app-ranked-standing',
@@ -15,7 +15,7 @@ import { RankBadge } from '../../ui/rank-badge/rank-badge';
         <div [class]="styles.numbers">
           @if (standing().wasRanked) {
             <span [class]="styles.probably">
-              Probably around <app-rank-badge [rank]="standing().rank" size="md" />
+              Probably around <app-rank-badge [rank]="standing().rank" size="inline" />
             </span>
           }
           <span [class]="styles.muted">

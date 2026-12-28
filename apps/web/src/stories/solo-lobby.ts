@@ -11,8 +11,8 @@ export function rightOf(element: Element): number {
   return element.getBoundingClientRect().right;
 }
 
-export const showsTenRuns =
-  (heading: string): Play =>
+export const showsEveryRun =
+  (heading: string, runs = 10): Play =>
   async ({ canvas, canvasElement }) => {
     const list = await canvas.findByRole('list', { name: heading });
     const back = canvas.getByRole('link', { name: 'Back' });
@@ -22,11 +22,23 @@ export const showsTenRuns =
       const inView = within(list)
         .getAllByRole('listitem')
         .filter((run) => run.getBoundingClientRect().bottom <= bottom + 1);
-      await expect(inView).toHaveLength(10);
+      await expect(inView).toHaveLength(runs);
       await expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight + 1);
       await expect(smallestGap([you, back])).toBeGreaterThan(10);
     });
   };
+
+export const showsRowsToCome: Play = async ({ canvas, canvasElement }) => {
+  await canvas.findByRole('status', { name: 'Loading the leaderboard' });
+  await expect(canvas.queryByRole('listitem')).toBeNull();
+  const rows = [...canvasElement.querySelectorAll('app-runs-to-come > * > * > *')];
+  await expect(rows).toHaveLength(10);
+  for (const row of rows) {
+    const { backgroundColor, borderWidth } = getComputedStyle(row);
+    await expect(backgroundColor !== 'rgba(0, 0, 0, 0)' || borderWidth !== '0px').toBe(true);
+    await expect(row.getBoundingClientRect().height).toBeGreaterThan(20);
+  }
+};
 
 export const cannotPlay: Play = async ({ canvas }) => {
   await canvas.findByText('simitomorrow');

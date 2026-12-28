@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { type RoomSummary, rankOf } from '@blubbio/shared';
+import type { RoomSummary } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { lobbyModeName } from '../../../../core/game/mode-names';
 import { PlayerMoon } from '../../../../features/player-moon/player-moon';
@@ -26,7 +26,9 @@ const small = css.raw({ textStyle: 'galaxy.detail', layerStyle: 'muted', whiteSp
           </span>
           <span [class]="styles.who">
             <span [class]="styles.username">{{ player.username }}</span>
-            <span [class]="crowded() ? styles.crowdNote : styles.note">{{ player.note }}</span>
+            @if (player.note) {
+              <span [class]="crowded() ? styles.crowdNote : styles.note">{{ player.note }}</span>
+            }
           </span>
         </span>
       }
@@ -48,10 +50,7 @@ export class RoomDetails {
   protected readonly players = computed(() =>
     this.room().players.map((player) => ({
       ...player,
-      note: [
-        player.rank ? rankOf(player.rank).name : 'unranked',
-        ...(player.host ? ['host'] : []),
-      ].join(' · '),
+      note: [...(player.rank ? [] : ['unranked']), ...(player.host ? ['host'] : [])].join(' · '),
     })),
   );
 
@@ -62,9 +61,9 @@ export class RoomDetails {
     players: css(list),
     crowd: css(list, { _short: { display: 'grid', gridTemplateColumns: '1fr 1fr' } }),
     player: css({ display: 'flex', alignItems: 'center', gap: '8', minW: '0' }),
-    moonPlace: css(moon, { w: 'icon', h: 'icon', flexShrink: '0' }),
-    plays: css({ w: 'icon', h: 'icon' }),
-    watches: css({ w: 'dot', h: 'dot' }),
+    moonPlace: css(moon, { w: 'iconLg', h: 'iconLg', flexShrink: '0' }),
+    plays: css({ w: 'iconLg', h: 'iconLg' }),
+    watches: css({ w: 'icon', h: 'icon' }),
     who: css({
       display: 'flex',
       flexWrap: 'wrap',

@@ -1,9 +1,10 @@
 import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular-vite';
-import { userEvent, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import { css } from 'styled-system/css';
 import { GalaxyLinks } from '../app/features/galaxy-links/galaxy-links';
 import { GalaxySky } from '../app/features/galaxy-sky/galaxy-sky';
 import { PlayerBadge } from '../app/features/player-badge/player-badge';
+import { RankedQueue } from '../app/features/ranked-queue/ranked-queue';
 import { withToaster } from './toaster';
 
 export const GALAXY_PAGE = {
@@ -16,9 +17,9 @@ const space = css({ pos: 'relative', isolation: 'isolate', minH: 'screen', overf
 export const inTheGalaxy = [
   componentWrapperDecorator(
     (story) =>
-      `<div class="${space}"><app-galaxy-sky /><app-player-badge />${story}<app-galaxy-links /></div>`,
+      `<div class="${space}"><app-galaxy-sky /><app-player-badge />${story}<app-galaxy-links /><app-ranked-queue /></div>`,
   ),
-  moduleMetadata({ imports: [GalaxyLinks, GalaxySky, PlayerBadge] }),
+  moduleMetadata({ imports: [GalaxyLinks, GalaxySky, PlayerBadge, RankedQueue] }),
   ...withToaster,
 ];
 
@@ -53,6 +54,14 @@ export const ON_A_PHONE_SIDEWAYS = { viewport: { value: 'phoneSideways' } } as c
 export const ON_A_TABLET = { viewport: { value: 'tablet' } } as const;
 export const IN_A_LOW_WINDOW = { viewport: { value: 'lowWindow' } } as const;
 export const ON_A_TABLET_SIDEWAYS = { viewport: { value: 'tabletSideways' } } as const;
+
+export async function sameHeight(parts: readonly Element[]): Promise<void> {
+  const [first, ...others] = parts.map((part) => part.getBoundingClientRect());
+  for (const { top, bottom } of others) {
+    await expect(Math.abs(top - first!.top)).toBeLessThan(1);
+    await expect(Math.abs(bottom - first!.bottom)).toBeLessThan(1);
+  }
+}
 
 export function linesOf(element: Element): number {
   const text = document.createRange();

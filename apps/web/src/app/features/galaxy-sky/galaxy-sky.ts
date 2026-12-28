@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { SOLO_MODES, type SoloMode } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { Galaxy, MULTI_PLACES, type PlanetName, type SkyBody } from '../../core/galaxy/galaxy';
-import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
+import { PLANET_COLORS, SWELLS_SOFTLY } from '../../core/galaxy/galaxy-page';
 import {
   BACKDROPS,
   BODIES,
@@ -105,7 +105,7 @@ function around(mode: SoloMode, degrees: number): Scene {
         <div [class]="styles.nearStars" [style.transform]="backdrops[view].nearStars">
           <div [class]="styles.sparks"></div>
         </div>
-        <div [class]="styles.stage">
+        <div [class]="styles.stage + (galaxy.settled() ? '' : ' ' + swellsSoftly)">
           <div [class]="styles.horizon" [style.transform]="backdrops[view].horizon"></div>
           <div [class]="styles.shown" [style]="layers.welcome[view]">
             <svg viewBox="0 0 1440 900" [class]="styles.wide">
@@ -245,18 +245,21 @@ function around(mode: SoloMode, degrees: number): Scene {
           </div>
           @for (body of bodies; track body) {
             @let picked = pickedBodies().includes(body);
+            @let resting = body === 'ranked' && view === body;
             <div
-              [class]="
-                body === 'rooms' && view === 'multi' ? styles.roomsBack : styles.bodies[body]
-              "
+              [class]="body === 'rooms' ? roomsLook() : styles.bodies[body]"
               [style]="bodyAt[body][view]"
+              [style.animation-play-state]="resting ? 'paused' : null"
             >
               <div
                 [class]="styles.pick"
                 [style.scale]="picked ? (body === 'config' ? pickedAlone : pickedInAGroup) : null"
               >
                 <div [class]="view === 'survival' && body === view ? styles.pulsing : styles.still">
-                  <div [class]="styles.floating[body]">
+                  <div
+                    [class]="styles.floating[body]"
+                    [style.animation-play-state]="resting ? 'running, running, paused' : null"
+                  >
                     <app-planet [name]="body" [picked]="picked" [closeUp]="view === body" />
                   </div>
                 </div>
@@ -272,6 +275,8 @@ export class GalaxySky {
   protected readonly galaxy = inject(Galaxy);
   protected readonly bodies: readonly SkyBody[] = [...MULTI_PLACES, 'config', ...SOLO_MODES];
   protected readonly pickedBodies = computed<readonly SkyBody[]>(() => {
+    if (this.galaxy.view() === 'rooms') return ['rooms'];
+    if (!this.galaxy.arrived()) return [];
     switch (this.galaxy.view()) {
       case 'start':
         return INSIDE[this.galaxy.picked()];
@@ -283,6 +288,14 @@ export class GalaxySky {
         return [];
     }
   });
+  protected readonly roomsLook = computed(() => {
+    const view = this.galaxy.view();
+    if (view === 'multi') return this.styles.roomsBack;
+    return view === 'rooms' && this.galaxy.settled()
+      ? this.styles.roomsFloatStartsOver
+      : this.styles.bodies.rooms;
+  });
+  protected readonly swellsSoftly = SWELLS_SOFTLY;
   protected readonly pickedAlone = 1.4;
   protected readonly pickedInAGroup = PICKED_IN_A_GROUP;
   protected readonly backdrops = BACKDROPS;
@@ -401,9 +414,10 @@ export class GalaxySky {
       h: 'full',
       transitionProperty: 'scale',
       transitionDuration: 'pick',
-      transitionTimingFunction: 'spring',
+      transitionTimingFunction: 'var(--swell, {easings.spring})',
     }),
     roomsBack: css(planet, ROOMS, { transitionDelay: { _wide: '0s, {durations.pick}' } }),
+    roomsFloatStartsOver: css(planet, ROOMS, { animation: 'none' }),
     still: css({ w: 'full', h: 'full' }),
     pulsing: css({ w: 'full', h: 'full', animationStyle: 'pulse' }),
     homeBall: css({ pos: 'relative', w: 'full', h: 'full', animationStyle: 'pop', after: 160 }),

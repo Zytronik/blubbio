@@ -9,9 +9,12 @@ import { PlayerMoon } from '../../../../features/player-moon/player-moon';
 import { ORBIT_SCALE, lookOf } from '../../room-look';
 
 const PLAYS = '19%';
-const WATCHES = '10%';
+const WATCHES = '12%';
 
-const spinning = css.raw({ animationStyle: 'turn', _groupHover: { animationPlayState: 'paused' } });
+const spinning = css.raw({
+  animationStyle: 'turn',
+  animationPlayState: 'var(--orbiting, running)',
+});
 const turning = css.raw(spinning, { pos: 'absolute', inset: '0' });
 const upright = css.raw(spinning, { w: 'full', h: 'full' });
 const backwards = css.raw({ animationDirection: 'reverse' });
@@ -35,7 +38,11 @@ const onDark = css.raw(label, { color: 'sky.star' });
   selector: 'app-room-planet',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Planet, PlayerMoon],
-  host: { '[class]': 'styles.root', 'aria-hidden': 'true' },
+  host: {
+    '[class]': 'styles.root',
+    '[style.--orbiting]': "still() ? 'paused' : null",
+    'aria-hidden': 'true',
+  },
   template: `
     <div [class]="styles.middle">
       <div [class]="styles.planet" [style.width.%]="100 * look().planetShare">
@@ -59,23 +66,31 @@ const onDark = css.raw(label, { color: 'sky.star' });
           vector-effect="non-scaling-stroke"
         />
       </svg>
-      <div
-        [class]="look().backwards ? styles.turningBack : styles.turning"
-        [style.--turn]="look().turnSeconds + 's'"
-      >
-        @for (moon of moons(); track $index) {
-          <div [class]="styles.moon" [style]="moon.place">
-            <div [class]="look().backwards ? styles.upright : styles.uprightBack">
-              <app-player-moon [rank]="moon.rank" [style.transform]="untilted()" />
+      <div [class]="landing() ? styles.landingMoons : styles.moons">
+        <div
+          [class]="look().backwards ? styles.turningBack : styles.turning"
+          [style.--turn]="look().turnSeconds + 's'"
+        >
+          @for (moon of moons(); track $index) {
+            <div [class]="styles.moon" [style]="moon.place">
+              <div [class]="look().backwards ? styles.upright : styles.uprightBack">
+                <app-player-moon
+                  [rank]="moon.rank"
+                  [letter]="false"
+                  [style.transform]="untilted()"
+                />
+              </div>
             </div>
-          </div>
-        }
+          }
+        </div>
       </div>
     </div>
   `,
 })
 export class RoomPlanet {
   readonly room = input.required<RoomSummary>();
+  readonly still = input(false);
+  readonly landing = input(false);
 
   protected readonly open = computed(() => roomJoinable(this.room()));
   protected readonly nameSize = computed(() => {
@@ -116,12 +131,20 @@ export class RoomPlanet {
 
   protected readonly styles = {
     root: css({ display: 'block', pos: 'relative', w: 'full', aspectRatio: 'round' }),
-    orbit: css(all, unfolding),
-    closedOrbit: css(all, unfolding, { opacity: 'inactive' }),
+    orbit: css(all),
+    closedOrbit: css(all, { opacity: 'inactive' }),
+    moons: css(all, unfolding),
+    landingMoons: css(all, GOES_FIRST),
     look: css(all),
     closedLook: css(all, { opacity: 'inactive' }),
     closedLabel: css(onDark),
-    path: css({ w: 'full', h: 'full', overflow: 'visible', fill: 'none', stroke: 'sky.line' }),
+    path: css(unfolding, {
+      w: 'full',
+      h: 'full',
+      overflow: 'visible',
+      fill: 'none',
+      stroke: 'sky.line',
+    }),
     turning: css(turning),
     turningBack: css(turning, backwards),
     upright: css(upright),
@@ -132,7 +155,7 @@ export class RoomPlanet {
       transitionProperty: 'left, top, width, height',
       transitionDuration: 'pick',
     }),
-    middle: css({ pos: 'absolute', inset: '0', display: 'grid', placeItems: 'center' }),
+    middle: css(all, { display: 'grid', placeItems: 'center' }),
     planet: css({
       pos: 'relative',
       aspectRatio: 'round',

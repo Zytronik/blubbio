@@ -16,6 +16,10 @@ import { SoloRun } from '../../core/game/solo-run';
 import { PlayButton } from '../../ui/play-button/play-button';
 import { ModeLobby } from './mode-lobby';
 
+const openOnRanked = applicationConfig({
+  providers: [provideAppInitializer(() => inject(Galaxy).showWhileOpen('ranked'))],
+});
+
 function openOn(mode: SoloMode): ReturnType<typeof applicationConfig> {
   return applicationConfig({
     providers: [provideAppInitializer(() => inject(Galaxy).showModeWhileOpen(mode))],
@@ -69,6 +73,18 @@ export const Survival: Story = {
   decorators: [openOn('survival')],
   play: async ({ canvas }) => {
     await canvas.findByRole('heading', { name: 'survival' });
+  },
+};
+export const Ranked: Story = {
+  decorators: [openOnRanked],
+  render: () => ({ template: `<app-mode-lobby mode="ranked" />` }),
+  play: async ({ canvas }) => {
+    const title = await canvas.findByRole('heading', { name: 'ranked' });
+    await expect(title.previousElementSibling).toHaveTextContent('Multiplayer');
+    await expect(canvas.getByRole('link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/multi$/),
+    );
   },
 };
 export const WithoutAPlayButton: Story = {

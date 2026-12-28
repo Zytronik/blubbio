@@ -1,5 +1,6 @@
 import { css } from 'styled-system/css';
 import type { PickablePlanet } from './galaxy';
+import { fitted, units } from './sky-map';
 
 export const LEAVING = css.raw({
   pos: 'absolute',
@@ -9,6 +10,27 @@ export const LEAVING = css.raw({
 });
 
 export const GOES_FIRST = css.raw({ _flyingBack: { animation: 'fadeOut' } });
+
+export const SWELLS_SOFTLY = css({ '--swell': '{easings.flight}' });
+
+export const NAME_ON_PLANET = css.raw({
+  textStyle: 'galaxy.roomName',
+  fontSize: { base: '[var(--name-small)]', _wide: '[var(--name)]' },
+});
+
+const LARGEST_NAME = 40;
+const NAME_ON_A_PHONE = 0.52;
+
+export function nameOnPlanet(
+  username: string,
+  wholeLine: number,
+): Readonly<Record<'--name' | '--name-small', string>> {
+  const size = fitted(username, { largest: LARGEST_NAME, wholeLine });
+  return {
+    '--name': units(size),
+    '--name-small': `max(0.8125rem, ${units(size * NAME_ON_A_PHONE)})`,
+  };
+}
 
 export const GALAXY_PAGE_STYLES = {
   page: css({
@@ -76,6 +98,29 @@ export const ROUND_BUTTON = css.raw({
   _hover: { scale: '1.06' },
   _active: { scale: '0.98' },
   _disabled: { opacity: 'muted', cursor: 'not-allowed', _hover: { scale: 'none' } },
+});
+
+export const CARD_BUTTON = css.raw({
+  display: 'grid',
+  placeItems: 'center',
+  rounded: 'mode',
+  bg: 'sky.star',
+  color: 'sky.ink',
+  layerStyle: 'planetPop',
+  '--pop': 'var(--planet)',
+  textStyle: 'galaxy.card',
+  cursor: 'pointer',
+  animationStyle: 'pop',
+  after: 520,
+  transitionProperty: 'transform, box-shadow, opacity',
+  transitionDuration: 'fast',
+  _disabled: { opacity: 'muted', cursor: 'not-allowed' },
+  _enabled: {
+    _hover: {
+      layerStyle: 'planetPopIn',
+      _before: { content: '""', pos: 'absolute', inset: '-8', rounded: 'mode' },
+    },
+  },
 });
 
 export const CORNER = { x: 1285, y: 701, size: 150 };

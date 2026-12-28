@@ -1,6 +1,14 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import {
+  Injectable,
+  type WritableSignal,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import type { RankedMatchFound, RankedQueueStatus, RankedResult } from '@blubbio/shared';
+import { AuthStore } from '../auth/auth.store';
 import { ActiveGameService } from '../game/active-game.service';
 import { formatClock } from '../game/format-time';
 import { GAME_NOT_LOADED, GameLoader } from '../game/game-loader';
@@ -19,6 +27,7 @@ const JOIN_FAILED = "You couldn't join the queue";
 
 @Injectable({ providedIn: 'root' })
 export class RankedStore {
+  private readonly auth = inject(AuthStore);
   private readonly sockets = inject(SocketService);
   private readonly socket = this.sockets.socket;
   private readonly toasts = inject(ToastStore);
@@ -28,24 +37,31 @@ export class RankedStore {
   private readonly router = inject(Router);
   private readonly profiles = inject(ProfileService);
 
-  private readonly queuedAt = signal<PerformanceTime | null>(null);
+  private readonly queuedAt = this.ofThisPlayer<PerformanceTime>();
   private readonly now = ticker(TICK_MS);
   readonly queued = computed(() => this.queuedAt() !== null);
-  readonly waited = computed(() => {
-    const since = this.queuedAt();
-    return since === null ? null : formatClock(Math.max(0, this.now() - since));
-  });
+  readonly waited = linkedSignal<PerformanceTime | null, string>({
+    source: () => {
+      const since = this.queuedAt();
+      return since === null ? null : Math.max(0, this.now() - since);
+    },
+    computation: (waited, before) =>
+      waited === null ? (before?.value ?? '') : formatClock(waited),
+  }).asReadonly();
   readonly joining = signal(false);
   readonly shownOnPage = signal(false);
   private watching = false;
   readonly status = signal<RankedQueueStatus | null>(null);
-  readonly found = signal<RankedMatchFound | null>(null);
-  readonly result = signal<RankedResult | null>(null);
+  readonly found = this.ofThisPlayer<RankedMatchFound>();
+  readonly result = this.ofThisPlayer<RankedResult>();
 
   constructor() {
     this.socket.on('connect', () => {
       if (this.watching) void this.watch();
     });
+    this.socket.on('ranked:queue', (waited) =>
+      this.queuedAt.set(waited === null ? null : performance.now() - waited),
+    );
     this.socket.on('ranked:status', (status) => this.status.set(status));
     this.socket.on('ranked:found', (found) => {
       this.queuedAt.set(null);
@@ -61,6 +77,8 @@ export class RankedStore {
     });
     this.socket.on('ranked:result', (result) => {
       this.result.set(result);
+      const me = this.auth.user();
+      if (me) this.profiles.forget(me.username);
       for (const player of this.found()?.players ?? []) this.profiles.forget(player.username);
     });
   }
@@ -68,9 +86,7 @@ export class RankedStore {
   async watch(): Promise<boolean> {
     this.watching = true;
     try {
-      const { waited, ...status } = await this.sockets.ask('ranked:watch');
-      this.status.set(status);
-      this.queuedAt.set(waited === null ? null : performance.now() - waited);
+      this.status.set(await this.sockets.ask('ranked:watch'));
       return true;
     } catch {
       return false;
@@ -93,8 +109,7 @@ export class RankedStore {
         this.toasts.error({ title: JOIN_FAILED, text: result.error });
         return;
       }
-      this.done();
-      this.queuedAt.set(performance.now());
+      this.result.set(null);
     } catch {
       this.toasts.error({
         title: JOIN_FAILED,
@@ -108,8 +123,10 @@ export class RankedStore {
     this.queuedAt.set(null);
   }
 
-  done(): void {
-    this.found.set(null);
-    this.result.set(null);
+  private ofThisPlayer<T>(): WritableSignal<T | null> {
+    return linkedSignal<string | null, T | null>({
+      source: this.auth.playerId,
+      computation: () => null,
+    });
   }
 }

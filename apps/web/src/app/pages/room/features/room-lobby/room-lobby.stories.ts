@@ -338,6 +338,9 @@ export const FullRoomOnAPhone: Story = {
     await waitFor(() => expect(smallestGap([place, options])).toBeGreaterThan(0));
     const links = [/^Leave/, /^Notifications/].map((name) => canvas.getByRole('link', { name }));
     await expect(smallestGap(links)).toBeGreaterThan(0);
+    const badge = canvas.getByRole('link', { name: 'Your profile' }).parentElement!;
+    const facts = canvas.getByText(/^host /).parentElement!;
+    await waitFor(() => expect(smallestGap([badge, facts])).toBeGreaterThan(4));
     await waitFor(() => expect(ringGap(canvasElement)).toBeGreaterThan(0));
   },
   globals: ON_A_PHONE,

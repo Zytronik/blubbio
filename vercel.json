@@ -16,6 +16,13 @@
       "continue": true
     },
     {
+      "src": "/images/ranks/.*",
+      "headers": {
+        "Cache-Control": "public, max-age=604800"
+      },
+      "continue": true
+    },
+    {
       "src": "/index\\.html",
       "headers": {
         "Cache-Control": "no-cache"

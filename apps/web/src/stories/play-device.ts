@@ -1,4 +1,4 @@
-type Media = 'min-device' | 'any-hover' | 'any-pointer' | '(pointer: coarse)';
+type Media = 'min-device' | 'any-hover' | '(pointer: fine)' | '(pointer: coarse)';
 
 export function deviceWith(media: Partial<Record<Media, boolean>>): () => void {
   const real = window.matchMedia;
@@ -10,5 +10,6 @@ export function deviceWith(media: Partial<Record<Media, boolean>>): () => void {
   return (): void => void (window.matchMedia = real);
 }
 
-export const TABLET = { 'any-hover': false, '(pointer: coarse)': true } as const;
+export const TABLET = { '(pointer: fine)': false, '(pointer: coarse)': true } as const;
+export const TABLET_WITH_A_MOUSE = { ...TABLET, 'any-hover': true } as const;
 export const PHONE = { ...TABLET, 'min-device': false } as const;

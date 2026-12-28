@@ -21,6 +21,11 @@ export const layerStyles = defineLayerStyles({
   planetCard: {
     value: { boxShadow: '{sizes.hardShadow} {sizes.hardShadow} 0 var(--planet)' },
   },
+  overLight: {
+    value: {
+      filter: 'drop-shadow(0 0 2px {colors.sky.ink}) drop-shadow(0 0 5px {colors.sky.ink})',
+    },
+  },
   planetTitle: {
     value: {
       textShadow: {

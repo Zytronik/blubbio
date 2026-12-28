@@ -2,15 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   type ElementRef,
-  computed,
   input,
   viewChild,
 } from '@angular/core';
 import type { RankId } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { glide } from '../../core/motion/glide';
-import { rankColor } from '../../core/ranked/rank-color';
-import { Ball } from '../../ui/ball/ball';
+import { RankBadge } from '../../ui/rank-badge/rank-badge';
 
 function ringWidth(large: boolean): string {
   return large ? '8' : '32';
@@ -19,13 +17,17 @@ function ringWidth(large: boolean): string {
 @Component({
   selector: 'app-player-moon',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Ball],
-  host: { '[class]': 'styles.root', 'aria-hidden': 'true' },
+  imports: [RankBadge],
+  host: { '[class]': 'styles.root' },
   template: `
-    @if (color(); as color) {
-      <app-ball [class]="color" [underText]="underText()" />
+    @if (rank(); as rank) {
+      <app-rank-badge
+        size="full"
+        [rank]="rank"
+        [part]="underText() || !letter() ? 'planet' : 'both'"
+      />
     } @else {
-      <svg viewBox="0 0 100 100" [class]="styles.ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true" [class]="styles.ring">
         <circle #ring cx="50" cy="50" r="50" [attr.stroke-width]="ringWidth(underText())" />
       </svg>
     }
@@ -34,14 +36,11 @@ function ringWidth(large: boolean): string {
 export class PlayerMoon {
   readonly rank = input.required<RankId | null>();
   readonly underText = input(false);
+  readonly letter = input(true);
 
   private readonly ring = viewChild<ElementRef<SVGCircleElement>>('ring');
 
   protected readonly ringWidth = ringWidth;
-  protected readonly color = computed(() => {
-    const rank = this.rank();
-    return rank && rankColor(rank);
-  });
   protected readonly styles = {
     root: css({ display: 'block', w: 'full', h: 'full' }),
     ring: css({
