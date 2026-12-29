@@ -25,7 +25,6 @@ interface Home {
   username: string;
   avatarUrl: string | null;
   spot: Spot;
-  hasPicture: boolean;
   toTheBadge: boolean;
 }
 
@@ -51,7 +50,6 @@ export class ProfileFlight {
             page: this.router.url,
             username,
             spot: picture ? onScreen(picture) : startOf(link),
-            hasPicture: picture !== undefined,
             toTheBadge: isTheBadge,
           }
         : null;
@@ -82,6 +80,10 @@ export class ProfileFlight {
 
   leave(): void {
     this.leftFor.set(null);
+  }
+
+  forgetHome(): void {
+    this.home = null;
   }
 
   flyHome(username: string, picture: HTMLElement): boolean {

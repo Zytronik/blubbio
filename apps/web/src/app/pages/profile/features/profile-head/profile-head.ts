@@ -19,6 +19,7 @@ import { countryFlag, countryName } from '../../../../core/profiles/country';
 import { LandsFrom } from '../../../../core/profiles/lands-from';
 import type { Departure } from '../../../../core/profiles/profile-flight';
 import { FriendButton } from '../../../../features/friend-button/friend-button';
+import { AdminBadge } from '../../../../ui/admin-badge/admin-badge';
 import { Avatar } from '../../../../ui/avatar/avatar';
 
 const NAME = { largest: 64, wholeLine: 980 };
@@ -45,7 +46,7 @@ const name = css.raw({
 @Component({
   selector: 'app-profile-head',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, FriendButton, LandsFrom],
+  imports: [AdminBadge, Avatar, FriendButton, LandsFrom],
   host: { '[class]': 'styles.root' },
   template: `
     <div #picture [appLandsFrom]="arrivesFrom()?.get('picture') ?? null" [class]="styles.place">
@@ -74,6 +75,9 @@ const name = css.raw({
         @let player = stats() && profile();
         @if (player) {
           <div [class]="styles.facts" [style.--after]="arrival(0)">
+            @if (player.isAdmin) {
+              <app-admin-badge />
+            }
             @if (stats()?.country; as code) {
               <span [class]="styles.country">
                 <img [src]="countryFlag(code)" alt="" [class]="styles.flag" />

@@ -12,12 +12,12 @@ import {
 import {
   SOLO_FINISH,
   SOLO_MODES,
+  type DatedValue,
   type IsoTime,
   type ProfileGame,
   type SoloMode,
   isOneOf,
   paceOf,
-  ratingsBefore,
   soloResult,
 } from '@blubbio/shared';
 import { css } from 'styled-system/css';
@@ -36,7 +36,7 @@ import { WatchLink } from '../../../../ui/watch-link/watch-link';
 import { CHAPTER_NAMES } from '../mode-chapter/mode-chapter';
 
 type GameHistory =
-  | { mode: 'ranked'; rating: number; ratedAt: IsoTime | null }
+  | { mode: 'ranked'; ratings: readonly DatedValue[] }
   | { mode: SoloMode; season: number; bestAt: IsoTime };
 
 const FIRST = 8;
@@ -129,7 +129,7 @@ function statsOf({ mode, stats, duration }: ProfileGame): string[] {
                 <span [class]="(game.ratingChange ?? 0) < 0 ? styles.fell : styles.rose">{{
                   changeText(game)
                 }}</span>
-                @if (ratings()[$index]; as rating) {
+                @if (ratings().get(game.playedAt); as rating) {
                   <span [class]="styles.quiet">{{ rating }}</span>
                 }
               </span>
@@ -200,19 +200,12 @@ export class ChapterGames {
     source: this.asked,
     computation: (): number => FIRST,
   });
-  private readonly loaded = signal<ProfileGame[]>([]);
-  protected readonly games = computed(() => {
-    const history = this.history();
-    if (history.mode !== 'ranked') return this.loaded();
-    const { ratedAt } = history;
-    return this.loaded().filter(({ playedAt }) => ratedAt !== null && playedAt <= ratedAt);
-  });
+  protected readonly games = signal<ProfileGame[]>([]);
   protected readonly shown = computed(() => this.games().slice(0, this.count()));
   protected readonly ratings = computed(() => {
     const history = this.history();
-    if (history.mode !== 'ranked') return [];
-    const changes = this.games().map(({ ratingChange }) => ratingChange ?? 0);
-    return ratingsBefore(history.rating, changes.toReversed()).toReversed();
+    const ratings = history.mode === 'ranked' ? history.ratings : [];
+    return new Map(ratings.map(({ at, value }) => [at, value]));
   });
   protected readonly hasMore = signal(false);
   protected readonly loading = signal(false);
@@ -297,7 +290,7 @@ export class ChapterGames {
   constructor() {
     effect(() => {
       this.asked();
-      this.loaded.set([]);
+      this.games.set([]);
       this.failed.set(false);
       void this.load();
     });
@@ -323,7 +316,7 @@ export class ChapterGames {
 
   protected async load(): Promise<void> {
     const asked = this.asked();
-    const before = untracked(this.loaded).at(-1)?.playedAt ?? null;
+    const before = untracked(this.games).at(-1)?.playedAt ?? null;
     try {
       const page = await whilePending(
         (on) => {
@@ -332,7 +325,7 @@ export class ChapterGames {
         () => this.api.profileGames(asked.username, asked.history, before),
       );
       if (asked !== this.asked()) return;
-      this.loaded.update((games) => [...games, ...page.games]);
+      this.games.update((games) => [...games, ...page.games]);
       this.hasMore.set(page.hasMore);
       this.failed.set(false);
     } catch (error: unknown) {

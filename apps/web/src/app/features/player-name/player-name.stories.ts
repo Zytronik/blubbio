@@ -70,7 +70,7 @@ export const PictureFliesHomeToTheNamesPicture: Story = {
     await userEvent.click(await canvas.findByRole('link', { name: 'Zytronik' }));
     flight.leaveFor(PROFILE, new Map());
     flight.flyHome('Zytronik', document.body);
-    await expect(flight.homeward()).toMatchObject({ hasPicture: true, spot: { x, size } });
+    await expect(flight.homeward()).toMatchObject({ spot: { x, size } });
   },
 };
 export const WithLineBelow: Story = {

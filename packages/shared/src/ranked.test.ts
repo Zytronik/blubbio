@@ -41,16 +41,7 @@ describe('ranks', () => {
       next: { rank: 'a_minus', at: 1530 },
       unranked: false,
     });
-    expect(
-      rankProgress({
-        ...standing,
-        wasRanked: true,
-        globalPlace: 1,
-        nationalPlace: 1,
-        played: 1,
-        won: 1,
-      }),
-    ).toBeCloseTo(0.5, 1);
+    expect(rankProgress(standing)).toBeCloseTo(0.5, 1);
     const highest = { rating: 2300, rankAt: 2200, next: null };
     expect(rankProgress(highest)).toBe(1);
     expect(rankProgress(highest, 2400)).toBe(0.5);

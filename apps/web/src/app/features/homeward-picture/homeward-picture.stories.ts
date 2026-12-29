@@ -13,7 +13,6 @@ const HOMECOMING = {
   avatarUrl: PROFILE.avatarUrl,
   from: { x: 160, y: 140, size: 160, rotate: '0deg' },
   spot: { x: 600, y: 60, size: 40 },
-  hasPicture: true,
   toTheBadge: true,
 };
 
@@ -57,7 +56,7 @@ const landsOnItsSpot: Story['play'] = async ({ canvasElement }) => {
 };
 
 export const ToTheBadge: Story = { play: landsOnItsSpot };
-export const ToANameWithoutAPicture: Story = {
-  args: { homecoming: { ...HOMECOMING, hasPicture: false, toTheBadge: false } },
+export const ToAName: Story = {
+  args: { homecoming: { ...HOMECOMING, toTheBadge: false } },
   play: landsOnItsSpot,
 };

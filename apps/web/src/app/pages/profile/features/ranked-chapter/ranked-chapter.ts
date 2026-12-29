@@ -112,7 +112,7 @@ const RATING_GRAPH: Omit<Graph, 'values'> = {
       @if (shown) {
         <app-chapter-games
           [username]="username()"
-          [history]="{ mode: 'ranked', rating: shown.rating, ratedAt: ratedAt() }"
+          [history]="{ mode: 'ranked', ratings: stats().ratings }"
           [class]="styles.games"
         />
       }
@@ -125,7 +125,6 @@ export class RankedChapter {
   readonly ranking = input.required<Ranking | null>();
 
   protected readonly standing = computed(() => this.stats().standing);
-  protected readonly ratedAt = computed(() => this.stats().ratings.at(-1)?.at ?? null);
   protected readonly percent = computed(() => {
     const standing = this.standing();
     return standing ? Math.round(rankProgress(standing, this.stats().leader) * 100) : 0;

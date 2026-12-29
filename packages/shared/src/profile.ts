@@ -16,6 +16,7 @@ export function profileImageError(type: string, bytes: number): string | null {
 
 export interface PublicProfile {
   username: string;
+  isAdmin: boolean;
   avatarUrl: string | null;
   bannerUrl: string | null;
   joinedAt: string;

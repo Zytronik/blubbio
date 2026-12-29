@@ -24,6 +24,7 @@ import { ProfileLink } from '../../core/profiles/profile-link';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { PlayerName } from '../player-name/player-name';
 import { RankedQueue } from '../ranked-queue/ranked-queue';
+import { AdminBadge } from '../../ui/admin-badge/admin-badge';
 import { Elo } from '../../ui/elo/elo';
 import { RankBadge } from '../../ui/rank-badge/rank-badge';
 import { TryAgain } from '../../ui/try-again/try-again';
@@ -42,18 +43,21 @@ const root = css.raw({
   animationStyle: 'glideIn',
   after: 460,
 });
-const admin = css.raw({
-  px: '12',
-  rounded: 'full',
-  bg: 'moon.admin',
-  color: 'sky.ink',
-  textStyle: 'galaxy.overline',
-});
 
 @Component({
   selector: 'app-player-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Elo, MenuSound, PlayerName, ProfileLink, RankBadge, RankedQueue, RouterLink, TryAgain],
+  imports: [
+    AdminBadge,
+    Elo,
+    MenuSound,
+    PlayerName,
+    ProfileLink,
+    RankBadge,
+    RankedQueue,
+    RouterLink,
+    TryAgain,
+  ],
   template: `
     @if (shown()) {
       @if (auth.user(); as user) {
@@ -94,7 +98,7 @@ const admin = css.raw({
                   ></a>
                 }
                 @if (auth.isAdmin()) {
-                  <span [class]="besideBack() ? styles.adminBesideBack : styles.admin">Admin</span>
+                  <app-admin-badge [class]="besideBack() ? styles.adminBesideBack : ''" />
                 }
                 <app-player-name
                   [username]="user.username"
@@ -252,8 +256,7 @@ export class PlayerBadge {
       _hover: { '&:has(> a)': { borderColor: 'fg.default' } },
     }),
     profile: css({ pos: 'absolute', inset: '0', rounded: 'full' }),
-    admin: css(admin),
-    adminBesideBack: css(admin, { display: { base: 'none', _wide: 'block' } }),
+    adminBesideBack: css({ display: { base: 'none', _wide: 'block' } }),
     name: css({ minW: '0', textStyle: 'galaxy.label', textAlign: 'end', pointerEvents: 'none' }),
     line: css({
       display: 'flex',

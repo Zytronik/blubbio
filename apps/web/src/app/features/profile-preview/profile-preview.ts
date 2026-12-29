@@ -28,6 +28,7 @@ import { FliesAs } from '../../core/profiles/flies-as';
 import { OpenProfile, opensANewTab } from '../../core/profiles/open-profile';
 import { ProfileFlight } from '../../core/profiles/profile-flight';
 import { ProfileService } from '../../core/profiles/profile.service';
+import { AdminBadge } from '../../ui/admin-badge/admin-badge';
 import { Avatar } from '../../ui/avatar/avatar';
 import { FormButton } from '../../ui/form-button/form-button';
 import { Elo } from '../../ui/elo/elo';
@@ -83,6 +84,7 @@ const name = css.raw({
   selector: 'app-profile-preview',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AdminBadge,
     Elo,
     Avatar,
     FliesAs,
@@ -126,6 +128,9 @@ const name = css.raw({
         <h2 id="previewed-player" appFliesAs="name" [class]="titleClass()">{{ username() }}</h2>
         @if (shown(); as player) {
           <div [class]="styles.about">
+            @if (player.profile.isAdmin) {
+              <app-admin-badge />
+            }
             @if (player.records.country; as code) {
               <span [class]="styles.country">
                 <img [src]="countryFlag(code)" alt="" [class]="styles.flag" />

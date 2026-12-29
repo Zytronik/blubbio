@@ -24,7 +24,7 @@ const root = css.raw({
   imports: [Avatar],
   host: {
     'aria-hidden': 'true',
-    '[class]': 'homecoming().hasPicture ? styles.landing : styles.vanishing',
+    '[class]': 'homecoming().toTheBadge ? styles.landing : styles.vanishing',
     '[style.left.px]': 'homecoming().from.x - homecoming().from.size / 2',
     '[style.top.px]': 'homecoming().from.y - homecoming().from.size / 2',
     '[style.width.px]': 'homecoming().from.size',

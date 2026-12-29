@@ -5,6 +5,8 @@ import { RankedStandingResponse } from '../../ranked/dto/ranked.response';
 export class ProfileResponse implements PublicProfile {
   username: string;
 
+  isAdmin: boolean;
+
   avatarUrl: string | null;
 
   bannerUrl: string | null;

@@ -98,6 +98,8 @@ export const RANKED_GAMES: ProfileGamesPage = {
   hasMore: false,
 };
 
+const RATINGS_AFTER = [1512, 1494, 1508, 1490, 1472];
+
 const SPRINT_TOTALS: PlayTotals = {
   games: 212,
   playtimeMs: 14_400_000,
@@ -181,19 +183,23 @@ export const RANKED_STATS: RankedStats = {
   totals: VERSUS_TOTALS,
   players: 1_066,
   nationalPlayers: 58,
-  ratings: overDays(
-    [30, 1398],
-    [29.9, 1421],
-    [29.8, 1407],
-    [26, 1440],
-    [25.9, 1466],
-    [18, 1451],
-    [17.9, 1489],
-    [9, 1530],
-    [8.9, 1518],
-    [0.2, 1494],
-    [0.01, 1512],
-  ),
+  ratings: [
+    ...overDays(
+      [30, 1398],
+      [29.9, 1421],
+      [29.8, 1407],
+      [26, 1440],
+      [25.9, 1466],
+      [18, 1451],
+      [17.9, 1489],
+      [9, 1530],
+      [8.9, 1518],
+      [5, 1454],
+    ),
+    ...RANKED_GAMES.games
+      .map(({ playedAt }, index) => ({ at: playedAt, value: RATINGS_AFTER[index]! }))
+      .toReversed(),
+  ],
   places: overDays(
     [26, 402],
     [21, 371],

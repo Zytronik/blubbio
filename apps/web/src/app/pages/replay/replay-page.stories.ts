@@ -1,8 +1,10 @@
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { type ReplayFile, encodeReplayFile } from '@blubbio/shared';
 import { type Meta, type StoryObj, moduleMetadata } from '@storybook/angular-vite';
 import { type MockInstance, expect, spyOn, userEvent, within } from 'storybook/test';
 import { AudioService } from '../../core/audio/audio.service';
+import { WayBack } from '../../core/navigation/way-back';
 import { Toaster } from '../../features/toaster/toaster';
 import type { ReplayEngine } from '../../core/replays/replay-engines';
 import { gzip } from '../../core/replays/replay-bytes';
@@ -14,6 +16,8 @@ import { ReplayPage } from './replay-page';
 
 const UNREACHABLE_RULES = 99;
 
+let wayBack: WayBack;
+let router: Router;
 let sounds: MockInstance<AudioService['play']>;
 
 async function bytesOf(file: ReplayFile): Promise<BlobPart> {
@@ -125,5 +129,23 @@ export const RulesWontLoad: Story = {
     await expect(
       await within(canvasElement).findByRole('alert', {}, { timeout: 5000 }),
     ).toHaveTextContent("its rules couldn't be loaded");
+  },
+};
+export const AProfileInsideLeadsBackPastTheReplay: Story = {
+  decorators: [
+    storyApp({
+      api: { 'GET games/game-1/replay': PENDING },
+      init: () => {
+        wayBack = inject(WayBack);
+        router = inject(Router);
+        wayBack.from(router.parseUrl('/channel'));
+        spyOn(router, 'currentNavigation').mockReturnValue({
+          previousNavigation: { finalUrl: router.parseUrl('/solo/sprint') },
+        } as ReturnType<Router['currentNavigation']>);
+      },
+    }),
+  ],
+  play: async () => {
+    await expect(wayBack.from(router.parseUrl('/replays/game-1'))).toBe('/solo/sprint');
   },
 };

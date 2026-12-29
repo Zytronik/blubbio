@@ -14,6 +14,7 @@ import { FormButton } from '../../ui/form-button/form-button';
 import { Screen } from '../../ui/screen/screen';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/api/error-message';
+import { WayBack } from '../../core/navigation/way-back';
 import { ReplayFileStore } from '../../core/replays/replay-file.store';
 import { type LoadedReplay, ReplaysApiService } from '../../core/replays/replays-api.service';
 import { ReplayView } from './features/replay-view/replay-view';
@@ -121,6 +122,10 @@ export class ReplayPage {
   protected readonly choose = css({ alignSelf: 'flex-start' });
   protected readonly message = css({ textStyle: 'body.default', layerStyle: 'muted' });
   protected readonly errorText = errorMessage;
+
+  constructor() {
+    inject(WayBack).from(this.previous);
+  }
 
   protected openFile(picker: HTMLInputElement): void {
     const file = picker.files?.[0];

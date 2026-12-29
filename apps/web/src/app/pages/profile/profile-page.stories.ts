@@ -18,6 +18,7 @@ import { expect, spyOn, userEvent, waitFor } from 'storybook/test';
 import { GALAXY_PAGE, ON_A_PHONE, ON_A_TABLET, inTheGalaxy } from '../../../stories/galaxy';
 import {
   FRIENDS,
+  MATCH_FOUND,
   PROFILE,
   SPRINT_SEASONS,
   STANDING,
@@ -31,10 +32,11 @@ import {
   SPRINT_GAMES,
 } from '../../../stories/sample-profile';
 import { failsOnce, startOver } from '../../../stories/fails-once';
-import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
+import { ApiError, PENDING, serverSends, storyApp } from '../../../stories/story-app';
 import { MenuSound } from '../../core/audio/menu-sound';
 import { WayBack } from '../../core/navigation/way-back';
 import { ProfileFlight } from '../../core/profiles/profile-flight';
+import { RankedStore } from '../../core/ranked/ranked.store';
 import { ProfilePage } from './profile-page';
 
 const RING_WIDTH = 20;
@@ -231,8 +233,11 @@ export const PlayedWhileOnAnotherTab: Story = {
     }),
   ],
   play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(5));
-    await expect(canvas.getAllByRole('listitem')[0]).toHaveTextContent(/\+18 Elo\s*1512/);
+    await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(6));
+    const [unrated, last] = canvas.getAllByRole('listitem');
+    await expect(unrated).toHaveTextContent('+18 Elo');
+    await expect(unrated).not.toHaveTextContent('1512');
+    await expect(last).toHaveTextContent(/\+18 Elo\s*1512/);
   },
 };
 export const ForwardToAProfileSeenBefore: Story = {
@@ -274,10 +279,11 @@ export const FliesHomeOnlyToWhereItWasOpened: Story = {
       init: () => {
         flight = inject(ProfileFlight);
         router = inject(Router);
+        inject(RankedStore);
       },
     }),
   ],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, step }) => {
     const picture = await canvas.findByRole('heading', { name: 'Zytronik' });
     const openOn = async (page: string, isTheBadge = false): Promise<void> => {
       await goTo(page);
@@ -289,22 +295,32 @@ export const FliesHomeOnlyToWhereItWasOpened: Story = {
       return flight.flyHome('Zytronik', picture);
     };
 
-    await openOn('/multi/ranked');
-    await expect(await fliesHomeTo('/multi/ranked')).toBe(true);
-
-    await openOn('/rooms/ABCD');
-    await expect(await fliesHomeTo('/multi/rooms')).toBe(false);
-    await openOn('/rooms/ABCD', true);
-    await expect(await fliesHomeTo('/multi/rooms')).toBe(true);
-
-    await openOn('/multi/ranked');
-    await openOn('/replays/game-1');
-    await expect(await fliesHomeTo('/multi/ranked')).toBe(true);
-
-    await openOn('/rooms/ABCD', true);
-    await openOn('/channel');
-    await fliesHomeTo('/channel');
-    await expect(flight.homeward()).toMatchObject({ page: '/channel', toTheBadge: false });
+    await step('to a name on the page it was opened from', async () => {
+      await openOn('/multi/ranked');
+      await expect(await fliesHomeTo('/multi/ranked')).toBe(true);
+    });
+    await step('from a room only to the badge', async () => {
+      await openOn('/rooms/ABCD');
+      await expect(await fliesHomeTo('/multi/rooms')).toBe(false);
+      await openOn('/rooms/ABCD', true);
+      await expect(await fliesHomeTo('/multi/rooms')).toBe(true);
+    });
+    await step('past a profile opened in a replay', async () => {
+      await openOn('/multi/ranked');
+      await openOn('/replays/game-1');
+      await expect(await fliesHomeTo('/multi/ranked')).toBe(true);
+    });
+    await step('to the latest place, not an older one', async () => {
+      await openOn('/rooms/ABCD', true);
+      await openOn('/channel');
+      await fliesHomeTo('/channel');
+      await expect(flight.homeward()).toMatchObject({ page: '/channel', toTheBadge: false });
+    });
+    await step('not when a ranked match was found', async () => {
+      await openOn('/multi/ranked');
+      serverSends('ranked:found', MATCH_FOUND);
+      await expect(await fliesHomeTo('/multi/ranked')).toBe(false);
+    });
   },
 };
 export const NotFound: Story = {

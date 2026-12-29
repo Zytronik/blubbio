@@ -71,6 +71,7 @@ export function minutesAgo(minutes: number): string {
 
 export const PROFILE: PublicProfile = {
   username: 'Zytronik',
+  isAdmin: false,
   avatarUrl: sampleImage(96, 96, '#0ca789', '#812151'),
   bannerUrl: sampleImage(1920, 170, '#812151', '#0ca789'),
   joinedAt: '2026-12-01T10:00:00Z',

@@ -32,6 +32,7 @@ type Story = StoryObj<ProfileHead>;
 export const Yourself: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('button', { name: 'Add friend' })).toBeNull();
+    await expect(canvas.queryByText('Admin')).toBeNull();
   },
 };
 export const AnotherPlayer: Story = {
@@ -40,8 +41,15 @@ export const AnotherPlayer: Story = {
     await expect(await canvas.findByRole('button', { name: 'Add friend' })).toBeEnabled();
   },
 };
+export const Admin: Story = {
+  args: { profile: { ...PROFILE, isAdmin: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Admin')).toBeInTheDocument();
+  },
+};
+export const AdminOnAPhone: Story = { ...Admin, globals: ON_A_PHONE };
 export const LongName: Story = {
-  args: { profile: { ...PROFILE, username: 'W'.repeat(USERNAME_MAX_LENGTH) } },
+  args: { profile: { ...PROFILE, username: 'W'.repeat(USERNAME_MAX_LENGTH), isAdmin: true } },
   play: async ({ canvas }) => {
     const text = document.createRange();
     text.selectNodeContents(canvas.getByRole('heading'));

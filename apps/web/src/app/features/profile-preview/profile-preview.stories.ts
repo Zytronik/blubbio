@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { USERNAME_MAX_LENGTH } from '@blubbio/shared';
 import {
   moduleMetadata,
   type Meta,
@@ -41,6 +42,7 @@ class NameWithPreview {
   protected readonly openProfile = inject(OpenProfile);
 }
 
+const LONG_NAME = 'W'.repeat(USERNAME_MAX_LENGTH);
 const RANKED = { ...PROFILE, username: 'simitomorrow', ranked: STANDING };
 const LOADED = {
   'GET profiles/simitomorrow': RANKED,
@@ -97,6 +99,40 @@ export const Someone: Story = {
     await expect(await canvas.findByRole('button', { name: /friend/ })).toBeEnabled();
   },
 };
+export const Admin: Story = {
+  decorators: [
+    storyApp({
+      api: {
+        ...LOADED,
+        'GET profiles/simitomorrow': { ...RANKED, isAdmin: true },
+      },
+    }),
+  ],
+  play: async (context) => {
+    await nothingTouches(context);
+    await waitFor(() => expect(context.canvas.getByText('Admin')).toBeVisible());
+  },
+};
+export const AdminOnAPhone: Story = { ...Admin, globals: ON_A_PHONE };
+export const AdminOnAPhoneSideways: Story = { ...Admin, globals: ON_A_PHONE_SIDEWAYS };
+export const AdminWithALongName: Story = {
+  args: { username: LONG_NAME },
+  decorators: [
+    storyApp({
+      api: {
+        [`GET profiles/${LONG_NAME}`]: { ...RANKED, username: LONG_NAME, isAdmin: true },
+        [`GET profiles/${LONG_NAME}/records`]: PROFILE_RECORDS,
+      },
+    }),
+  ],
+  play: async (context) => {
+    await nothingTouches(context);
+    const { canvas } = context;
+    const named = [canvas.getByRole('heading'), canvas.getByText('Admin')];
+    await waitFor(() => expect(smallestGap(named)).toBeGreaterThan(0));
+  },
+};
+export const AdminWithALongNameOnAPhone: Story = { ...AdminWithALongName, globals: ON_A_PHONE };
 export const Guest: Story = {
   decorators: [storyApp({ session: 'guest', api: LOADED })],
   play: async ({ canvas }) => {
@@ -109,12 +145,12 @@ export const NothingPlayedYet: Story = {
   decorators: [
     storyApp({
       api: {
-        'GET profiles/WWWWWWWWWWWWWWW': {
+        [`GET profiles/${LONG_NAME}`]: {
           ...PROFILE,
-          username: 'WWWWWWWWWWWWWWW',
+          username: LONG_NAME,
           avatarUrl: null,
         },
-        'GET profiles/WWWWWWWWWWWWWWW/records': {
+        [`GET profiles/${LONG_NAME}/records`]: {
           bests: { sprint: null, highscore: null, survival: null },
           playtimeMs: 0,
           country: null,
@@ -122,7 +158,7 @@ export const NothingPlayedYet: Story = {
       },
     }),
   ],
-  args: { username: 'WWWWWWWWWWWWWWW' },
+  args: { username: LONG_NAME },
   play: async ({ canvas }) => {
     await canvas.findByText('Unranked');
     await canvas.findByText('0 min played');

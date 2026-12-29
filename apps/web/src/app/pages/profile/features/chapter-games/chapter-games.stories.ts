@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { css, cx } from 'styled-system/css';
 import { ON_A_PHONE, ON_A_TABLET } from '../../../../../stories/galaxy';
-import { HIGHSCORE_GAMES, RANKED_GAMES, SPRINT_GAMES } from '../../../../../stories/sample-profile';
+import {
+  HIGHSCORE_GAMES,
+  RANKED_GAMES,
+  RANKED_STATS,
+  SPRINT_GAMES,
+} from '../../../../../stories/sample-profile';
 import { failsOnce, startOver } from '../../../../../stories/fails-once';
 import { ApiError, PENDING, storyApp } from '../../../../../stories/story-app';
 import { withToaster } from '../../../../../stories/toaster';
@@ -22,7 +27,7 @@ const NEXT = `${GAMES}?mode=sprint&season=2&before=${LAST.playedAt}`;
 
 const SPRINT = { mode: 'sprint', season: 2, bestAt: SPRINT_GAMES.games[1]!.playedAt } as const;
 const RANKED = {
-  history: { mode: 'ranked', rating: 1512, ratedAt: RANKED_GAMES.games[0]!.playedAt },
+  history: { mode: 'ranked', ratings: RANKED_STATS.ratings },
 } as const;
 
 const meta: Meta<ChapterGames> = {
