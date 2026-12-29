@@ -1,6 +1,13 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { usernameKey, type ProfileRecords, type PublicProfile } from '@blubbio/shared';
+import {
+  usernameKey,
+  type ProfileRecords,
+  type ProfileStats,
+  type PublicProfile,
+  type SoloMode,
+  type SoloStats,
+} from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../api/api-url';
 
@@ -28,6 +35,18 @@ export class ProfileService {
 
   records(username: string): Promise<ProfileRecords | null> {
     return this.fetch<ProfileRecords>(username, '/records');
+  }
+
+  stats(username: string): Promise<ProfileStats | null> {
+    return this.fetch<ProfileStats>(username, '/stats');
+  }
+
+  async seasonStats(username: string, mode: SoloMode, season: number): Promise<SoloStats> {
+    return firstValueFrom(
+      this.http.get<SoloStats>(apiUrl(`profiles/${encodeURIComponent(username)}/stats/${mode}`), {
+        params: { season },
+      }),
+    );
   }
 
   private async fetch<T>(username: string, part = ''): Promise<T | null> {

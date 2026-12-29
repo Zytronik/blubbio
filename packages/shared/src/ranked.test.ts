@@ -38,7 +38,6 @@ describe('ranks', () => {
       rating: 1500,
       rank: 'b_plus',
       rankAt: 1470,
-      previous: { rank: 'b_minus', at: 1410 },
       next: { rank: 'a_minus', at: 1530 },
       unranked: false,
     });
@@ -52,11 +51,15 @@ describe('ranks', () => {
         won: 1,
       }),
     ).toBeCloseTo(0.5, 1);
+    const highest = { rating: 2300, rankAt: 2200, next: null };
+    expect(rankProgress(highest)).toBe(1);
+    expect(rankProgress(highest, 2400)).toBe(0.5);
+    expect(rankProgress(highest, 2300)).toBe(1);
+    expect(rankProgress({ ...highest, rating: 2200 }, 2200)).toBe(1);
     expect(standingOf({ rating: 1500, deviation: UNRANKED_DEVIATION }, FIXED_LADDER).unranked).toBe(
       true,
     );
     expect(standingOf({ rating: 3000, deviation: 50 }, FIXED_LADDER).next).toBeNull();
-    expect(standingOf({ rating: 500, deviation: 50 }, FIXED_LADDER).previous).toBeNull();
   });
 });
 

@@ -1,11 +1,15 @@
 import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
+import { onScreen } from '../../core/galaxy/galaxy';
 import { ActiveGameService } from '../../core/game/active-game.service';
+import { ProfileFlight } from '../../core/profiles/profile-flight';
 import { smallestGap } from '../../../stories/galaxy';
 import { PROFILE } from '../../../stories/sample-data';
 import { storyApp } from '../../../stories/story-app';
 import { PlayerName } from './player-name';
+
+let flight: ProfileFlight;
 
 const meta: Meta<PlayerName> = {
   title: 'Features/Player name',
@@ -49,6 +53,24 @@ export const WithPicture: Story = {
     const picture = canvasElement.querySelector('a[aria-hidden="true"]');
     await expect(picture?.getAttribute('href')).toBe(name.getAttribute('href'));
     await expect(picture?.querySelector('img')).not.toBeNull();
+  },
+};
+export const PictureFliesHomeToTheNamesPicture: Story = {
+  ...WithPicture,
+  decorators: [
+    storyApp({
+      init: () => {
+        flight = inject(ProfileFlight);
+      },
+    }),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    const picture = canvasElement.querySelector('app-avatar')!;
+    const { x, size } = onScreen(picture);
+    await userEvent.click(await canvas.findByRole('link', { name: 'Zytronik' }));
+    flight.leaveFor(PROFILE, new Map());
+    flight.flyHome('Zytronik', document.body);
+    await expect(flight.homeward()).toMatchObject({ hasPicture: true, spot: { x, size } });
   },
 };
 export const WithLineBelow: Story = {

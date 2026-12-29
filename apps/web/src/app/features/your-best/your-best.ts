@@ -11,13 +11,14 @@ import { css } from 'styled-system/css';
 import { loaded } from '../../core/api/loaded';
 import { AuthStore } from '../../core/auth/auth.store';
 import { formatResult } from '../../core/game/format-result';
+import { PlaceColor } from '../../core/game/place-color';
 import { SoloRecordsService } from '../../core/game/solo-records';
 import { TryAgain } from '../../ui/try-again/try-again';
 
 @Component({
   selector: 'app-your-best',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TryAgain],
+  imports: [PlaceColor, TryAgain],
   host: {
     role: 'region',
     '[class]': 'styles.root',
@@ -33,7 +34,7 @@ import { TryAgain } from '../../ui/try-again/try-again';
       </p>
     } @else if (shown()) {
       <span [class]="styles.result">{{ result() }}</span>
-      <span [class]="styles.note">{{ note() }}</span>
+      <span [class]="styles.note" [appPlace]="place()" [onPlanet]="true">{{ note() }}</span>
     } @else {
       <span
         [class]="styles.hidden"
@@ -63,6 +64,7 @@ export class YourBest {
     const yours = this.shown()?.yours;
     return yours ? formatResult(this.mode(), yours.result) : '–';
   });
+  protected readonly place = computed(() => this.shown()?.yours?.rank ?? null);
   protected readonly note = computed(() => {
     const yours = this.shown()?.yours;
     if (!yours) return 'No runs yet';

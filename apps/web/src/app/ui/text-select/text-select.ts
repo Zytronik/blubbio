@@ -31,6 +31,18 @@ const stroke = css.raw({
   strokeLinejoin: 'round',
 });
 const turn = css.raw({ transitionProperty: 'transform', transitionDuration: 'fast' });
+const toggle = css.raw({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '4',
+  minH: 'controlSm',
+  px: '4',
+  rounded: 'sm',
+  whiteSpace: 'nowrap',
+  cursor: 'pointer',
+  _enabled: { _hover: { color: 'fg.default' }, _expanded: { color: 'fg.default' } },
+  _disabled: { opacity: 'inactive', cursor: 'not-allowed' },
+});
 const option = css.raw({
   display: 'flex',
   alignItems: 'center',
@@ -61,7 +73,7 @@ const option = css.raw({
       [attr.aria-activedescendant]="open() ? listId + '-' + active() : null"
       [attr.aria-busy]="pending() || null"
       [disabled]="disabled()"
-      [class]="styles.toggle"
+      [class]="outlined() ? styles.outlined : styles.toggle"
       (mousedown)="$event.preventDefault()"
       (click)="open() ? close() : show()"
       (keydown)="onKey($event)"
@@ -107,6 +119,7 @@ export class TextSelect<Id extends string | number> {
   readonly selected = model.required<Id>();
   readonly disabled = input(false);
   readonly pending = input(false);
+  readonly outlined = input(false);
 
   private readonly toggle = viewChild<ElementRef<HTMLButtonElement>>('toggle');
   protected readonly listId = `text-select-${lists++}`;
@@ -125,17 +138,17 @@ export class TextSelect<Id extends string | number> {
       textStyle: 'galaxy.label',
       color: 'fg.muted',
     }),
-    toggle: css({
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '4',
-      minH: 'controlSm',
-      px: '4',
-      rounded: 'sm',
-      whiteSpace: 'nowrap',
-      cursor: 'pointer',
-      _enabled: { _hover: { color: 'fg.default' }, _expanded: { color: 'fg.default' } },
-      _disabled: { opacity: 'inactive', cursor: 'not-allowed' },
+    toggle: css(toggle),
+    outlined: css(toggle, {
+      gap: '8',
+      minH: 'control',
+      px: '20',
+      rounded: 'full',
+      borderWidth: 'thick',
+      borderStyle: 'solid',
+      borderColor: 'border.subtle',
+      color: 'fg.default',
+      _enabled: { _hover: { borderColor: 'fg.default' } },
     }),
     arrow: css(stroke, turn),
     arrowUp: css(stroke, turn, { transform: 'rotate(180deg)' }),

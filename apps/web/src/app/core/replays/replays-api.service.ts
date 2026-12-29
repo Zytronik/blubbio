@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { GameMode, GameReplay, ProfileGamesPage, ReplayFile } from '@blubbio/shared';
+import type { GameReplay, ProfileGamesMode, ProfileGamesPage, ReplayFile } from '@blubbio/shared';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../api/api-url';
 import { decodeBase64Replay } from './replay-bytes';
@@ -17,12 +17,12 @@ export class ReplaysApiService {
 
   profileGames(
     username: string,
-    { mode, season }: { mode: GameMode | null; season: number | null },
+    { mode, season }: { mode: ProfileGamesMode; season?: number },
     before: string | null,
   ): Promise<ProfileGamesPage> {
     const params = {
-      ...(mode ? { mode } : {}),
-      ...(season === null ? {} : { season }),
+      mode,
+      ...(season === undefined ? {} : { season }),
       ...(before ? { before } : {}),
     };
     return firstValueFrom(

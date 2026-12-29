@@ -6,6 +6,7 @@ import {
   inject,
   input,
   resource,
+  viewChildren,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -16,16 +17,20 @@ import { loaded } from '../../core/api/loaded';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { monthOf } from '../../core/dates/month-of';
 import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
+import { PlaceColor } from '../../core/game/place-color';
 import { formatPoints, formatResult } from '../../core/game/format-result';
 import { formatPlaytime } from '../../core/game/format-time';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
 import { countryFlag, countryName } from '../../core/profiles/country';
 import { holdFocus } from '../../core/navigation/hold-focus';
 import { whenPressedBeside } from '../../core/navigation/press-beside';
-import { OpenProfile } from '../../core/profiles/open-profile';
+import { FliesAs } from '../../core/profiles/flies-as';
+import { OpenProfile, opensANewTab } from '../../core/profiles/open-profile';
+import { ProfileFlight } from '../../core/profiles/profile-flight';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { Avatar } from '../../ui/avatar/avatar';
 import { FormButton } from '../../ui/form-button/form-button';
+import { Elo } from '../../ui/elo/elo';
 import { RankBadge } from '../../ui/rank-badge/rank-badge';
 import { TryAgain } from '../../ui/try-again/try-again';
 import { FriendButton } from '../friend-button/friend-button';
@@ -45,6 +50,7 @@ const globe = css.raw({
   h: '[10cqw]',
   animationStyle: 'adrift',
   layerStyle: 'floating',
+  opacity: '[var(--parts, 1)]',
 });
 const mode = css.raw({
   display: 'grid',
@@ -61,7 +67,7 @@ const mode = css.raw({
   animationStyle: 'pop',
 });
 const leftOnWide = css.raw({
-  gridTemplateColumns: { _sideways: '20cqw auto' },
+  gridTemplateColumns: { _sideways: '23cqw auto' },
   gridTemplateAreas: { _sideways: '"title globe" "ranks globe"' },
   justifyContent: { _sideways: 'end' },
 });
@@ -70,16 +76,20 @@ const name = css.raw({
   rotate: '-3deg',
   transformOrigin: 'left',
   whiteSpace: 'nowrap',
+  opacity: '[var(--parts, 1)]',
 });
 
 @Component({
   selector: 'app-profile-preview',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Elo,
     Avatar,
+    FliesAs,
     FormButton,
     FriendButton,
     NgTemplateOutlet,
+    PlaceColor,
     Planet,
     RankBadge,
     RouterLink,
@@ -93,7 +103,7 @@ const name = css.raw({
     tabindex: '-1',
     '[class]': 'styles.root',
     '[animate.enter]': 'styles.entering',
-    '[animate.leave]': 'styles.leaving',
+    '[animate.leave]': 'flying ? styles.flying : styles.leaving',
     '(document:keydown.escape)': 'escape($event)',
   },
   template: `
@@ -102,18 +112,18 @@ const name = css.raw({
         <dl [class]="styles.ranks">
           @if (places.globalPlace; as place) {
             <dt [class]="styles.scope">Global</dt>
-            <dd>#{{ formatPoints(place) }}</dd>
+            <dd [appPlace]="place">#{{ formatPoints(place) }}</dd>
           }
           @if (places.nationalPlace; as place) {
             <dt [class]="styles.scope">National</dt>
-            <dd>#{{ formatPoints(place) }}</dd>
+            <dd [appPlace]="place">#{{ formatPoints(place) }}</dd>
           }
         </dl>
       }
     </ng-template>
     <div [class]="styles.panel">
       <div [class]="styles.head">
-        <h2 id="previewed-player" [class]="titleClass()">{{ username() }}</h2>
+        <h2 id="previewed-player" appFliesAs="name" [class]="titleClass()">{{ username() }}</h2>
         @if (shown(); as player) {
           <div [class]="styles.about">
             @if (player.records.country; as code) {
@@ -131,15 +141,23 @@ const name = css.raw({
       </div>
       @if (shown(); as player) {
         <div [class]="styles.cluster">
-          <app-avatar [url]="player.profile.avatarUrl" size="planet" [class]="styles.picture" />
+          <app-avatar
+            appFliesAs="picture"
+            [url]="player.profile.avatarUrl"
+            size="planet"
+            [class]="styles.picture"
+          />
           <ul role="list" [class]="styles.modes">
             <li [class]="styles.places.ranked">
-              <div [class]="styles.globes.ranked"><app-planet name="ranked" /></div>
+              <div appFliesAs="ranked" [class]="styles.globes.ranked">
+                <app-planet name="ranked" />
+              </div>
               <div [class]="styles.title">
                 <span [class]="styles.detail">Ranked</span>
                 <span [class]="styles.value">
                   @if (standing(); as ranked) {
-                    <app-rank-badge [rank]="ranked.rank" size="inline" /> {{ ranked.rating }}
+                    <app-rank-badge [rank]="ranked.rank" size="inline" />
+                    <app-elo look="small" [of]="ranked" />
                   } @else {
                     Unranked
                   }
@@ -153,7 +171,9 @@ const name = css.raw({
             @for (mode of modes; track mode) {
               @let best = player.records.bests[mode];
               <li [class]="styles.places[mode]">
-                <div [class]="styles.globes[mode]"><app-planet [name]="mode" /></div>
+                <div [appFliesAs]="mode" [class]="styles.globes[mode]">
+                  <app-planet [name]="mode" />
+                </div>
                 <div [class]="styles.title">
                   <span [class]="styles.detail">{{ names[mode] }}</span>
                   <span [class]="styles.value">{{ best ? format(mode, best.result) : '–' }}</span>
@@ -170,7 +190,7 @@ const name = css.raw({
         <div [class]="styles.message">
           @if (player.error()) {
             <p role="alert">
-              The profile didn't load ·
+              The profile didn't load.
               <app-try-again [pending]="player.isLoading()" (retry)="player.reload()" />
             </p>
           } @else if (player.isLoading()) {
@@ -184,8 +204,14 @@ const name = css.raw({
         @if (shown() && friends.canAsk(username())) {
           <app-friend-button [username]="username()" />
         }
-        @if (shown()) {
-          <a appButton size="sm" [routerLink]="['/u', username()]">View profile</a>
+        @if (shown(); as player) {
+          <a
+            appButton
+            size="sm"
+            [routerLink]="['/u', username()]"
+            (click)="takeOff($event, player.profile)"
+            >View profile</a
+          >
         }
         <button
           type="button"
@@ -209,6 +235,10 @@ export class ProfilePreview {
   protected readonly friends = inject(FriendsStore);
   private readonly profiles = inject(ProfileService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  private readonly flight = inject(ProfileFlight);
+  private readonly parts = viewChildren(FliesAs);
+  protected flying = false;
 
   protected readonly modes = SOLO_MODES;
   protected readonly names = GAME_MODE_NAMES;
@@ -242,7 +272,7 @@ export class ProfilePreview {
       placeItems: 'center',
       pos: 'fixed',
       inset: '0',
-      zIndex: 'overlay',
+      zIndex: '[var(--layer, {zIndex.overlay})]',
       p: '16',
       overflowY: 'auto',
       overscrollBehavior: 'contain',
@@ -251,6 +281,12 @@ export class ProfilePreview {
     }),
     entering: css({ animation: 'fadeIn' }),
     leaving: css({ animation: 'fadeOutSlow', pointerEvents: 'none' }),
+    flying: css({
+      animation: 'fadeOut',
+      pointerEvents: 'none',
+      '--layer': '{zIndex.raised}',
+      '--parts': '0',
+    }),
     panel: css({
       pos: 'relative',
       containerType: 'inline-size',
@@ -316,6 +352,7 @@ export class ProfilePreview {
       '--float-tilt': '3deg',
       animationStyle: 'adrift',
       layerStyle: 'floating',
+      '--picture': 'var(--parts, 1)',
     }),
     modes: css({
       w: 'full',
@@ -403,6 +440,15 @@ export class ProfilePreview {
   constructor() {
     holdFocus(() => this.host);
     whenPressedBeside(() => this.preview.close());
+  }
+
+  protected takeOff(click: MouseEvent, profile: PublicProfile): void {
+    if (opensANewTab(click)) return;
+    this.flying = true;
+    this.flight.leaveFor(
+      profile,
+      new Map(this.parts().map((part) => [part.appFliesAs(), part.element])),
+    );
   }
 
   protected escape(event: Event): void {

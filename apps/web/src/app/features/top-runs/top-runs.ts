@@ -13,7 +13,7 @@ import { Ball } from '../../ui/ball/ball';
 import { RunsToCome, TOP } from '../../ui/runs-to-come/runs-to-come';
 import { TextSelect } from '../../ui/text-select/text-select';
 import { TryAgain } from '../../ui/try-again/try-again';
-import { WatchLink } from './ui/watch-link/watch-link';
+import { WatchLink } from '../../ui/watch-link/watch-link';
 import { LEADERBOARD, LOOKS, detail } from './looks';
 
 interface Details {

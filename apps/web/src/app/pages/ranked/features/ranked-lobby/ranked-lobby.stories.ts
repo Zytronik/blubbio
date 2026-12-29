@@ -110,7 +110,7 @@ export const AfterAMatch: Story = {
     }),
   ],
   play: async ({ canvas }) => {
-    await canvas.findByText('Victory +52');
+    await canvas.findByText('Victory +52 Elo');
     await canvas.findByRole('button', { name: 'play again' });
   },
 };

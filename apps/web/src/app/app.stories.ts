@@ -1,10 +1,11 @@
 import { Injector, inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, userEvent } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import { GALAXY_PAGE } from '../stories/galaxy';
 import { TABLET, deviceWith } from '../stories/play-device';
 import { storyApp } from '../stories/story-app';
 import { App } from './app';
+import { Galaxy } from './core/galaxy/galaxy';
 import { PlayDevice } from './core/game/play-device';
 
 let injector: Injector;
@@ -22,5 +23,19 @@ export const AKeyPressedOnAnyPageCounts: StoryObj<App> = {
   play: async () => {
     await userEvent.keyboard('{ArrowRight}');
     await expect(injector.get(PlayDevice).canPlay()).toBe(true);
+  },
+};
+
+export const APageShowsAsAWholeAfterAProfile: StoryObj<App> = {
+  play: async ({ canvasElement }) => {
+    const shell = canvasElement.querySelector<HTMLElement>('app-root')!;
+    const galaxy = injector.get(Galaxy);
+    galaxy.show('ranked');
+    galaxy.show('profile');
+    await waitFor(() => expect(shell.style.getPropertyValue('--longest-wait')).toBe(''));
+    galaxy.show('ranked');
+    await waitFor(() => expect(shell.style.getPropertyValue('--longest-wait')).toBe('180ms'));
+    galaxy.show('multi');
+    await waitFor(() => expect(shell.style.getPropertyValue('--longest-wait')).toBe(''));
   },
 };

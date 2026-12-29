@@ -65,8 +65,11 @@ export type ReplayFileResult = { file: ReplayFile } | { error: string };
 export const GAME_RESULTS = [...GAME_OUTCOMES, 'ended'] as const;
 export type GameResult = (typeof GAME_RESULTS)[number];
 
+export const PROFILE_GAMES_MODES = [...GAME_MODES, 'ranked'] as const;
+export type ProfileGamesMode = (typeof PROFILE_GAMES_MODES)[number];
+
 export interface ProfileGamesQuery {
-  mode?: GameMode;
+  mode?: ProfileGamesMode;
   season?: number;
   before?: IsoTime;
 }
@@ -81,6 +84,7 @@ export interface ProfileGame {
   playedAt: string;
   opponents: ReplayPlayer[];
   score: number[];
+  ratingChange: number | null;
   hasReplay: boolean;
 }
 

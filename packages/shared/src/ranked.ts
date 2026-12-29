@@ -80,7 +80,6 @@ export interface RankedStanding {
   unranked: boolean;
   rank: RankId;
   rankAt: number;
-  previous: RankStep | null;
   next: RankStep | null;
   wasRanked: boolean;
   globalPlace: number | null;
@@ -99,10 +98,7 @@ export interface OwnRankedStanding extends RankedStanding, RankedPace {}
 export function standingOf(
   { rating, deviation }: { rating: number; deviation: number },
   ladder: RankLadder,
-): Pick<
-  RankedStanding,
-  'rating' | 'deviation' | 'unranked' | 'rank' | 'rankAt' | 'previous' | 'next'
-> {
+): Pick<RankedStanding, 'rating' | 'deviation' | 'unranked' | 'rank' | 'rankAt' | 'next'> {
   const index = rankIndex(rating, ladder);
   const step = (at: number): RankStep | null => {
     const rank = RANKS[at];
@@ -115,14 +111,17 @@ export function standingOf(
     unranked: deviation >= UNRANKED_DEVIATION,
     rank: RANKS[index]?.id ?? 'e_minus',
     rankAt: Math.round(ladder[index] ?? 0),
-    previous: step(index - 1),
     next: step(index + 1),
   };
 }
 
-export function rankProgress({ rating, rankAt, next }: RankedStanding): number {
-  if (!next) return 1;
-  return Math.min(1, Math.max(0, (rating - rankAt) / (next.at - rankAt)));
+export function rankProgress(
+  { rating, rankAt, next }: Pick<RankedStanding, 'rating' | 'rankAt' | 'next'>,
+  leader: number | null = null,
+): number {
+  const goal = next?.at ?? leader;
+  if (goal === null || goal <= rankAt) return 1;
+  return Math.min(1, Math.max(0, (rating - rankAt) / (goal - rankAt)));
 }
 
 export function rankOf(rank: RankId): (typeof RANKS)[number] {
@@ -183,6 +182,7 @@ export interface RankedLeaderboardEntry extends RankedPace {
   place: number;
   player: PlayerCard;
   rating: number;
+  deviation: number;
   rank: RankId;
   played: number;
   won: number;

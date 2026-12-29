@@ -10,9 +10,11 @@ import {
   type NewsItem,
   type ProfileGamesPage,
   type ProfileRecords,
+  type ProfileStats,
   type Season,
   type SoloLeaderboard,
   type SoloMode,
+  type SoloStats,
 } from '@blubbio/shared';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { type Account, admin, guest, register } from '../testing/accounts';
@@ -413,6 +415,130 @@ describe.skipIf(!hasTestDatabase)('games', () => {
       expect(
         (await call(api(), 'GET', '/profiles/Nobody/records', { token: kim.accessToken })).status,
       ).toBe(404);
+    });
+  });
+
+  describe('GET /profiles/:username/stats', () => {
+    it('adds up the games of each mode and gives the season with its best and records', async () => {
+      const ann = await register(api(), 'Ann');
+      const first = await submit(api(), ann, await survivalRun(api(), ann, 1));
+      const second = await submit(api(), ann, await survivalRun(api(), ann, 2));
+      const kim = await guest(api());
+      const reply = await call<ProfileStats>(api(), 'GET', '/profiles/ann/stats', {
+        token: kim.accessToken,
+      });
+      expect(reply.status).toBe(200);
+      const { solo, ranked, totals, country } = reply.body;
+      expect(totals.games).toBe(2);
+      expect(country).toBeNull();
+      expect(solo.survival).toMatchObject({
+        totals: {
+          games: 2,
+          playtimeMs: first.duration + second.duration,
+          shots: first.stats.shots + second.stats.shots,
+        },
+        best: {
+          result: Math.max(first.duration, second.duration),
+          globalPlace: 1,
+          players: 1,
+          country: null,
+        },
+        average: Math.round((first.duration + second.duration) / 2),
+        records: [first, second]
+          .slice(0, second.duration > first.duration ? 2 : 1)
+          .map(({ playedAt, duration }) => ({ at: playedAt, value: duration })),
+      });
+      expect(solo.sprint).toMatchObject({
+        totals: { games: 0, playtimeMs: 0, maxCombo: 0 },
+        best: null,
+        average: null,
+        records: [],
+      });
+      expect(ranked).toMatchObject({
+        standing: null,
+        totals: { games: 0 },
+        players: 0,
+        nationalPlayers: null,
+        ratings: [],
+        places: [],
+        highest: null,
+        leader: null,
+        streak: 0,
+      });
+    });
+
+    it('walks the rating back through the ranked matches, apart from the ones in rooms', async () => {
+      const ann = await register(api(), 'Ann');
+      for (const seed of [1, 2, 3]) {
+        await submit(api(), ann, await survivalRun(api(), ann, seed));
+      }
+      const { dataSource } = api();
+      await dataSource.query(
+        `UPDATE "games" SET "mode" = 'versus',
+           "status" = CASE "place" WHEN 1 THEN 'lost' ELSE 'won' END,
+           "rating_change" = CASE "place" WHEN 1 THEN -40 WHEN 2 THEN 60 END
+         FROM (SELECT "id" AS "own", ROW_NUMBER() OVER (ORDER BY "played_at") AS "place" FROM "games")
+           AS "order" WHERE "id" = "own"`,
+      );
+      await dataSource.query(
+        `INSERT INTO "ranked_ratings"
+           ("user_id", "rating", "deviation", "volatility", "played", "won", "last_played_at",
+            "first_ranked_at")
+         SELECT "id", 1520, 60, 0.06, 2, 1, NOW(), NOW() - INTERVAL '1 day' FROM "users"`,
+      );
+      const { ranked, totals } = (
+        await call<ProfileStats>(api(), 'GET', '/profiles/ann/stats', { token: ann.token })
+      ).body;
+      expect(ranked).toMatchObject({
+        standing: { rating: 1520, globalPlace: 1, played: 2 },
+        totals: { games: 2 },
+        players: 1,
+        highest: 1520,
+        leader: 1520,
+        streak: 1,
+      });
+      expect(ranked.ratings.map(({ value }) => value)).toEqual([1460, 1520]);
+      expect(ranked.ratings[0]!.at < ranked.ratings[1]!.at).toBe(true);
+      expect(ranked.places.map(({ value }) => value)).toEqual([1]);
+      expect(totals.games).toBe(3);
+      const matches = await call<ProfileGamesPage>(
+        api(),
+        'GET',
+        '/profiles/ann/games?mode=ranked',
+        { token: ann.token },
+      );
+      expect(matches.body.games.map(({ ratingChange }) => ratingChange)).toEqual([60, -40]);
+    });
+
+    it('says when there is no such player', async () => {
+      const kim = await guest(api());
+      expect(
+        (await call(api(), 'GET', '/profiles/Nobody/stats', { token: kim.accessToken })).status,
+      ).toBe(404);
+    });
+  });
+
+  describe('GET /profiles/:username/stats/:mode', () => {
+    it('gives one mode of one season, empty for a season without runs', async () => {
+      const ann = await register(api(), 'Ann');
+      const run = await submit(api(), ann, await survivalRun(api(), ann, 1));
+      const stats = (path: string): Promise<{ status: number; body: SoloStats }> =>
+        call<SoloStats>(api(), 'GET', `/profiles/ann/stats/${path}`, { token: ann.token });
+      const [season] = (
+        await call<Season[]>(api(), 'GET', '/solo/survival/seasons', { token: ann.token })
+      ).body;
+      const now = await stats('survival');
+      expect(now.body).toMatchObject({
+        totals: { games: 1 },
+        best: { result: run.duration, stats: run.stats },
+      });
+      expect((await stats(`survival?season=${season!.id}`)).body).toEqual(now.body);
+      expect((await stats('survival?season=999999')).body).toMatchObject({
+        totals: { games: 0 },
+        best: null,
+        records: [],
+      });
+      expect((await stats('chess')).status).toBe(400);
     });
   });
 

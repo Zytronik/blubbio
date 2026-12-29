@@ -17,6 +17,7 @@ import { RankedApiService } from '../../../../core/ranked/ranked-api.service';
 import { averageApm, averageBps, winRate } from '../../../../core/ranked/ranked-stats';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { LEADERBOARD, LOOKS, detail } from '../../../../features/top-runs/looks';
+import { Elo } from '../../../../ui/elo/elo';
 import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 import { RunsToCome, TOP } from '../../../../ui/runs-to-come/runs-to-come';
 import { TextSelect } from '../../../../ui/text-select/text-select';
@@ -32,7 +33,7 @@ const average = css.raw(detail, {
 @Component({
   selector: 'app-ranked-leaderboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerName, RankBadge, RunsToCome, TextSelect, TryAgain],
+  imports: [Elo, PlayerName, RankBadge, RunsToCome, TextSelect, TryAgain],
   host: { role: 'region', 'aria-labelledby': 'ranked-board', '[class]': 'styles.root' },
   template: `
     <div [class]="styles.head">
@@ -89,7 +90,7 @@ const average = css.raw(detail, {
                     <span [class]="styles.star"
                       ><app-rank-badge size="full" [rank]="row.rank"
                     /></span>
-                    <span [class]="styles.rating">{{ row.rating }}</span>
+                    <app-elo look="row" [of]="row" [class]="styles.rating" />
                   </div>
                 </li>
               }

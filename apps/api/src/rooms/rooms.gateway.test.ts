@@ -70,7 +70,6 @@ const UNRANKED: RankedStanding = {
   unranked: true,
   rank: 'c_minus',
   rankAt: 0,
-  previous: null,
   next: null,
   wasRanked: false,
   globalPlace: null,

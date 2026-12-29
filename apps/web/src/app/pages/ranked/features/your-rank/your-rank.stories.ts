@@ -82,7 +82,7 @@ export const Won: Story = {
     after: STANDING,
   }),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('status')).toHaveTextContent('Victory +14');
+    await expect(canvas.getByRole('status')).toHaveTextContent('Victory +14 Elo');
     await expect(canvas.queryByText(/Up to/)).toBeNull();
   },
 };
@@ -94,7 +94,7 @@ export const Lost: Story = {
     after: STANDING,
   }),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('status')).toHaveTextContent('Defeat −11');
+    await expect(canvas.getByRole('status')).toHaveTextContent('Defeat −11 Elo');
   },
 };
 export const RankUp: Story = {

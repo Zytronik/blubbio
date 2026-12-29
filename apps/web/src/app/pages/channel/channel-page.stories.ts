@@ -21,6 +21,12 @@ const live = {
 
 export const WithFriends: Story = {
   decorators: [storyApp({ api: { ...live, 'GET friends': FRIENDS } })],
+  play: async ({ canvas }) => {
+    const color = async (place: string): Promise<string> =>
+      getComputedStyle(await canvas.findByText(place)).color;
+    const [first, third, seventh] = [await color('#1'), await color('#3'), await color('#7')];
+    await expect(new Set([first, third, seventh]).size).toBe(3);
+  },
 };
 export const NoFriendsYet: Story = { decorators: [storyApp({ api: live })] };
 export const Guest: Story = { decorators: [storyApp({ session: 'guest', api: live })] };

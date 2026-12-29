@@ -1,13 +1,21 @@
-import { GAME_MODES, type GameMode, type ProfileGamesQuery } from '@blubbio/shared';
+import {
+  PROFILE_GAMES_MODES,
+  type ProfileGamesMode,
+  type ProfileGamesQuery,
+} from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsISO8601, IsOptional, Min } from 'class-validator';
 
 export class ProfileGamesQueryParams implements ProfileGamesQuery {
-  @ApiProperty({ enum: GAME_MODES, required: false })
+  @ApiProperty({
+    enum: PROFILE_GAMES_MODES,
+    required: false,
+    description: '`versus` has every match, `ranked` only the ranked ones',
+  })
   @IsOptional()
-  @IsIn(GAME_MODES)
-  mode?: GameMode;
+  @IsIn(PROFILE_GAMES_MODES)
+  mode?: ProfileGamesMode;
 
   @ApiProperty({
     required: false,

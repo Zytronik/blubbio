@@ -35,6 +35,13 @@ const FIRST: Readonly<Record<SoloMode, string>> = {
   survival: 'Your first survival!',
 };
 
+export interface RunNote {
+  text: string;
+  place: number | null;
+}
+
+const unplaced = (text: string): RunNote => ({ text, place: null });
+
 function gain(mode: SoloMode, result: number, previous: number): string {
   switch (mode) {
     case 'sprint':
@@ -46,12 +53,12 @@ function gain(mode: SoloMode, result: number, previous: number): string {
   }
 }
 
-function bestNote(mode: SoloMode, { result, previousBest, rank }: SoloBest): string {
-  if (previousBest === null) return `${FIRST[mode]} You're #${rank}.`;
+function bestNote(mode: SoloMode, { result, previousBest, rank }: SoloBest): RunNote {
+  if (previousBest === null) return { text: FIRST[mode], place: rank };
   if (isBetterResult(mode, result, previousBest)) {
-    return `New personal best, ${gain(mode, result, previousBest)}! You're #${rank}.`;
+    return { text: `New personal best, ${gain(mode, result, previousBest)}!`, place: rank };
   }
-  return `Your best is ${formatResult(mode, previousBest)}, #${rank} on the leaderboard.`;
+  return { text: `Your best is ${formatResult(mode, previousBest)}.`, place: rank };
 }
 
 function guestNote(mode: SoloMode, result: number, previousBest: number | null): string {
@@ -70,7 +77,7 @@ export class SoloRun {
   private readonly gameSettings = inject(GameSettingsApiService);
 
   readonly phase = signal<SoloPhase>({ name: 'lobby' });
-  readonly note = signal<string | null>(null);
+  readonly note = signal<RunNote | null>(null);
   readonly starting = signal(false);
 
   async play(mode: SoloMode): Promise<void> {
@@ -93,11 +100,11 @@ export class SoloRun {
     this.phase.set({ name: 'results', result });
     const { mode, summary, settingsId, seasonId, options } = result;
     if (summary.status !== SOLO_FINISH[mode]) {
-      this.note.set(NOT_SAVED);
+      this.note.set(unplaced(NOT_SAVED));
       return;
     }
     const edited = hasEdits(result.replay.inputs);
-    this.note.set(edited ? EDITED : null);
+    this.note.set(edited ? unplaced(EDITED) : null);
     const value = soloResult(mode, summary, options);
     if (this.auth.isGuest()) {
       if (edited) return;
@@ -112,7 +119,7 @@ export class SoloRun {
         ...options,
         achievedAt,
       });
-      this.note.set(guestNote(mode, value, previousBest));
+      this.note.set(unplaced(guestNote(mode, value, previousBest)));
       return;
     }
     const { rulesVersion, seed, handling, inputs } = result.replay;

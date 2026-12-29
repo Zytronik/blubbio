@@ -17,6 +17,7 @@ import { ReplayEntity } from './replay.entity';
 @Index('IDX_games_user_mode', ['userId', 'mode', 'playedAt'])
 @Index('IDX_games_replay', ['replayId'])
 @Index('IDX_games_user_settings', ['userId', 'settingsId', 'durationMs'])
+@Index('IDX_games_rated', ['playedAt'], { where: '"rating_change" IS NOT NULL' })
 export class GameEntity {
   @PrimaryColumn({ type: 'uuid', primaryKeyConstraintName: 'PK_games' })
   id: string;

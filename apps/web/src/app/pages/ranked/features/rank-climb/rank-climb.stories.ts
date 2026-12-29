@@ -29,7 +29,7 @@ export const HalfwayUp: Story = {
   },
 };
 export const LowestRank: Story = {
-  args: { standing: { ...STANDING, rank: 'e_minus', previous: null } },
+  args: { standing: { ...STANDING, rank: 'e_minus' } },
 };
 export const HighestRank: Story = { args: { standing: TOP_STANDING } };
 export const Unranked: Story = {

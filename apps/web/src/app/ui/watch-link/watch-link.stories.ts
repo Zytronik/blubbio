@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect } from 'storybook/test';
-import { inBothGalaxyLooks } from '../../../../../stories/galaxy';
-import { storyApp } from '../../../../../stories/story-app';
+import { inBothGalaxyLooks } from '../../../stories/galaxy';
+import { storyApp } from '../../../stories/story-app';
 import { WatchLink } from './watch-link';
 
 const meta: Meta<WatchLink> = {
-  title: 'Features/Top runs/UI/Watch link',
+  title: 'UI/Watch link',
   component: WatchLink,
   decorators: [storyApp()],
   args: { gameId: 'game-1', what: 'simitomorrow, 0:40.762' },

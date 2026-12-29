@@ -17,6 +17,7 @@ import { keepFresh, liveResource } from '../../core/api/live';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ChannelApiService } from '../../core/channel/channel-api.service';
 import { FriendsStore } from '../../core/channel/friends.store';
+import { PlaceColor } from '../../core/game/place-color';
 import { formatResult } from '../../core/game/format-result';
 import { formatPlaytime } from '../../core/game/format-time';
 import { GAME_MODE_NAMES } from '../../core/game/mode-names';
@@ -29,8 +30,8 @@ import { FieldControl, FormField } from '../../ui/form-field/form-field';
 const SEARCH_DELAY_MS = 300;
 const COUNT = new Intl.NumberFormat('en');
 
-function newsText({ mode, rank, result }: NewsItem): string {
-  return `reached #${rank} in ${GAME_MODE_NAMES[mode]} with ${formatResult(mode, result)}`;
+function achievement({ mode, result }: NewsItem): string {
+  return `in ${GAME_MODE_NAMES[mode]} with ${formatResult(mode, result)}`;
 }
 
 @Component({
@@ -41,6 +42,7 @@ function newsText({ mode, rank, result }: NewsItem): string {
     FriendAnswer,
     FriendButton,
     FriendRow,
+    PlaceColor,
     PlayerName,
     FormsModule,
     FormField,
@@ -144,7 +146,10 @@ function newsText({ mode, rank, result }: NewsItem): string {
                 picture="start"
                 [class]="styles.name"
               >
-                <span [class]="styles.text">{{ newsText(item) }}</span>
+                <span [class]="styles.text">
+                  reached <span [appPlace]="item.rank">#{{ item.rank }}</span>
+                  {{ achievement(item) }}
+                </span>
               </app-player-name>
               <span [class]="styles.muted">{{ ago(item.at) }}</span>
             </div>
@@ -187,7 +192,7 @@ export class ChannelPage {
   protected ago(iso: string): string {
     return timeAgo(iso, Date.now());
   }
-  protected readonly newsText = newsText;
+  protected readonly achievement = achievement;
   protected readonly loading = spinner();
   protected readonly styles = {
     stats: css({ display: 'flex', flexWrap: 'wrap', gap: 'stack' }),

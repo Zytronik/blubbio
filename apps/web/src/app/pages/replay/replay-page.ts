@@ -9,7 +9,8 @@ import {
 import { Router, type UrlTree } from '@angular/router';
 import { css } from 'styled-system/css';
 import { spinner } from 'styled-system/recipes';
-import { isRegistered, usernameKey } from '@blubbio/shared';
+import { REPLAY_FILE_EXTENSION, isRegistered, usernameKey } from '@blubbio/shared';
+import { FormButton } from '../../ui/form-button/form-button';
 import { Screen } from '../../ui/screen/screen';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/api/error-message';
@@ -20,7 +21,7 @@ import { ReplayView } from './features/replay-view/replay-view';
 @Component({
   selector: 'app-replay-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Screen, ReplayView],
+  imports: [FormButton, Screen, ReplayView],
   template: `
     @if (shown(); as replay) {
       @for (current of [replay]; track current.file) {
@@ -38,7 +39,26 @@ import { ReplayView } from './features/replay-view/replay-view';
         } @else if (stored.error(); as error) {
           <p [class]="message">{{ errorText(error) }}</p>
         } @else {
-          <p [class]="message">Drop a .bbr replay file anywhere on blubb.io to watch it.</p>
+          <p [class]="message">
+            Choose a {{ extension }} replay file to watch it, or drop it anywhere on blubb.io.
+          </p>
+          <input
+            #picker
+            type="file"
+            hidden
+            aria-label="Replay file"
+            [accept]="extension"
+            (change)="openFile(picker)"
+          />
+          <button
+            type="button"
+            appButton
+            tone="secondary"
+            [class]="choose"
+            (click)="picker.click()"
+          >
+            Choose a file
+          </button>
         }
       </app-screen>
     }
@@ -96,7 +116,15 @@ export class ReplayPage {
     return Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : 0;
   });
 
+  protected readonly extension = REPLAY_FILE_EXTENSION;
   protected readonly loading = spinner();
+  protected readonly choose = css({ alignSelf: 'flex-start' });
   protected readonly message = css({ textStyle: 'body.default', layerStyle: 'muted' });
   protected readonly errorText = errorMessage;
+
+  protected openFile(picker: HTMLInputElement): void {
+    const file = picker.files?.[0];
+    picker.value = '';
+    if (file) void this.files.open(file);
+  }
 }

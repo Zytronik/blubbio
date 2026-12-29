@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { NEW_RATING, idle, idleDeviationSql, rate, winChance } from './glicko';
+import { NEW_RATING, idle, idleDeviationSql, idlePeriodsUntil, rate, winChance } from './glicko';
 
 function evaluateSql(sql: string): unknown {
   const js = sql
@@ -22,6 +22,14 @@ describe('glicko-2', () => {
         expect(evaluateSql(sql)).toBeCloseTo(idle(rating, days).deviation, 9);
       }
     }
+  });
+
+  it('knows after how many idle periods the deviation reaches a limit', () => {
+    const settled = { rating: 1600, deviation: 180, volatility: 0.06 };
+    const periods = idlePeriodsUntil(settled, 200);
+    expect(idle(settled, periods).deviation).toBeGreaterThanOrEqual(200);
+    expect(idle(settled, periods - 1).deviation).toBeLessThan(200);
+    expect(idlePeriodsUntil({ deviation: 250, volatility: 0.06 }, 200)).toBe(0);
   });
 
   it("matches Glickman's example", () => {

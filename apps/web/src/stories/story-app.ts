@@ -32,7 +32,7 @@ import {
   type WatchClientEvents,
 } from '@blubbio/shared';
 import { applicationConfig } from '@storybook/angular-vite';
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, from, map, of, throwError } from 'rxjs';
 import { apiUrl } from '../app/core/api/api-url';
 import { AuthStore } from '../app/core/auth/auth.store';
 import { SocketService } from '../app/core/rooms/socket.service';
@@ -100,7 +100,8 @@ function fakeApi(answers: FakeApi): HttpInterceptorFn {
       const error = new HttpErrorResponse({ status, error: { message }, url: request.url });
       return throwError(() => error);
     }
-    return of(new HttpResponse({ status: 200, body: answer, url: request.url }));
+    const answers$ = answer instanceof Promise ? from(answer) : of(answer);
+    return answers$.pipe(map((body) => new HttpResponse({ status: 200, body, url: request.url })));
   };
 }
 

@@ -1,5 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import {
+  moduleMetadata,
+  type Meta,
+  type StoryContext,
+  type StoryObj,
+} from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   GALAXY_PAGE,
@@ -17,6 +22,7 @@ import { withToaster } from '../../../stories/toaster';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { dialogOpen } from '../../core/navigation/back-key';
 import { OpenProfile } from '../../core/profiles/open-profile';
+import { ProfileFlight } from '../../core/profiles/profile-flight';
 import { PlayerName } from '../player-name/player-name';
 import { ProfilePreview } from './profile-preview';
 
@@ -241,6 +247,32 @@ export const ViewProfileOnThatProfile: Story = {
     };
     await viewProfile();
     await viewProfile();
+  },
+};
+let flight: ProfileFlight;
+const takesOff = storyApp({
+  session: 'guest',
+  api: LOADED,
+  init: () => {
+    flight = inject(ProfileFlight);
+  },
+});
+const partsInFlight = async (canvas: StoryContext['canvas']): Promise<string[]> => {
+  await userEvent.click(await canvas.findByRole('link', { name: 'View profile' }));
+  return [...(flight.arrivalAt('simitomorrow')?.from.keys() ?? [])].toSorted();
+};
+export const PartsFlyToTheProfile: Story = {
+  decorators: [takesOff],
+  play: async ({ canvas }) => {
+    const parts = ['highscore', 'name', 'picture', 'ranked', 'sprint', 'survival'];
+    await expect(await partsInFlight(canvas)).toEqual(parts);
+  },
+};
+export const OnlyThePictureFliesOnAPhone: Story = {
+  globals: ON_A_PHONE,
+  decorators: [takesOff],
+  play: async ({ canvas }) => {
+    await expect(await partsInFlight(canvas)).toEqual(['picture']);
   },
 };
 export const OpenedFromAName: Story = {

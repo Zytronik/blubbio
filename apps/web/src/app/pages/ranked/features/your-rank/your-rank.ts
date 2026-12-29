@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { OwnRankedStanding, RankedResult } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { averageApm, averageBps, winRate } from '../../../../core/ranked/ranked-stats';
+import { PlaceColor } from '../../../../core/game/place-color';
+import { Elo } from '../../../../ui/elo/elo';
 import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 
 const headline = css.raw({ textStyle: 'galaxy.section' });
@@ -9,7 +11,7 @@ const headline = css.raw({ textStyle: 'galaxy.section' });
 @Component({
   selector: 'app-your-rank',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RankBadge],
+  imports: [Elo, PlaceColor, RankBadge],
   host: { role: 'region', 'aria-label': 'Your rank', '[class]': 'styles.root' },
   template: `
     @let shown = standing();
@@ -19,10 +21,16 @@ const headline = css.raw({ textStyle: 'galaxy.section' });
       }
       <div [class]="styles.words">
         <div [class]="styles.line">
-          <p [class]="styles.rating">{{ shown.unranked ? 'unranked' : shown.rating }}</p>
+          <p [class]="styles.rating">
+            @if (shown.unranked) {
+              unranked
+            } @else {
+              <app-elo look="headline" [of]="shown" />
+            }
+          </p>
           @if (result(); as result) {
             <p role="status" [class]="result.won ? styles.won : styles.lost">
-              {{ result.won ? 'Victory' : 'Defeat' }} {{ signed(result.change) }}
+              {{ result.won ? 'Victory' : 'Defeat' }} {{ signed(result.change) }} Elo
             </p>
           }
         </div>
@@ -47,7 +55,7 @@ const headline = css.raw({ textStyle: 'galaxy.section' });
       @for (stat of stats(); track stat.name) {
         <div [class]="styles.stat">
           <dt [class]="styles.name">{{ stat.name }}</dt>
-          <dd [class]="styles.value">{{ stat.value }}</dd>
+          <dd [class]="styles.value" [appPlace]="stat.place">{{ stat.value }}</dd>
         </div>
       }
     </dl>
@@ -61,11 +69,15 @@ export class YourRank {
     const standing = this.standing();
     const { globalPlace, nationalPlace } = standing;
     return [
-      ...(globalPlace === null ? [] : [{ name: 'Global', value: `#${globalPlace}` }]),
-      ...(nationalPlace === null ? [] : [{ name: 'National', value: `#${nationalPlace}` }]),
-      { name: 'Winrate', value: winRate(standing) },
-      { name: 'BPS', value: averageBps(standing) },
-      { name: 'APM', value: averageApm(standing) },
+      ...(globalPlace === null
+        ? []
+        : [{ name: 'Global', value: `#${globalPlace}`, place: globalPlace }]),
+      ...(nationalPlace === null
+        ? []
+        : [{ name: 'National', value: `#${nationalPlace}`, place: nationalPlace }]),
+      { name: 'Winrate', value: winRate(standing), place: null },
+      { name: 'BPS', value: averageBps(standing), place: null },
+      { name: 'APM', value: averageApm(standing), place: null },
     ];
   });
   protected readonly moved = computed(() => {

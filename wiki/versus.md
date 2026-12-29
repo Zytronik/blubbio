@@ -26,7 +26,8 @@ settings, and the host can change any of them, even the colors and the bubbles a
 ## Ranked
 
 Ranked pairs you with a player close to your rating. Your rating moves after every match, and your
-rank shows where you stand among everyone else.
+rank shows where you stand among everyone else. A rating reads like 1512 ±60. The second number
+is how unsure it still is. It shrinks as you play and grows while you're away.
 
 ## Lag
 

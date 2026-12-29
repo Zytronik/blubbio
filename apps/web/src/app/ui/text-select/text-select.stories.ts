@@ -151,5 +151,15 @@ export const InTheGalaxy: Story = {
     `),
   }),
 };
+export const Outlined: Story = {
+  render: (args) => ({
+    props: args,
+    template: inBothGalaxyLooks(`
+      <app-text-select [outlined]="true" [label]="label" [options]="options" [selected]="selected" />
+      <app-text-select [outlined]="true" [label]="label" [options]="options" [selected]="selected" [disabled]="true" />
+      <app-text-select [outlined]="true" [label]="label" [options]="options" [selected]="selected" [pending]="true" />
+    `),
+  }),
+};
 export const Disabled: Story = { args: { disabled: true } };
 export const Pending: Story = { args: { pending: true } };

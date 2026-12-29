@@ -25,6 +25,18 @@ import {
 import { Ball } from '../../ui/ball/ball';
 import { Planet } from '../planet/planet';
 
+const root = css.raw({
+  '--longest-wait': '10s',
+  pos: 'absolute',
+  inset: '0',
+  zIndex: 'behind',
+  overflow: 'hidden',
+  pointerEvents: 'none',
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: { base: 'flex-start', _wide: 'center' },
+  bg: 'bg.canvas',
+});
 const flight = css.raw({
   transitionProperty: 'transform, opacity',
   transitionDuration: 'flight',
@@ -36,6 +48,16 @@ const placed = css.raw(flight, {
   start: '0',
   insetBlockStart: '0',
   transform: { base: 'var(--narrow)', _wide: 'var(--wide)' },
+});
+const stage = css.raw({
+  pos: 'relative',
+  flexShrink: '0',
+  stageW: { base: 390, _wide: 1440 },
+  stageH: { base: 844, _wide: 900 },
+  transformOrigin: '90% 6%',
+  transitionProperty: 'scale, opacity',
+  transitionDuration: '{durations.flight}, 0.8s',
+  transitionTimingFunction: 'flight',
 });
 const sceneAround = css.raw(placed, { stageW: 1440, stageH: 900 });
 const planet = css.raw(placed, {
@@ -99,13 +121,30 @@ function around(mode: SoloMode, degrees: number): Scene {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Ball, Planet],
   template: `
-    @if (galaxy.view(); as view) {
-      <div data-galaxy aria-hidden="true" [class]="styles.root" [animate.leave]="styles.leaving">
-        <div [class]="styles.farStars" [style.transform]="backdrops[view].farStars"></div>
-        <div [class]="styles.nearStars" [style.transform]="backdrops[view].nearStars">
+    @let view = galaxy.sky();
+    @if (galaxy.view()) {
+      <div
+        data-galaxy
+        aria-hidden="true"
+        [class]="flownPast() ? styles.pinned : styles.root"
+        [animate.leave]="styles.leaving"
+      >
+        <div
+          [class]="styles.farStars"
+          [style.transform]="backdrops[view].farStars + (flownPast() ? ' scale(1.1)' : '')"
+        ></div>
+        <div
+          [class]="styles.nearStars"
+          [style.transform]="backdrops[view].nearStars + (flownPast() ? ' scale(1.3)' : '')"
+        >
           <div [class]="styles.sparks"></div>
         </div>
-        <div [class]="styles.stage + (galaxy.settled() ? '' : ' ' + swellsSoftly)">
+        <div
+          [class]="
+            (flownPast() ? styles.stagePassed : styles.stage) +
+            (galaxy.settled() ? '' : ' ' + swellsSoftly)
+          "
+        >
           <div [class]="styles.horizon" [style.transform]="backdrops[view].horizon"></div>
           <div [class]="styles.shown" [style]="layers.welcome[view]">
             <svg viewBox="0 0 1440 900" [class]="styles.wide">
@@ -273,9 +312,10 @@ function around(mode: SoloMode, degrees: number): Scene {
 })
 export class GalaxySky {
   protected readonly galaxy = inject(Galaxy);
+  protected readonly flownPast = computed(() => this.galaxy.view() === 'profile');
   protected readonly bodies: readonly SkyBody[] = [...MULTI_PLACES, 'config', ...SOLO_MODES];
   protected readonly pickedBodies = computed<readonly SkyBody[]>(() => {
-    if (this.galaxy.view() === 'rooms') return ['rooms'];
+    if (this.galaxy.sky() === 'rooms') return ['rooms'];
     if (!this.galaxy.arrived()) return [];
     switch (this.galaxy.view()) {
       case 'start':
@@ -289,7 +329,7 @@ export class GalaxySky {
     }
   });
   protected readonly roomsLook = computed(() => {
-    const view = this.galaxy.view();
+    const view = this.galaxy.sky();
     if (view === 'multi') return this.styles.roomsBack;
     return view === 'rooms' && this.galaxy.settled()
       ? this.styles.roomsFloatStartsOver
@@ -333,27 +373,14 @@ export class GalaxySky {
   };
 
   protected readonly styles = {
-    root: css({
-      pos: 'absolute',
-      inset: '0',
-      zIndex: 'behind',
-      overflow: 'hidden',
-      pointerEvents: 'none',
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: { base: 'flex-start', _wide: 'center' },
-      bg: 'bg.canvas',
-    }),
+    root: css(root),
+    pinned: css(root, { pos: 'fixed' }),
     leaving: css({ animation: 'fadeOut' }),
     farStars: css(flight, { layerStyle: 'farStars', pos: 'absolute', inset: '0' }),
     nearStars: css(flight, { layerStyle: 'nearStars', pos: 'absolute', inset: '0' }),
     sparks: css({ layerStyle: 'sparks', w: 'full', h: 'full', animation: 'twinkle' }),
-    stage: css({
-      pos: 'relative',
-      flexShrink: '0',
-      stageW: { base: 390, _wide: 1440 },
-      stageH: { base: 844, _wide: 900 },
-    }),
+    stage: css(stage),
+    stagePassed: css(stage, { scale: '3', opacity: 'hidden' }),
     horizon: css(flight, {
       pos: 'absolute',
       stageX: { base: -785, _wide: -260 },

@@ -1,7 +1,7 @@
 import type { ProfileBest, ProfileRecords, SoloMode } from '@blubbio/shared';
 import { ApiProperty } from '@nestjs/swagger';
 
-class ProfileBestResponse implements ProfileBest {
+export class ProfileBestResponse implements ProfileBest {
   @ApiProperty({
     description: "ms for a sprint, points for a highscore, the levels' time reached for survival",
   })

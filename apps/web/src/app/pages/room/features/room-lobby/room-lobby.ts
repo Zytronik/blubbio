@@ -28,6 +28,7 @@ import {
 import { RoomFlight } from '../../../../core/galaxy/room-flight';
 import { PLANET_OF } from '../../../../core/galaxy/sky-map';
 import { lobbyModeName } from '../../../../core/game/mode-names';
+import { flightFrom } from '../../../../core/motion/fly';
 import { glide } from '../../../../core/motion/glide';
 import { BackKey, dialogOpen, isTextField } from '../../../../core/navigation/back-key';
 import { RoomsStore } from '../../../../core/rooms/rooms.store';
@@ -358,8 +359,7 @@ export class RoomLobby {
       () => {
         for (const { element, was } of before) {
           if (!element.isConnected) continue;
-          const { x, y } = onScreen(element);
-          glide(element, { translate: [`${was.x - x}px ${was.y - y}px`, '0 0'] });
+          glide(element, { translate: [flightFrom(was, onScreen(element)).translate, '0 0'] });
         }
       },
       { injector: this.injector },

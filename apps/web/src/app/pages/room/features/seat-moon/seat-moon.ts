@@ -13,6 +13,7 @@ import type { RoomPlayer } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { type Spot, onScreen } from '../../../../core/galaxy/galaxy';
 import { RoomFlight, type RoomPlaces, offStage } from '../../../../core/galaxy/room-flight';
+import { flightFrom } from '../../../../core/motion/fly';
 import { glide } from '../../../../core/motion/glide';
 import { holdMidway } from '../../../../core/motion/hold-midway';
 import { PlayerMoon } from '../../../../features/player-moon/player-moon';
@@ -25,11 +26,6 @@ const leavingMoon = css.raw({
   _flyingBack: { animation: 'var(--way-back, fadeOut) {durations.pick} {easings.flight} both' },
 });
 const popping = css.raw(leavingMoon, { animationStyle: 'pop' });
-
-function flightFrom({ x, y, size }: Spot, element: Element): { translate: string; scale: string } {
-  const here = onScreen(element);
-  return { translate: `${x - here.x}px ${y - here.y}px`, scale: `${size / here.size}` };
-}
 
 @Component({
   selector: 'app-seat-moon',
@@ -92,7 +88,7 @@ export class SeatMoon {
   private changeSeat(before: Spot | undefined): void {
     this.arriving.set(before ? 'changing' : 'late');
     if (!before) return;
-    const { translate, scale } = flightFrom(before, this.place);
+    const { translate, scale } = flightFrom(before, onScreen(this.place));
     glide(this.place, { translate: [translate, '0 0'], scale: [scale, '1'] });
     this.moon().changeSize();
   }
@@ -100,7 +96,7 @@ export class SeatMoon {
   private flyFrom({ moons }: RoomPlaces): boolean {
     const spot = moons.get(this.player().username);
     if (!spot) return false;
-    const { translate, scale } = flightFrom(offStage(spot, this.place), this.place);
+    const { translate, scale } = flightFrom(offStage(spot, this.place), onScreen(this.place));
     this.place.style.setProperty('--from', translate);
     this.place.style.setProperty('--from-scale', scale);
     return true;
