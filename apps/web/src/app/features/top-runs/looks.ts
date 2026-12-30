@@ -1,3 +1,4 @@
+import { PLACE_COLORS } from '../../core/game/place-color';
 import { css } from 'styled-system/css';
 import { LISTS_ARRIVE_MS } from '../../core/motion/arrivals';
 import type { RowsLook } from '../../ui/runs-to-come/runs-to-come';
@@ -183,7 +184,7 @@ export const LOOKS: Readonly<Record<'sinking' | 'podium' | 'planets', Look>> = {
     run: css(row, { layerStyle: 'run' }),
     toCome: css(row, { layerStyle: 'run' }),
     you: css(row, { layerStyle: 'yourRun' }),
-    medals: [],
+    medals: PLACE_COLORS,
     noMedal: '',
   },
   podium: {

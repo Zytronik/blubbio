@@ -10,8 +10,10 @@ import {
 } from '../../../../core/galaxy/galaxy-page';
 import { wordsOnRank } from '../../../../core/ranked/rank-planets';
 import { PlayerMoon } from '../../../../features/player-moon/player-moon';
+import { PlaceColor } from '../../../../core/game/place-color';
 import { PlayerName } from '../../../../features/player-name/player-name';
 import { ModeTitle } from '../../../../ui/mode-title/mode-title';
+import { Elo } from '../../../../ui/elo/elo';
 import { RankBadge } from '../../../../ui/rank-badge/rank-badge';
 import { VersusSign } from '../../../../ui/versus-sign/versus-sign';
 
@@ -44,7 +46,7 @@ const words = css.raw({
 @Component({
   selector: 'app-vs-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModeTitle, PlayerMoon, PlayerName, RankBadge, VersusSign],
+  imports: [Elo, ModeTitle, PlaceColor, PlayerMoon, PlayerName, RankBadge, VersusSign],
   host: { 'data-galaxy': '', '[class]': 'styles.page' },
   template: `
     <main [class]="styles.stage">
@@ -77,7 +79,7 @@ const words = css.raw({
                 [style]="nameSize(player.username)"
               />
               @if (!standing.unranked) {
-                <span>{{ standing.rating }}</span>
+                <app-elo [of]="standing" />
               } @else if (standing.wasRanked) {
                 <span>
                   unranked, around <app-rank-badge size="inline" [rank]="standing.rank" />
@@ -86,7 +88,7 @@ const words = css.raw({
                 <span>unranked</span>
               }
               @if (player.standing.globalPlace; as place) {
-                <span>#{{ place }} global</span>
+                <span [appPlace]="place" [onPlanet]="true">#{{ place }} global</span>
               }
               <span>{{ chances()[$index] }}% to win</span>
             </div>

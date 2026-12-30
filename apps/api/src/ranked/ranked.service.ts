@@ -8,13 +8,17 @@ import {
   RANKS,
   idle,
   idleDeviationSql,
+  idlePeriodsUntil,
   ladderOf,
+  placesOver,
   rankIndex,
   rankShares,
   rate,
   standingOf,
   winChance,
   type LeaderboardScope,
+  type Contenders,
+  type DatedValue,
   type OwnRankedStanding,
   type RankLadder,
   type RankedPace,
@@ -26,6 +30,7 @@ import {
   type RankedResult,
   type RankedStanding,
   type Rating,
+  type RatingHistory,
 } from '@blubbio/shared';
 import { DataSource, In, Repository, type SelectQueryBuilder } from 'typeorm';
 import { matchIdOf, matchIdSql } from '../games/match-id';
@@ -35,6 +40,7 @@ import { UserEntity } from '../users/user.entity';
 import { RankedRatingEntity } from './ranked-rating.entity';
 
 const DAY_MS = 86_400_000;
+const PLACE_SAMPLES = 120;
 const LADDER_REFRESH_MS = 3_600_000;
 const NO_PACE: RankedPace = { bubblesPerSecond: null, attackPerMinute: null };
 
@@ -58,6 +64,10 @@ function ratingNow(row: RankedRatingEntity, now: number): Rating {
     { rating, deviation, volatility },
     Math.floor((now - lastPlayedAt.getTime()) / DAY_MS),
   );
+}
+
+function rankedUntil(row: RankedRatingEntity): number {
+  return row.lastPlayedAt.getTime() + idlePeriodsUntil(row, UNRANKED_DEVIATION) * DAY_MS;
 }
 
 @Injectable()
@@ -87,6 +97,43 @@ export class RankedService implements OnModuleInit {
   async standing(userId: string): Promise<RankedStanding | null> {
     const row = await this.ratings.findOne({ where: { userId }, relations: { user: true } });
     return row && row.played > 0 ? this.standingOf(row) : null;
+  }
+
+  async contenders(country: string | null): Promise<Contenders> {
+    const [players, nationalPlayers] = await Promise.all([
+      this.rankedPlayers().getCount(),
+      country === null
+        ? null
+        : this.rankedPlayers().andWhere('user.country = :country', { country }).getCount(),
+    ]);
+    return { players, nationalPlayers };
+  }
+
+  async leader(): Promise<number | null> {
+    const best = await this.rankedPlayers().orderBy('ranked.rating', 'DESC').limit(1).getOne();
+    return best && Math.round(best.rating);
+  }
+
+  async placesOverTime(userId: string): Promise<DatedValue[]> {
+    const now = Date.now();
+    const rows = await this.eligiblePlayers()
+      .andWhere('ranked.firstRankedAt IS NOT NULL')
+      .getMany();
+    const own = rows.find((row) => row.userId === userId);
+    if (!own?.firstRankedAt || rankedUntil(own) <= now) return [];
+    const start = own.firstRankedAt.getTime();
+    const times = Array.from(
+      { length: PLACE_SAMPLES },
+      (_, index) => start + ((index + 1) / PLACE_SAMPLES) * (now - start),
+    );
+    const changes = await this.changesBetween(start, now);
+    const history = (row: RankedRatingEntity): RatingHistory => ({
+      rating: row.rating,
+      changes: times.slice(1).map((_, index) => changes.get(`${row.userId} ${index + 2}`) ?? 0),
+      rankedFrom: row.firstRankedAt?.getTime() ?? now,
+      rankedUntil: rankedUntil(row),
+    });
+    return placesOver(times, history(own), rows.filter((row) => row !== own).map(history));
   }
 
   async ownStanding(userId: string): Promise<OwnRankedStanding> {
@@ -161,6 +208,7 @@ export class RankedService implements OnModuleInit {
       place: index + 1,
       player: toPlayerCard(row.user),
       rating: Math.round(row.rating),
+      deviation: Math.round(ratingNow(row, Date.now()).deviation),
       rank: RANKS[rankIndex(row.rating, this.ladder)]?.id ?? 'e_minus',
       played: row.played,
       won: row.won,
@@ -241,6 +289,24 @@ export class RankedService implements OnModuleInit {
       matches.set(key, match);
     }
     return matchIds.flatMap((match) => matches.get(match) ?? []);
+  }
+
+  private async changesBetween(start: number, end: number): Promise<ReadonlyMap<string, number>> {
+    if (end <= start) return new Map();
+    const rows = await this.gameRows
+      .createQueryBuilder('game')
+      .select('game.userId', 'userId')
+      .addSelect(
+        `WIDTH_BUCKET(EXTRACT(EPOCH FROM game.playedAt)::float * 1000, :start::float, :end::float, ${PLACE_SAMPLES})`,
+        'sample',
+      )
+      .addSelect('SUM(game.ratingChange)::int', 'change')
+      .where('game.ratingChange IS NOT NULL')
+      .andWhere('game.playedAt >= :since', { since: new Date(start), start, end })
+      .groupBy('game.userId')
+      .addGroupBy('sample')
+      .getRawMany<{ userId: string; sample: number; change: number }>();
+    return new Map(rows.map(({ userId, sample, change }) => [`${userId} ${sample}`, change]));
   }
 
   private async paces(userIds: string[]): Promise<ReadonlyMap<string, RankedPace>> {

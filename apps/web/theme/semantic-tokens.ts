@@ -91,6 +91,11 @@ export const semanticTokens = defineSemanticTokens({
       silver: { value: '{colors.paper.300}' },
       bronze: { value: '{colors.bronze.500}' },
     },
+    place: {
+      first: { value: '{colors.yellow.400}' },
+      second: { value: '{colors.silver.400}' },
+      third: { value: '{colors.bronze.500}' },
+    },
     sky: {
       star: { value: '{colors.paper.50}' },
       spark: { value: '{colors.yellow.400}' },

@@ -12,6 +12,7 @@ export const tokens = defineTokens({
     },
     orange: { 500: { value: '#f2711c' } },
     bronze: { 500: { value: '#e08a4c' } },
+    silver: { 400: { value: '#9dc3f0' } },
     crimson: { 700: { value: '#a00018' } },
     plum: { 700: { value: '#812151' } },
     sky: { 500: { value: '#3a9be8' } },

@@ -7,6 +7,7 @@ import {
   resource,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { css, cx } from 'styled-system/css';
@@ -18,10 +19,13 @@ import { Galaxy } from '../../core/galaxy/galaxy';
 import { GALAXY_PAGE_STYLES } from '../../core/galaxy/galaxy-page';
 import { NoticesStore } from '../../core/channel/notices.store';
 import { flag, whilePending } from '../../core/pending/pending';
+import { ProfileFlight } from '../../core/profiles/profile-flight';
 import { ProfileLink } from '../../core/profiles/profile-link';
 import { ProfileService } from '../../core/profiles/profile.service';
 import { PlayerName } from '../player-name/player-name';
 import { RankedQueue } from '../ranked-queue/ranked-queue';
+import { AdminBadge } from '../../ui/admin-badge/admin-badge';
+import { Elo } from '../../ui/elo/elo';
 import { RankBadge } from '../../ui/rank-badge/rank-badge';
 import { TryAgain } from '../../ui/try-again/try-again';
 
@@ -39,18 +43,21 @@ const root = css.raw({
   animationStyle: 'glideIn',
   after: 460,
 });
-const admin = css.raw({
-  px: '12',
-  rounded: 'full',
-  bg: 'moon.admin',
-  color: 'sky.ink',
-  textStyle: 'galaxy.overline',
-});
 
 @Component({
   selector: 'app-player-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuSound, PlayerName, ProfileLink, RankBadge, RankedQueue, RouterLink, TryAgain],
+  imports: [
+    AdminBadge,
+    Elo,
+    MenuSound,
+    PlayerName,
+    ProfileLink,
+    RankBadge,
+    RankedQueue,
+    RouterLink,
+    TryAgain,
+  ],
   template: `
     @if (shown()) {
       @if (auth.user(); as user) {
@@ -76,16 +83,22 @@ const admin = css.raw({
                   }
                 </a>
               }
-              <div [class]="styles.pill" [attr.aria-busy]="profile.isLoading() || null">
+              <div
+                [class]="styles.pill"
+                [style.--picture]="pictureIsOnItsWay() ? 0 : null"
+                [attr.aria-busy]="profile.isLoading() || null"
+              >
                 @if (auth.hasAccount()) {
                   <a
                     [appProfileLink]="user.username"
+                    [picture]="name()?.shownPicture()"
+                    isTheBadge
                     aria-label="Your profile"
                     [class]="styles.profile"
                   ></a>
                 }
                 @if (auth.isAdmin()) {
-                  <span [class]="besideBack() ? styles.adminBesideBack : styles.admin">Admin</span>
+                  <app-admin-badge [class]="besideBack() ? styles.adminBesideBack : ''" />
                 }
                 <app-player-name
                   [username]="user.username"
@@ -115,7 +128,8 @@ const admin = css.raw({
                       <span [class]="spinnerStyles" aria-hidden="true"></span>
                       <span [class]="spare()">Loading your rank</span>
                     } @else if (standing(); as ranked) {
-                      <app-rank-badge [rank]="ranked.rank" size="inline" /> · {{ ranked.rating }}
+                      <app-rank-badge [rank]="ranked.rank" size="inline" />
+                      <app-elo [of]="ranked" />
                     } @else {
                       Unranked
                     }
@@ -135,10 +149,15 @@ export class PlayerBadge {
   private readonly notices = inject(NoticesStore);
   private readonly profiles = inject(ProfileService);
   private readonly router = inject(Router);
+  private readonly flight = inject(ProfileFlight);
 
   protected readonly shown = this.galaxy.showsBadge;
   protected readonly besideBack = computed(() => this.galaxy.view() !== 'start');
   protected readonly leaving = signal(false);
+  protected readonly name = viewChild(PlayerName);
+  protected readonly pictureIsOnItsWay = computed(
+    () => this.flight.homeward()?.toTheBadge ?? false,
+  );
   protected readonly profile = resource({
     params: () => {
       const user = this.auth.user();
@@ -237,8 +256,7 @@ export class PlayerBadge {
       _hover: { '&:has(> a)': { borderColor: 'fg.default' } },
     }),
     profile: css({ pos: 'absolute', inset: '0', rounded: 'full' }),
-    admin: css(admin),
-    adminBesideBack: css(admin, { display: { base: 'none', _wide: 'block' } }),
+    adminBesideBack: css({ display: { base: 'none', _wide: 'block' } }),
     name: css({ minW: '0', textStyle: 'galaxy.label', textAlign: 'end', pointerEvents: 'none' }),
     line: css({
       display: 'flex',

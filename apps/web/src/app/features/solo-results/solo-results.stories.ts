@@ -21,18 +21,24 @@ type Story = StoryObj<SoloResults>;
 
 export const Won: Story = {};
 export const WithNote: Story = {
-  args: { note: "New personal best, 0:02.310 faster! You're #2." },
+  args: { note: { text: 'New personal best, 0:02.310 faster!', place: 2 } },
 };
 export const Highscore: Story = {
-  args: { result: HIGHSCORE_RESULT, note: "New personal best, 1,210 more points! You're #2." },
+  args: {
+    result: HIGHSCORE_RESULT,
+    note: { text: 'New personal best, 1,210 more points!', place: 1 },
+  },
 };
 export const Survival: Story = {
-  args: { result: SURVIVAL_RESULT, note: "New personal best, 0:12.400 longer! You're #5." },
+  args: {
+    result: SURVIVAL_RESULT,
+    note: { text: 'New personal best, 0:12.400 longer!', place: 5 },
+  },
 };
 export const ToppedOut: Story = {
   args: {
     result: { ...SPRINT_RESULT, summary: { ...SPRINT_RESULT.summary, status: 'lost' } },
-    note: "This run isn't saved. Download the replay to keep it.",
+    note: { text: "This run isn't saved. Download the replay to keep it.", place: null },
   },
 };
 

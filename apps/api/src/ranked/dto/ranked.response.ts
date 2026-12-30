@@ -36,9 +36,6 @@ export class RankedStandingResponse implements RankedStanding {
   rankAt: number;
 
   @ApiProperty({ type: RankStepResponse, nullable: true })
-  previous: RankStepResponse | null;
-
-  @ApiProperty({ type: RankStepResponse, nullable: true })
   next: RankStepResponse | null;
 
   @ApiProperty({ description: 'Ranked at least once; only then is an unranked rank shown' })
@@ -84,6 +81,9 @@ export class RankedLeaderboardEntryResponse
   player: PlayerCardResponse;
 
   rating: number;
+
+  @ApiProperty({ description: 'How unsure the rating is today' })
+  deviation: number;
 
   @ApiProperty({ enum: RANK_IDS })
   rank: RankId;

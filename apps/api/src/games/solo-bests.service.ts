@@ -8,6 +8,7 @@ import {
   type LeaderboardScope,
   type ModeSettings,
   type ProfileBest,
+  type ProfileRun,
   type SessionUser,
   type SoloBest,
   type SoloLeaderboard,
@@ -60,7 +61,7 @@ function direction(mode: SoloMode): 'ASC' | 'DESC' {
   return SOLO_RANKING[mode] === 'lowest' ? 'ASC' : 'DESC';
 }
 
-function gameResult(mode: SoloMode): string {
+export function gameResult(mode: SoloMode): string {
   switch (mode) {
     case 'sprint':
       return '"game"."duration_ms"';
@@ -156,7 +157,33 @@ export class SoloBestsService {
 
   async places(userId: string, mode: SoloMode, seasonId: number): Promise<ProfileBest | null> {
     const best = await this.soloBests.findOneBy({ userId, seasonId });
+    return best && this.placed(mode, best);
+  }
+
+  async run(userId: string, mode: SoloMode, seasonId: number): Promise<ProfileRun | null> {
+    const best = await this.soloBests.findOne({
+      where: { userId, seasonId, season: { mode } },
+      relations: { game: true },
+    });
     if (!best) return null;
+    const { country, achievedAt, game } = best;
+    const [places, players, nationalPlayers] = await Promise.all([
+      this.placed(mode, best),
+      this.soloBests.countBy({ seasonId }),
+      country === null ? null : this.soloBests.countBy({ seasonId, country }),
+    ]);
+    return {
+      ...places,
+      country,
+      players,
+      nationalPlayers,
+      stats: game.stats,
+      achievedAt: achievedAt.toISOString(),
+      replayGameId: game.replayId === null ? null : game.id,
+    };
+  }
+
+  private async placed(mode: SoloMode, best: SoloBestEntity): Promise<ProfileBest> {
     const [globalPlace, nationalPlace] = await Promise.all([
       this.rank(mode, best, 'global'),
       best.country === null ? null : this.rank(mode, best, 'national'),

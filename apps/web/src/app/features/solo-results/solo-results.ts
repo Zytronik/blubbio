@@ -7,6 +7,8 @@ import { SettingsStore } from '../../core/settings/settings.store';
 import { formatResult } from '../../core/game/format-result';
 import type { GameResult } from '../../core/game/game-result';
 import { MODE_TEXT_COLORS } from '../../core/game/mode-colors';
+import { PlaceColor } from '../../core/game/place-color';
+import type { RunNote } from '../../core/game/solo-run';
 import { statRows } from '../../core/game/stat-rows';
 import { replayDownload } from '../../core/replays/replay-download';
 import { FormButton } from '../../ui/form-button/form-button';
@@ -14,13 +16,19 @@ import { FormButton } from '../../ui/form-button/form-button';
 @Component({
   selector: 'app-solo-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton],
+  imports: [FormButton, PlaceColor],
   host: { '(window:keydown)': 'onKey($event)' },
   template: `
     <main [class]="styles.main">
       <h1 [class]="titleClass()">{{ headline() }}</h1>
-      @if (note(); as text) {
-        <p [class]="styles.note">{{ text }}</p>
+      @if (note(); as note) {
+        <p [class]="styles.note">
+          {{ note.text }}
+          @if (note.place; as place) {
+            You're <span [appPlace]="place">#{{ place }}</span
+            >.
+          }
+        </p>
       }
       <dl [class]="styles.stats">
         @for (stat of stats(); track stat.label) {
@@ -45,7 +53,7 @@ import { FormButton } from '../../ui/form-button/form-button';
 })
 export class SoloResults {
   readonly result = input.required<GameResult>();
-  readonly note = input<string | null>(null);
+  readonly note = input<RunNote | null>(null);
   readonly again = output();
   readonly closed = output();
 

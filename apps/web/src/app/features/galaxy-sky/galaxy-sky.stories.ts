@@ -43,6 +43,20 @@ function widestPlanet(sky: HTMLElement): number {
   return Math.max(...planets.map((planet) => planet.getBoundingClientRect().width));
 }
 
+async function flyPastAndBack(sky: HTMLElement, from: GalaxyView): Promise<void> {
+  const planets = [...sky.querySelectorAll('app-planet')];
+  const landed = (): Promise<void> =>
+    waitFor(() => expect(galaxy?.settled()).toBe(true), { timeout: 3000 });
+  await landed();
+  const before = widestPlanet(sky);
+  galaxy?.show('profile');
+  await waitFor(() => expect(widestPlanet(sky)).toBeGreaterThan(2 * before));
+  galaxy?.show(from);
+  await landed();
+  await waitFor(() => expect(widestPlanet(sky)).toBeLessThan(1.3 * before));
+  await expect([...sky.querySelectorAll('app-planet')]).toEqual(planets);
+}
+
 const meta: Meta<GalaxySky> = {
   title: 'Features/Galaxy sky',
   component: GalaxySky,
@@ -98,6 +112,7 @@ export const Highscore: Story = {
   },
 };
 export const Survival: Story = { decorators: [showing('survival', 'singleplayer', 'survival')] };
+export const Profile: Story = { decorators: [showing('profile')] };
 export const WelcomeOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('welcome')] };
 export const StartOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('start')] };
 export const SingleplayerOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('solo')] };
@@ -128,6 +143,14 @@ export const TheFlight: Story = {
     });
     await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
   },
+};
+export const FlyPastIntoTheProfile: Story = {
+  decorators: [showing('start')],
+  play: ({ canvasElement }) => flyPastAndBack(canvasElement, 'start'),
+};
+export const FlyPastFromSprintIntoTheProfile: Story = {
+  decorators: [showing('sprint', 'singleplayer', 'sprint')],
+  play: ({ canvasElement }) => flyPastAndBack(canvasElement, 'sprint'),
 };
 export const ZoomIntoSingleplayer: Story = {
   decorators: [showing('start', 'singleplayer')],

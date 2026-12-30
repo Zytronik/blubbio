@@ -1,7 +1,10 @@
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { type ReplayFile, encodeReplayFile } from '@blubbio/shared';
 import { type Meta, type StoryObj, moduleMetadata } from '@storybook/angular-vite';
-import { expect, within } from 'storybook/test';
+import { type MockInstance, expect, spyOn, userEvent, within } from 'storybook/test';
+import { AudioService } from '../../core/audio/audio.service';
+import { WayBack } from '../../core/navigation/way-back';
 import { Toaster } from '../../features/toaster/toaster';
 import type { ReplayEngine } from '../../core/replays/replay-engines';
 import { gzip } from '../../core/replays/replay-bytes';
@@ -13,10 +16,17 @@ import { ReplayPage } from './replay-page';
 
 const UNREACHABLE_RULES = 99;
 
+let wayBack: WayBack;
+let router: Router;
+let sounds: MockInstance<AudioService['play']>;
+
+async function bytesOf(file: ReplayFile): Promise<BlobPart> {
+  return (await encodeReplayFile(file, gzip)) as BlobPart;
+}
+
 async function openFile(file: ReplayFile): Promise<void> {
   const files = inject(ReplayFileStore);
-  const bytes = await encodeReplayFile(file, gzip);
-  await files.open(new Blob([bytes as BlobPart]));
+  await files.open(new Blob([await bytesOf(file)]));
 }
 
 const meta: Meta<ReplayPage> = {
@@ -48,6 +58,31 @@ export const NotKept: Story = {
 export const NoFile: Story = {
   args: { gameId: undefined },
   decorators: [storyApp()],
+};
+export const OneSoundPerClick: Story = {
+  decorators: [
+    storyApp({
+      init: () => {
+        sounds = spyOn(inject(AudioService), 'play');
+      },
+    }),
+  ],
+  args: { gameId: undefined },
+  play: async ({ canvas }) => {
+    sounds.mockClear();
+    canvas.getByText('Choose a file').click();
+    await expect(sounds.mock.calls).toEqual([['menuFront']]);
+  },
+};
+export const ChoosingAFile: Story = {
+  ...NoFile,
+  play: async ({ canvas }) => {
+    const file = new File([await bytesOf(SPRINT_REPLAY.file)], 'replay.bbr');
+    await userEvent.upload(canvas.getByLabelText('Replay file'), file);
+    await expect(
+      await canvas.findByRole('button', { name: 'Download' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
+  },
 };
 export const FromAFile: Story = {
   args: { gameId: undefined },
@@ -94,5 +129,23 @@ export const RulesWontLoad: Story = {
     await expect(
       await within(canvasElement).findByRole('alert', {}, { timeout: 5000 }),
     ).toHaveTextContent("its rules couldn't be loaded");
+  },
+};
+export const AProfileInsideLeadsBackPastTheReplay: Story = {
+  decorators: [
+    storyApp({
+      api: { 'GET games/game-1/replay': PENDING },
+      init: () => {
+        wayBack = inject(WayBack);
+        router = inject(Router);
+        wayBack.from(router.parseUrl('/channel'));
+        spyOn(router, 'currentNavigation').mockReturnValue({
+          previousNavigation: { finalUrl: router.parseUrl('/solo/sprint') },
+        } as ReturnType<Router['currentNavigation']>);
+      },
+    }),
+  ],
+  play: async () => {
+    await expect(wayBack.from(router.parseUrl('/replays/game-1'))).toBe('/solo/sprint');
   },
 };

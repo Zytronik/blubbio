@@ -11,6 +11,7 @@ import type { LobbyMode, RoomPlayer } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import type { Spot } from '../../../../core/galaxy/galaxy';
 import { GOES_FIRST, NAME_ON_PLANET, nameOnPlanet } from '../../../../core/galaxy/galaxy-page';
+import { PlaceColor } from '../../../../core/game/place-color';
 import { countryFlag, countryName } from '../../../../core/profiles/country';
 import { wordsOnRank } from '../../../../core/ranked/rank-planets';
 import { PlayerName } from '../../../../features/player-name/player-name';
@@ -83,7 +84,7 @@ const halo = css.raw(GOES_FIRST, {
 @Component({
   selector: 'app-room-seat',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, NgTemplateOutlet, PlayerName, RankBadge, SeatMoon],
+  imports: [FormButton, NgTemplateOutlet, PlaceColor, PlayerName, RankBadge, SeatMoon],
   host: { '[class]': 'styles.root', '[style.--after]': "entrance() === 'late' ? '0ms' : null" },
   template: `
     <div [class]="player()?.playing === false ? styles.watcher : styles.seat">
@@ -119,7 +120,14 @@ const halo = css.raw(GOES_FIRST, {
             @if (player.country; as code) {
               <img [src]="countryFlag(code)" [alt]="countryName(code)" [class]="styles.flag" />
             }
-            {{ note() }}
+            @if (place(); as place) {
+              <span [appPlace]="place" [onPlanet]="true">#{{ place }} global</span>
+            } @else {
+              {{ player.isGuest ? 'guest' : 'unranked' }}
+            }
+            @if (!player.playing && !player.connected) {
+              <span>reconnecting…</span>
+            }
           </span>
           @if (player.playing) {
             <span [class]="styles.status" role="status">
@@ -193,14 +201,7 @@ export class RoomSeat {
   protected readonly nameSize = computed(() =>
     nameOnPlanet(this.player()?.username ?? '', WHOLE_NAME),
   );
-  protected readonly note = computed(() => {
-    const player = this.player();
-    const globalPlace = player?.places[this.mode()];
-    return [
-      globalPlace ? `#${globalPlace} global` : player?.isGuest ? 'guest' : 'unranked',
-      ...(player && !player.playing && !player.connected ? ['reconnecting…'] : []),
-    ].join(' · ');
-  });
+  protected readonly place = computed(() => this.player()?.places[this.mode()] ?? null);
 
   protected readonly styles = {
     root: css({ display: 'block', minW: '0' }),

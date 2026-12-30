@@ -1,7 +1,7 @@
 # Replays
 
 Every finished game can be watched again: from a player's profile, from a shared link, or from a
-`.bbr` file dropped anywhere on blubb.io. A replay is never a recording of the screen. It is the
+`.bbr` file dropped anywhere on blubb.io or chosen at `/replays/file`. A replay is never a recording of the screen. It is the
 game's inputs plus everything the engine reads, played again by the same deterministic engine.
 
 ## What is stored

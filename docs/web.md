@@ -65,8 +65,8 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 ## The galaxy look
 
 Pages move to it one at a time. Welcome, the Start menu, Singleplayer with its three modes, the
-Multiplayer menu, its Ranked and Rooms pages, a room's lobby and the toasts have it; the rest, matches
-too, keep the old look.
+Multiplayer menu, its Ranked and Rooms pages, a room's lobby, the profile and the toasts have it; the rest,
+matches too, keep the old look.
 
 - **Switching a page over:** `data-galaxy` on its host gives everything inside it the galaxy's
   colors, buttons, fields, tabs and dialogs. `data-paper` inside it is a light card. The values are
@@ -77,9 +77,9 @@ too, keep the old look.
 - **One sky:** `<app-galaxy-sky>` lives in the app shell, behind the pages. A page only says what it
   shows, with `Galaxy.showWhileOpen`. Because the planets are never rebuilt, going from Welcome to
   the Start menu moves the same planets; the old page fades over it with `animate.leave`. A new view
-  is a name in `GalaxyView` and an entry per record in `core/galaxy/sky-map.ts`: where each body is
+  is a name in `SkyView` and an entry per record in `core/galaxy/sky-map.ts`: where each body is
   (`BODIES`), how the stars and horizon move (`BACKDROPS`) and its own orbits (`LAYERS`). The
-  compiler lists what's missing. A page loaded up front also joins `BUNDLED_PAGE` in `page-not-loaded.ts`. A planet that isn't there on a view is `gone` in `sky-map.ts`.
+  compiler lists what's missing. `GalaxyView` adds the views without a sky of their own (`profile`). A page loaded up front also joins `BUNDLED_PAGE` in `page-not-loaded.ts`. A planet that isn't there on a view is `gone` in `sky-map.ts`.
 - **Zooming in:** a page inside a planet is a flight too. Singleplayer and Multiplayer have
   no planet of their own: they are the clusters of what's inside them (Sprint, Highscore and Survival;
   Ranked and Rooms), on Welcome and in the Start menu. Opening one grows its cluster, while the rest
@@ -107,7 +107,7 @@ too, keep the old look.
   (`_starting`, `animate.leave`), so it can turn around halfway. On phones the page gets room below it, which stays until the
   next page so nothing jumps when the player leaves the queue. Whether a player
   is queued comes from the server (`ranked:queue`, to all of the player's tabs), when it changes and on every connection.
-- **On every galaxy page but Welcome:** the player's badge (`<app-player-badge>`, in the shell) is at the top right
+- **On every galaxy page but Welcome and the profile:** the player's badge (`<app-player-badge>`, in the shell) is at the top right
   and `<app-key-hints>` at the bottom right. `<app-planet-nav>` holds the
   planets' links, each name just below what's drawn (`REACH`): mouse, arrow keys and a first tap pick, Enter and a second tap open, and nothing
   opens before the planet has landed. The page passes it the keys after its own back key.
@@ -124,6 +124,35 @@ too, keep the old look.
   leaderboards show. `<app-top-runs>` shows the top ten, and your own run below it when you are further down. While a list loads, ten faint rows (`<app-runs-to-come>`) hold its place and fade out under the real ones. On wide screens its rows shrink
   so all of them fit, and the date only shows where the list is wide enough. Its look (`LOOKS`) is `sinking` on Survival, `podium` on
   Sprint's light card, with medals for the first three, and `planets` on Highscore, where the first three are planets.
+- **A place in the first three** is gold, silver or bronze wherever it's written: `[appPlace]` (`core/game/place-color.ts`). On a planet or in its color it takes `[onPlanet]`, a dark back that keeps it readable.
+- **An admin** has `<app-admin-badge>`, seen by everyone, in the profile, its preview and the player's own badge.
+- **A rating** is always written by `<app-elo>` with its deviation (1512 ±60), without the word Elo. Points won, lost or missing end in it (+18 Elo, 120 Elo to #1).
+- **The profile** (`/u/:username`, view `profile`) is the one galaxy page that scrolls. The sky is pinned
+  behind it, so its height never moves the stars. Going in, the sky of the page before (`Galaxy.sky`) zooms
+  past as one layer, and Back zooms it in again. `WayBack` leads to the page the profile was opened from,
+  through replays and other profiles too, so the replay page tells it where it was opened as well. A page
+  left while scrolled down fades where it was (`--scrolled`).
+- **The profile's picture flies** (`ProfileFlight`). From the preview the picture, name and planets fly to
+  their places (`appFliesAs`, `appLandsFrom`; on phones only the picture). On Back the picture flies to the
+  badge or name it was opened from (`<app-homeward-picture>`). On a name it fades as it lands, as the name may be
+  gone. It stays when the page it was opened on was scrolled, when Back leads to another page (a name in a
+  room; the badge is on every page), or when a ranked match was found. The page it returns to shows as a whole
+  at once: `Galaxy.returned` caps `--after` through `--longest-wait`.
+- **The profile's data:** `GET /api/profiles/:username` has the picture, banner, date joined and whether it's an
+  admin, `/stats` every number, the standing included, and `/games` one mode's games. The rating after a match
+  comes from `/stats` by the match's date, so a match played after the stats loaded shows none. Matches in
+  rooms only count in the number of games. A solo chapter is of one season; picking another asks
+  `/stats/:mode?season=`. Ratings have no seasons, so Ranked offers none.
+- **The profile's modes** show one at a time, picked in `<app-mode-tabs>`, Ranked first (or the first mode
+  played) and in the first view on a wide screen. Every card is equally high so nothing jumps
+  (`<app-ranked-chapter>`, `<app-solo-chapter>`, both in `<app-mode-chapter>`): the global and national place,
+  `<app-trend-graph>`, stats and that mode's own games (`<app-chapter-games>`). A solo card has the best run's own
+  stats. On the highest rank the bar leads to the best player's rating. A mode the player never played is one
+  short panel. The mode's color is only in small parts, never a whole panel.
+- **The profile's graph** runs over real time up to today (or the season's end), each value holding until the
+  next: the global place in Ranked, or each new personal best of the season. Past places aren't stored:
+  `RankedService.placesOverTime` walks every player's rating back through its matches, at 120 moments since the
+  player's first rank. Without a rank the graph shows the rating.
 - **The Ranked page** (`/multi/ranked`, `<app-ranked-lobby>` in `<app-mode-lobby>`): the 16 ranks climb across
   the page (`<app-rank-climb>`, places in `climb.ts`: a zigzag along a curve, its swings growing with the rank), reached ones in color, the others grey; the line
   ends where the rating is on the way to the next rank. The ranked planet is a horizon along the bottom, still so the page can stand

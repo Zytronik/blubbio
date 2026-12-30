@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
+  isAdmin,
   normalizeUsername,
   profileImageError,
   type Account,
@@ -53,6 +54,7 @@ export class UsersService {
   async profileOf(user: UserEntity): Promise<PublicProfile> {
     return {
       username: user.username,
+      isAdmin: isAdmin(user),
       avatarUrl: user.avatarUrl,
       bannerUrl: user.bannerUrl,
       joinedAt: user.createdAt.toISOString(),

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { isGuestName } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
@@ -17,7 +25,13 @@ import { ProfileLink } from '../../core/profiles/profile-link';
       @if (unlinked()) {
         <app-avatar [url]="avatarUrl()" [size]="pictureSize()" />
       } @else {
-        <a [appProfileLink]="username()" tabindex="-1" aria-hidden="true" [class]="styles.face">
+        <a
+          [appProfileLink]="username()"
+          [picture]="shownPicture()"
+          tabindex="-1"
+          aria-hidden="true"
+          [class]="styles.face"
+        >
           <app-avatar [url]="avatarUrl()" [size]="pictureSize()" />
         </a>
       }
@@ -30,7 +44,9 @@ import { ProfileLink } from '../../core/profiles/profile-link';
         @if (unlinked()) {
           <span [class]="styles.unlinked">{{ username() }}</span>
         } @else {
-          <a [appProfileLink]="username()" [class]="styles.link">{{ username() }}</a>
+          <a [appProfileLink]="username()" [picture]="shownPicture()" [class]="styles.link">{{
+            username()
+          }}</a>
         }
         <ng-content />
       </span>
@@ -46,6 +62,7 @@ export class PlayerName {
   readonly picture = input<'none' | 'start' | 'end'>('none');
   readonly pictureSize = input<AvatarSize>('sm');
   readonly avatarUrl = input<string | null>(null);
+  readonly shownPicture = viewChild<Avatar, ElementRef<HTMLElement>>(Avatar, { read: ElementRef });
 
   private readonly activeGame = inject(ActiveGameService);
   protected readonly unlinked = computed(

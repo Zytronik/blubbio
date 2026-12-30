@@ -19,6 +19,7 @@ import {
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { Galaxy } from '../../core/galaxy/galaxy';
 import { OpenProfile } from '../../core/profiles/open-profile';
+import { ProfileFlight } from '../../core/profiles/profile-flight';
 import { PlayerBadge } from './player-badge';
 
 let galaxy: Galaxy | undefined;
@@ -48,6 +49,7 @@ export default meta;
 type Story = StoryObj<PlayerBadge>;
 
 let openProfile: OpenProfile;
+let flight: ProfileFlight;
 
 async function hasOneHeight({
   canvas,
@@ -228,5 +230,32 @@ export const RoomForBackOnAPhone: Story = {
     await waitFor(() => expect(canvas.getByText('Admin')).toHaveStyle({ display: 'none' }));
     const bell = canvas.getByRole('link', { name: 'Notifications' });
     await waitFor(() => expect(bell).toBeVisible());
+  },
+};
+export const PictureOnItsWay: Story = {
+  decorators: [
+    storyApp({
+      api: { 'GET profiles/Zytronik': RANKED },
+      init: () => {
+        flight = inject(ProfileFlight);
+      },
+    }),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText(new RegExp(String(STANDING.rating)));
+    const picture = canvasElement.querySelector<HTMLElement>('app-avatar')!;
+    await expect(picture).toHaveStyle({ opacity: '1' });
+    await userEvent.click(canvas.getByRole('link', { name: 'Your profile' }));
+    flight.leaveFor(PROFILE, new Map());
+    flight.flyHome('Zytronik', picture);
+    await waitFor(() => expect(picture).toHaveStyle({ opacity: '0' }));
+  },
+};
+export const GoneOnAProfile: Story = {
+  decorators: [storyApp({ api: { 'GET profiles/Zytronik': RANKED } })],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('link', { name: 'Your profile' });
+    galaxy?.show('profile');
+    await waitFor(() => expect(canvas.queryByRole('link')).toBeNull());
   },
 };

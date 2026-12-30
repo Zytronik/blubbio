@@ -1,12 +1,12 @@
 import type { LobbyMode, SoloMode } from '@blubbio/shared';
-import type { GalaxyView, SkyBody, Spot } from './galaxy';
+import type { SkyView, SkyBody, Spot } from './galaxy';
 
 type Shape = 'wide' | 'narrow';
 
 type Stop = Readonly<Record<Shape, Spot>> & { gone?: true };
 type InMultiplayer = 'rooms' | 'room' | 'ranked';
-type MenuView = Exclude<GalaxyView, SoloMode | InMultiplayer>;
-type Spots = Readonly<Record<MenuView, Stop> & Partial<Record<GalaxyView, Stop>>>;
+type MenuView = Exclude<SkyView, SoloMode | InMultiplayer>;
+type Spots = Readonly<Record<MenuView, Stop> & Partial<Record<SkyView, Stop>>>;
 
 export const CLOSE_UPS: Readonly<Record<SoloMode, Spot>> = {
   sprint: { x: 120, y: 790, size: 640 },
@@ -18,7 +18,7 @@ export const HOME_SIZE = 260;
 
 type Bodies = Readonly<
   Record<Exclude<SkyBody, SoloMode>, Spots> &
-    Record<SoloMode, Readonly<Record<Exclude<GalaxyView, InMultiplayer>, Stop>>>
+    Record<SoloMode, Readonly<Record<Exclude<SkyView, InMultiplayer>, Stop>>>
 >;
 
 const ROOMS_CLUSTER: Spot = { x: 670, y: 540, size: 220 };
@@ -264,11 +264,11 @@ export const ORBITS: readonly Orbits[] = [
   },
 ];
 
-function isInMultiplayer(view: GalaxyView): view is InMultiplayer {
+function isInMultiplayer(view: SkyView): view is InMultiplayer {
   return view === 'rooms' || view === 'room' || view === 'ranked';
 }
 
-function perView<T>(at: (view: GalaxyView) => T): Readonly<Record<GalaxyView, T>> {
+function perView<T>(at: (view: SkyView) => T): Readonly<Record<SkyView, T>> {
   return {
     welcome: at('welcome'),
     start: at('start'),
@@ -289,7 +289,7 @@ interface Backdrop {
   horizon: string;
 }
 
-export const BACKDROPS: Readonly<Record<GalaxyView, Backdrop>> = {
+export const BACKDROPS: Readonly<Record<SkyView, Backdrop>> = {
   welcome: { farStars: 'scale(1.1)', nearStars: 'scale(1.2)', horizon: 'none' },
   start: {
     farStars: 'translate(-2%, -3%) scale(1.16)',
@@ -346,8 +346,8 @@ interface LayerPlace {
 function layerOf(
   own: MenuView,
   away: string,
-  onTheWayTo: Partial<Record<GalaxyView, string>> = {},
-): Readonly<Record<GalaxyView, LayerPlace>> {
+  onTheWayTo: Partial<Record<SkyView, string>> = {},
+): Readonly<Record<SkyView, LayerPlace>> {
   return perView((view) =>
     view === own
       ? { transform: 'none', opacity: '1' }
@@ -393,7 +393,7 @@ function move({ x, y, size }: Spot, drawn: number): string {
 
 type Place = Readonly<Record<'--wide' | '--narrow' | 'opacity', string>>;
 
-export function placeOf(spots: Spots, drawn: number): Readonly<Record<GalaxyView, Place>> {
+export function placeOf(spots: Spots, drawn: number): Readonly<Record<SkyView, Place>> {
   return perView((view) => {
     const { wide, narrow, gone } =
       spots[view] ?? (isInMultiplayer(view) ? (spots.rooms ?? spots.multi) : spots.solo);
@@ -477,7 +477,7 @@ export const PULLED_BUBBLES = drifting([
 
 type ScenePlace = Place & { transformOrigin: string };
 
-export function sceneOf(mode: SoloMode): Readonly<Record<GalaxyView, ScenePlace>> {
+export function sceneOf(mode: SoloMode): Readonly<Record<SkyView, ScenePlace>> {
   const closeUp = CLOSE_UPS[mode];
   return perView((view) => {
     const open = view === mode;
@@ -532,7 +532,7 @@ export function linkPlaceOf({ wide, narrow }: Stop, { resting, picked }: Reach):
 
 interface Constellation {
   name: string;
-  view: GalaxyView;
+  view: SkyView;
   x: number;
   y: number;
   stars: readonly (readonly [number, number])[];

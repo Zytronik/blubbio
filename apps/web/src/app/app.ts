@@ -5,9 +5,12 @@ import { DiscordStatus, canShowOnDiscord } from './core/desktop/discord-status';
 import { DevtoolsLink, inDevtoolsWindow } from './core/devtools/devtools-link';
 import { PlayDevice } from './core/game/play-device';
 import { OpenProfile } from './core/profiles/open-profile';
+import { ProfileFlight } from './core/profiles/profile-flight';
+import { Galaxy } from './core/galaxy/galaxy';
 import { AuthStore } from './core/auth/auth.store';
 import { GalaxyLinks } from './features/galaxy-links/galaxy-links';
 import { GalaxySky } from './features/galaxy-sky/galaxy-sky';
+import { HomewardPicture } from './features/homeward-picture/homeward-picture';
 import { LeaveGameDialog } from './features/leave-game-dialog/leave-game-dialog';
 import { PlayerBadge } from './features/player-badge/player-badge';
 import { ProfilePreview } from './features/profile-preview/profile-preview';
@@ -25,6 +28,7 @@ import { SettingsStore } from './core/settings/settings.store';
     RouterOutlet,
     GalaxyLinks,
     GalaxySky,
+    HomewardPicture,
     LeaveGameDialog,
     PlayerBadge,
     ProfilePreview,
@@ -34,6 +38,7 @@ import { SettingsStore } from './core/settings/settings.store';
     UserBadge,
     WhatsNew,
   ],
+  host: { '[style.--longest-wait]': "galaxy.returned() ? '180ms' : null" },
   template: `
     @if (devtoolsWindow) {
       <router-outlet />
@@ -48,6 +53,9 @@ import { SettingsStore } from './core/settings/settings.store';
       @if (openProfile.shown(); as username) {
         <app-profile-preview [username]="username" />
       }
+      @if (flight.homeward(); as homecoming) {
+        <app-homeward-picture [homecoming]="homecoming" />
+      }
       <app-leave-game-dialog />
       <app-replay-drop />
     }
@@ -57,6 +65,8 @@ import { SettingsStore } from './core/settings/settings.store';
 export class App {
   protected readonly devtoolsWindow = inDevtoolsWindow();
   protected readonly openProfile = inject(OpenProfile);
+  protected readonly flight = inject(ProfileFlight);
+  protected readonly galaxy = inject(Galaxy);
 
   constructor() {
     inject(SettingsStore);

@@ -34,6 +34,7 @@ import { Passkeys1797254659906 } from './migrations/1797254659906-Passkeys';
 import { NoticesReadAt1798000000000 } from './migrations/1798000000000-NoticesReadAt';
 import { Messages1798100000000 } from './migrations/1798100000000-Messages';
 import { MessageTitle1798200000000 } from './migrations/1798200000000-MessageTitle';
+import { RatedGamesIndex1798300000000 } from './migrations/1798300000000-RatedGamesIndex';
 
 export const ALL_MIGRATIONS = [
   Accounts1796122800000,
@@ -72,4 +73,5 @@ export const ALL_MIGRATIONS = [
   NoticesReadAt1798000000000,
   Messages1798100000000,
   MessageTitle1798200000000,
+  RatedGamesIndex1798300000000,
 ];

@@ -5,6 +5,7 @@ import {
   UNRANKED_STANDING,
   RANKED_ME,
   RANKED_RIVAL,
+  TOP_STANDING,
 } from '../../../../../stories/sample-data';
 import { GALAXY_PAGE, ON_A_PHONE, inTheGalaxy } from '../../../../../stories/galaxy';
 import { storyApp } from '../../../../../stories/story-app';
@@ -35,6 +36,17 @@ export const AgainstAReturningPlayer: Story = {
     found: {
       ...MATCH_FOUND,
       players: [RANKED_ME, { ...RANKED_RIVAL, standing: RETURNING_STANDING }],
+    },
+  },
+};
+export const TwoOfTheBest: Story = {
+  args: {
+    found: {
+      ...MATCH_FOUND,
+      players: [
+        { ...RANKED_ME, standing: { ...TOP_STANDING, globalPlace: 2 } },
+        { ...RANKED_RIVAL, standing: TOP_STANDING },
+      ],
     },
   },
 };

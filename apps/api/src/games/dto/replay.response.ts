@@ -43,6 +43,9 @@ class ProfileGameResponse implements ProfileGame {
   })
   score: number[];
 
+  @ApiProperty({ type: Number, nullable: true, description: 'Null unless a ranked match' })
+  ratingChange: number | null;
+
   hasReplay: boolean;
 }
 

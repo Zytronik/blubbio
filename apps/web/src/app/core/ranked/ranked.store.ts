@@ -12,6 +12,7 @@ import { AuthStore } from '../auth/auth.store';
 import { ActiveGameService } from '../game/active-game.service';
 import { formatClock } from '../game/format-time';
 import { GAME_NOT_LOADED, GameLoader } from '../game/game-loader';
+import { ProfileFlight } from '../profiles/profile-flight';
 import { ProfileService } from '../profiles/profile.service';
 import { NO_ANSWER, SocketService } from '../rooms/socket.service';
 import { SettingsStore } from '../settings/settings.store';
@@ -36,6 +37,7 @@ export class RankedStore {
   private readonly activeGame = inject(ActiveGameService);
   private readonly router = inject(Router);
   private readonly profiles = inject(ProfileService);
+  private readonly flight = inject(ProfileFlight);
 
   private readonly queuedAt = this.ofThisPlayer<PerformanceTime>();
   private readonly now = ticker(TICK_MS);
@@ -68,6 +70,7 @@ export class RankedStore {
       this.result.set(null);
       this.found.set(found);
       this.activeGame.stop();
+      this.flight.forgetHome();
       void this.router.navigateByUrl('/multi/ranked');
       this.toasts.success(
         { icon: 'game', title: 'Ranked match found!', text: 'Your match is about to start.' },

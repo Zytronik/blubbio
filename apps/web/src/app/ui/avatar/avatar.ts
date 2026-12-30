@@ -17,7 +17,7 @@ export class Avatar {
   readonly size = input<AvatarSize>('sm');
 
   protected readonly src = computed(() => this.url() ?? DEFAULT_AVATAR);
-  protected readonly styles = { root: css({ flexShrink: '0' }) };
+  protected readonly styles = { root: css({ flexShrink: '0', opacity: '[var(--picture, 1)]' }) };
   protected readonly sizes: Record<AvatarSize, string> = {
     sm: css(round, { w: 'avatarSm', h: 'avatarSm' }),
     badge: css(round, { w: 'avatarBadge', h: 'avatarBadge' }),

@@ -13,7 +13,7 @@ import {
 } from '@blubbio/shared';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
-import { type EntityManager, LessThan, Repository } from 'typeorm';
+import { type EntityManager, IsNull, LessThan, Not, Repository } from 'typeorm';
 import { Players } from '../users/players';
 import type { UserEntity } from '../users/user.entity';
 import { GameEntity } from './game.entity';
@@ -76,6 +76,7 @@ export class ReplaysService {
         durationMs: true,
         stats: true,
         headStartMs: true,
+        ratingChange: true,
         playedAt: true,
         seat: true,
         replay: { id: true, players: true, wins: true },
@@ -83,7 +84,7 @@ export class ReplaysService {
       relations: { replay: true },
       where: {
         userId: user.id,
-        ...(mode && { mode }),
+        ...(mode === 'ranked' ? { ratingChange: Not(IsNull()) } : mode && { mode }),
         ...(mode && season !== undefined && { settings: { seasonId: season } }),
         ...(before !== undefined && { playedAt: LessThan(new Date(before)) }),
       },
@@ -103,6 +104,7 @@ export class ReplaysService {
           .filter((_, seat) => seat !== game.seat)
           .map(toPlayer),
         score: ownFirst(game.replay?.wins ?? [], game.seat),
+        ratingChange: game.ratingChange,
         hasReplay: game.replay !== null,
       })),
       hasMore: games.length > PROFILE_GAMES_PAGE_SIZE,

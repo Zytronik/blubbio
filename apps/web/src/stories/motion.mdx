@@ -121,7 +121,7 @@ export const Race = () => {
           style={{ display: 'flex', alignItems: 'center', gap: '16px', paddingBlock: '6px' }}
         >
           <b style={{ width: '110px', fontSize: '13px' }}>
-            {name} · {token(`durations.${name}`)}
+            {name} <span style={{ opacity: 0.6 }}>{token(`durations.${name}`)}</span>
           </b>
           <div
             style={{
@@ -187,6 +187,7 @@ Point at a box, or tap it, to play it.
       }}
     />
   </Playing>
+  <Playing {...arrives('fadeInLater')} note="the profile’s tabs, as their planets land" />
   <Playing {...plays('toast')} note="toasts" />
   <Playing {...plays('panelIn')} note="dialogs, profile preview" />
   <Playing {...plays('fadeIn')} note="dialogs, messages" />

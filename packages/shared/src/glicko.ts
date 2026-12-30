@@ -31,6 +31,14 @@ export function idle(rating: Rating, periods: number): Rating {
   return { ...rating, deviation: Math.min(NEW_RATING.deviation, grown) };
 }
 
+export function idlePeriodsUntil(
+  { deviation, volatility }: Pick<Rating, 'deviation' | 'volatility'>,
+  limit: number,
+): number {
+  const perPeriod = (volatility * GLICKO_SCALE) ** 2;
+  return Math.max(0, Math.ceil((limit ** 2 - deviation ** 2) / perPeriod));
+}
+
 export function idleDeviationSql(
   deviationSql: string,
   volatilitySql: string,

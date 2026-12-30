@@ -59,6 +59,23 @@ export const Loaded: Story = {
     await canvas.findByText('#6 global');
   },
 };
+const SECOND = {
+  ...SPRINT_FULL_LEADERBOARD,
+  entries: SPRINT_FULL_LEADERBOARD.entries.map((entry) =>
+    entry.rank === 6 ? { ...entry, rank: 2 } : entry,
+  ),
+};
+export const InTheTopThree: Story = {
+  render: inABox(IN_THE_PLANETS_COLOR),
+  decorators: [showing(SECOND)],
+  play: async ({ canvas }) => {
+    const place = await canvas.findByText('#2 global');
+    await expect(getComputedStyle(place).color).not.toBe(
+      getComputedStyle(canvas.getByText('Your best')).color,
+    );
+    await expect(getComputedStyle(place, '::before').backgroundColor).toBe('rgb(11, 12, 29)');
+  },
+};
 const boardAnswer = fn(() => SPRINT_FULL_LEADERBOARD);
 let renewSession: () => Promise<unknown>;
 export const StaysWhenTheSessionRenews: Story = {

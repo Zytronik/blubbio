@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
-import { MenuSound } from '../../../../core/audio/menu-sound';
+import { MenuSound } from '../../core/audio/menu-sound';
 
 @Component({
   selector: 'app-watch-link',
@@ -47,8 +47,8 @@ export class WatchLink {
       _hover: { color: 'inherit' },
     }),
     icon: css({
-      w: '24',
-      h: '24',
+      w: '[var(--watch, 24px)]',
+      h: '[var(--watch, 24px)]',
       maxH: { _wide: 'calc(var(--run) - 2 * {borderWidths.thick})' },
       fill: 'none',
       stroke: 'currentColor',

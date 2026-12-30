@@ -7,7 +7,7 @@ import {
   type UsernameAvailability,
 } from '@blubbio/shared';
 import { describe, expect, it } from 'vitest';
-import { guest, register } from '../testing/accounts';
+import { admin, guest, register } from '../testing/accounts';
 import { call } from '../testing/http';
 import { type TestApi, useTestApi } from '../testing/test-api';
 import { hasTestDatabase } from '../testing/test-database';
@@ -189,12 +189,22 @@ describe.skipIf(!hasTestDatabase)('users', () => {
       expect(reply.status).toBe(200);
       expect(reply.body).toMatchObject({
         username: 'Ann',
+        isAdmin: false,
         avatarUrl: null,
         bannerUrl: null,
         joinedAt: expect.any(String),
         ranked: null,
       });
       expect(JSON.stringify(reply.body)).not.toMatch(/email|password/i);
+    });
+
+    it('tells everyone who is an admin', async () => {
+      await admin(api(), 'Boss');
+      const kim = await guest(api(), 'Kim');
+      const reply = await call<PublicProfile>(api(), 'GET', '/profiles/Boss', {
+        token: kim.accessToken,
+      });
+      expect(reply).toMatchObject({ status: 200, body: { isAdmin: true } });
     });
 
     it('has no profile for unknown players or guests', async () => {

@@ -466,6 +466,16 @@ A leaderboard's first three:
   ))}
 </Panel>
 
+A place in the first three, wherever it's written. On a planet it gets a dark back:
+
+<Panel columns="repeat(3, minmax(90px, 1fr))">
+  {['first', 'second', 'third'].map((name, index) => (
+    <Item key={name} name={`place.${name}`}>
+      <b style={{ color: paint(`place.${name}`), fontSize: '32px' }}>#{index + 1}</b>
+    </Item>
+  ))}
+</Panel>
+
 ## In the game
 
 <Panel older columns="repeat(auto-fit, minmax(100px, 1fr))">
