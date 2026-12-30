@@ -11,6 +11,8 @@ import { type NoticesOverview, unreadNotices } from '@blubbio/shared';
 import { AuthStore } from '../auth/auth.store';
 import { ChannelApiService } from './channel-api.service';
 
+export const NOTICES_AT_A_TIME = 6;
+
 export const NoticesStore = signalStore(
   { providedIn: 'root' },
   withLinkedState(() => {
@@ -23,6 +25,10 @@ export const NoticesStore = signalStore(
       failed: (): boolean => {
         playerId();
         return false;
+      },
+      count: (): number => {
+        playerId();
+        return NOTICES_AT_A_TIME;
       },
     };
   }),
@@ -37,6 +43,9 @@ export const NoticesStore = signalStore(
     const auth = inject(AuthStore);
 
     return {
+      showMore(): void {
+        patchState(store, ({ count }) => ({ count: count + NOTICES_AT_A_TIME }));
+      },
       async load(): Promise<void> {
         if (!auth.hasAccount()) return;
         const playerId = auth.playerId();

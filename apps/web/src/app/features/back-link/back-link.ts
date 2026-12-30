@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
 import { FormButton } from '../../ui/form-button/form-button';
 
@@ -14,7 +14,7 @@ import { FormButton } from '../../ui/form-button/form-button';
       size="sm"
       sound="back"
       [attr.aria-label]="label()"
-      [routerLink]="path()"
+      [routerLink]="target()"
     >
       <span [class]="escape">esc</span> <span [class]="text">{{ label() }}</span>
     </a>
@@ -23,6 +23,9 @@ import { FormButton } from '../../ui/form-button/form-button';
 export class BackLink {
   readonly path = input.required<string>();
   readonly label = input('Back');
+
+  private readonly router = inject(Router);
+  protected readonly target = computed(() => this.router.parseUrl(this.path()));
 
   protected readonly text = css({ textTransform: 'lowercase' });
   protected readonly escape = css({

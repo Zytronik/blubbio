@@ -1,12 +1,14 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { SoloMode } from '@blubbio/shared';
+import { type SoloMode, isOneOf } from '@blubbio/shared';
 import { FLIGHT_MS, PICK_MS } from '../../../../theme/durations';
 import { reducedMotion } from '../motion/reduced-motion';
 import { Delay } from '../time/timers';
 
 export type SkyView =
   'welcome' | 'start' | 'solo' | 'multi' | 'rooms' | 'room' | 'ranked' | SoloMode;
-export type GalaxyView = SkyView | 'profile';
+const PASSING_VIEWS = ['profile', 'notifications'] as const;
+export type PassingView = (typeof PASSING_VIEWS)[number];
+export type GalaxyView = SkyView | PassingView;
 export const PLANET_NAMES = ['multiplayer', 'singleplayer', 'config'] as const;
 export type PlanetName = (typeof PLANET_NAMES)[number];
 export const MULTI_PLACES = ['ranked', 'rooms'] as const;
@@ -25,14 +27,22 @@ export function onScreen(element: Element): Spot {
   return { x: left + width / 2, y: top + height / 2, size: width };
 }
 
+function passesTheSky(view: GalaxyView | null): view is PassingView {
+  return isOneOf(PASSING_VIEWS, view);
+}
+
 @Injectable({ providedIn: 'root' })
 export class Galaxy {
   private readonly shown = signal<GalaxyView | null>(null);
   readonly view = this.shown.asReadonly();
   private readonly lastSky = signal<SkyView>('start');
   readonly sky = this.lastSky.asReadonly();
-  private readonly backFromProfile = signal(false);
-  readonly returned = this.backFromProfile.asReadonly();
+  readonly passing = computed((): PassingView | null => {
+    const view = this.view();
+    return passesTheSky(view) ? view : null;
+  });
+  private readonly flewBack = signal(false);
+  readonly returned = this.flewBack.asReadonly();
   private last: GalaxyView | null = null;
   readonly picked = signal<PlanetName>('multiplayer');
   readonly pickedMode = signal<SoloMode>('sprint');
@@ -47,10 +57,10 @@ export class Galaxy {
   private readonly landing = new Delay();
 
   show(view: GalaxyView): void {
-    this.backFromProfile.set(this.last === 'profile' && view === this.sky());
+    this.flewBack.set(passesTheSky(this.last) && view === this.sky());
     this.last = view;
     this.shown.set(view);
-    if (view !== 'profile') this.lastSky.set(view);
+    if (!passesTheSky(view)) this.lastSky.set(view);
     this.phase.set('flying');
     this.landing.run(reducedMotion() ? 0 : FLIGHT_MS, () => {
       this.phase.set('lighting up');

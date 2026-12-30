@@ -8,6 +8,7 @@ import {
   BODIES,
   CLOSE_UPS,
   CONSTELLATIONS,
+  FLOWN_PAST,
   FLUNG_BUBBLES,
   HOME,
   HOME_SIZE,
@@ -19,13 +20,18 @@ import {
   PLANET_SIZE,
   PULLED_BUBBLES,
   PULL_RINGS,
+  STATION,
+  STATION_FROM_AFAR,
+  STATION_SIZE,
+  placeAt,
   placeOf,
   sceneOf,
 } from '../../core/galaxy/sky-map';
 import { Ball } from '../../ui/ball/ball';
 import { Planet } from '../planet/planet';
+import { SignalStation } from '../signal-station/signal-station';
 
-const root = css.raw({
+const layerBehind = css.raw({
   '--longest-wait': '10s',
   pos: 'absolute',
   inset: '0',
@@ -35,8 +41,8 @@ const root = css.raw({
   display: 'flex',
   justifyContent: 'center',
   alignItems: { base: 'flex-start', _wide: 'center' },
-  bg: 'bg.canvas',
 });
+const sky = css.raw(layerBehind, { bg: 'bg.canvas' });
 const flight = css.raw({
   transitionProperty: 'transform, opacity',
   transitionDuration: 'flight',
@@ -54,10 +60,6 @@ const stage = css.raw({
   flexShrink: '0',
   stageW: { base: 390, _wide: 1440 },
   stageH: { base: 844, _wide: 900 },
-  transformOrigin: '90% 6%',
-  transitionProperty: 'scale, opacity',
-  transitionDuration: '{durations.flight}, 0.8s',
-  transitionTimingFunction: 'flight',
 });
 const sceneAround = css.raw(placed, { stageW: 1440, stageH: 900 });
 const planet = css.raw(placed, {
@@ -119,31 +121,30 @@ function around(mode: SoloMode, degrees: number): Scene {
 @Component({
   selector: 'app-galaxy-sky',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Ball, Planet],
+  imports: [Ball, Planet, SignalStation],
   template: `
     @let view = galaxy.sky();
+    @let passing = galaxy.passing();
     @if (galaxy.view()) {
       <div
         data-galaxy
         aria-hidden="true"
-        [class]="flownPast() ? styles.pinned : styles.root"
+        [class]="passing ? styles.pinnedSky : styles.sky"
         [animate.leave]="styles.leaving"
       >
         <div
           [class]="styles.farStars"
-          [style.transform]="backdrops[view].farStars + (flownPast() ? ' scale(1.1)' : '')"
+          [style.transform]="backdrops[view].farStars + (passing ? ' scale(1.1)' : '')"
         ></div>
         <div
           [class]="styles.nearStars"
-          [style.transform]="backdrops[view].nearStars + (flownPast() ? ' scale(1.3)' : '')"
+          [style.transform]="backdrops[view].nearStars + (passing ? ' scale(1.3)' : '')"
         >
           <div [class]="styles.sparks"></div>
         </div>
         <div
-          [class]="
-            (flownPast() ? styles.stagePassed : styles.stage) +
-            (galaxy.settled() ? '' : ' ' + swellsSoftly)
-          "
+          [class]="styles.stage + (galaxy.settled() ? '' : ' ' + swellsSoftly)"
+          [style]="passing && flownPast[passing][view]"
         >
           <div [class]="styles.horizon" [style.transform]="backdrops[view].horizon"></div>
           <div [class]="styles.shown" [style]="layers.welcome[view]">
@@ -307,12 +308,26 @@ function around(mode: SoloMode, degrees: number): Scene {
           }
         </div>
       </div>
+      <div
+        data-galaxy
+        aria-hidden="true"
+        [class]="passing ? styles.pinnedStationLayer : styles.stationLayer"
+        [animate.leave]="styles.leaving"
+      >
+        <div [class]="styles.stationStage">
+          <div [class]="styles.station" [style]="stationPlace()">
+            <div [class]="styles.stationArrives">
+              <app-signal-station [open]="passing === 'notifications'" />
+            </div>
+          </div>
+        </div>
+      </div>
     }
   `,
 })
 export class GalaxySky {
   protected readonly galaxy = inject(Galaxy);
-  protected readonly flownPast = computed(() => this.galaxy.view() === 'profile');
+  protected readonly flownPast = FLOWN_PAST;
   protected readonly bodies: readonly SkyBody[] = [...MULTI_PLACES, 'config', ...SOLO_MODES];
   protected readonly pickedBodies = computed<readonly SkyBody[]>(() => {
     if (this.galaxy.sky() === 'rooms') return ['rooms'];
@@ -363,6 +378,14 @@ export class GalaxySky {
   protected readonly rings = PULL_RINGS;
   protected readonly pulledBubbles = PULLED_BUBBLES;
   protected readonly homeAt = placeOf(HOME, HOME_SIZE);
+  private readonly stationOpen = placeAt(STATION, STATION_SIZE);
+  private readonly stationFromAfar = placeOf(STATION_FROM_AFAR, STATION_SIZE);
+  protected readonly stationPlace = computed(() => {
+    const passing = this.galaxy.passing();
+    if (passing === 'notifications') return this.stationOpen;
+    const place = this.stationFromAfar[this.galaxy.sky()];
+    return passing === 'profile' ? { ...place, opacity: '0' } : place;
+  });
   protected readonly bodyAt = {
     ranked: placeOf(BODIES.ranked, PLANET_SIZE),
     rooms: placeOf(BODIES.rooms, PLANET_SIZE),
@@ -373,14 +396,24 @@ export class GalaxySky {
   };
 
   protected readonly styles = {
-    root: css(root),
-    pinned: css(root, { pos: 'fixed' }),
+    sky: css(sky),
+    pinnedSky: css(sky, { pos: 'fixed' }),
+    stationLayer: css(layerBehind),
+    pinnedStationLayer: css(layerBehind, { pos: { base: 'absolute', _wide: 'fixed' } }),
     leaving: css({ animation: 'fadeOut' }),
     farStars: css(flight, { layerStyle: 'farStars', pos: 'absolute', inset: '0' }),
     nearStars: css(flight, { layerStyle: 'nearStars', pos: 'absolute', inset: '0' }),
     sparks: css({ layerStyle: 'sparks', w: 'full', h: 'full', animation: 'twinkle' }),
-    stage: css(stage),
-    stagePassed: css(stage, { scale: '3', opacity: 'hidden' }),
+    stage: css(stage, {
+      transform: { base: 'var(--narrow, none)', _wide: 'var(--wide, none)' },
+      transformOrigin: '0 0',
+      transitionProperty: 'transform, opacity',
+      transitionDuration: '{durations.flight}, 0.8s',
+      transitionTimingFunction: 'flight',
+    }),
+    stationStage: css(stage),
+    station: css(placed, { stageW: 160, stageH: 160 }),
+    stationArrives: css({ w: 'full', h: 'full', animationStyle: 'pop', after: 520 }),
     horizon: css(flight, {
       pos: 'absolute',
       stageX: { base: -785, _wide: -260 },

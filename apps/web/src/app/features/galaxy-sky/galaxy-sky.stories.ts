@@ -43,18 +43,42 @@ function widestPlanet(sky: HTMLElement): number {
   return Math.max(...planets.map((planet) => planet.getBoundingClientRect().width));
 }
 
+async function landed(): Promise<void> {
+  await waitFor(() => expect(galaxy?.settled()).toBe(true), { timeout: 3000 });
+}
+
 async function flyPastAndBack(sky: HTMLElement, from: GalaxyView): Promise<void> {
   const planets = [...sky.querySelectorAll('app-planet')];
-  const landed = (): Promise<void> =>
-    waitFor(() => expect(galaxy?.settled()).toBe(true), { timeout: 3000 });
   await landed();
   const before = widestPlanet(sky);
   galaxy?.show('profile');
   await waitFor(() => expect(widestPlanet(sky)).toBeGreaterThan(2 * before));
   galaxy?.show(from);
+  await expect(galaxy?.returned()).toBe(true);
   await landed();
   await waitFor(() => expect(widestPlanet(sky)).toBeLessThan(1.3 * before));
   await expect([...sky.querySelectorAll('app-planet')]).toEqual(planets);
+}
+
+async function intoTheStation(sky: HTMLElement): Promise<void> {
+  const station = sky.querySelector('app-signal-station')!;
+  const from = galaxy!.view()!;
+  await landed();
+  const afar = station.getBoundingClientRect();
+  await expect(afar.width).toBeLessThan(40);
+  galaxy?.show('notifications');
+  await landed();
+  await expect(station.getBoundingClientRect().width).toBeGreaterThan(4 * afar.width);
+  galaxy?.show(from);
+  await landed();
+  const itsLayer = station.closest('app-galaxy-sky > [data-galaxy]')!;
+  await expect(getComputedStyle(itsLayer).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  await waitFor(async () => {
+    const back = station.getBoundingClientRect();
+    await expect(back.width).toBeCloseTo(afar.width, 0);
+    await expect(back.x).toBeCloseTo(afar.x, 0);
+    await expect(back.y).toBeCloseTo(afar.y, 0);
+  });
 }
 
 const meta: Meta<GalaxySky> = {
@@ -83,6 +107,7 @@ export const SurvivalPicked: Story = {
 };
 export const Multiplayer: Story = { decorators: [showing('multi')] };
 export const Rooms: Story = { decorators: [showing('rooms')] };
+export const Room: Story = { decorators: [showing('room')] };
 export const Ranked: Story = {
   decorators: [showing('ranked')],
   play: async ({ canvasElement }) => {
@@ -113,10 +138,18 @@ export const Highscore: Story = {
 };
 export const Survival: Story = { decorators: [showing('survival', 'singleplayer', 'survival')] };
 export const Profile: Story = { decorators: [showing('profile')] };
+export const Notifications: Story = { decorators: [showing('notifications')] };
 export const WelcomeOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('welcome')] };
 export const StartOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('start')] };
 export const SingleplayerOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('solo')] };
 export const MultiplayerOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('multi')] };
+export const RoomsOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('rooms')] };
+export const RoomOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('room')] };
+export const RankedOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('ranked')] };
+export const NotificationsOnAPhone: Story = {
+  globals: ON_A_PHONE,
+  decorators: [showing('notifications')],
+};
 
 export const SprintOnAPhone: Story = {
   globals: ON_A_PHONE,
@@ -147,6 +180,18 @@ export const TheFlight: Story = {
 export const FlyPastIntoTheProfile: Story = {
   decorators: [showing('start')],
   play: ({ canvasElement }) => flyPastAndBack(canvasElement, 'start'),
+};
+export const IntoTheSignalStation: Story = {
+  decorators: [showing('start')],
+  play: ({ canvasElement }) => intoTheStation(canvasElement),
+};
+export const IntoTheSignalStationOnAPhone: Story = {
+  ...IntoTheSignalStation,
+  globals: ON_A_PHONE,
+};
+export const IntoTheSignalStationFromSprint: Story = {
+  decorators: [showing('sprint', 'singleplayer', 'sprint')],
+  play: ({ canvasElement }) => intoTheStation(canvasElement),
 };
 export const FlyPastFromSprintIntoTheProfile: Story = {
   decorators: [showing('sprint', 'singleplayer', 'sprint')],

@@ -16,6 +16,7 @@ import { IN_THE_QUEUE } from '../../../stories/ranked-queue';
 import { serverSends, storyApp } from '../../../stories/story-app';
 import { RankedQueue } from './ranked-queue';
 
+let galaxy: Galaxy;
 let ranked: RankedStore;
 let auth: InstanceType<typeof AuthStore>;
 
@@ -29,7 +30,14 @@ const waiting = storyApp({
 const inTheStartMenu = [
   ...inTheGalaxy,
   waiting,
-  applicationConfig({ providers: [provideAppInitializer(() => inject(Galaxy).show('start'))] }),
+  applicationConfig({
+    providers: [
+      provideAppInitializer(() => {
+        galaxy = inject(Galaxy);
+        galaxy.show('start');
+      }),
+    ],
+  }),
 ];
 
 function pillAround(text: HTMLElement): HTMLElement {
@@ -71,6 +79,23 @@ export const BesideTheName: Story = {
     const badge = canvas.getByRole('link', { name: 'Your profile' }).parentElement!;
     await waitFor(() => expect(smallestGap([pill, bell, badge])).toBeGreaterThanOrEqual(8));
     await sameHeight([pill, bell, badge]);
+  },
+};
+export const StaysPutAsTheBellFades: Story = {
+  parameters: GALAXY_PAGE,
+  decorators: inTheStartMenu,
+  render: () => ({ template: '' }),
+  play: async ({ canvas }) => {
+    const pill = pillAround(await canvas.findByRole('status'));
+    const bell = canvas.getByRole('link', { name: 'Notifications' });
+    await waitFor(() => expect(bell).toBeVisible());
+    await waitFor(() => expect(pill.getAnimations()).toHaveLength(0));
+    const badge = canvas.getByRole('link', { name: 'Your profile' }).parentElement!;
+    const apart = (): number => smallestGap([pill, badge]);
+    const before = apart();
+    galaxy.show('notifications');
+    await waitFor(() => expect(bell).not.toBeVisible());
+    await expect(apart()).toBeCloseTo(before, 0);
   },
 };
 export const BesideTheNameInALowWindow: Story = {

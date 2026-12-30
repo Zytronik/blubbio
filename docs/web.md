@@ -40,7 +40,8 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
   ranked match found, and the first round of a room's game for the two who play it. An admin's
   message has the priority its sender picked: a normal one waits for the end of a game, in a room
   or ranked of the whole match. A high toast stays until the player is back, and a tab they look at
-  quiets their other tabs. Toasts look the same on every page. They are at the bottom right, during a game too: off the player's own
+  quiets their other tabs. Toasts look the same on every page. One that
+  leaves slides out to the right, and the others glide to their new places (`Toaster`). They are at the bottom right, during a game too: off the player's own
   cannon in windows from 1024 px, the desktop app's smallest. The browser is asked for permission
   when a player joins the ranked queue or gets ready, never on page load.
 - **The stylesheet** arrives after the page in production, so what reads a token at the start waits
@@ -65,7 +66,7 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 ## The galaxy look
 
 Pages move to it one at a time. Welcome, the Start menu, Singleplayer with its three modes, the
-Multiplayer menu, its Ranked and Rooms pages, a room's lobby, the profile and the toasts have it; the rest,
+Multiplayer menu, its Ranked and Rooms pages, a room's lobby, the profile, the notifications and the toasts have it; the rest,
 matches too, keep the old look.
 
 - **Switching a page over:** `data-galaxy` on its host gives everything inside it the galaxy's
@@ -78,8 +79,8 @@ matches too, keep the old look.
   shows, with `Galaxy.showWhileOpen`. Because the planets are never rebuilt, going from Welcome to
   the Start menu moves the same planets; the old page fades over it with `animate.leave`. A new view
   is a name in `SkyView` and an entry per record in `core/galaxy/sky-map.ts`: where each body is
-  (`BODIES`), how the stars and horizon move (`BACKDROPS`) and its own orbits (`LAYERS`). The
-  compiler lists what's missing. `GalaxyView` adds the views without a sky of their own (`profile`). A page loaded up front also joins `BUNDLED_PAGE` in `page-not-loaded.ts`. A planet that isn't there on a view is `gone` in `sky-map.ts`.
+  (`BODIES`), where the tiny radar planet is (`STATION_FROM_AFAR`), how the stars and horizon move (`BACKDROPS`) and its own orbits (`LAYERS`). The
+  compiler lists what's missing. `GalaxyView` adds the views without a sky of their own (`PASSING_VIEWS`: `profile`, `notifications`). A page loaded up front also joins `BUNDLED_PAGE` in `page-not-loaded.ts`. A planet that isn't there on a view is `gone` in `sky-map.ts`.
 - **Zooming in:** a page inside a planet is a flight too. Singleplayer and Multiplayer have
   no planet of their own: they are the clusters of what's inside them (Sprint, Highscore and Survival;
   Ranked and Rooms), on Welcome and in the Start menu. Opening one grows its cluster, while the rest
@@ -127,11 +128,17 @@ matches too, keep the old look.
 - **A place in the first three** is gold, silver or bronze wherever it's written: `[appPlace]` (`core/game/place-color.ts`). On a planet or in its color it takes `[onPlanet]`, a dark back that keeps it readable.
 - **An admin** has `<app-admin-badge>`, seen by everyone, in the profile, its preview and the player's own badge.
 - **A rating** is always written by `<app-elo>` with its deviation (1512 ±60), without the word Elo. Points won, lost or missing end in it (+18 Elo, 120 Elo to #1).
-- **The profile** (`/u/:username`, view `profile`) is the one galaxy page that scrolls. The sky is pinned
-  behind it, so its height never moves the stars. Going in, the sky of the page before (`Galaxy.sky`) zooms
+- **The profile** (`/u/:username`, view `profile`) and the notifications are the galaxy pages that scroll
+  (`<app-pinned-back>`, which also listens for the Back key). The sky is pinned behind them, so their height never moves the stars. Going into a profile, the sky of the page before (`Galaxy.sky`) zooms
   past as one layer, and Back zooms it in again. `WayBack` leads to the page the profile was opened from,
-  through replays and other profiles too, so the replay page tells it where it was opened as well. A page
-  left while scrolled down fades where it was (`--scrolled`).
+  through replays and other profiles too, so the replay page tells it where it was opened as well. It keeps
+  one path for the profile and one for the notifications, so the two never lead to each other in a circle. A page
+  left while scrolled down fades where it was (`FADING_WHERE_IT_IS` with `leavesWhereItIs`).
+- **The notifications** (`/notifications`) are inside a tiny radar planet, `<app-signal-station>`, that is in the sky
+  of every galaxy page but Welcome and the profile (`STATION_FROM_AFAR`, a free spot for each view). The bell flies into it and Back flies
+  out again. The sky grows around it by as much as the planet does (`FLOWN_PAST`), so all of it moves as one. On small screens the planet has its own layer, which scrolls away with the title. The bell fades out while they're open and
+  keeps its room, so the waiting pill's ✕ never lands under a mouse that just pressed the bell. A notice that came since the last look is on light paper and says New for as
+  long as the page is open; the rest are dark rows. Six show at a time; once opened, more stay open until the app is closed.
 - **The profile's picture flies** (`ProfileFlight`). From the preview the picture, name and planets fly to
   their places (`appFliesAs`, `appLandsFrom`; on phones only the picture). On Back the picture flies to the
   badge or name it was opened from (`<app-homeward-picture>`). On a name it fades as it lands, as the name may be

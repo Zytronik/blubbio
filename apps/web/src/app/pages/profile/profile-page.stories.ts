@@ -1,20 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  provideAppInitializer,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { ProfileStats, RankedStats } from '@blubbio/shared';
-import {
-  applicationConfig,
-  moduleMetadata,
-  type Meta,
-  type StoryObj,
-} from '@storybook/angular-vite';
+import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
 import { wait } from '../../core/time/timers';
-import { expect, spyOn, userEvent, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import { GALAXY_PAGE, ON_A_PHONE, ON_A_TABLET, inTheGalaxy } from '../../../stories/galaxy';
 import {
   FRIENDS,
@@ -31,10 +20,10 @@ import {
   RANKED_GAMES,
   SPRINT_GAMES,
 } from '../../../stories/sample-profile';
+import { goesBackTo, openedFrom } from '../../../stories/opened-from';
 import { failsOnce, startOver } from '../../../stories/fails-once';
 import { ApiError, PENDING, serverSends, storyApp } from '../../../stories/story-app';
 import { MenuSound } from '../../core/audio/menu-sound';
-import { WayBack } from '../../core/navigation/way-back';
 import { ProfileFlight } from '../../core/profiles/profile-flight';
 import { RankedStore } from '../../core/ranked/ranked.store';
 import { ProfilePage } from './profile-page';
@@ -55,26 +44,6 @@ const withRanked = (ranked: Partial<RankedStats>): ProfileStats => ({
   ...PROFILE_STATS,
   ranked: { ...PROFILE_STATS.ranked, ...ranked },
 });
-
-const openedFrom = (...pages: string[]): ReturnType<typeof applicationConfig> =>
-  applicationConfig({
-    providers: [
-      provideAppInitializer(() => {
-        const router = inject(Router);
-        const wayBack = inject(WayBack);
-        for (const page of pages.slice(0, -1)) wayBack.from(router.parseUrl(page));
-        spyOn(router, 'currentNavigation').mockReturnValue({
-          previousNavigation: { finalUrl: router.parseUrl(pages.at(-1)!) },
-        } as ReturnType<Router['currentNavigation']>);
-      }),
-    ],
-  });
-const goesBackTo =
-  (page: string): Story['play'] =>
-  async ({ canvas }) => {
-    const back = await canvas.findByRole<HTMLAnchorElement>('link', { name: 'Back' });
-    await expect(back.pathname).toBe(page);
-  };
 
 let flight: ProfileFlight;
 let router: Router;
@@ -393,15 +362,15 @@ export const TryingAgain: Story = {
   },
 };
 export const OpenedFromRanked: Story = {
-  decorators: [storyApp({ api: API }), openedFrom('/multi/ranked')],
+  decorators: [storyApp({ api: API }), openedFrom('profile', '/multi/ranked')],
   play: goesBackTo('/multi/ranked'),
 };
 export const OpenedFromARoom: Story = {
-  decorators: [storyApp({ api: API }), openedFrom('/rooms/ABCD')],
+  decorators: [storyApp({ api: API }), openedFrom('profile', '/rooms/ABCD')],
   play: goesBackTo('/multi/rooms'),
 };
 export const BackFromAReplay: Story = {
-  decorators: [storyApp({ api: API }), openedFrom('/solo/sprint', '/replays/12')],
+  decorators: [storyApp({ api: API }), openedFrom('profile', '/solo/sprint', '/replays/12')],
   play: goesBackTo('/solo/sprint'),
 };
 export const OnATablet: Story = {

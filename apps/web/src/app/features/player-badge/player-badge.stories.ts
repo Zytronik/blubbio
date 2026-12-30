@@ -8,7 +8,7 @@ import {
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { css } from 'styled-system/css';
 import { failsOnce, startOver } from '../../../stories/fails-once';
-import { ON_A_PHONE, sameHeight } from '../../../stories/galaxy';
+import { ON_A_PHONE, sameHeight, smallestGap } from '../../../stories/galaxy';
 import {
   LONG_NAMED_ADMIN,
   NOTICES,
@@ -249,6 +249,22 @@ export const PictureOnItsWay: Story = {
     flight.leaveFor(PROFILE, new Map());
     flight.flyHome('Zytronik', picture);
     await waitFor(() => expect(picture).toHaveStyle({ opacity: '0' }));
+  },
+};
+export const NoBellOnTheNotifications: Story = {
+  decorators: [storyApp({ api: { 'GET profiles/Zytronik': RANKED } })],
+  play: async ({ canvas }) => {
+    const bell = await canvas.findByRole('link', { name: 'Notifications' });
+    const name = canvas.getByRole('link', { name: 'Your profile' });
+    await waitFor(() => expect(bell).toBeVisible());
+    const apart = (): number => smallestGap([bell, name.parentElement!]);
+    const before = apart();
+    galaxy?.show('notifications');
+    await waitFor(() => expect(bell).not.toBeVisible());
+    await expect(name).toBeVisible();
+    await expect(apart()).toBeCloseTo(before, 0);
+    galaxy?.show('start');
+    await waitFor(() => expect(bell).toBeVisible());
   },
 };
 export const GoneOnAProfile: Story = {

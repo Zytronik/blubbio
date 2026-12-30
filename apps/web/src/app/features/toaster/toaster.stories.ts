@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
+import { PICK_MS } from '../../../../theme/durations';
 import { FRIENDS, MATCH_FOUND, MATCH_SNAPSHOT, NO_FRIENDS } from '../../../stories/sample-data';
 import { ROOM } from '../../../stories/sample-rooms';
 import { serverSends, storyApp } from '../../../stories/story-app';
@@ -41,6 +42,66 @@ export const WithToasts: Story = {
       },
     }),
   ],
+};
+
+let toasts: InstanceType<typeof ToastStore> | null = null;
+
+function toastNamed(title: string): Element | null {
+  return within(document.body).queryByText(title)?.closest('app-toast') ?? null;
+}
+
+function add(title: string): void {
+  toasts?.success({ icon: 'check', title, text: 'See you next time!' });
+}
+
+const topOf = (title: string): number => toastNamed(title)!.getBoundingClientRect().top;
+
+async function glidesFromWhereItWas(title: string, change: () => void): Promise<void> {
+  const toast = toastNamed(title)!;
+  await waitFor(() => expect(toast.getAnimations()).toHaveLength(0));
+  const before = topOf(title);
+  change();
+  await waitFor(() => expect(toast.getAnimations()).toHaveLength(1));
+  const [gliding] = toast.getAnimations();
+  gliding!.currentTime = 0;
+  await expect(Math.abs(topOf(title) - before)).toBeLessThan(2);
+  gliding!.finish();
+  await expect(Math.abs(topOf(title) - before)).toBeGreaterThan(toast.clientHeight / 2);
+}
+
+const withToasts = storyApp({
+  session: null,
+  init: (): void => {
+    toasts = inject(ToastStore);
+  },
+});
+
+export const ComeAndGo: Story = {
+  decorators: [withToasts],
+  play: async ({ canvas }) => {
+    add('First');
+    await canvas.findByText('First');
+    await glidesFromWhereItWas('First', () => add('Second'));
+    await glidesFromWhereItWas('First', () =>
+      canvas.getAllByRole('button', { name: 'Dismiss' })[1]?.click(),
+    );
+    await waitFor(() => expect(toastNamed('Second')).toBeNull());
+    canvas.getByRole('button', { name: 'Dismiss' }).click();
+    await wait(PICK_MS / 5);
+    await expect(toastNamed('First')).toBeInTheDocument();
+    await waitFor(() => expect(toastNamed('First')).toBeNull());
+  },
+};
+export const ComeAndGoAfterAResize: Story = {
+  decorators: [withToasts],
+  play: async ({ canvas }) => {
+    add('First');
+    add('Second');
+    await canvas.findByText('Second');
+    toastNamed('Second')!.setAttribute('style', 'padding-bottom: 60px');
+    dispatchEvent(new Event('resize'));
+    await glidesFromWhereItWas('First', () => add('Third'));
+  },
 };
 
 function routerMissingAPage(): Router {

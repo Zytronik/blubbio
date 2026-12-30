@@ -1,5 +1,5 @@
 import type { LobbyMode, SoloMode } from '@blubbio/shared';
-import type { SkyView, SkyBody, Spot } from './galaxy';
+import type { PassingView, SkyView, SkyBody, Spot } from './galaxy';
 
 type Shape = 'wide' | 'narrow';
 
@@ -232,6 +232,56 @@ export const HOME: Spots = {
   },
 };
 
+export const STATION_SIZE = 160;
+export const STATION: Stop = {
+  wide: { x: 250, y: 640, size: STATION_SIZE },
+  narrow: { x: 314, y: 207, size: 62 },
+};
+
+export const STATION_FROM_AFAR: Readonly<Record<SkyView, Stop>> = {
+  welcome: {
+    wide: { x: 1150, y: 640, size: 24 },
+    narrow: { x: 225, y: 500, size: 14 },
+    gone: true,
+  },
+  start: {
+    wide: { x: 1150, y: 640, size: 24 },
+    narrow: { x: 225, y: 500, size: 14 },
+  },
+  solo: {
+    wide: { x: 1000, y: 720, size: 24 },
+    narrow: { x: 351, y: 175, size: 14 },
+  },
+  multi: {
+    wide: { x: 1000, y: 700, size: 24 },
+    narrow: { x: 345, y: 175, size: 14 },
+  },
+  rooms: {
+    wide: { x: 1120, y: 730, size: 24 },
+    narrow: { x: 312, y: 143, size: 14 },
+  },
+  room: {
+    wide: { x: 905, y: 610, size: 24 },
+    narrow: { x: 355, y: 228, size: 14 },
+  },
+  ranked: {
+    wide: { x: 600, y: 590, size: 24 },
+    narrow: { x: 335, y: 125, size: 14 },
+  },
+  sprint: {
+    wide: { x: 560, y: 420, size: 24 },
+    narrow: { x: 320, y: 190, size: 14 },
+  },
+  highscore: {
+    wide: { x: 690, y: 600, size: 24 },
+    narrow: { x: 335, y: 125, size: 14 },
+  },
+  survival: {
+    wide: { x: 740, y: 130, size: 24 },
+    narrow: { x: 290, y: 118, size: 14 },
+  },
+};
+
 interface Orbits {
   shape: Shape;
   viewBox: string;
@@ -393,17 +443,49 @@ function move({ x, y, size }: Spot, drawn: number): string {
 
 type Place = Readonly<Record<'--wide' | '--narrow' | 'opacity', string>>;
 
-export function placeOf(spots: Spots, drawn: number): Readonly<Record<SkyView, Place>> {
-  return perView((view) => {
-    const { wide, narrow, gone } =
-      spots[view] ?? (isInMultiplayer(view) ? (spots.rooms ?? spots.multi) : spots.solo);
-    return {
-      '--wide': move(wide, drawn),
-      '--narrow': move(narrow, drawn),
-      opacity: gone ? '0' : '1',
-    };
-  });
+export function placeAt({ wide, narrow, gone }: Stop, drawn: number): Place {
+  return {
+    '--wide': move(wide, drawn),
+    '--narrow': move(narrow, drawn),
+    opacity: gone ? '0' : '1',
+  };
 }
+
+export function placeOf(spots: Spots, drawn: number): Readonly<Record<SkyView, Place>> {
+  return perView((view) =>
+    placeAt(
+      spots[view] ?? (isInMultiplayer(view) ? (spots.rooms ?? spots.multi) : spots.solo),
+      drawn,
+    ),
+  );
+}
+
+function zoom(from: Spot, to: Spot): string {
+  const by = to.size / from.size;
+  return `translate(${units(to.x - by * from.x)}, ${units(to.y - by * from.y)}) scale(${by})`;
+}
+
+function zoomedPast(from: Stop, to: Stop): Place {
+  return {
+    '--wide': zoom(from.wide, to.wide),
+    '--narrow': zoom(from.narrow, to.narrow),
+    opacity: '0',
+  };
+}
+
+const BADGE: Stop = {
+  wide: { x: 1296, y: 54, size: 1 },
+  narrow: { x: 351, y: 51, size: 1 },
+};
+const BADGE_CLOSE_UP: Stop = {
+  wide: { ...BADGE.wide, size: 3 },
+  narrow: { ...BADGE.narrow, size: 3 },
+};
+
+export const FLOWN_PAST: Readonly<Record<PassingView, Readonly<Record<SkyView, Place>>>> = {
+  profile: perView(() => zoomedPast(BADGE, BADGE_CLOSE_UP)),
+  notifications: perView((view) => zoomedPast(STATION_FROM_AFAR[view], STATION)),
+};
 
 const FAR_OFF = 0.3;
 
