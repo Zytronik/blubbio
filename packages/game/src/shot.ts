@@ -4,7 +4,6 @@ import {
   type CellRef,
   type Point,
   ROW_HEIGHT,
-  allCells,
   cellAt,
   cellCenter,
   neighbors,
@@ -17,19 +16,25 @@ export interface ShotPath {
   target: CellRef;
 }
 
-function dot(a: Point, b: Point): number {
-  return a.x * b.x + a.y * b.y;
-}
-
-function timeToTouch(from: Point, direction: Point, center: Point, reach: number): number {
-  const offset = { x: from.x - center.x, y: from.y - center.y };
-  const c = dot(offset, offset) - reach * reach;
-  if (c <= 0) return 0;
-  const b = dot(offset, direction);
-  const discriminant = b * b - dot(direction, direction) * c;
-  if (discriminant < 0) return Infinity;
-  const t = (-b - Math.sqrt(discriminant)) / dot(direction, direction);
-  return t >= 0 ? t : Infinity;
+function timeToBubble(board: Board, from: Point, direction: Point, reach: number): number {
+  const speedSquared = direction.x * direction.x + direction.y * direction.y;
+  let soonest = Infinity;
+  for (const [row, cells] of board.rows.entries()) {
+    const first = cellCenter(board, { row, col: 0 });
+    const y = from.y - first.y;
+    for (let col = 0; col < cells.length; col++) {
+      if (cells[col] === null) continue;
+      const x = from.x - (first.x + 2 * col);
+      const c = x * x + y * y - reach * reach;
+      if (c <= 0) return 0;
+      const b = x * direction.x + y * direction.y;
+      const discriminant = b * b - speedSquared * c;
+      if (discriminant < 0) continue;
+      const t = (-b - Math.sqrt(discriminant)) / speedSquared;
+      if (t >= 0 && t < soonest) soonest = t;
+    }
+  }
+  return soonest;
 }
 
 export function traceShot(board: Board, rules: GameRules, angle: number): ShotPath {
@@ -38,9 +43,6 @@ export function traceShot(board: Board, rules: GameRules, angle: number): ShotPa
   const rightWall = 2 * rules.columns - hitbox;
   const ceiling = hitbox;
   const contact = 1 + hitbox;
-  const bubbles = allCells(board)
-    .filter((cell) => cellAt(board, cell) !== null)
-    .map((cell) => cellCenter(board, cell));
 
   const direction = shotDirection(angle);
   let position: Point = { x: rules.columns, y: board.rows.length * ROW_HEIGHT - 1 };
@@ -49,9 +51,7 @@ export function traceShot(board: Board, rules: GameRules, angle: number): ShotPa
 
   for (;;) {
     const from = position;
-    const toBubble = Math.min(
-      ...bubbles.map((center) => timeToTouch(from, direction, center, contact)),
-    );
+    const toBubble = timeToBubble(board, from, direction, contact);
     const toCeiling = (from.y - ceiling) / -direction.y;
     const toWall =
       direction.x > 0
@@ -70,18 +70,23 @@ export function traceShot(board: Board, rules: GameRules, angle: number): ShotPa
   return { points, bounces, target: snapToCell(board, position) };
 }
 
+function touchesBubble(board: Board, cell: CellRef): boolean {
+  return neighbors(board, cell).some((next) => cellAt(board, next) !== null);
+}
+
 function snapToCell(board: Board, point: Point): CellRef {
   let best: CellRef | null = null;
   let bestDistance = Infinity;
-  for (const cell of allCells(board)) {
-    if (cellAt(board, cell) !== null) continue;
-    const attached =
-      cell.row === 0 || neighbors(board, cell).some((next) => cellAt(board, next) !== null);
-    if (!attached) continue;
-    const center = cellCenter(board, cell);
-    const offset = { x: center.x - point.x, y: center.y - point.y };
-    const distance = dot(offset, offset);
-    if (distance < bestDistance) {
+  for (const [row, cells] of board.rows.entries()) {
+    const first = cellCenter(board, { row, col: 0 });
+    const y = first.y - point.y;
+    for (let col = 0; col < cells.length; col++) {
+      if (cells[col] !== null) continue;
+      const x = first.x + 2 * col - point.x;
+      const distance = x * x + y * y;
+      if (distance >= bestDistance) continue;
+      const cell = { row, col };
+      if (row > 0 && !touchesBubble(board, cell)) continue;
       bestDistance = distance;
       best = cell;
     }
