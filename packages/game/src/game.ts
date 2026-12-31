@@ -67,7 +67,7 @@ export interface Bubble {
 }
 
 export interface IncomingGarbage extends GarbageRow {
-  landsAt: number;
+  readonly landsAt: number;
 }
 
 export interface GameStats {
@@ -318,15 +318,11 @@ export function previewShot(state: GameState, t: number): ShotPath {
 function cloneState(state: GameState): GameState {
   return {
     ...state,
-    board: { topRowSmall: state.board.topRowSmall, rows: state.board.rows.map((row) => [...row]) },
+    board: { topRowSmall: state.board.topRowSmall, rows: [...state.board.rows] },
     queue: [...state.queue],
     rng: { bubbles: { ...state.rng.bubbles }, garbage: { ...state.rng.garbage } },
     aim: { ...state.aim },
-    incoming: state.incoming.map((row) => ({
-      ...row,
-      cells: [...row.cells],
-      groupSizes: [...row.groupSizes],
-    })),
+    incoming: [...state.incoming],
     stats: { ...state.stats },
   };
 }

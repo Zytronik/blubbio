@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { type Color, RAINBOW, emptyBoard } from './board';
+import { type Color, RAINBOW, emptyBoard, setCell } from './board';
 import { type GameEdit, MAX_EDIT_GARBAGE, MAX_EDIT_VALUE } from './edit';
 import type { GameInput, GameState, PlayerInput, RecordedInput } from './game';
 import { MESSINESS } from './settings';
@@ -15,8 +15,7 @@ export function withBubbles(
   const board = emptyBoard(state.settings.rules);
   for (const [row, cols] of Object.entries(bubbles)) {
     for (const [col, color] of Object.entries(cols)) {
-      const cells = board.rows[Number(row)];
-      if (cells) cells[Number(col)] = color;
+      setCell(board, { row: Number(row), col: Number(col) }, color);
     }
   }
   return { ...state, board, current: { color: current, burning } };

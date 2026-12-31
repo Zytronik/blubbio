@@ -120,7 +120,8 @@ describe('a shot on any board', () => {
   it('stops where it starts when a bubble is already in the way', () => {
     const { rules } = SPRINT_SETTINGS;
     const board = emptyBoard(rules);
-    board.rows.at(-1)?.fill(0);
+    const last = board.rows.length - 1;
+    board.rows[last] = Array.from(board.rows[last] ?? [], () => 0);
     const { points, bounces } = traceShot(board, rules, 90_000);
     expect(points[1]).toEqual(points[0]);
     expect(bounces).toBe(0);

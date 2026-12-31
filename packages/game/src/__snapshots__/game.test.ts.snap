@@ -1,5 +1,155 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`garbage > stays the same with three colors when bad: raise GAME_RULES_VERSION when this changes 1`] = `
+[
+  "0012102 in groups of 2 2 1 1 1 1 1",
+  "21210210 in groups of 1 1 1 2 1 1 1 1",
+  "0002102 in groups of 3 3 3 1 1 1 1",
+  "11210201 in groups of 2 2 1 1 1 1 2 1",
+  "2002112 in groups of 1 2 2 1 2 2 1",
+  "01210201 in groups of 1 1 1 1 1 1 1 1",
+  "2002112 in groups of 1 2 2 1 2 2 1",
+  "01210201 in groups of 1 1 1 1 1 1 1 1",
+  "2002102 in groups of 1 2 2 1 1 2 1",
+  "01210210 in groups of 1 1 1 1 1 1 1 1",
+  "2012102 in groups of 1 1 2 1 1 1 1",
+  "11200210 in groups of 2 2 1 2 2 1 1 1",
+  "2012102 in groups of 1 1 1 1 1 1 1",
+  "01201210 in groups of 1 1 1 1 2 1 1 1",
+  "2012001 in groups of 1 1 1 1 2 2 2",
+  "01201120 in groups of 1 1 1 1 2 2 1 1",
+  "2012001 in groups of 1 1 1 1 2 2 1",
+  "10201210 in groups of 1 2 1 1 1 1 2 1",
+  "2112002 in groups of 1 2 2 1 2 2 1",
+  "20021210 in groups of 2 2 2 2 1 1 1 1",
+]
+`;
+
+exports[`garbage > stays the same with three colors when clean: raise GAME_RULES_VERSION when this changes 1`] = `
+[
+  "0012200 in groups of 2 2 1 2 2 2 2",
+  "21210112 in groups of 1 1 1 2 1 2 2 1",
+  "0102020 in groups of 1 2 1 1 2 1 1",
+  "22012102 in groups of 2 2 2 1 2 1 2 1",
+  "1120021 in groups of 2 2 1 2 2 1 1",
+  "20212102 in groups of 1 1 2 1 1 1 1 1",
+  "0010021 in groups of 3 3 2 2 2 1 1",
+  "11221100 in groups of 2 2 2 2 2 2 2 2",
+  "0010022 in groups of 2 2 1 2 2 2 2",
+  "11212100 in groups of 2 2 1 2 1 1 2 2",
+  "2020022 in groups of 1 1 2 2 2 2 2",
+  "10112110 in groups of 1 2 2 2 1 2 2 1",
+  "1220022 in groups of 2 2 2 2 2 2 2",
+  "20101100 in groups of 1 1 1 3 2 2 2 2",
+  "1022022 in groups of 1 2 2 2 1 2 2",
+  "22110101 in groups of 2 2 2 2 2 1 1 1",
+  "1002210 in groups of 1 2 2 2 2 2 2",
+  "02110022 in groups of 1 1 2 2 2 2 2 2",
+  "1202211 in groups of 1 2 1 2 2 2 2",
+  "00110002 in groups of 2 2 2 2 3 3 3 1",
+]
+`;
+
+exports[`garbage > stays the same with three colors when copyClean: raise GAME_RULES_VERSION when this changes 1`] = `
+[
+  "0012200 in groups of 2 2 1 2 2 2 2",
+  "21210112 in groups of 1 1 1 2 1 2 2 1",
+  "0102020 in groups of 1 2 1 1 2 1 1",
+  "22012102 in groups of 2 2 2 1 2 1 2 1",
+  "1120021 in groups of 2 2 1 2 2 1 1",
+  "20212102 in groups of 1 1 2 1 1 1 1 1",
+  "0010021 in groups of 3 3 2 2 2 1 1",
+  "11221100 in groups of 2 2 2 2 2 2 2 2",
+  "0010022 in groups of 2 2 1 2 2 2 2",
+  "11212100 in groups of 2 2 1 2 1 1 2 2",
+  "2020022 in groups of 1 1 2 2 2 2 2",
+  "20112101 in groups of 2 2 2 2 1 1 1 1",
+  "1220021 in groups of 1 2 2 2 2 1 2",
+  "20101100 in groups of 1 1 1 3 2 2 2 2",
+  "1022022 in groups of 1 2 2 2 1 2 2",
+  "22110101 in groups of 2 2 2 2 2 1 1 1",
+  "1002210 in groups of 1 2 2 2 2 2 2",
+  "02110022 in groups of 1 1 2 2 2 2 2 2",
+  "1202211 in groups of 1 2 1 2 2 2 2",
+  "00110002 in groups of 2 2 2 2 3 3 3 1",
+]
+`;
+
+exports[`garbage > stays the same with three colors when regular: raise GAME_RULES_VERSION when this changes 1`] = `
+[
+  "0012100 in groups of 2 2 1 1 1 2 2",
+  "21200212 in groups of 1 1 1 2 2 1 1 1",
+  "0012100 in groups of 2 2 1 1 1 2 2",
+  "11200121 in groups of 2 2 1 2 2 2 1 1",
+  "0012200 in groups of 2 2 1 2 2 2 2",
+  "21201012 in groups of 1 1 1 1 1 3 1 1",
+  "0012121 in groups of 2 2 1 1 2 1 2",
+  "21202002 in groups of 1 1 1 1 2 2 2 1",
+  "0010121 in groups of 2 2 1 2 1 1 1",
+  "12121001 in groups of 1 1 2 1 2 2 2 2",
+  "0020122 in groups of 2 2 2 1 3 2 2",
+  "21102001 in groups of 1 2 2 2 1 2 2 1",
+  "0021122 in groups of 2 2 1 2 2 2 2",
+  "21102001 in groups of 1 2 2 1 1 2 2 1",
+  "2020121 in groups of 2 1 1 2 1 1 2",
+  "10112002 in groups of 1 2 2 2 1 2 2 1",
+  "2020112 in groups of 1 3 1 1 2 2 2",
+  "21102201 in groups of 2 2 2 2 2 2 1 1",
+  "0221012 in groups of 1 2 2 1 1 1 1",
+  "21001202 in groups of 1 1 2 2 2 1 1 2",
+]
+`;
+
+exports[`garbage > stays the same with three colors when v1: raise GAME_RULES_VERSION when this changes 1`] = `
+[
+  "0211220 in groups of 1 1 2 2 2 2 1",
+  "00201122 in groups of 2 2 1 1 2 2 2 2",
+  "1122110 in groups of 2 2 2 2 2 2 1",
+  "21210021 in groups of 1 1 1 1 2 2 1 1",
+  "0022011 in groups of 2 2 2 2 1 2 2",
+  "22221200 in groups of 4 4 4 4 1 1 2 2",
+  "0002210 in groups of 3 3 3 2 2 1 1",
+  "22220011 in groups of 4 4 4 4 2 2 2 2",
+  "0111221 in groups of 1 3 3 3 2 2 1",
+  "22120012 in groups of 2 2 1 1 2 2 1 1",
+  "2211001 in groups of 2 2 2 2 2 2 1",
+  "00200112 in groups of 2 2 1 2 2 2 2 1",
+  "2220211 in groups of 3 3 3 1 1 2 2",
+  "22100111 in groups of 2 2 1 2 2 3 3 3",
+  "2120012 in groups of 1 1 1 2 2 1 1",
+  "11220011 in groups of 2 2 2 2 2 2 2 2",
+  "1210022 in groups of 1 1 1 2 2 2 2",
+  "10000221 in groups of 1 4 4 4 4 2 2 1",
+  "0000022 in groups of 5 5 5 5 5 2 2",
+  "10012201 in groups of 1 2 2 1 2 2 1 1",
+]
+`;
+
+exports[`garbage > stays the same with three colors when worst: raise GAME_RULES_VERSION when this changes 1`] = `
+[
+  "1012102 in groups of 1 1 1 1 1 1 1",
+  "20200210 in groups of 1 2 1 2 2 1 1 1",
+  "1102102 in groups of 2 2 3 1 1 1 1",
+  "20210210 in groups of 1 1 1 1 1 1 1 1",
+  "1102102 in groups of 2 2 1 1 1 1 1",
+  "00210201 in groups of 2 2 1 1 1 1 2 1",
+  "1102112 in groups of 2 2 1 1 2 2 1",
+  "02010201 in groups of 1 1 2 1 1 1 1 1",
+  "1120112 in groups of 2 2 1 2 2 2 1",
+  "02012001 in groups of 1 1 1 1 1 2 2 1",
+  "1020112 in groups of 1 2 1 1 2 2 1",
+  "02110201 in groups of 1 1 2 2 2 1 1 1",
+  "1002112 in groups of 1 2 2 1 2 2 1",
+  "22110201 in groups of 2 2 2 2 1 1 1 1",
+  "1002012 in groups of 1 2 2 1 2 1 1",
+  "02121201 in groups of 1 1 1 2 1 1 1 1",
+  "1010012 in groups of 1 1 2 2 2 1 1",
+  "02021201 in groups of 1 1 2 1 1 1 1 1",
+  "0110012 in groups of 2 2 2 2 2 1 1",
+  "12021201 in groups of 1 1 1 1 1 1 1 1",
+]
+`;
+
 exports[`replays > keep the engine stable: raise GAME_RULES_VERSION when this changes 1`] = `
 {
   "board": [
