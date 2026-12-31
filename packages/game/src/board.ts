@@ -6,7 +6,7 @@ export type Cell = Color | null;
 
 export interface Board {
   topRowSmall: boolean;
-  rows: Cell[][];
+  rows: (readonly Cell[])[];
 }
 
 export interface CellRef {
@@ -54,7 +54,7 @@ export function setCell(board: Board, { row, col }: CellRef, cell: Cell): void {
   if (cells === undefined || col < 0 || col >= cells.length) {
     throw new RangeError(`No cell at row ${row}, column ${col}`);
   }
-  cells[col] = cell;
+  board.rows[row] = cells.with(col, cell);
 }
 
 export function verticalNeighborColumns(col: number, small: boolean): [number, number] {
@@ -81,15 +81,12 @@ export function connectedCells(
   starts: CellRef[],
   matches: (cell: Cell) => boolean,
 ): CellRef[] {
-  const seen = new Set<string>();
   const found: CellRef[] = [];
   const stack = starts.filter((start) => matches(cellAt(board, start)));
   while (stack.length > 0) {
     const cell = stack.pop();
     if (cell === undefined) break;
-    const key = `${cell.row},${cell.col}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    if (found.some(({ row, col }) => row === cell.row && col === cell.col)) continue;
     found.push(cell);
     for (const next of neighbors(board, cell)) {
       if (matches(cellAt(board, next))) stack.push(next);
@@ -128,16 +125,17 @@ export function allCells(board: Board): CellRef[] {
 }
 
 export function floatingCells(board: Board): CellRef[] {
-  const loose: Board = { ...board, rows: board.rows.map((cells) => [...cells]) };
+  const loose = board.rows.map((cells) => [...cells]);
   const anchored: CellRef[] = [];
   const anchor = (cell: CellRef): void => {
-    if (cellAt(loose, cell) === null) return;
-    setCell(loose, cell, null);
+    const cells = loose[cell.row];
+    if (cells === undefined || cells[cell.col] === null) return;
+    cells[cell.col] = null;
     anchored.push(cell);
   };
-  loose.rows[0]?.forEach((_, col) => anchor({ row: 0, col }));
+  loose[0]?.forEach((_, col) => anchor({ row: 0, col }));
   for (const cell of anchored) neighbors(board, cell).forEach(anchor);
-  return allCells(loose).filter((cell) => cellAt(loose, cell) !== null);
+  return allCells(board).filter(({ row, col }) => loose[row]?.[col] !== null);
 }
 
 export function isBoardEmpty(board: Board): boolean {
@@ -148,13 +146,13 @@ export function reachesDeathRows(board: Board, rules: GameRules): boolean {
   return board.rows.slice(rules.rows).some((cells) => cells.some((cell) => cell !== null));
 }
 
-export function pushRow(board: Board, cells: Cell[]): void {
+export function pushRow(board: Board, cells: readonly Cell[]): void {
   const small = !board.topRowSmall;
   const expected = board.rows[1]?.length;
   if (expected !== undefined && cells.length !== expected) {
     throw new RangeError(`A ${small ? 'small' : 'full'} row has ${expected} cells`);
   }
-  board.rows.unshift([...cells]);
+  board.rows.unshift(cells);
   board.rows.pop();
   board.topRowSmall = small;
 }

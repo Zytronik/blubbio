@@ -1,7 +1,7 @@
 import {
   type Board,
-  type Cell,
   type Color,
+  RAINBOW,
   connectedCells,
   isSmallRow,
   verticalNeighborColumns,
@@ -16,44 +16,39 @@ import {
 import { type Rng, randomInt, takeRandom } from './rng';
 
 export interface GarbageRow {
-  cells: Color[];
-  groupSizes: number[];
+  readonly cells: readonly Color[];
+  readonly groupSizes: readonly number[];
+}
+
+interface Group {
+  readonly color: Color;
+  readonly size: number;
 }
 
 interface RowBelow {
-  cells: Cell[];
   small: boolean;
-  group: number[];
-  size: number[];
+  groups: readonly (Group | null)[];
 }
 
 export function rowBelowFromBoard(board: Board, row: number): RowBelow {
   const cells = board.rows[row] ?? [];
-  const group = cells.map(() => -1);
-  const size = cells.map(() => 0);
+  const groups: (Group | null)[] = cells.map(() => null);
   cells.forEach((color, col) => {
-    if (color === null || group[col] !== -1) return;
+    if (color === null || color === RAINBOW || groups[col] !== null) return;
     const members = connectedCells(board, [{ row, col }], (cell) => cell === color);
-    for (const member of members) {
-      if (member.row !== row) continue;
-      group[member.col] = col;
-      size[member.col] = members.length;
-    }
+    const group = { color, size: members.length };
+    for (const member of members) if (member.row === row) groups[member.col] = group;
   });
-  return { cells, small: isSmallRow(board, row), group, size };
+  return { small: isSmallRow(board, row), groups };
 }
 
 export function rowBelowFromGarbage(garbage: GarbageRow, columns: number): RowBelow {
-  const group = garbage.cells.map((_, col) => col);
+  const groups: Group[] = [];
   garbage.cells.forEach((color, col) => {
-    if (garbage.cells[col - 1] === color) group[col] = group[col - 1] ?? col;
+    const left = groups[col - 1];
+    groups.push(left?.color === color ? left : { color, size: garbage.groupSizes[col] ?? 1 });
   });
-  return {
-    cells: garbage.cells,
-    small: garbage.cells.length < columns,
-    group,
-    size: garbage.groupSizes,
-  };
+  return { small: garbage.cells.length < columns, groups };
 }
 
 export function generateGarbageRow(
@@ -64,73 +59,68 @@ export function generateGarbageRow(
   rng: Rng,
 ): GarbageRow {
   const small = !below.small;
-  const length = small ? below.cells.length - 1 : below.cells.length + 1;
+  const length = below.groups.length + (small ? -1 : 1);
   const { colors, pairs } = level;
   const allColors = Array.from({ length: colorCount }, (_, color) => color);
   if (messiness === 'v1') return v1GarbageRow(length, allColors.slice(0, colors), rng);
 
-  const belowColors = allColors.filter((color) => below.cells.includes(color));
+  const belowColors = allColors.filter((color) =>
+    below.groups.some((group) => group?.color === color),
+  );
   const pool = messiness === 'copyClean' && belowColors.length > 0 ? belowColors : [...allColors];
   const drawn: Color[] = [];
   while (drawn.length < colors && pool.length > 0) drawn.push(takeRandom(rng, pool));
   const chosen = drawn.toSorted((a, b) => a - b);
   let palette = [...chosen];
 
-  const cells: Cell[] = Array.from({ length }, () => null);
-  const group = Array.from({ length }, () => -1);
-  const belowGroup = [...below.group];
-  const sizes = new Map<number, number>();
-  belowGroup.forEach((id, col) => sizes.set(id, below.size[col] ?? 0));
-  let nextGroup = Math.max(-1, ...belowGroup) + 1;
+  const groups: (Group | null)[] = Array.from({ length }, () => null);
+  const belowGroups = [...below.groups];
 
-  const touchedGroups = (col: number, color: Color): Set<number> => {
-    const touched = new Set<number>();
-    for (const side of [col - 1, col + 1]) {
-      if (cells[side] === color) touched.add(group[side] ?? -1);
-    }
-    for (const under of verticalNeighborColumns(col, small)) {
-      if (below.cells[under] === color) touched.add(belowGroup[under] ?? -1);
-    }
-    return touched;
-  };
-  const groupSize = (col: number, color: Color): number =>
-    1 + [...touchedGroups(col, color)].reduce((sum, id) => sum + (sizes.get(id) ?? 0), 0);
-
-  const pick = (col: number, wanted: number): Color | null => {
+  const pick = (sizeWith: number[], wanted: number): Color | null => {
     for (const candidates of [palette, chosen, allColors]) {
-      const fitting = candidates.filter((color) => groupSize(col, color) === wanted);
+      const fitting = candidates.filter((color) => sizeWith[color] === wanted);
       if (fitting.length > 0) return takeRandom(rng, fitting);
     }
     return null;
   };
 
-  const positions = Array.from({ length }, (_, col) => col);
+  const positions = groups.map((_, col) => col);
   for (let placed = 0; placed < length; placed++) {
     const col = takeRandom(rng, positions);
+    const [underLeft, underRight] = verticalNeighborColumns(col, small);
+    const touching = new Set([
+      groups[col - 1],
+      groups[col + 1],
+      belowGroups[underLeft],
+      belowGroups[underRight],
+    ]);
+    const sizeWith = allColors.map(() => 1);
+    for (const group of touching) {
+      if (group) sizeWith[group.color] = (sizeWith[group.color] ?? 1) + group.size;
+    }
     const wantsPair = placed >= length - pairs;
     const color =
-      (wantsPair ? pick(col, 2) : null) ??
-      pick(col, 1) ??
-      smallestGroupColor(allColors, (option) => groupSize(col, option));
+      (wantsPair ? pick(sizeWith, 2) : null) ??
+      pick(sizeWith, 1) ??
+      sizeWith.indexOf(Math.min(...sizeWith));
 
-    const touched = touchedGroups(col, color);
-    const size = groupSize(col, color);
-    const id = nextGroup++;
-    cells[col] = color;
-    group[col] = id;
-    for (const ids of [group, belowGroup]) {
-      ids.forEach((old, i) => {
-        if (touched.has(old)) ids[i] = id;
-      });
+    const joined: Group = { color, size: sizeWith[color] ?? 1 };
+    groups[col] = joined;
+    for (const group of touching) {
+      if (group?.color !== color) continue;
+      for (const row of [groups, belowGroups]) {
+        row.forEach((old, i) => {
+          if (old === group) row[i] = joined;
+        });
+      }
     }
-    sizes.set(id, size);
     palette = palette.filter((option) => option !== color);
     if (palette.length === 0) palette = [...chosen];
   }
 
   return {
-    cells: cells.map((cell) => cell ?? 0),
-    groupSizes: group.map((id) => sizes.get(id) ?? 1),
+    cells: groups.map((group) => group?.color ?? 0),
+    groupSizes: groups.map((group) => group?.size ?? 1),
   };
 }
 
@@ -145,18 +135,13 @@ function v1GarbageRow(length: number, colors: Color[], rng: Rng): GarbageRow {
 }
 
 function runLengths(cells: Color[]): number[] {
-  const sizes: number[] = [];
-  let start = 0;
-  cells.forEach((color, col) => {
-    if (cells[col + 1] === color) return;
-    sizes.push(...Array.from({ length: col - start + 1 }, () => col - start + 1));
-    start = col + 1;
+  return cells.map((color, col) => {
+    let first = col;
+    let last = col;
+    while (cells[first - 1] === color) first--;
+    while (cells[last + 1] === color) last++;
+    return last - first + 1;
   });
-  return sizes;
-}
-
-function smallestGroupColor(colors: Color[], sizeOf: (color: Color) => number): Color {
-  return colors.reduce((best, color) => (sizeOf(color) < sizeOf(best) ? color : best));
 }
 
 export function prefillBoard(board: Board, settings: GameSettings, rng: Rng): void {

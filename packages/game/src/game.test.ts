@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { STRAIGHT_UP, angleAt, shotDirection } from './aim';
-import { type Board, type Cell, RAINBOW, allCells, cellAt, connectedCells } from './board';
+import { type Board, RAINBOW, allCells, cellAt, connectedCells } from './board';
 import {
   type GameEvent,
   type GameInput,
@@ -606,6 +606,39 @@ describe('garbage', () => {
     expect(worst.every((size) => size === 1)).toBe(true);
   });
 
+  it('knows how long each run of a color is when v1', () => {
+    const { incoming } = step(gameWith({}, 1), {
+      t: 0,
+      type: 'garbage',
+      rows: 20,
+      messiness: 'v1',
+    }).state;
+    for (const { cells, groupSizes } of incoming) {
+      const runs = cells.join('').match(/(.)\1*/g) ?? [];
+      expect(groupSizes).toEqual(runs.flatMap((colors) => Array.from(colors, () => colors.length)));
+    }
+  });
+
+  it.each(MESSINESS)(
+    'stays the same with three colors when %s: raise GAME_RULES_VERSION when this changes',
+    (messiness) => {
+      const settings = {
+        ...VERSUS_SETTINGS,
+        rules: { ...VERSUS_SETTINGS.rules, colors: 3 },
+        prefillRows: 0,
+      };
+      const { incoming } = step(createGame(settings, DEFAULT_HANDLING, 8), {
+        t: 0,
+        type: 'garbage',
+        rows: 20,
+        messiness,
+      }).state;
+      expect(
+        incoming.map((row) => `${row.cells.join('')} in groups of ${row.groupSizes.join(' ')}`),
+      ).toMatchSnapshot();
+    },
+  );
+
   it('is queued as it arrives and lands up to three rows at a time', () => {
     const queued = step(gameWith({}, 2), { t: 0, type: 'garbage', rows: 4 });
     expect(queued.events).toContainEqual({ type: 'garbageQueued', rows: 4 });
@@ -818,7 +851,7 @@ describe('replays', () => {
       t: last?.t,
       endedAt: last?.endedAt,
       stats: last?.stats,
-      board: last?.board.rows.map((cells: Cell[]) => cells.map((cell) => cell ?? '-').join('')),
+      board: last?.board.rows.map((cells) => cells.map((cell) => cell ?? '-').join('')),
     }).toMatchSnapshot();
   });
 
