@@ -44,6 +44,22 @@ const root = css.raw({
   after: 460,
 });
 
+const bell = css.raw({
+  pos: 'relative',
+  display: 'grid',
+  placeItems: 'center',
+  flexShrink: '0',
+  w: 'pill',
+  h: 'pill',
+  rounded: 'full',
+  borderWidth: 'thick',
+  borderStyle: 'solid',
+  borderColor: 'border.subtle',
+  transitionProperty: 'opacity, visibility',
+  transitionDuration: 'pick',
+  _hover: { borderColor: 'fg.default' },
+});
+
 @Component({
   selector: 'app-player-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,7 +86,7 @@ const root = css.raw({
                   class="group"
                   routerLink="/notifications"
                   appMenuSound
-                  [class]="styles.bell"
+                  [class]="showsBell() ? styles.bell : styles.bellHidden"
                   [attr.aria-label]="noticesLabel()"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true" [class]="styles.bellIcon">
@@ -153,6 +169,7 @@ export class PlayerBadge {
 
   protected readonly shown = this.galaxy.showsBadge;
   protected readonly besideBack = computed(() => this.galaxy.view() !== 'start');
+  protected readonly showsBell = computed(() => this.galaxy.view() !== 'notifications');
   protected readonly leaving = signal(false);
   protected readonly name = viewChild(PlayerName);
   protected readonly pictureIsOnItsWay = computed(
@@ -201,19 +218,8 @@ export class PlayerBadge {
     rootBesideBack: css(root, {
       maxW: { base: '[calc(100% - max(84px, var(--stage) * 84))]', _wide: 'full' },
     }),
-    bell: css({
-      pos: 'relative',
-      display: 'grid',
-      placeItems: 'center',
-      flexShrink: '0',
-      w: 'pill',
-      h: 'pill',
-      rounded: 'full',
-      borderWidth: 'thick',
-      borderStyle: 'solid',
-      borderColor: 'border.subtle',
-      _hover: { borderColor: 'fg.default' },
-    }),
+    bell: css(bell),
+    bellHidden: css(bell, { opacity: 'hidden', visibility: 'hidden' }),
     bellIcon: css({
       w: '1/2',
       h: '1/2',

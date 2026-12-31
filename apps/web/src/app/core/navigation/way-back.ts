@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
-import type { UrlTree } from '@angular/router';
+import { Injectable, inject } from '@angular/core';
+import { Router, type UrlTree } from '@angular/router';
+import type { PassingView } from '../galaxy/galaxy';
 
 const START = '/';
 const PASSED_THROUGH = new Set(['u', 'replays']);
@@ -9,16 +10,20 @@ export function isPassedThrough(page: UrlTree): boolean {
   return PASSED_THROUGH.has(firstPart(page));
 }
 
+export function previousPage(): UrlTree | null {
+  return inject(Router).currentNavigation()?.previousNavigation?.finalUrl ?? null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class WayBack {
-  private path = START;
+  private readonly paths = new Map<PassingView, string>();
 
-  from(previous: UrlTree | null): string {
-    if (previous === null) this.path = START;
+  from(previous: UrlTree | null, page: PassingView): string {
+    if (previous === null) this.paths.set(page, START);
     else if (!isPassedThrough(previous)) {
-      this.path = LEFT_FOR[firstPart(previous)] ?? previous.toString();
+      this.paths.set(page, LEFT_FOR[firstPart(previous)] ?? previous.toString());
     }
-    return this.path;
+    return this.paths.get(page) ?? START;
   }
 }
 

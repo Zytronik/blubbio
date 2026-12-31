@@ -10,6 +10,7 @@ import type { ReplayEngine } from '../../core/replays/replay-engines';
 import { gzip } from '../../core/replays/replay-bytes';
 import { ReplayFileStore } from '../../core/replays/replay-file.store';
 import { FROZEN_ENGINES } from '../../../replay-engines';
+import { openedFrom } from '../../../stories/opened-from';
 import { SPRINT_REPLAY } from '../../../stories/sample-data';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
 import { ReplayPage } from './replay-page';
@@ -138,14 +139,11 @@ export const AProfileInsideLeadsBackPastTheReplay: Story = {
       init: () => {
         wayBack = inject(WayBack);
         router = inject(Router);
-        wayBack.from(router.parseUrl('/channel'));
-        spyOn(router, 'currentNavigation').mockReturnValue({
-          previousNavigation: { finalUrl: router.parseUrl('/solo/sprint') },
-        } as ReturnType<Router['currentNavigation']>);
       },
     }),
+    openedFrom('profile', '/channel', '/solo/sprint'),
   ],
   play: async () => {
-    await expect(wayBack.from(router.parseUrl('/replays/game-1'))).toBe('/solo/sprint');
+    await expect(wayBack.from(router.parseUrl('/replays/game-1'), 'profile')).toBe('/solo/sprint');
   },
 };

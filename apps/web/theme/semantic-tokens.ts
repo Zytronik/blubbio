@@ -75,6 +75,7 @@ export const semanticTokens = defineSemanticTokens({
       ranked: { value: { base: '{colors.crimson.700}', _galaxy: '{colors.magenta.500}' } },
       rooms: { value: { base: '{colors.plum.700}', _galaxy: '{colors.orchid.500}' } },
       roadmap: { value: '{colors.sky.500}' },
+      notifications: { value: '{colors.sky.500}' },
     },
     accent: {
       default: { value: { base: '{colors.teal.500}', _galaxy: '{colors.magenta.500}' } },

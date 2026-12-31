@@ -19,6 +19,7 @@ import type {
   FeatureRequest,
   FriendsOverview,
   NewsItem,
+  Notice,
   NoticesOverview,
   PlayerCard,
   ModeSettings,
@@ -622,6 +623,35 @@ export const NOTICES: NoticesOverview = {
     { kind: 'friend:requested', player: GAINZ, at: minutesAgo(9 * 24 * 60) },
   ],
   readAt: minutesAgo(60),
+};
+
+const ASKED = ['WWWWWWWWWWWWWWW', 'baidross', '7sworda'] as const;
+const ACCEPTED = ['MMMMMMMMMMMMMMM', 'Asuna', 'Sprudel', 'Amara', 'Nixe', 'Koralle', 'Perle'];
+
+export const MANY_NOTICES: NoticesOverview = {
+  notices: [
+    ...NOTICES.notices.slice(0, 1),
+    ...ASKED.map((username, index): Notice => ({
+      kind: 'friend:requested',
+      player: { id: username, username, avatarUrl: null, country: null },
+      at: minutesAgo(20 + index * 8),
+    })),
+    ...NOTICES.notices.slice(1, 2),
+    ...ACCEPTED.map((username, index): Notice => ({
+      kind: 'friend:accepted',
+      player: { id: username, username, avatarUrl: null, country: null },
+      at: minutesAgo((index + 2) * 24 * 60),
+    })),
+    ...NOTICES.notices.slice(2),
+  ],
+  readAt: minutesAgo(40),
+};
+
+export const ALL_ASKED: FriendsOverview = {
+  ...NO_FRIENDS,
+  incoming: MANY_NOTICES.notices
+    .filter(({ kind }) => kind === 'friend:requested')
+    .map(({ player }) => player),
 };
 
 export const NO_NOTICES: NoticesOverview = { notices: [], readAt: minutesAgo(60) };

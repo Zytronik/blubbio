@@ -40,6 +40,7 @@ import { PlayDevice } from '../../core/game/play-device';
 import { mediaMatches } from '../../core/media/media-matches';
 import { holdMidway, isEndless } from '../../core/motion/hold-midway';
 import { BackKey, dialogOpen, isTextField } from '../../core/navigation/back-key';
+import { previousPage } from '../../core/navigation/way-back';
 import { FirstTapPicks } from '../../core/navigation/first-tap-picks';
 import { RoomsStore } from '../../core/rooms/rooms.store';
 import { BackLink } from '../../features/back-link/back-link';
@@ -294,9 +295,7 @@ export class RoomListingPage {
     this.galaxy.settled() ? this.pointedId() : this.focusedId(),
   );
   private readonly turnedTo = signal(0);
-  private readonly leftRoom = roomIdIn(
-    this.router.currentNavigation()?.previousNavigation?.finalUrl?.toString() ?? '',
-  );
+  private readonly leftRoom = roomIdIn(previousPage()?.toString() ?? '');
   protected readonly way = linkedSignal<readonly RoomSummary[] | null, Way | 0 | null>({
     source: this.listing,
     computation: (_listing, before) => {

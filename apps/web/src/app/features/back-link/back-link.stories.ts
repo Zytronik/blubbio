@@ -33,4 +33,11 @@ export const WithAnotherLabel: Story = {
     await expect(canvas.getByRole('link', { name: 'Leave' })).toBeVisible();
   },
 };
+export const ToAPartOfAPage: Story = {
+  args: { path: '/wiki/glossary?from=menu#bagsize' },
+  play: async ({ canvas }) => {
+    const back = canvas.getByRole<HTMLAnchorElement>('link', { name: 'Back' });
+    await expect(back.pathname + back.search + back.hash).toBe('/wiki/glossary?from=menu#bagsize');
+  },
+};
 export const OnAPhone: Story = { globals: ON_A_PHONE };

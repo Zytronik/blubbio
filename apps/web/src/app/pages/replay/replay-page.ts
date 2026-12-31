@@ -14,7 +14,7 @@ import { FormButton } from '../../ui/form-button/form-button';
 import { Screen } from '../../ui/screen/screen';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/api/error-message';
-import { WayBack } from '../../core/navigation/way-back';
+import { WayBack, previousPage } from '../../core/navigation/way-back';
 import { ReplayFileStore } from '../../core/replays/replay-file.store';
 import { type LoadedReplay, ReplaysApiService } from '../../core/replays/replays-api.service';
 import { ReplayView } from './features/replay-view/replay-view';
@@ -76,7 +76,7 @@ export class ReplayPage {
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
 
-  private readonly previous = this.router.currentNavigation()?.previousNavigation?.finalUrl ?? null;
+  private readonly previous = previousPage();
   protected readonly exit = computed((): UrlTree => {
     const previous = this.previous;
     const first = previous?.root.children['primary']?.segments[0]?.path;
@@ -124,7 +124,7 @@ export class ReplayPage {
   protected readonly errorText = errorMessage;
 
   constructor() {
-    inject(WayBack).from(this.previous);
+    inject(WayBack).from(this.previous, 'profile');
   }
 
   protected openFile(picker: HTMLInputElement): void {

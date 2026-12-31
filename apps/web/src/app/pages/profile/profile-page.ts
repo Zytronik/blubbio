@@ -23,14 +23,13 @@ import {
 import { css, cx } from 'styled-system/css';
 import { loaded } from '../../core/api/loaded';
 import { Galaxy } from '../../core/galaxy/galaxy';
-import { LEAVING, PLANET_COLORS } from '../../core/galaxy/galaxy-page';
+import { PLANET_COLORS } from '../../core/galaxy/galaxy-page';
+import { FADING_WHERE_IT_IS, leavesWhereItIs } from '../../core/galaxy/scrolling-page';
 import { arrivals } from '../../core/motion/arrivals';
-import { BackKey } from '../../core/navigation/back-key';
-import { WayBack } from '../../core/navigation/way-back';
+import { WayBack, previousPage } from '../../core/navigation/way-back';
 import { ProfileFlight } from '../../core/profiles/profile-flight';
 import { ProfileService } from '../../core/profiles/profile.service';
-import { BackLink } from '../../features/back-link/back-link';
-import { KeyHints } from '../../ui/key-hints/key-hints';
+import { PinnedBack } from '../../features/pinned-back/pinned-back';
 import { TryAgain } from '../../ui/try-again/try-again';
 import type { Ranking } from '../../ui/ranking-places/ranking-places';
 import type { ChapterMode } from './features/mode-chapter/mode-chapter';
@@ -71,12 +70,11 @@ const banner = css.raw({
 @Component({
   selector: 'app-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BackLink, KeyHints, ModeTabs, ProfileHead, RankedChapter, SoloChapter, TryAgain],
+  imports: [ModeTabs, PinnedBack, ProfileHead, RankedChapter, SoloChapter, TryAgain],
   host: {
     'data-galaxy': '',
     '[class]': 'styles.page',
     '[animate.leave]': 'styles.leaving',
-    '(document:keydown)': 'backKey.handle($event, back)',
   },
   template: `
     @let found = shown();
@@ -142,13 +140,7 @@ const banner = css.raw({
           }
         }
       </div>
-      <div [class]="styles.keys">
-        <div [class]="styles.keyStage">
-          <app-key-hints [enter]="null">
-            <app-back-link [path]="back" [class]="styles.backLink" />
-          </app-key-hints>
-        </div>
-      </div>
+      <app-pinned-back [path]="back" />
     </main>
   `,
 })
@@ -157,11 +149,8 @@ export class ProfilePage {
 
   private readonly router = inject(Router);
   private readonly profiles = inject(ProfileService);
-  protected readonly backKey = inject(BackKey);
 
-  protected readonly back = inject(WayBack).from(
-    this.router.currentNavigation()?.previousNavigation?.finalUrl ?? null,
-  );
+  protected readonly back = inject(WayBack).from(previousPage(), 'profile');
   private readonly flight = inject(ProfileFlight);
   private readonly head = viewChild.required(ProfileHead);
   protected readonly arrival = computed(() => this.flight.arrivalAt(this.username()));
@@ -209,7 +198,7 @@ export class ProfilePage {
       PLANET_COLORS.multiplayer,
       css({ display: 'flex', justifyContent: 'center', overflowX: 'clip' }),
     ),
-    leaving: css(LEAVING, { insetBlockStart: '[var(--scrolled)]', animation: 'fadeOut' }),
+    leaving: FADING_WHERE_IT_IS,
     banner: css(banner, { animationStyle: 'unfold' }),
     noBanner: css(banner, { opacity: 'hidden' }),
     stage: css({
@@ -230,19 +219,6 @@ export class ProfilePage {
     modes: css({ display: 'flex', flexDir: 'column', stageGap: { base: 20, _wide: 16 } }),
     rising: css({ animationStyle: 'rise' }),
     chapter: css({ display: 'block', animationStyle: 'rise' }),
-    keys: css({
-      display: { _wide: 'flex' },
-      justifyContent: 'center',
-      pos: { _wide: 'fixed' },
-      insetX: '0',
-      insetBlockEnd: '0',
-      zIndex: 'raised',
-      pointerEvents: 'none',
-      stageH: { _wide: 64 },
-      bgImage: { _wide: 'linear-gradient(transparent, {colors.bg.canvas} 70%)' },
-    }),
-    keyStage: css({ pos: { _wide: 'relative' }, stageW: { _wide: 1440 } }),
-    backLink: css({ display: 'flex', rounded: 'full', bg: 'bg.canvas', pointerEvents: 'auto' }),
   };
 
   constructor() {
@@ -252,10 +228,8 @@ export class ProfilePage {
       untracked(() => this.flight.arrivedAt(username));
     });
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    inject(DestroyRef).onDestroy(() => {
-      this.takeOff(host);
-      host.style.setProperty('--scrolled', `${-scrollY}px`);
-    });
+    inject(DestroyRef).onDestroy(() => this.takeOff(host));
+    leavesWhereItIs();
   }
 
   private takeOff(host: HTMLElement): void {
