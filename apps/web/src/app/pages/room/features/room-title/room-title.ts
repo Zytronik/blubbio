@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import type { LobbyMode, Room } from '@blubbio/shared';
 import { css } from 'styled-system/css';
 import { GOES_FIRST } from '../../../../core/galaxy/galaxy-page';
-import { fitted, units } from '../../../../core/galaxy/sky-map';
+import { fitted } from '../../../../core/galaxy/sky-map';
+import { units } from '../../../../core/galaxy/stage';
 import { lobbyModeName } from '../../../../core/game/mode-names';
 import { copyLink } from '../../../../core/toasts/copy-link';
 import { ToastStore } from '../../../../core/toasts/toast.store';

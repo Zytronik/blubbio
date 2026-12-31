@@ -1,6 +1,6 @@
 import type { Type } from '@angular/core';
 import type { Routes } from '@angular/router';
-import { adminGuard, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
+import { adminGuard, restoresSession, sessionGuard, welcomeGuard } from './core/auth/auth.guards';
 import { leaveGameGuard } from './core/game/leave-game.guard';
 import { MultiMenuPage } from './pages/multi-menu/multi-menu-page';
 import { SoloMenuPage } from './pages/solo-menu/solo-menu-page';
@@ -42,24 +42,28 @@ export const routes: Routes = [
   },
   {
     path: 'patch-notes',
+    canActivate: [restoresSession],
     loadComponent: () =>
       import('./pages/patch-notes/patch-notes-page').then((module) => module.PatchNotesPage),
     title: 'Patch notes · blubb.io',
   },
   {
     path: 'download',
+    canActivate: [restoresSession],
     loadComponent: () =>
       import('./pages/download/download-page').then((module) => module.DownloadPage),
     title: 'Desktop app · blubb.io',
   },
   {
     path: 'wiki',
+    canActivate: [restoresSession],
     loadComponent: () =>
       import('./pages/wiki-index/wiki-index-page').then((module) => module.WikiIndexPage),
     title: 'Wiki · blubb.io',
   },
   {
     path: 'wiki/:page',
+    canActivate: [restoresSession],
     loadComponent: () => import('./pages/wiki/wiki-page').then((module) => module.WikiPage),
     title: 'Wiki · blubb.io',
   },

@@ -86,6 +86,7 @@ export class SignalStation {
       w: 'full',
       h: 'full',
       animationStyle: 'drift',
+      layerStyle: 'floating',
     }),
     orbit: css({
       '--turn': '14s',

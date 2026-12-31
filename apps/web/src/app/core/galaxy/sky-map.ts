@@ -1,9 +1,8 @@
 import type { LobbyMode, SoloMode } from '@blubbio/shared';
-import type { PassingView, SkyView, SkyBody, Spot } from './galaxy';
+import type { PassingView, SkyBody, SkyView, Spot } from './galaxy';
+import { BADGE, BADGE_CLOSE_UP, SATELLITE, SATELLITE_CLOSE_UP } from './passing-spots';
+import { type Shape, type Stop, units } from './stage';
 
-type Shape = 'wide' | 'narrow';
-
-type Stop = Readonly<Record<Shape, Spot>> & { gone?: true };
 type InMultiplayer = 'rooms' | 'room' | 'ranked';
 type MenuView = Exclude<SkyView, SoloMode | InMultiplayer>;
 type Spots = Readonly<Record<MenuView, Stop> & Partial<Record<SkyView, Stop>>>;
@@ -238,6 +237,11 @@ export const STATION: Stop = {
   narrow: { x: 314, y: 207, size: 62 },
 };
 
+export const STATION_NEAR_THE_WINDOW: Stop = {
+  wide: { x: 1010, y: 825, size: 24 },
+  narrow: { x: 290, y: 180, size: 14 },
+};
+
 export const STATION_FROM_AFAR: Readonly<Record<SkyView, Stop>> = {
   welcome: {
     wide: { x: 1150, y: 640, size: 24 },
@@ -431,8 +435,6 @@ export const MENU_ORBITS = [
   { layer: LAYERS.multi, x: 450, y: 490, rx: 700, ry: 250, tilt: 12 },
 ] as const;
 
-export const units = (count: number): string => `calc(var(--stage) * ${count})`;
-
 export function fitted(text: string, size: { largest: number; wholeLine: number }): number {
   return Math.min(size.largest, size.wholeLine / (text.length || 1));
 }
@@ -473,18 +475,10 @@ function zoomedPast(from: Stop, to: Stop): Place {
   };
 }
 
-const BADGE: Stop = {
-  wide: { x: 1296, y: 54, size: 1 },
-  narrow: { x: 351, y: 51, size: 1 },
-};
-const BADGE_CLOSE_UP: Stop = {
-  wide: { ...BADGE.wide, size: 3 },
-  narrow: { ...BADGE.narrow, size: 3 },
-};
-
 export const FLOWN_PAST: Readonly<Record<PassingView, Readonly<Record<SkyView, Place>>>> = {
   profile: perView(() => zoomedPast(BADGE, BADGE_CLOSE_UP)),
   notifications: perView((view) => zoomedPast(STATION_FROM_AFAR[view], STATION)),
+  download: perView(() => zoomedPast(SATELLITE, SATELLITE_CLOSE_UP)),
 };
 
 const FAR_OFF = 0.3;
@@ -600,8 +594,9 @@ export const REACH: Readonly<Record<SkyBody | 'multiplayer' | 'singleplayer', Re
   survival: { resting: 1, picked: 1.25 },
 };
 
+const corner = ({ x, y, size }: Spot): string => `${units(x - size / 2)} ${units(y - size / 2)}`;
+
 export function linkPlaceOf({ wide, narrow }: Stop, { resting, picked }: Reach): LinkPlace {
-  const corner = ({ x, y, size }: Spot): string => `${units(x - size / 2)} ${units(y - size / 2)}`;
   return {
     '--wide': corner(wide),
     '--narrow': corner(narrow),

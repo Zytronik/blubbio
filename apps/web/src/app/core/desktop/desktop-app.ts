@@ -13,6 +13,10 @@ export function desktopSystem({ userAgent, maxTouchPoints }: Visitor): DesktopSy
   return userAgent.includes('Macintosh') ? 'mac' : null;
 }
 
+export function maybeAComputer({ userAgent }: Pick<Visitor, 'userAgent'>): boolean {
+  return userAgent.includes('Linux') && !userAgent.includes('Android');
+}
+
 export function isDesktopApp(): boolean {
   return navigator.userAgent.includes('Electron');
 }
@@ -24,4 +28,9 @@ export function isWindowsDesktopApp(): boolean {
 export const DESKTOP_SYSTEM = new InjectionToken<DesktopSystem | null>('DESKTOP_SYSTEM', {
   providedIn: 'root',
   factory: (): DesktopSystem | null => desktopSystem(navigator),
+});
+
+export const MAYBE_A_COMPUTER = new InjectionToken<boolean>('MAYBE_A_COMPUTER', {
+  providedIn: 'root',
+  factory: (): boolean => maybeAComputer(navigator),
 });

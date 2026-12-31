@@ -1,6 +1,9 @@
 import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { css } from 'styled-system/css';
+import { FLIGHT_MS } from '../../theme/durations';
+import { type Spot, onScreen } from '../app/core/galaxy/galaxy';
+import { STAGE } from '../app/core/galaxy/stage';
 import { GalaxyLinks } from '../app/features/galaxy-links/galaxy-links';
 import { GalaxySky } from '../app/features/galaxy-sky/galaxy-sky';
 import { PlayerBadge } from '../app/features/player-badge/player-badge';
@@ -11,6 +14,8 @@ export const GALAXY_PAGE = {
   layout: 'fullscreen',
   docs: { story: { inline: false, height: '720px' } },
 } as const;
+
+export const AFTER_THE_FLIGHT = { timeout: 2.4 * FLIGHT_MS } as const;
 
 const space = css({ pos: 'relative', isolation: 'isolate', minH: 'screen', overflow: 'clip' });
 
@@ -71,6 +76,21 @@ export function linesOf(element: Element): number {
 
 export async function pointAt(element: Element): Promise<void> {
   await waitFor(() => userEvent.hover(element));
+}
+
+export async function expectOnTheStage(
+  element: Element,
+  { x, y, size }: Spot,
+  within = 1,
+): Promise<void> {
+  const seen = onScreen(element);
+  const unit = Math.min(innerWidth / STAGE.width, innerHeight / STAGE.height);
+  const off = [
+    seen.size / unit - size,
+    (seen.x - innerWidth / 2) / unit + STAGE.width / 2 - x,
+    (seen.y - innerHeight / 2) / unit + STAGE.height / 2 - y,
+  ];
+  await expect(Math.max(...off.map(Math.abs))).toBeLessThan(within);
 }
 
 export function smallestGap(elements: readonly (Element | Range)[]): number {

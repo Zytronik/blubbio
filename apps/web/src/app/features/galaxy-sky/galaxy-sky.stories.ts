@@ -64,6 +64,7 @@ async function intoTheStation(sky: HTMLElement): Promise<void> {
   const station = sky.querySelector('app-signal-station')!;
   const from = galaxy!.view()!;
   await landed();
+  await expect(station).toBeVisible();
   const afar = station.getBoundingClientRect();
   await expect(afar.width).toBeLessThan(40);
   galaxy?.show('notifications');
@@ -139,6 +140,7 @@ export const Highscore: Story = {
 export const Survival: Story = { decorators: [showing('survival', 'singleplayer', 'survival')] };
 export const Profile: Story = { decorators: [showing('profile')] };
 export const Notifications: Story = { decorators: [showing('notifications')] };
+export const DesktopApp: Story = { decorators: [showing('download')] };
 export const WelcomeOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('welcome')] };
 export const StartOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('start')] };
 export const SingleplayerOnAPhone: Story = { globals: ON_A_PHONE, decorators: [showing('solo')] };
@@ -191,6 +193,10 @@ export const IntoTheSignalStationOnAPhone: Story = {
 };
 export const IntoTheSignalStationFromSprint: Story = {
   decorators: [showing('sprint', 'singleplayer', 'sprint')],
+  play: ({ canvasElement }) => intoTheStation(canvasElement),
+};
+export const IntoTheSignalStationFromTheDesktopApp: Story = {
+  decorators: [showing('download')],
   play: ({ canvasElement }) => intoTheStation(canvasElement),
 };
 export const FlyPastFromSprintIntoTheProfile: Story = {

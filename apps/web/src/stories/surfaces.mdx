@@ -230,6 +230,12 @@ import { INK, Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawi
       />
     </div>
   </Item>
+  <Item name="growsSmoothly" note="no look, grows without shaking in Firefox">
+    <Shape
+      className={css({ layerStyle: 'growsSmoothly' })}
+      style={{ width: '64px', height: '64px', borderRadius: '50%', background: TEAL }}
+    />
+  </Item>
   <Item name="muted" note="less important text">
     <span className={css({ layerStyle: 'muted' })}>2 weeks ago</span>
   </Item>

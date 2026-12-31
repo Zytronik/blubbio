@@ -43,7 +43,7 @@ const API = { 'GET friends': FRIENDS, 'GET notifications': NOTICES, 'POST notifi
 
 async function nothingOverlaps(canvasElement: HTMLElement): Promise<void> {
   const rows = [...canvasElement.querySelectorAll('ul[aria-label="Notifications"] > li')];
-  const title = canvasElement.querySelector('header')!;
+  const title = canvasElement.querySelector('app-passing-title')!;
   await waitFor(() => expect(title.getAnimations({ subtree: true })).toHaveLength(0));
   await expect(title.getBoundingClientRect().top + scrollY).toBeLessThan(innerHeight / 2);
   for (const row of rows) await waitFor(() => expect(row.getAnimations()).toHaveLength(0));

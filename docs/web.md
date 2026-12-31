@@ -66,7 +66,7 @@ What the code in `apps/web` can't say for itself. Features and folders are descr
 ## The galaxy look
 
 Pages move to it one at a time. Welcome, the Start menu, Singleplayer with its three modes, the
-Multiplayer menu, its Ranked and Rooms pages, a room's lobby, the profile, the notifications and the toasts have it; the rest,
+Multiplayer menu, its Ranked and Rooms pages, a room's lobby, the profile, the notifications, the desktop app's page and the toasts have it; the rest,
 matches too, keep the old look.
 
 - **Switching a page over:** `data-galaxy` on its host gives everything inside it the galaxy's
@@ -80,7 +80,7 @@ matches too, keep the old look.
   the Start menu moves the same planets; the old page fades over it with `animate.leave`. A new view
   is a name in `SkyView` and an entry per record in `core/galaxy/sky-map.ts`: where each body is
   (`BODIES`), where the tiny radar planet is (`STATION_FROM_AFAR`), how the stars and horizon move (`BACKDROPS`) and its own orbits (`LAYERS`). The
-  compiler lists what's missing. `GalaxyView` adds the views without a sky of their own (`PASSING_VIEWS`: `profile`, `notifications`). A page loaded up front also joins `BUNDLED_PAGE` in `page-not-loaded.ts`. A planet that isn't there on a view is `gone` in `sky-map.ts`.
+  compiler lists what's missing. `GalaxyView` adds the views without a sky of their own (`PASSING_VIEWS`: `profile`, `notifications`, `download`). A page loaded up front also joins `BUNDLED_PAGE` in `page-not-loaded.ts`. A planet that isn't there on a view is `gone` in `sky-map.ts`.
 - **Zooming in:** a page inside a planet is a flight too. Singleplayer and Multiplayer have
   no planet of their own: they are the clusters of what's inside them (Sprint, Highscore and Survival;
   Ranked and Rooms), on Welcome and in the Start menu. Opening one grows its cluster, while the rest
@@ -128,23 +128,40 @@ matches too, keep the old look.
 - **A place in the first three** is gold, silver or bronze wherever it's written: `[appPlace]` (`core/game/place-color.ts`). On a planet or in its color it takes `[onPlanet]`, a dark back that keeps it readable.
 - **An admin** has `<app-admin-badge>`, seen by everyone, in the profile, its preview and the player's own badge.
 - **A rating** is always written by `<app-elo>` with its deviation (1512 ±60), without the word Elo. Points won, lost or missing end in it (+18 Elo, 120 Elo to #1).
-- **The profile** (`/u/:username`, view `profile`) and the notifications are the galaxy pages that scroll
+- **The profile** (`/u/:username`, view `profile`), the notifications and the desktop app's page are the galaxy pages that scroll
   (`<app-pinned-back>`, which also listens for the Back key). The sky is pinned behind them, so their height never moves the stars. Going into a profile, the sky of the page before (`Galaxy.sky`) zooms
   past as one layer, and Back zooms it in again. `WayBack` leads to the page the profile was opened from,
   through replays and other profiles too, so the replay page tells it where it was opened as well. It keeps
-  one path for the profile and one for the notifications, so the two never lead to each other in a circle. A page
+  one path for each of the three. A page whose own Back leads here doesn't count as the way back (`leadsTo`), so two of them never lead to each other in a circle. A page
   left while scrolled down fades where it was (`FADING_WHERE_IT_IS` with `leavesWhereItIs`).
 - **The notifications** (`/notifications`) are inside a tiny radar planet, `<app-signal-station>`, that is in the sky
-  of every galaxy page but Welcome and the profile (`STATION_FROM_AFAR`, a free spot for each view). The bell flies into it and Back flies
+  of every galaxy page but Welcome and the profile (`STATION_FROM_AFAR`, a free spot for each view; `STATION_NEAR_THE_WINDOW` on the desktop app's page). The bell flies into it and Back flies
   out again. The sky grows around it by as much as the planet does (`FLOWN_PAST`), so all of it moves as one. On small screens the planet has its own layer, which scrolls away with the title. The bell fades out while they're open and
   keeps its room, so the waiting pill's ✕ never lands under a mouse that just pressed the bell. A notice that came since the last look is on light paper and says New for as
   long as the page is open; the rest are dark rows. Six show at a time; once opened, more stay open until the app is closed.
+- **The desktop app's page** (`/download`, view `download`) opens from the satellite, the Desktop app moon in the row at the bottom.
+  `<app-download-card>` starts with the visitor's system (`DESKTOP_SYSTEM`); the steps of all three lie on top of each other, so
+  picking another changes no heights. Phones and tablets get the page's link to copy instead. Sideways tablets get the three systems too, and
+  so does any Linux that isn't Android (`MAYBE_A_COMPUTER`): a laptop with a touch screen looks like a tablet.
+- **Into the desktop app's page:** the row stays in the shell, `inert`. The satellite's planet flies out of it to a small spot beside the window
+  and never fades; the other moons fly past. On the way home those take no clicks until they have landed, as they start out large and unseen. The window unfolds from behind the planet and stays at its corner all the way, as both fly for as
+  long. Their places are in `passing-spots.ts` (`DESKTOP_WINDOW`, `SATELLITE_BESIDE_WINDOW`), and `fromTheRow` turns them into the way from the row.
+  `ROW` there repeats the row's sizes from `galaxy-links.ts`; the story `InsideTheDesktopApp` fails when they differ.
+- **Back from it** is the same flight, from wherever the window is at that moment (`holdMidway`).
+- **From other pages, or opened directly,** the window appears in its place, and on the way to them the page fades: only a page with the row
+  (`hasTheRow`) has the flight. On small screens the page draws the planet itself.
+- **From it into the notifications or a profile,** the row stays too, pinned like the sky, and the satellite's planet flies off the screen
+  (`SATELLITE_DURING`); Back brings it in again. For the notifications it stops just above the screen: with the sky's own zoom it would be so far
+  away that it came back long after the window. `Galaxy.satellite` says where the planet is: `home`, `besideWindow` or `pastTheWindow`.
+- **What flies and what enters are separate elements.** The other moons fly and fade on one element: Firefox doesn't draw a moon that starts
+  outside the window while something inside it is still hidden, so it would pop in at the end. Their entrance (`pop`) is on the link around it, where it can't hold up that fade. The hover
+  has its own element too: on the one that flies it would stretch the flight.
 - **The profile's picture flies** (`ProfileFlight`). From the preview the picture, name and planets fly to
   their places (`appFliesAs`, `appLandsFrom`; on phones only the picture). On Back the picture flies to the
   badge or name it was opened from (`<app-homeward-picture>`). On a name it fades as it lands, as the name may be
   gone. It stays when the page it was opened on was scrolled, when Back leads to another page (a name in a
   room; the badge is on every page), or when a ranked match was found. The page it returns to shows as a whole
-  at once: `Galaxy.returned` caps `--after` through `--longest-wait`.
+  at once: `Galaxy.returned` caps `--after` through `--longest-wait`. The planets' names on the Start menu keep their own wait, so they never show up before their planets.
 - **The profile's data:** `GET /api/profiles/:username` has the picture, banner, date joined and whether it's an
   admin, `/stats` every number, the standing included, and `/games` one mode's games. The rating after a match
   comes from `/stats` by the match's date, so a match played after the stats loaded shows none. Matches in
@@ -210,7 +227,9 @@ matches too, keep the old look.
   (`RoomPlayer.places`, loaded with the rank when they enter); the rank is the planet itself and its Greek letter. Words on a planet are dark or light by its rank (`wordsOnRank`).
 - **The moons at the bottom** (`<app-galaxy-links>`) live in the shell too, so Wiki, Desktop app
   and Patch notes stay put while the pages change. The Start menu's own moons join after them: Roadmap
-  (what's next, beside what's new), Channel, Admin. All are the same size. Singleplayer has none.
+  (what's next, beside what's new), Channel, Admin. All are the same size, and each has its own look
+  (`<app-menu-moon>`). Only Welcome and the Start menu show it as links (`MOONS_FOR`). The moons take `layerStyle: 'growsSmoothly'`, a turn too little to see: Firefox rounds
+  everything that grows without a turn to whole pixels, each part on its own, so the planets shook on hover.
 - **Never put another property into a flight's keyframes.** One such property (`pointer-events` once)
   makes the browser run the whole flight on the page's own thread, where it stutters. What can't be
   clicked yet is its own animation, `untouchable`.
@@ -231,12 +250,13 @@ matches too, keep the old look.
   scrollbar (`app-root` clips them).
 
 - **Floating things** (`animationStyle: 'drift'`, `'adrift'`, `'clash'`) also take `layerStyle: 'floating'`. Firefox
-  draws anything that only slides on whole pixels, so a slow planet waits and hops; a filter that
-  changes nothing visible makes it draw in between.
+  draws anything that only slides on whole pixels, so a slow planet waits and hops. A turn
+  too small to see makes it draw in between, and a filter that changes nothing keeps its parts together; the
+  filter alone does nothing.
 - **Dialogs** (`<app-dialog>`) fade and grow like the profile preview, and show inside an `@if`. The
   `@if` holds the `<app-dialog>` itself, never a component around it: Angular removes that one at once,
   with no fade.
-- **An endless animation without that filter starts at once** (`'sway'`): with a delay, Firefox stops
+- **An endless animation without `layerStyle: 'floating'` starts at once** (`'sway'`): with a delay, Firefox stops
   drawing the element the moment the delay ends. Its screenshots repaint the page, so they never show
   it; a Firefox profile with the `screenshots` feature does.
 

@@ -35,7 +35,8 @@ import {
   PLANET_COLORS,
 } from '../../core/galaxy/galaxy-page';
 import { RoomFlight, type RoomPlaces, onStage } from '../../core/galaxy/room-flight';
-import { PLANET_OF, smallRoomInTheMenu, units } from '../../core/galaxy/sky-map';
+import { PLANET_OF, smallRoomInTheMenu } from '../../core/galaxy/sky-map';
+import { units } from '../../core/galaxy/stage';
 import { PlayDevice } from '../../core/game/play-device';
 import { mediaMatches } from '../../core/media/media-matches';
 import { holdMidway, isEndless } from '../../core/motion/hold-midway';

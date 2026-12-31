@@ -1,5 +1,5 @@
 import { RANKS } from '@blubbio/shared';
-import { units } from '../../../../core/galaxy/sky-map';
+import { units } from '../../../../core/galaxy/stage';
 
 interface Spot {
   x: number;

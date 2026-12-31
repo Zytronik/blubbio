@@ -20,6 +20,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { GALAXY_PAGE_STYLES, PLANET_COLORS } from '../../core/galaxy/galaxy-page';
 import { Galaxy } from '../../core/galaxy/galaxy';
 import { glide } from '../../core/motion/glide';
+import { returnPath } from '../../core/navigation/return-url';
 import { FormButton } from '../../ui/form-button/form-button';
 import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { LoginForm } from './features/login-form/login-form';
@@ -272,8 +273,6 @@ export class WelcomePage {
   }
 
   protected async enter(): Promise<void> {
-    const target = this.returnUrl();
-    const safe = target && target.startsWith('/') && !target.startsWith('//') ? target : '/';
-    await this.router.navigateByUrl(safe);
+    await this.router.navigateByUrl(returnPath(this.returnUrl()));
   }
 }
