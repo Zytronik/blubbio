@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ApiError, PENDING, storyApp } from '../../../stories/story-app';
-import { GALAXY_PAGE, ON_A_PHONE, ON_A_TABLET, inTheGalaxy } from '../../../stories/galaxy';
+import {
+  GALAXY_PAGE,
+  ON_A_PHONE,
+  ON_A_PHONE_SIDEWAYS,
+  ON_A_TABLET,
+  ON_A_TABLET_SIDEWAYS,
+  inTheGalaxy,
+} from '../../../stories/galaxy';
 import { WelcomePage } from './welcome-page';
 
 const meta: Meta<WelcomePage> = {
@@ -222,7 +229,19 @@ export const OnAPhone: Story = {
     await expect(heightOf('Sign in with a passkey')).toBe(heightOf('Log in'));
   },
 };
+export const OnAPhoneSideways: Story = {
+  globals: ON_A_PHONE_SIDEWAYS,
+  decorators: [storyApp({ session: null, api: PASSKEYS_WAIT })],
+  play: async ({ canvasElement }) => {
+    const name = canvasElement.querySelector('app-home-galaxy text')!.parentElement!;
+    await expect(getComputedStyle(name).opacity).toBe('0');
+  },
+};
 export const OnATablet: Story = {
   globals: ON_A_TABLET,
+  decorators: [storyApp({ session: null, api: PASSKEYS_WAIT })],
+};
+export const OnATabletSideways: Story = {
+  globals: ON_A_TABLET_SIDEWAYS,
   decorators: [storyApp({ session: null, api: PASSKEYS_WAIT })],
 };

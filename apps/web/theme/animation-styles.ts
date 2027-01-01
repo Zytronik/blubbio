@@ -8,9 +8,6 @@ export const animationStyles = defineAnimationStyles({
         'rise {durations.pick} {easings.glide} min(var(--after, 0s), var(--longest-wait, 10s)) backwards',
     },
   },
-  ascend: {
-    value: { animation: 'ascend {durations.flight} {easings.glide} var(--after, 0s) backwards' },
-  },
   pop: {
     value: {
       animation:

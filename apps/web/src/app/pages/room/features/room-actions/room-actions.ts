@@ -107,7 +107,7 @@ export class RoomActions {
       alignItems: 'center',
       gap: '12',
       textAlign: 'center',
-      stageW: { _wide: 770 },
+      stageW: { _wide: 810 },
       animationStyle: 'rise',
       after: 540,
     }),

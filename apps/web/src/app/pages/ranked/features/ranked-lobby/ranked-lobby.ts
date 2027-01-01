@@ -85,13 +85,13 @@ export class RankedLobby {
     hidden: css({ srOnly: true }),
     search: css({
       pos: { _wide: 'absolute' },
-      stageX: { _wide: 260 },
+      stageX: { _wide: 288 },
       stageY: { _wide: 668 },
       stagePt: { base: 30, _wide: 0 },
     }),
     blocked: css({
       pos: { _wide: 'absolute' },
-      stageX: { _wide: 455 },
+      stageX: { _wide: 483 },
       stageY: { _wide: 660 },
       stageW: { _wide: 200 },
       textStyle: 'galaxy.intro',
@@ -102,7 +102,6 @@ export class RankedLobby {
       alignItems: 'stretch',
       stagePs: { base: 16, _wide: 27 },
       stagePe: { base: 16, _wide: 27 },
-      stageX: { _wide: 760 },
       stageW: { _wide: 620 },
       insetBlockEnd: { _wide: 'leaderboardEnd' },
     }),

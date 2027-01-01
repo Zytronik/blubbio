@@ -34,7 +34,7 @@ export class PinnedBack {
       stageH: { _wide: 64 },
       bgImage: { _wide: 'linear-gradient(transparent, {colors.bg.canvas} 70%)' },
     }),
-    stage: css({ pos: { _wide: 'relative' }, stageW: { _wide: 1440 } }),
+    stage: css({ pos: { _wide: 'relative' }, w: { _wide: 'stageWidth' } }),
     link: css({ display: 'flex', rounded: 'full', bg: 'bg.canvas', pointerEvents: 'auto' }),
   };
 

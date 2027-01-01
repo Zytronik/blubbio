@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { SOLO_MODES, type SoloMode } from '@blubbio/shared';
+import { WHOLE_STAGE } from '../../core/galaxy/stage';
 import { css, cx } from 'styled-system/css';
 import { Galaxy, MULTI_PLACES, type PlanetName, type SkyBody } from '../../core/galaxy/galaxy';
 import { PLANET_COLORS, SWELLS_SOFTLY, TAKES_ITS_TIME } from '../../core/galaxy/galaxy-page';
@@ -14,7 +15,6 @@ import {
   HOME_SIZE,
   LAYERS,
   MENU_ORBITS,
-  ORBITS,
   PASSED_BUBBLES,
   PICKED_IN_A_GROUP,
   PLANET_SIZE,
@@ -28,7 +28,7 @@ import {
   placeOf,
   sceneOf,
 } from '../../core/galaxy/sky-map';
-import { Ball } from '../../ui/ball/ball';
+import { HomeGalaxy } from '../../ui/home-galaxy/home-galaxy';
 import { Planet } from '../planet/planet';
 import { SignalStation } from '../signal-station/signal-station';
 
@@ -58,10 +58,12 @@ const placed = css.raw(flight, {
 const stage = css.raw({
   pos: 'relative',
   flexShrink: '0',
-  stageW: { base: 390, _wide: 1440 },
-  stageH: { base: 844, _wide: 900 },
+  stageW: { base: 390 },
+  w: { _wide: 'stageWidth' },
+  stageH: { base: 844 },
+  h: { _wide: 'stage' },
 });
-const sceneAround = css.raw(placed, { stageW: 1440, stageH: 900 });
+const sceneAround = css.raw(placed, { w: 'stageWidth', h: 'stage' });
 const planet = css.raw(placed, {
   stageW: 200,
   stageH: 200,
@@ -121,7 +123,7 @@ function around(mode: SoloMode, degrees: number): Scene {
 @Component({
   selector: 'app-galaxy-sky',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Ball, Planet, SignalStation],
+  imports: [HomeGalaxy, Planet, SignalStation],
   template: `
     @let view = galaxy.sky();
     @let passing = galaxy.passing();
@@ -146,49 +148,9 @@ function around(mode: SoloMode, degrees: number): Scene {
           [class]="styles.stage + (galaxy.settled() ? '' : ' ' + swellsSoftly)"
           [style]="passing && flownPast[passing][view]"
         >
-          <div [class]="styles.horizon" [style.transform]="backdrops[view].horizon"></div>
-          <div [class]="styles.shown" [style]="layers.welcome[view]">
-            <svg viewBox="0 0 1440 900" [class]="styles.wide">
-              <ellipse
-                cx="720"
-                cy="1400"
-                rx="1150"
-                ry="550"
-                stroke-width="2"
-                [class]="styles.orbit"
-              />
-              @for (bubble of bubbles; track bubble.x) {
-                <circle
-                  [attr.cx]="bubble.x"
-                  [attr.cy]="bubble.y"
-                  [attr.r]="bubble.r"
-                  stroke-width="3"
-                  [class]="styles.bubble"
-                />
-              }
-            </svg>
-          </div>
-          <div [class]="styles.shown" [style]="layers.start[view]">
-            @for (system of orbits; track system.shape) {
-              <svg [attr.viewBox]="system.viewBox" [class]="styles[system.shape]">
-                <g [attr.transform]="'rotate(-10 ' + system.x + ' ' + system.y + ')'">
-                  @for (radius of system.radii; track radius) {
-                    <ellipse
-                      [attr.cx]="system.x"
-                      [attr.cy]="system.y"
-                      [attr.rx]="radius[0]"
-                      [attr.ry]="radius[1]"
-                      stroke-width="2"
-                      [class]="$first ? styles.orbit : styles.farOrbit"
-                    />
-                  }
-                </g>
-              </svg>
-            }
-          </div>
           @for (orbit of menuOrbits; track orbit) {
             <div [class]="styles.shown" [style]="orbit.layer[view]">
-              <svg viewBox="0 0 1440 900" [class]="styles.wide">
+              <svg [attr.viewBox]="wholeStage" [class]="styles.wide">
                 <ellipse
                   [attr.cx]="orbit.x"
                   [attr.cy]="orbit.y"
@@ -203,7 +165,7 @@ function around(mode: SoloMode, degrees: number): Scene {
           }
           @for (scene of orbitScenes; track scene) {
             <div [class]="styles.sceneAround" [style]="scene.at[view]">
-              <svg viewBox="0 0 1440 900" [class]="styles.scene">
+              <svg [attr.viewBox]="wholeStage" [class]="styles.scene">
                 <ellipse
                   [attr.cx]="scene.planet.x"
                   [attr.cy]="scene.planet.y"
@@ -220,7 +182,7 @@ function around(mode: SoloMode, degrees: number): Scene {
             </div>
           }
           <div [class]="styles.pull" [style]="blackHole.at[view]">
-            <svg viewBox="0 0 1440 900" [class]="styles.scene">
+            <svg [attr.viewBox]="wholeStage" [class]="styles.scene">
               @for (ring of rings; track ring) {
                 <ellipse
                   [attr.cx]="blackHole.planet.x"
@@ -238,9 +200,27 @@ function around(mode: SoloMode, degrees: number): Scene {
               <div [class]="styles.driftingBubble" [style]="bubble"></div>
             }
           </div>
+          <div [class]="styles.home" [style]="homeAt[view]">
+            <div [class]="styles.homeArrives">
+              <app-home-galaxy [named]="view !== 'welcome'" />
+            </div>
+          </div>
+          <div [class]="styles.shown" [style]="layers.welcome[view]">
+            <svg [attr.viewBox]="wholeStage" [class]="styles.wide">
+              @for (bubble of bubbles; track bubble.x) {
+                <circle
+                  [attr.cx]="bubble.x"
+                  [attr.cy]="bubble.y"
+                  [attr.r]="bubble.r"
+                  stroke-width="3"
+                  [class]="styles.bubble"
+                />
+              }
+            </svg>
+          </div>
           @for (group of constellations; track group.name) {
             <div [class]="group.view === view ? styles.shown : styles.hidden">
-              <svg viewBox="0 0 1440 900" [class]="styles.wide">
+              <svg [attr.viewBox]="wholeStage" [class]="styles.wide">
                 <g [attr.transform]="'translate(' + group.x + ' ' + group.y + ')'">
                   <polyline [attr.points]="group.line" [class]="styles.line" />
                   @for (star of group.stars; track star) {
@@ -263,26 +243,6 @@ function around(mode: SoloMode, degrees: number): Scene {
               </svg>
             </div>
           }
-          <div [class]="styles.home" [style]="homeAt[view]">
-            <div [class]="styles.homeBall">
-              <app-ball />
-              <svg
-                viewBox="0 0 100 100"
-                text-anchor="middle"
-                [class]="view === 'welcome' ? styles.shown : styles.hidden"
-              >
-                <text x="50" y="62" font-size="42" [class]="styles.logo">.io</text>
-              </svg>
-              <svg
-                viewBox="0 0 260 260"
-                text-anchor="middle"
-                [class]="view === 'welcome' ? styles.hidden : styles.shown"
-              >
-                <text x="130" y="140" font-size="66" [class]="styles.logo">blubb</text>
-                <text x="130" y="168" font-size="16" [class]="styles.logo">.io</text>
-              </svg>
-            </div>
-          </div>
           @for (body of bodies; track body) {
             @let picked = pickedBodies().includes(body);
             @let resting = body === 'ranked' && view === body;
@@ -364,11 +324,10 @@ export class GalaxySky {
       bottom: Math.max(...group.stars.map(([, y]) => y)),
     };
   });
-  protected readonly orbits = ORBITS;
   protected readonly bubbles = [
-    { x: 323, y: 403, r: 22 },
-    { x: 735, y: 345, r: 14 },
-    { x: 251, y: 261, r: 10 },
+    { x: 341, y: 403, r: 22 },
+    { x: 776, y: 345, r: 14 },
+    { x: 265, y: 261, r: 10 },
   ];
   protected readonly orbitScenes = [
     { ...around('sprint', -8), rx: 450, ry: 150, bubbles: PASSED_BUBBLES },
@@ -403,6 +362,7 @@ export class GalaxySky {
     survival: placeOf(BODIES.survival, PLANET_SIZE),
   };
 
+  protected readonly wholeStage = WHOLE_STAGE;
   protected readonly styles = {
     sky: css(sky),
     pinnedSky: css(sky, { pos: 'fixed' }),
@@ -422,16 +382,6 @@ export class GalaxySky {
     stationStage: css(stage),
     station: css(placed, { stageW: 160, stageH: 160 }),
     stationArrives: css({ w: 'full', h: 'full', animationStyle: 'pop', after: 520 }),
-    horizon: css(flight, {
-      pos: 'absolute',
-      stageX: { base: -785, _wide: -260 },
-      stageY: { base: 640, _wide: 560 },
-      stageW: 1960,
-      stageH: 1960,
-      rounded: 'full',
-      bg: 'sky.horizon',
-      animationStyle: 'ascend',
-    }),
     sceneAround: css(sceneAround),
     pull: cx(PLANET_COLORS.survival, css(sceneAround)),
     scene: css({ w: 'full', h: 'full', overflow: 'visible' }),
@@ -455,20 +405,12 @@ export class GalaxySky {
       h: 'full',
       overflow: 'visible',
     }),
-    narrow: css({
-      display: { base: 'block', _wide: 'none' },
-      w: 'full',
-      h: 'full',
-      overflow: 'visible',
-    }),
     orbit: css({ fill: 'none', stroke: 'sky.line', strokeDasharray: '6 6' }),
-    farOrbit: css({ fill: 'none', stroke: 'sky.faint', strokeDasharray: '6 6' }),
     bubble: css({ fill: 'sky.faint', stroke: 'sky.line' }),
     line: css({ fill: 'none', stroke: 'sky.line' }),
     spark: css({ fill: 'sky.spark' }),
     name: css({ fill: 'sky.name', textStyle: 'galaxy.star' }),
-    logo: css({ fill: 'sky.ink', textStyle: 'galaxy.logo' }),
-    home: css(placed, { stageW: 260, stageH: 260, color: 'sky.star' }),
+    home: css(placed, { stageW: 260, stageH: 260 }),
     bodies: {
       ranked: css(planet, RANKED),
       rooms: css(planet, ROOMS),
@@ -488,7 +430,7 @@ export class GalaxySky {
     roomsFloatStartsOver: css(planet, ROOMS, { animation: 'none' }),
     still: css({ w: 'full', h: 'full' }),
     pulsing: css({ w: 'full', h: 'full', animationStyle: 'pulse' }),
-    homeBall: css({ pos: 'relative', w: 'full', h: 'full', animationStyle: 'pop', after: 160 }),
+    homeArrives: css({ w: 'full', h: 'full', animationStyle: 'pop', after: 160 }),
     floating: {
       ranked: css(floating, { after: 280 }),
       rooms: css(floating, { after: 310 }),

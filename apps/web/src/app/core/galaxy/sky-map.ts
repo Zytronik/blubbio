@@ -1,4 +1,5 @@
 import type { LobbyMode, SoloMode } from '@blubbio/shared';
+import { STAGE } from '../../../../theme/screens';
 import type { PassingView, SkyBody, SkyView, Spot } from './galaxy';
 import { BADGE, BADGE_CLOSE_UP, SATELLITE, SATELLITE_CLOSE_UP } from './passing-spots';
 import { type Shape, type Stop, units } from './stage';
@@ -8,9 +9,9 @@ type MenuView = Exclude<SkyView, SoloMode | InMultiplayer>;
 type Spots = Readonly<Record<MenuView, Stop> & Partial<Record<SkyView, Stop>>>;
 
 export const CLOSE_UPS: Readonly<Record<SoloMode, Spot>> = {
-  sprint: { x: 120, y: 790, size: 640 },
-  highscore: { x: 330, y: 375, size: 260 },
-  survival: { x: 420, y: 500, size: 196 },
+  sprint: { x: 127, y: 790, size: 640 },
+  highscore: { x: 348, y: 375, size: 260 },
+  survival: { x: 443, y: 500, size: 196 },
 };
 export const PLANET_SIZE = 200;
 export const HOME_SIZE = 260;
@@ -20,16 +21,16 @@ type Bodies = Readonly<
     Record<SoloMode, Readonly<Record<Exclude<SkyView, InMultiplayer>, Stop>>>
 >;
 
-const ROOMS_CLUSTER: Spot = { x: 670, y: 540, size: 220 };
+const ROOMS_CLUSTER: Spot = { x: 707, y: 540, size: 220 };
 export const BODIES: Bodies = {
   ranked: {
     welcome: {
-      wide: { x: 715, y: 490, size: 150 },
+      wide: { x: 755, y: 490, size: 150 },
       narrow: { x: 335, y: 60, size: 74 },
     },
     start: {
-      wide: { x: 238, y: 244, size: 104 },
-      narrow: { x: 76, y: 262, size: 64 },
+      wide: { x: 191, y: 244, size: 104 },
+      narrow: { x: 76, y: 172, size: 64 },
     },
     solo: {
       wide: { x: -400, y: -300, size: 300 },
@@ -37,7 +38,7 @@ export const BODIES: Bodies = {
       gone: true,
     },
     multi: {
-      wide: { x: 240, y: 466, size: 250 },
+      wide: { x: 253, y: 466, size: 250 },
       narrow: { x: 112, y: 252, size: 108 },
     },
     rooms: {
@@ -46,18 +47,18 @@ export const BODIES: Bodies = {
       gone: true,
     },
     ranked: {
-      wide: { x: 500, y: 1655, size: 1760 },
+      wide: { x: 528, y: 1655, size: 1760 },
       narrow: { x: 330, y: 200, size: 110 },
     },
   },
   rooms: {
     welcome: {
-      wide: { x: 618, y: 398, size: 50 },
+      wide: { x: 652, y: 398, size: 50 },
       narrow: { x: 326, y: 134, size: 26 },
     },
     start: {
-      wide: { x: 366, y: 312, size: 100 },
-      narrow: { x: 134, y: 300, size: 60 },
+      wide: { x: 326, y: 312, size: 100 },
+      narrow: { x: 134, y: 210, size: 60 },
     },
     solo: {
       wide: { x: -260, y: -160, size: 220 },
@@ -74,19 +75,19 @@ export const BODIES: Bodies = {
       gone: true,
     },
     ranked: {
-      wide: { x: 1700, y: 900, size: 370 },
+      wide: { x: 1780, y: 900, size: 370 },
       narrow: { x: 560, y: 300, size: 120 },
       gone: true,
     },
   },
   config: {
     welcome: {
-      wide: { x: 1402, y: 540, size: 56 },
+      wide: { x: 1482, y: 540, size: 56 },
       narrow: { x: 345, y: 205, size: 30 },
     },
     start: {
-      wide: { x: 210, y: 530, size: 120 },
-      narrow: { x: 108, y: 448, size: 84 },
+      wide: { x: 162, y: 530, size: 120 },
+      narrow: { x: 108, y: 358, size: 84 },
     },
     solo: {
       wide: { x: -400, y: 560, size: 300 },
@@ -94,7 +95,7 @@ export const BODIES: Bodies = {
       gone: true,
     },
     multi: {
-      wide: { x: 60, y: 1240, size: 300 },
+      wide: { x: 63, y: 1240, size: 300 },
       narrow: { x: 90, y: 1000, size: 150 },
       gone: true,
     },
@@ -105,15 +106,15 @@ export const BODIES: Bodies = {
       narrow: { x: 30, y: 30, size: 17 },
     },
     start: {
-      wide: { x: 800, y: 488, size: 84 },
-      narrow: { x: 242, y: 258, size: 50 },
+      wide: { x: 889, y: 488, size: 84 },
+      narrow: { x: 242, y: 168, size: 50 },
     },
     solo: {
-      wide: { x: 190, y: 445, size: 220 },
+      wide: { x: 201, y: 445, size: 220 },
       narrow: { x: 84, y: 253, size: 96 },
     },
     multi: {
-      wide: { x: 1900, y: 1120, size: 220 },
+      wide: { x: 1980, y: 1120, size: 220 },
       narrow: { x: 560, y: 620, size: 96 },
       gone: true,
     },
@@ -138,20 +139,20 @@ export const BODIES: Bodies = {
       narrow: { x: 55, y: 26, size: 14 },
     },
     start: {
-      wide: { x: 914, y: 466, size: 70 },
-      narrow: { x: 306, y: 248, size: 40 },
+      wide: { x: 1010, y: 466, size: 70 },
+      narrow: { x: 306, y: 158, size: 40 },
     },
     solo: {
-      wide: { x: 480, y: 495, size: 190 },
+      wide: { x: 507, y: 495, size: 190 },
       narrow: { x: 205, y: 280, size: 84 },
     },
     multi: {
-      wide: { x: 2200, y: 1060, size: 190 },
+      wide: { x: 2280, y: 1060, size: 190 },
       narrow: { x: 680, y: 590, size: 84 },
       gone: true,
     },
     sprint: {
-      wide: { x: 1000, y: 1300, size: 500 },
+      wide: { x: 1056, y: 1300, size: 500 },
       narrow: { x: 420, y: 700, size: 220 },
       gone: true,
     },
@@ -171,25 +172,25 @@ export const BODIES: Bodies = {
       narrow: { x: 46, y: 49, size: 12 },
     },
     start: {
-      wide: { x: 874, y: 576, size: 62 },
-      narrow: { x: 284, y: 310, size: 36 },
+      wide: { x: 968, y: 576, size: 62 },
+      narrow: { x: 284, y: 220, size: 36 },
     },
     solo: {
-      wide: { x: 762, y: 550, size: 160 },
+      wide: { x: 804, y: 550, size: 160 },
       narrow: { x: 318, y: 268, size: 72 },
     },
     multi: {
-      wide: { x: 2080, y: 1360, size: 160 },
+      wide: { x: 2160, y: 1360, size: 160 },
       narrow: { x: 630, y: 740, size: 72 },
       gone: true,
     },
     sprint: {
-      wide: { x: 1700, y: 1000, size: 440 },
+      wide: { x: 1780, y: 1000, size: 440 },
       narrow: { x: 560, y: 520, size: 200 },
       gone: true,
     },
     highscore: {
-      wide: { x: 1300, y: 1200, size: 420 },
+      wide: { x: 1372, y: 1300, size: 420 },
       narrow: { x: 540, y: 420, size: 180 },
       gone: true,
     },
@@ -201,23 +202,23 @@ export const BODIES: Bodies = {
 };
 
 export const MULTIPLAYER: Readonly<Record<Shape, Spot>> = {
-  wide: { x: 294, y: 268, size: 184 },
-  narrow: { x: 98, y: 278, size: 96 },
+  wide: { x: 250, y: 268, size: 184 },
+  narrow: { x: 98, y: 188, size: 96 },
 };
 
 export const SINGLEPLAYER: Readonly<Record<Shape, Spot>> = {
-  wide: { x: 856, y: 520, size: 200 },
-  narrow: { x: 272, y: 278, size: 112 },
+  wide: { x: 949, y: 520, size: 200 },
+  narrow: { x: 272, y: 188, size: 112 },
 };
 
 export const HOME: Spots = {
   welcome: {
-    wide: { x: 144, y: 356, size: 74 },
-    narrow: { x: 48, y: 186, size: 44 },
+    wide: { x: 740, y: 1180, size: 960 },
+    narrow: { x: 60, y: 1275, size: 1400 },
   },
   start: {
-    wide: { x: 560, y: 470, size: 260 },
-    narrow: { x: 300, y: 453, size: 100 },
+    wide: { x: 591, y: 470, size: 260 },
+    narrow: { x: 300, y: 363, size: 100 },
   },
   solo: {
     wide: { x: -400, y: 300, size: 500 },
@@ -225,7 +226,7 @@ export const HOME: Spots = {
     gone: true,
   },
   multi: {
-    wide: { x: 1500, y: 1300, size: 500 },
+    wide: { x: 1580, y: 1300, size: 500 },
     narrow: { x: 560, y: 900, size: 200 },
     gone: true,
   },
@@ -233,90 +234,58 @@ export const HOME: Spots = {
 
 export const STATION_SIZE = 160;
 export const STATION: Stop = {
-  wide: { x: 250, y: 640, size: STATION_SIZE },
+  wide: { x: 264, y: 640, size: STATION_SIZE },
   narrow: { x: 314, y: 207, size: 62 },
 };
 
 export const STATION_NEAR_THE_WINDOW: Stop = {
-  wide: { x: 1010, y: 825, size: 24 },
+  wide: { x: 1066, y: 825, size: 24 },
   narrow: { x: 290, y: 180, size: 14 },
 };
 
 export const STATION_FROM_AFAR: Readonly<Record<SkyView, Stop>> = {
   welcome: {
-    wide: { x: 1150, y: 640, size: 24 },
+    wide: { x: 1214, y: 640, size: 24 },
     narrow: { x: 225, y: 500, size: 14 },
     gone: true,
   },
   start: {
-    wide: { x: 1150, y: 640, size: 24 },
-    narrow: { x: 225, y: 500, size: 14 },
+    wide: { x: 1214, y: 640, size: 24 },
+    narrow: { x: 232, y: 448, size: 14 },
   },
   solo: {
-    wide: { x: 1000, y: 720, size: 24 },
+    wide: { x: 1056, y: 720, size: 24 },
     narrow: { x: 351, y: 175, size: 14 },
   },
   multi: {
-    wide: { x: 1000, y: 700, size: 24 },
+    wide: { x: 1056, y: 700, size: 24 },
     narrow: { x: 345, y: 175, size: 14 },
   },
   rooms: {
-    wide: { x: 1120, y: 730, size: 24 },
+    wide: { x: 1182, y: 730, size: 24 },
     narrow: { x: 312, y: 143, size: 14 },
   },
   room: {
-    wide: { x: 905, y: 610, size: 24 },
+    wide: { x: 955, y: 610, size: 24 },
     narrow: { x: 355, y: 228, size: 14 },
   },
   ranked: {
-    wide: { x: 600, y: 590, size: 24 },
+    wide: { x: 633, y: 590, size: 24 },
     narrow: { x: 335, y: 125, size: 14 },
   },
   sprint: {
-    wide: { x: 560, y: 420, size: 24 },
+    wide: { x: 591, y: 420, size: 24 },
     narrow: { x: 320, y: 190, size: 14 },
   },
   highscore: {
-    wide: { x: 690, y: 600, size: 24 },
+    wide: { x: 728, y: 600, size: 24 },
     narrow: { x: 335, y: 125, size: 14 },
   },
   survival: {
-    wide: { x: 740, y: 130, size: 24 },
+    wide: { x: 781, y: 130, size: 24 },
     narrow: { x: 290, y: 118, size: 14 },
   },
 };
-
-interface Orbits {
-  shape: Shape;
-  viewBox: string;
-  x: number;
-  y: number;
-  radii: readonly (readonly [number, number])[];
-}
-
-export const ORBITS: readonly Orbits[] = [
-  {
-    shape: 'wide',
-    viewBox: '0 0 1440 900',
-    x: HOME.start.wide.x,
-    y: HOME.start.wide.y,
-    radii: [
-      [380, 230],
-      [580, 360],
-      [780, 490],
-    ],
-  },
-  {
-    shape: 'narrow',
-    viewBox: '0 0 390 844',
-    x: 195,
-    y: 328,
-    radii: [
-      [160, 110],
-      [250, 180],
-    ],
-  },
-];
 
 function isInMultiplayer(view: SkyView): view is InMultiplayer {
   return view === 'rooms' || view === 'room' || view === 'ranked';
@@ -340,55 +309,45 @@ function perView<T>(at: (view: SkyView) => T): Readonly<Record<SkyView, T>> {
 interface Backdrop {
   farStars: string;
   nearStars: string;
-  horizon: string;
 }
 
 export const BACKDROPS: Readonly<Record<SkyView, Backdrop>> = {
-  welcome: { farStars: 'scale(1.1)', nearStars: 'scale(1.2)', horizon: 'none' },
+  welcome: { farStars: 'scale(1.1)', nearStars: 'scale(1.2)' },
   start: {
     farStars: 'translate(-2%, -3%) scale(1.16)',
     nearStars: 'translate(-6%, -9%) scale(1.45)',
-    horizon: 'translateY(25%)',
   },
   solo: {
     farStars: 'translate(-4%, -6%) scale(1.4)',
     nearStars: 'translate(-10%, -20%) scale(2.2)',
-    horizon: 'translateY(60%)',
   },
   multi: {
     farStars: 'translate(4%, 5%) scale(1.4)',
     nearStars: 'translate(12%, 16%) scale(2.2)',
-    horizon: 'translateY(60%)',
   },
   rooms: {
     farStars: 'translate(2%, 3%) scale(1.7)',
     nearStars: 'translate(6%, 8%) scale(3)',
-    horizon: 'translateY(400%)',
   },
   room: {
     farStars: 'translate(1%, 2%) scale(2.1)',
     nearStars: 'translate(3%, 4%) scale(4)',
-    horizon: 'translateY(400%)',
   },
   ranked: {
     farStars: 'translate(4%, -4%) scale(1.7)',
     nearStars: 'translate(12%, -10%) scale(3)',
-    horizon: 'translateY(100%)',
   },
   sprint: {
     farStars: 'translate(-2%, -10%) scale(1.7)',
     nearStars: 'translate(-6%, -30%) scale(3)',
-    horizon: 'translateY(100%)',
   },
   highscore: {
     farStars: 'translate(2%, -4%) scale(1.7)',
     nearStars: 'translate(6%, -12%) scale(3)',
-    horizon: 'translateY(100%)',
   },
   survival: {
     farStars: 'translate(4%, -8%) scale(1.7)',
     nearStars: 'translate(10%, -25%) scale(3)',
-    horizon: 'translateY(100%)',
   },
 };
 
@@ -409,30 +368,28 @@ function layerOf(
   );
 }
 
-const zoomedAt = (x: number, y: number, scale: number): string =>
-  `translate(${(1 - scale) * (x - 50)}%, ${(1 - scale) * (y - 50)}%) scale(${scale})`;
+function zoomedAt({ x, y }: Spot, scale: number): string {
+  const moved = (at: number, length: number): number => 100 * (1 - scale) * (at / length - 0.5);
+  return `translate(${moved(x, STAGE.width)}%, ${moved(y, STAGE.height)}%) scale(${scale})`;
+}
 
 export const LAYERS = {
   welcome: layerOf('welcome', 'translateY(30%) scale(1.4)'),
-  start: layerOf('start', zoomedAt(57, 58, 4), {
-    welcome: 'scale(0.4)',
-    multi: zoomedAt(20, 29, 4),
-  }),
-  solo: layerOf('solo', zoomedAt(57, 58, 0.2), {
+  solo: layerOf('solo', zoomedAt(SINGLEPLAYER.wide, 0.2), {
     sprint: 'translate(13%, 12%) scale(2)',
     highscore: 'translate(-17%, -20%) scale(2)',
     survival: 'translate(-31%, -8%) scale(2)',
   }),
-  multi: layerOf('multi', zoomedAt(20, 29, 0.2), {
-    rooms: zoomedAt(46.5, 60, 4),
-    room: zoomedAt(46.5, 60, 4),
-    ranked: zoomedAt(16.7, 51.8, 2),
+  multi: layerOf('multi', zoomedAt(MULTIPLAYER.wide, 0.2), {
+    rooms: zoomedAt(ROOMS_CLUSTER, 4),
+    room: zoomedAt(ROOMS_CLUSTER, 4),
+    ranked: zoomedAt(BODIES.ranked.multi.wide, 2),
   }),
 } as const;
 
 export const MENU_ORBITS = [
-  { layer: LAYERS.solo, x: 400, y: 520, rx: 750, ry: 260, tilt: -18 },
-  { layer: LAYERS.multi, x: 450, y: 490, rx: 700, ry: 250, tilt: 12 },
+  { layer: LAYERS.solo, x: 422, y: 520, rx: 750, ry: 260, tilt: -18 },
+  { layer: LAYERS.multi, x: 475, y: 490, rx: 700, ry: 250, tilt: 12 },
 ] as const;
 
 export function fitted(text: string, size: { largest: number; wholeLine: number }): number {
@@ -532,23 +489,23 @@ const drifting = (bubbles: readonly (Spot & { time: number })[]): readonly Drift
   }));
 
 export const PASSED_BUBBLES = drifting([
-  { x: 700, y: 470, size: 34, time: 18 },
-  { x: 650, y: 520, size: 18, time: 14 },
+  { x: 739, y: 470, size: 34, time: 18 },
+  { x: 686, y: 520, size: 18, time: 14 },
 ]);
 
 export const FLUNG_BUBBLES = drifting([
-  { x: 575, y: 180, size: 30, time: 16 },
-  { x: 625, y: 250, size: 16, time: 12 },
-  { x: 96, y: 540, size: 22, time: 19 },
+  { x: 607, y: 180, size: 30, time: 16 },
+  { x: 660, y: 250, size: 16, time: 12 },
+  { x: 101, y: 540, size: 22, time: 19 },
 ]);
 
 export const PULLED_BUBBLES = drifting([
-  { x: 140, y: 300, size: 34, time: 18 },
-  { x: 640, y: 330, size: 26, time: 15 },
-  { x: 210, y: 640, size: 22, time: 21 },
-  { x: 600, y: 640, size: 40, time: 17 },
-  { x: 720, y: 500, size: 18, time: 13 },
-  { x: 90, y: 480, size: 16, time: 19 },
+  { x: 148, y: 300, size: 34, time: 18 },
+  { x: 676, y: 330, size: 26, time: 15 },
+  { x: 222, y: 640, size: 22, time: 21 },
+  { x: 633, y: 640, size: 40, time: 17 },
+  { x: 760, y: 500, size: 18, time: 13 },
+  { x: 95, y: 480, size: 16, time: 19 },
 ]);
 
 type ScenePlace = Place & { transformOrigin: string };
@@ -620,7 +577,7 @@ export const CONSTELLATIONS: readonly Constellation[] = [
   {
     name: 'The cannon',
     view: 'welcome',
-    x: 620,
+    x: 654,
     y: 50,
     stars: [
       [0, 57],
@@ -634,7 +591,7 @@ export const CONSTELLATIONS: readonly Constellation[] = [
   {
     name: 'Bubble cluster',
     view: 'start',
-    x: 530,
+    x: 559,
     y: 660,
     stars: [
       [17, 0],
@@ -649,7 +606,7 @@ export const CONSTELLATIONS: readonly Constellation[] = [
   {
     name: 'Rainbow arc',
     view: 'start',
-    x: 770,
+    x: 813,
     y: 42,
     stars: [
       [2, 58],
@@ -664,7 +621,7 @@ export const CONSTELLATIONS: readonly Constellation[] = [
   {
     name: 'The combo',
     view: 'solo',
-    x: 80,
+    x: 84,
     y: 770,
     stars: [
       [0, 40],
@@ -678,7 +635,7 @@ export const CONSTELLATIONS: readonly Constellation[] = [
   {
     name: 'The duel',
     view: 'multi',
-    x: 90,
+    x: 95,
     y: 770,
     stars: [
       [0, 0],
@@ -692,7 +649,7 @@ export const CONSTELLATIONS: readonly Constellation[] = [
   {
     name: 'The crown',
     view: 'ranked',
-    x: 644,
+    x: 680,
     y: 84,
     stars: [
       [0, 8],
@@ -708,7 +665,7 @@ export const CONSTELLATIONS: readonly Constellation[] = [
   {
     name: 'Bounce',
     view: 'sprint',
-    x: 610,
+    x: 644,
     y: 210,
     stars: [
       [60, 62],
@@ -720,7 +677,7 @@ export const CONSTELLATIONS: readonly Constellation[] = [
   {
     name: 'The hourglass',
     view: 'highscore',
-    x: 640,
+    x: 676,
     y: 330,
     stars: [
       [0, 0],

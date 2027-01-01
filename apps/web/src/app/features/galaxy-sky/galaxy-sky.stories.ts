@@ -179,6 +179,27 @@ export const TheFlight: Story = {
     await expect([...canvasElement.querySelectorAll('app-planet')]).toEqual(planets);
   },
 };
+export const TheHorizonFliesIntoTheMiddle: Story = {
+  decorators: [showing('welcome')],
+  play: async ({ canvasElement }) => {
+    const home = canvasElement.querySelector('app-home-galaxy')!;
+    const bubble = home.getBoundingClientRect();
+    await expect(bubble.width).toBeGreaterThan(window.innerWidth / 2);
+    await expect(bubble.top).toBeGreaterThan(window.innerHeight / 2);
+    await expect(bubble.bottom).toBeGreaterThan(window.innerHeight);
+    galaxy?.show('start');
+    await waitFor(
+      async () => {
+        const { top, bottom, width } = home.getBoundingClientRect();
+        await expect(width).toBeLessThan(window.innerWidth / 4);
+        await expect(top).toBeGreaterThan(0);
+        await expect(bottom).toBeLessThan(window.innerHeight);
+      },
+      { timeout: 3000 },
+    );
+    await expect(canvasElement.querySelector('app-home-galaxy')).toBe(home);
+  },
+};
 export const FlyPastIntoTheProfile: Story = {
   decorators: [showing('start')],
   play: ({ canvasElement }) => flyPastAndBack(canvasElement, 'start'),

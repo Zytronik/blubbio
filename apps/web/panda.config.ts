@@ -100,7 +100,6 @@ export default defineConfig({
       },
       toastIn: { from: { opacity: '0', translate: '0 24px', scale: '0.9' } },
       rise: { from: { opacity: '0', translate: '0 24px' } },
-      ascend: { from: { translate: '0 12%' } },
       pop: { from: { opacity: '0', scale: '0.8' } },
       untouchable: { '0%, 99%': { pointerEvents: 'none' } },
       glideIn: { from: { opacity: '0', translate: '48px 0' } },

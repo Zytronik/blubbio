@@ -10,6 +10,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   AFTER_THE_FLIGHT,
   GALAXY_PAGE,
+  IN_A_LOW_WINDOW,
   expectOnTheStage,
   inTheGalaxy,
 } from '../../../stories/galaxy';
@@ -203,6 +204,10 @@ export const InsideTheDesktopApp: Story = {
     await expect(canvas.getByRole('link', { name: 'Desktop app' })).toBe(satellite);
     await expect(onScreen(planet).size).toBeCloseTo(atHome.size, 0);
   },
+};
+export const InsideTheDesktopAppInALowWindow: Story = {
+  ...InsideTheDesktopApp,
+  globals: IN_A_LOW_WINDOW,
 };
 export const InsideTheDesktopAppOnAnUnknownComputer: Story = {
   decorators: on(null, 'download'),

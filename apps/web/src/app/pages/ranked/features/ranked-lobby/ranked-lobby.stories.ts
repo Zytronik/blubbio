@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, fireEvent, userEvent, waitFor } from 'storybook/test';
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { failsOnce, startOver } from '../../../../../stories/fails-once';
 import {
   GALAXY_PAGE,
@@ -240,7 +240,13 @@ export const InALowWindow: Story = {
 export const OnATabletSideways: Story = {
   globals: ON_A_TABLET_SIDEWAYS,
   decorators: lobby(),
-  play: showsEveryRun('Best players', 11),
+  play: async (context) => {
+    await showsEveryRun('Best players', 11)(context);
+    const list = within(context.canvasElement).getByRole('list', { name: 'Best players' });
+    const names = within(list).getAllByRole('link');
+    const cut = names.filter(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth + 1);
+    for (const { clientWidth } of cut) await expect(clientWidth).toBeGreaterThan(120);
+  },
 };
 export const OnATabletWithoutAKeyboard: Story = {
   globals: ON_A_TABLET,

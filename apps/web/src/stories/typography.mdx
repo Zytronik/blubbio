@@ -3,6 +3,7 @@ import { css } from 'styled-system/css';
 import { token } from 'styled-system/tokens';
 import { textStyles } from '../../theme/text-styles';
 import { INK, Item, LINE, Panel, PINK, STAR, TEAL, YELLOW } from './drawing';
+import { STAGE } from '../../theme/screens';
 
 <Meta title="Foundations/Typography" />
 
@@ -68,7 +69,7 @@ export const Screen = ({ name, height = 760, children }) => (
         '--stage': '1px',
         zoom: 0.64,
         position: 'relative',
-        width: '1440px',
+        width: `${STAGE.width}px`,
         height: `${height}px`,
         borderRadius: '24px',
         outline: `3px solid ${LINE}`,
@@ -226,8 +227,6 @@ A yellow tag is the name to use: `textStyle: 'galaxy.page'`.
     </Card>
   </Screen>
   <Screen name="Start menu" height={620}>
-    <Said name="galaxy.overline" words="Good evening, nova" at={[70, 60]} />
-    <Said name="galaxy.title" words="where to?" at={[70, 100]} />
     <Said
       name="galaxy.star"
       words="The cannon"
@@ -236,13 +235,13 @@ A yellow tag is the name to use: `textStyle: 'galaxy.page'`.
     />
     <Disc x={260} y={400} size={200} color={PINK} />
     <Said name="galaxy.planet" words="Multiplayer" at={[260, 520]} under />
-    <Disc x={690} y={370} size={210} color={STAR}>
-      <Text name="galaxy.logo" style={{ fontSize: '60px', color: INK }}>
+    <Disc x={690} y={370} size={210} color="var(--colors-sky-core)">
+      <Text name="galaxy.logo" style={{ fontSize: '60px', color: STAR }}>
         blubb
       </Text>
       <Tag name="galaxy.logo" />
     </Disc>
-    <Card x={900} y={190} width={460}>
+    <Card x={1000} y={190} width={460}>
       <Said name="galaxy.card" words="Multiplayer" />
       <Said name="galaxy.lead" words="Ranked, and rooms." />
     </Card>
@@ -256,7 +255,7 @@ A yellow tag is the name to use: `textStyle: 'galaxy.page'`.
     <Said name="galaxy.mode" words="survival" at={[70, 118]} />
     <Said name="galaxy.intro" words="Rows push in faster and faster." at={[70, 270]} />
     <Said name="galaxy.title" words="play" at={[70, 420]} />
-    <div style={{ position: 'absolute', left: '780px', top: '120px', width: '580px' }}>
+    <div style={{ position: 'absolute', left: '860px', top: '120px', width: '580px' }}>
       <div style={{ paddingBottom: '24px' }}>
         <Said name="galaxy.section" words="Deepest runs" />
       </div>

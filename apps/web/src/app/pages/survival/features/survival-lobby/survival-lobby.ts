@@ -56,7 +56,7 @@ export class SurvivalLobby {
       flexDir: 'column',
       stageGap: { base: 32, _wide: 30 },
       pos: { _wide: 'absolute' },
-      stageX: { _wide: 860 },
+      end: { _wide: 'contentEnd' },
       insetBlockStart: { _wide: 'pickedCardTop' },
       insetBlockEnd: { _wide: 'aboveKeyHints' },
       stageW: { _wide: 520 },

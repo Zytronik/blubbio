@@ -80,6 +80,22 @@ import { INK, Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawi
       rooms
     </span>
   </Item>
+  <Item name="overStars" note="text on the galaxy">
+    <span
+      className={css({ layerStyle: 'overStars' })}
+      style={{
+        padding: '16px 20px',
+        borderRadius: '16px',
+        background:
+          'radial-gradient(circle at 90% 74%, var(--colors-sky-star) 5px, transparent 6px), var(--colors-sky-rim)',
+        fontFamily: 'var(--fonts-display)',
+        fontSize: '32px',
+        fontWeight: 800,
+      }}
+    >
+      Ranked
+    </span>
+  </Item>
   <Item name="wordmark" note="the logo">
     <span
       style={{

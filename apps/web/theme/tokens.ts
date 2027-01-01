@@ -1,5 +1,6 @@
 import { defineTokens } from '@pandacss/dev';
 import { FLIGHT_MS, PICK_MS } from './durations';
+import { STAGE } from './screens';
 
 export const tokens = defineTokens({
   colors: {
@@ -23,6 +24,7 @@ export const tokens = defineTokens({
       800: { value: '#1b1f45' },
       700: { value: '#2b3066' },
     },
+    violet: { 900: { value: '#241e55' }, 500: { value: '#6a5fc0' } },
     paper: {
       50: { value: '#f4f1ea' },
       100: { value: '#e4dfd3' },
@@ -86,7 +88,8 @@ export const tokens = defineTokens({
   sizes: {
     full: { value: '100%' },
     screen: { value: '100dvh' },
-    stage: { value: 'calc(var(--stage) * 900)' },
+    stage: { value: `calc(var(--stage) * ${STAGE.height})` },
+    stageWidth: { value: `calc(var(--stage) * ${STAGE.width})` },
     control: { value: '44px' },
     controlSm: { value: '32px' },
     spinner: { value: '16px' },

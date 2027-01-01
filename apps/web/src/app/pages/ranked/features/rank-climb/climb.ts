@@ -1,5 +1,5 @@
 import { RANKS } from '@blubbio/shared';
-import { units } from '../../../../core/galaxy/stage';
+import { WHOLE_STAGE, units } from '../../../../core/galaxy/stage';
 
 interface Spot {
   x: number;
@@ -21,10 +21,10 @@ interface Point extends Spot {
 }
 
 const WIDE: Path = {
-  viewBox: '0 0 1440 900',
+  viewBox: WHOLE_STAGE,
   from: { x: 100, y: 596 },
-  bend: { x: 440, y: 590 },
-  to: { x: 650, y: 262 },
+  bend: { x: 464, y: 590 },
+  to: { x: 686, y: 262 },
   swing: { first: 20, growth: 2 },
   smallest: 38,
   growth: 1.1,

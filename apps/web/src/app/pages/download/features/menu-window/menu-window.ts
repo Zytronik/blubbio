@@ -1,20 +1,26 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { css } from 'styled-system/css';
 import type { SkyBody } from '../../../../core/galaxy/galaxy';
+import { HomeGalaxy } from '../../../../ui/home-galaxy/home-galaxy';
 import { Planet } from '../../../../features/planet/planet';
-import { Ball } from '../../../../ui/ball/ball';
 
 const WIDTH = 760;
 const HEIGHT = 500;
+const BAR = 54;
+const STROKE = 5;
+const CORNER = 28;
+const EDGE = STROKE / 2;
+const across = (units: number): string => `${(100 * units) / WIDTH}%`;
+const down = (units: number): string => `${(100 * units) / HEIGHT}%`;
 
 type Place = Readonly<Record<'left' | 'top' | 'width' | 'height', string>>;
 
 function placed(x: number, y: number, size: number): Place {
   return {
-    left: `${(100 * x) / WIDTH}%`,
-    top: `${(100 * y) / HEIGHT}%`,
-    width: `${(100 * size) / WIDTH}%`,
-    height: `${(100 * size) / HEIGHT}%`,
+    left: across(x),
+    top: down(y),
+    width: across(size),
+    height: down(size),
   };
 }
 
@@ -28,7 +34,7 @@ const PLANETS: readonly { name: SkyBody; place: Place }[] = [
 @Component({
   selector: 'app-menu-window',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Ball, Planet],
+  imports: [HomeGalaxy, Planet],
   host: {
     role: 'img',
     'aria-label': 'The Start menu of blubb.io in its own window',
@@ -37,24 +43,24 @@ const PLANETS: readonly { name: SkyBody; place: Place }[] = [
   },
   template: `
     <svg [attr.viewBox]="box" [class]="styles.layer">
-      <rect x="14" y="14" width="100%" height="100%" rx="28" [class]="styles.shadow" />
-      <rect width="100%" height="100%" rx="28" stroke-width="5" [class]="styles.frame" />
-      <path d="M3 54H757" stroke-width="5" [class]="styles.frame" />
+      <rect x="14" y="14" width="100%" height="100%" [attr.rx]="corner" [class]="styles.shadow" />
+      <rect
+        width="100%"
+        height="100%"
+        [attr.rx]="corner"
+        [attr.stroke-width]="stroke"
+        [class]="styles.frame"
+      />
+      <path [attr.d]="barEnd" [attr.stroke-width]="stroke" [class]="styles.frame" />
       <circle cx="34" cy="29" r="8" [class]="styles.close" />
       <circle cx="60" cy="29" r="8" [class]="styles.minimize" />
       <circle cx="86" cy="29" r="8" [class]="styles.maximize" />
       <text x="380" y="36" text-anchor="middle" font-size="18" [class]="styles.name">blubb.io</text>
-      <g stroke-width="2" stroke-dasharray="6 6" [class]="styles.orbits">
-        <ellipse cx="330" cy="290" rx="240" ry="130" transform="rotate(-8 330 290)" />
-        <path d="M40 440Q330 540 720 330" />
-      </g>
     </svg>
-    <div [class]="styles.home" [style]="home">
-      <app-ball>
-        <svg:text x="46" y="62" text-anchor="middle" font-size="31" [class]="styles.logo">
-          blubb
-        </svg:text>
-      </app-ball>
+    <div [class]="styles.inside" [style.clip-path]="insideTheFrame">
+      <div [class]="styles.home" [style]="home">
+        <app-home-galaxy />
+      </div>
     </div>
     @for (planet of planets; track planet.name) {
       <div [class]="styles.planet" [style]="planet.place">
@@ -77,6 +83,10 @@ const PLANETS: readonly { name: SkyBody; place: Place }[] = [
 })
 export class MenuWindow {
   protected readonly box = `0 0 ${WIDTH} ${HEIGHT}`;
+  protected readonly corner = CORNER;
+  protected readonly stroke = STROKE;
+  protected readonly barEnd = `M0 ${BAR}H${WIDTH}`;
+  protected readonly insideTheFrame = `inset(${down(BAR + EDGE)} ${across(EDGE)} ${down(EDGE)} round 0 0 ${across(CORNER - EDGE)} ${across(CORNER - EDGE)} / 0 0 ${down(CORNER - EDGE)} ${down(CORNER - EDGE)})`;
   protected readonly shape = `${WIDTH} / ${HEIGHT}`;
   protected readonly planets = PLANETS;
   protected readonly home = placed(252, 206, 160);
@@ -90,8 +100,11 @@ export class MenuWindow {
     minimize: css({ fill: 'mode.config' }),
     maximize: css({ fill: 'mode.singleplayer' }),
     name: css({ textStyle: 'galaxy.logo', fill: 'sky.star' }),
-    orbits: css({ fill: 'none', stroke: 'sky.line' }),
-    home: css({ pos: 'absolute', color: 'sky.star' }),
+    inside: css({
+      pos: 'absolute',
+      inset: '0',
+    }),
+    home: css({ pos: 'absolute' }),
     planet: css({ pos: 'absolute' }),
     logo: css({ textStyle: 'galaxy.logo', fill: 'sky.ink' }),
     pink: css({ fill: 'mode.multiplayer' }),

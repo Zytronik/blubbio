@@ -26,7 +26,7 @@ import { TryAgain } from '../../../../ui/try-again/try-again';
 type Row = Omit<RankedLeaderboardEntry, 'player'> & { username: string };
 
 const average = css.raw(detail, {
-  display: { base: 'none', _wide: 'block' },
+  display: { base: 'none', _roomyList: 'block' },
   textAlign: 'end',
 });
 

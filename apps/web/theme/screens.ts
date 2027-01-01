@@ -1,3 +1,5 @@
+export const STAGE = { width: 1520, height: 900 } as const;
+
 export const SCREEN_LIMITS = {
   wideWidth: 1024,
   wideHeight: 600,

@@ -1,4 +1,5 @@
 import { defineGlobalStyles } from '@pandacss/dev';
+import { STAGE } from './screens';
 
 export const globalCss = defineGlobalStyles({
   html: {
@@ -6,7 +7,7 @@ export const globalCss = defineGlobalStyles({
     bg: 'bg.canvas',
     '--stage': 'min(100vw / 390, 1.3px)',
     sm: { '--stage': 'clamp(0.82px, 100svh / 1000, 1.5px)' },
-    _wide: { '--stage': 'min(100vw / 1440, 100dvh / 900)' },
+    _wide: { '--stage': `min(100vw / ${STAGE.width}, 100dvh / ${STAGE.height})` },
   },
   'html, body': {
     color: 'fg.default',

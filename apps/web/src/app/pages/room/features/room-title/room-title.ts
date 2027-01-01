@@ -67,7 +67,7 @@ export class RoomTitle {
       pos: { _wide: 'absolute' },
       stageX: { _wide: 60 },
       insetBlockStart: { _wide: 'modeTitleTop' },
-      stageW: { _wide: 880 },
+      stageW: { _wide: 920 },
       transform: { base: 'rotate(-2deg)', _wide: 'rotate(-4deg)' },
       transformOrigin: 'top left',
       animationStyle: 'rise',

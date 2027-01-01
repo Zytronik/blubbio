@@ -40,6 +40,7 @@ const label = css.raw({
   stagePt: 12,
   whiteSpace: 'nowrap',
   textStyle: 'galaxy.planet',
+  layerStyle: 'overStars',
   transform: 'scale(0.8)',
   transformOrigin: 'top',
   transitionProperty: 'transform',

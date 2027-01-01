@@ -94,7 +94,7 @@ export const NamesWaitForTheirPlanetsOnTheWayBack: Story = {
   play: async ({ canvas }) => {
     const waits = async (name: string): Promise<number> =>
       parseFloat(getComputedStyle(await canvas.findByRole('link', { name })).animationDelay);
-    const heading = await canvas.findByRole('heading', { name: 'where to?' });
+    const heading = await canvas.findByRole('heading', { name: 'Start menu' });
     await expect(getComputedStyle(heading).getPropertyValue('--longest-wait')).toBe('180ms');
     for (const name of ['Multiplayer', 'Singleplayer', 'Configuration']) {
       await expect(await waits(name)).toBeGreaterThan(0.4);
@@ -225,12 +225,13 @@ export const OnAPhone: Story = {
   globals: ON_A_PHONE,
   decorators: [storyApp({ session: 'guest' })],
   play: async ({ canvas }) => {
-    const hello = await canvas.findByText(/^Good /);
-    const account = canvas.getByRole('button', { name: 'make an account' });
-    await Promise.all(
-      (hello.parentElement ?? hello).getAnimations().map(({ finished }) => finished),
+    const links = await Promise.all(
+      ['Multiplayer', 'Singleplayer', 'Configuration'].map((name) =>
+        canvas.findByRole('link', { name }),
+      ),
     );
-    await expect(smallestGap([hello, account])).toBeGreaterThanOrEqual(12);
+    const account = canvas.getByRole('button', { name: 'make an account' });
+    await expect(links.every((link) => smallestGap([account, link]) >= 12)).toBe(true);
   },
 };
 export const AdminOnAPhone: Story = {

@@ -1,6 +1,7 @@
+import { STAGE } from '../../../../theme/screens';
 import type { Spot } from './galaxy';
 
-export const STAGE = { width: 1440, height: 900 } as const;
+export const WHOLE_STAGE = `0 0 ${STAGE.width} ${STAGE.height}`;
 
 export type Shape = 'wide' | 'narrow';
 export type Stop = Readonly<Record<Shape, Spot>> & { gone?: true };

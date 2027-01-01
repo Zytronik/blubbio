@@ -56,7 +56,7 @@ const MORE = {
   way: 1,
   label: 'More rooms',
   triangle: 'M12 7v26L32 20z',
-  place: css(turn, { gridColumn: '3', gridRow: '1', stageX: { _wide: 912 } }),
+  place: css(turn, { gridColumn: '3', gridRow: '1', stageX: { _wide: 992 } }),
 } as const;
 
 @Component({
@@ -131,7 +131,7 @@ export class RoomPages {
       justifyContent: 'center',
       gap: '8',
       pos: { _wide: 'absolute' },
-      stageX: { _wide: 260 },
+      stageX: { _wide: 300 },
       stageW: { _wide: 500 },
       insetBlockEnd: { _wide: '32' },
       h: 'control',

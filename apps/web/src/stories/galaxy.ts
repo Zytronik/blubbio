@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor } from 'storybook/test';
 import { css } from 'styled-system/css';
 import { FLIGHT_MS } from '../../theme/durations';
 import { type Spot, onScreen } from '../app/core/galaxy/galaxy';
-import { STAGE } from '../app/core/galaxy/stage';
+import { STAGE } from '../../theme/screens';
 import { GalaxyLinks } from '../app/features/galaxy-links/galaxy-links';
 import { GalaxySky } from '../app/features/galaxy-sky/galaxy-sky';
 import { PlayerBadge } from '../app/features/player-badge/player-badge';
