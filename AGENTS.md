@@ -87,7 +87,7 @@ Root: `npm run dev` (migrates first), `build`, `typecheck`, `test`, `lint`, `lin
   Their site is `WEB_URL`'s host, so not preview URLs. The challenge travels in a signed token, so
   the API keeps no state. A password stays required.
 - Guards: `@SignedIn()`, `@UsersOnly()`, `@AdminOnly()`, each with its Swagger responses;
-  `@CurrentUser()`. Web: `sessionGuard`, `adminGuard`.
+  `@CurrentUser()`. Web: `sessionGuard`, `adminGuard`, `restoresSession` (session optional).
 
 ## Admin
 
@@ -208,7 +208,7 @@ src/database/migrations/<Name>`, then list it in `ALL_MIGRATIONS`), snake_case n
 
 - Standalone, `OnPush`, signals, `inject()`, `@if` / `@for`. Panda: styles in the class, bound with
   `[class]`; static style objects, recipe variants up front. Semantic color tokens only, no margins.
-- Pages move one by one to the galaxy look (`data-galaxy`; so far up to `/rooms/:id`, `/multi/ranked`, `/u/:username`, `/notifications`): `docs/web.md`.
+- Pages move one by one to the galaxy look (`data-galaxy`; so far up to `/rooms/:id`, `/multi/ranked`, `/u/:username`, `/notifications`, `/download`): `docs/web.md`.
 - Folders in `src/app`, mirrored by Storybook's sidebar: `pages/<page>/` (the page and what only it
   uses), `features/<name>/` (used by two or more pages), `ui/<name>/` (used by two or more
   features or pages; renders no other component), `core/` (services, stores, guards, helpers).

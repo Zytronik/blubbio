@@ -14,6 +14,7 @@ import { isDesktopApp } from '../../core/desktop/desktop-app';
 import {
   GALAXY_PAGE_STYLES,
   PAGE_TITLE,
+  TAKES_ITS_TIME,
   PAPER_CARD,
   PLANET_COLORS,
 } from '../../core/galaxy/galaxy-page';
@@ -159,7 +160,10 @@ export class StartMenuPage {
     greeting: css(PAGE_TITLE, { transform: { _wide: 'rotate(-6deg)' } }),
     hello: css({ textStyle: 'galaxy.overline', layerStyle: 'muted' }),
     title: css({ textStyle: 'galaxy.title' }),
-    planets: css({ display: 'block', stageH: { base: 526, _wide: 0 } }),
+    planets: css(TAKES_ITS_TIME, {
+      display: 'block',
+      stageH: { base: 526, _wide: 0 },
+    }),
     card: css(PAPER_CARD),
     cardTitle: css({ textStyle: 'galaxy.card' }),
     text: css({ textStyle: 'galaxy.lead' }),

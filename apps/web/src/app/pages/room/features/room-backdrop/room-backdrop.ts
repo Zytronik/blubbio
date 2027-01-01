@@ -11,7 +11,7 @@ import { css } from 'styled-system/css';
 import type { SkyBody, Spot } from '../../../../core/galaxy/galaxy';
 import { GOES_FIRST } from '../../../../core/galaxy/galaxy-page';
 import { RoomFlight } from '../../../../core/galaxy/room-flight';
-import { units } from '../../../../core/galaxy/sky-map';
+import { units } from '../../../../core/galaxy/stage';
 import { glide } from '../../../../core/motion/glide';
 import { holdMidway } from '../../../../core/motion/hold-midway';
 import { Planet } from '../../../../features/planet/planet';

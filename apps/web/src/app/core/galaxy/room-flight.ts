@@ -3,9 +3,9 @@ import { isRecord } from '@blubbio/shared';
 import { readJson, removeStored, writeJson } from '../storage/storage';
 import type { PerformanceTime } from '../time/performance-time';
 import { type Spot, onScreen } from './galaxy';
+import { STAGE } from './stage';
 
 const KEY = 'blubbio.openedRoom';
-const STAGE_WIDTH = 1440;
 
 export interface RoomPlaces {
   planet: Spot;
@@ -70,7 +70,7 @@ export function offStage({ x, y, size }: Spot, element: Element): Spot {
 function stageAround(element: Element): { left: number; top: number; unit: number } {
   const stage = element.closest('main') ?? document.body;
   const { left, top, width } = stage.getBoundingClientRect();
-  return { left, top, unit: width / STAGE_WIDTH };
+  return { left, top, unit: width / STAGE.width };
 }
 
 function isSpot(value: unknown): value is Spot {

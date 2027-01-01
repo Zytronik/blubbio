@@ -1,6 +1,7 @@
 import { css } from 'styled-system/css';
 import type { PickablePlanet } from './galaxy';
-import { fitted, units } from './sky-map';
+import { fitted } from './sky-map';
+import { units } from './stage';
 
 export const LEAVING = css.raw({
   pos: 'absolute',
@@ -10,6 +11,8 @@ export const LEAVING = css.raw({
 });
 
 export const GOES_FIRST = css.raw({ _flyingBack: { animation: 'fadeOut' } });
+
+export const TAKES_ITS_TIME = css.raw({ '--longest-wait': '10s' });
 
 export const SWELLS_SOFTLY = css({ '--swell': '{easings.flight}' });
 

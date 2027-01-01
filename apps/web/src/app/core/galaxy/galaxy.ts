@@ -6,9 +6,10 @@ import { Delay } from '../time/timers';
 
 export type SkyView =
   'welcome' | 'start' | 'solo' | 'multi' | 'rooms' | 'room' | 'ranked' | SoloMode;
-const PASSING_VIEWS = ['profile', 'notifications'] as const;
+const PASSING_VIEWS = ['profile', 'notifications', 'download'] as const;
 export type PassingView = (typeof PASSING_VIEWS)[number];
 export type GalaxyView = SkyView | PassingView;
+export type SatellitePlace = 'home' | 'besideWindow' | 'pastTheWindow';
 export const PLANET_NAMES = ['multiplayer', 'singleplayer', 'config'] as const;
 export type PlanetName = (typeof PLANET_NAMES)[number];
 export const MULTI_PLACES = ['ranked', 'rooms'] as const;
@@ -31,6 +32,11 @@ function passesTheSky(view: GalaxyView | null): view is PassingView {
   return isOneOf(PASSING_VIEWS, view);
 }
 
+function satelliteDuring(view: GalaxyView, before: SatellitePlace): SatellitePlace {
+  if (view === 'download') return 'besideWindow';
+  return passesTheSky(view) && before !== 'home' ? 'pastTheWindow' : 'home';
+}
+
 @Injectable({ providedIn: 'root' })
 export class Galaxy {
   private readonly shown = signal<GalaxyView | null>(null);
@@ -43,6 +49,8 @@ export class Galaxy {
   });
   private readonly flewBack = signal(false);
   readonly returned = this.flewBack.asReadonly();
+  private readonly keptSatellite = signal<SatellitePlace>('home');
+  readonly satellite = computed(() => (this.view() === null ? 'home' : this.keptSatellite()));
   private last: GalaxyView | null = null;
   readonly picked = signal<PlanetName>('multiplayer');
   readonly pickedMode = signal<SoloMode>('sprint');
@@ -58,6 +66,7 @@ export class Galaxy {
 
   show(view: GalaxyView): void {
     this.flewBack.set(passesTheSky(this.last) && view === this.sky());
+    this.keptSatellite.update((before) => satelliteDuring(view, before));
     this.last = view;
     this.shown.set(view);
     if (!passesTheSky(view)) this.lastSky.set(view);

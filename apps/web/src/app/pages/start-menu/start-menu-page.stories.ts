@@ -1,5 +1,10 @@
 import { signal } from '@angular/core';
-import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular-vite';
+import {
+  applicationConfig,
+  componentWrapperDecorator,
+  type Meta,
+  type StoryObj,
+} from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { OLD_MAC_APP, visitWith } from '../../../stories/desktop-app';
 import {
@@ -78,6 +83,21 @@ export const NamesClearOfTheGlow: Story = {
       const { top } = link.firstElementChild!.getBoundingClientRect();
       await expect(glows).not.toHaveLength(0);
       await expect(Math.max(...glows)).toBeLessThan(top + 14);
+    }
+  },
+};
+export const NamesWaitForTheirPlanetsOnTheWayBack: Story = {
+  decorators: [
+    componentWrapperDecorator((story) => `<div style="--longest-wait: 180ms">${story}</div>`),
+    storyApp({ api: RANKED }),
+  ],
+  play: async ({ canvas }) => {
+    const waits = async (name: string): Promise<number> =>
+      parseFloat(getComputedStyle(await canvas.findByRole('link', { name })).animationDelay);
+    const heading = await canvas.findByRole('heading', { name: 'where to?' });
+    await expect(getComputedStyle(heading).getPropertyValue('--longest-wait')).toBe('180ms');
+    for (const name of ['Multiplayer', 'Singleplayer', 'Configuration']) {
+      await expect(await waits(name)).toBeGreaterThan(0.4);
     }
   },
 };

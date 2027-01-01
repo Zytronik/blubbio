@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { SOLO_MODES, type SoloMode } from '@blubbio/shared';
 import { css, cx } from 'styled-system/css';
 import { Galaxy, MULTI_PLACES, type PlanetName, type SkyBody } from '../../core/galaxy/galaxy';
-import { PLANET_COLORS, SWELLS_SOFTLY } from '../../core/galaxy/galaxy-page';
+import { PLANET_COLORS, SWELLS_SOFTLY, TAKES_ITS_TIME } from '../../core/galaxy/galaxy-page';
 import {
   BACKDROPS,
   BODIES,
@@ -22,6 +22,7 @@ import {
   PULL_RINGS,
   STATION,
   STATION_FROM_AFAR,
+  STATION_NEAR_THE_WINDOW,
   STATION_SIZE,
   placeAt,
   placeOf,
@@ -31,8 +32,7 @@ import { Ball } from '../../ui/ball/ball';
 import { Planet } from '../planet/planet';
 import { SignalStation } from '../signal-station/signal-station';
 
-const layerBehind = css.raw({
-  '--longest-wait': '10s',
+const layerBehind = css.raw(TAKES_ITS_TIME, {
   pos: 'absolute',
   inset: '0',
   zIndex: 'behind',
@@ -379,12 +379,20 @@ export class GalaxySky {
   protected readonly pulledBubbles = PULLED_BUBBLES;
   protected readonly homeAt = placeOf(HOME, HOME_SIZE);
   private readonly stationOpen = placeAt(STATION, STATION_SIZE);
+  private readonly stationNearTheWindow = placeAt(STATION_NEAR_THE_WINDOW, STATION_SIZE);
   private readonly stationFromAfar = placeOf(STATION_FROM_AFAR, STATION_SIZE);
   protected readonly stationPlace = computed(() => {
-    const passing = this.galaxy.passing();
-    if (passing === 'notifications') return this.stationOpen;
     const place = this.stationFromAfar[this.galaxy.sky()];
-    return passing === 'profile' ? { ...place, opacity: '0' } : place;
+    switch (this.galaxy.passing()) {
+      case 'notifications':
+        return this.stationOpen;
+      case 'download':
+        return this.stationNearTheWindow;
+      case 'profile':
+        return { ...place, opacity: '0' };
+      default:
+        return place;
+    }
   });
   protected readonly bodyAt = {
     ranked: placeOf(BODIES.ranked, PLANET_SIZE),

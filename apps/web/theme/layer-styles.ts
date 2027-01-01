@@ -1,11 +1,16 @@
 import { defineLayerStyles } from '@pandacss/dev';
 
+const TOO_LITTLE_TO_SEE = '0.02deg';
+
 export const layerStyles = defineLayerStyles({
   muted: {
     value: { color: 'fg.muted' },
   },
   floating: {
-    value: { filter: { _firefox: 'brightness(1.001)' } },
+    value: { filter: { _firefox: 'brightness(1.001)' }, rotate: { _firefox: TOO_LITTLE_TO_SEE } },
+  },
+  growsSmoothly: {
+    value: { rotate: TOO_LITTLE_TO_SEE },
   },
   backdrop: {
     value: { bg: 'bg.overlay' },

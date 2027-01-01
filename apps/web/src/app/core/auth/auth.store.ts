@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, type Signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -93,8 +94,9 @@ export const AuthStore = signalStore(
               applySession(session);
               return session.accessToken;
             },
-            () => {
-              expire();
+            (error: unknown) => {
+              const refused = error instanceof HttpErrorResponse && error.status === 401;
+              if (refused || store.status() !== 'unknown') expire();
               return null;
             },
           )

@@ -18,12 +18,13 @@ import { FriendsStore } from '../../core/channel/friends.store';
 import { NOTICES_AT_A_TIME, NoticesStore } from '../../core/channel/notices.store';
 import { timeAgo } from '../../core/dates/time-ago';
 import { Galaxy } from '../../core/galaxy/galaxy';
-import { GALAXY_PAGE_STYLES, PAGE_TITLE } from '../../core/galaxy/galaxy-page';
+import { GALAXY_PAGE_STYLES } from '../../core/galaxy/galaxy-page';
 import { FADING_WHERE_IT_IS, leavesWhereItIs } from '../../core/galaxy/scrolling-page';
 import { arrivals } from '../../core/motion/arrivals';
 import { WayBack, previousPage } from '../../core/navigation/way-back';
 import { flag, whilePending } from '../../core/pending/pending';
 import { FriendAnswer } from '../../features/friend-answer/friend-answer';
+import { PassingTitle } from '../../ui/passing-title/passing-title';
 import { PinnedBack } from '../../features/pinned-back/pinned-back';
 import { PlayerName } from '../../features/player-name/player-name';
 import { FormButton } from '../../ui/form-button/form-button';
@@ -51,7 +52,7 @@ const row = css.raw({
 @Component({
   selector: 'app-notifications-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, FriendAnswer, PinnedBack, PlayerName, TryAgain],
+  imports: [FormButton, FriendAnswer, PassingTitle, PinnedBack, PlayerName, TryAgain],
   host: {
     'data-galaxy': '',
     '[class]': 'styles.page',
@@ -59,10 +60,7 @@ const row = css.raw({
   },
   template: `
     <main [class]="styles.stage">
-      <header [class]="styles.header">
-        <p [class]="styles.overline">Incoming signals</p>
-        <h1 [class]="styles.title">notifications</h1>
-      </header>
+      <app-passing-title overline="Incoming signals" name="notifications" />
       <div [class]="styles.content">
         @if (!auth.hasAccount()) {
           <p [class]="styles.message">Guests get no notifications. Register to add friends.</p>
@@ -165,12 +163,6 @@ export class NotificationsPage {
   protected readonly styles = {
     page: cx(GALAXY_PAGE_STYLES.page, css({ '--planet': '{colors.mode.notifications}' })),
     fadingOut: FADING_WHERE_IT_IS,
-    header: css(PAGE_TITLE, {
-      insetBlockStart: { _wide: 'modeTitleTop' },
-      transform: { _wide: 'rotate(-5deg)' },
-    }),
-    overline: css({ textStyle: 'galaxy.overline', layerStyle: 'muted' }),
-    title: css({ textStyle: 'galaxy.page', layerStyle: 'planetTitle' }),
     stage: css({
       pos: 'relative',
       stageW: { base: 390, _wide: 1440 },
