@@ -3,7 +3,7 @@ import { isRecord } from '@blubbio/shared';
 import { readJson, removeStored, writeJson } from '../storage/storage';
 import type { PerformanceTime } from '../time/performance-time';
 import { type Spot, onScreen } from './galaxy';
-import { STAGE } from './stage';
+import { STAGE } from '../../../../theme/screens';
 
 const KEY = 'blubbio.openedRoom';
 

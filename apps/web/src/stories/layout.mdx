@@ -1,12 +1,9 @@
 import { Meta } from '@storybook/addon-docs/blocks';
 import { token } from 'styled-system/tokens';
-import { SCREEN_LIMITS } from '../../theme/screens';
-import { semanticTokens } from '../../theme/semantic-tokens';
+import { SCREEN_LIMITS, STAGE as DRAWN } from '../../theme/screens';
 import { INK, Item, LINE, Panel, PINK, Shape, STAR, TEAL, YELLOW } from './drawing';
 
 <Meta title="Foundations/Layout" />
-
-export const greetingTop = semanticTokens.spacing.greetingTop.value;
 
 export const valueOf = (path) => {
   const value = token(path);
@@ -67,7 +64,13 @@ export const Part = ({ style, children }) => (
   </div>
 );
 
-export const Screen = ({ name, width = 1440, height = 900, footer = true, children }) => (
+export const Screen = ({
+  name,
+  width = DRAWN.width,
+  height = DRAWN.height,
+  footer = true,
+  children,
+}) => (
   <Item name={name}>
     <div
       style={{
@@ -151,7 +154,8 @@ export const conditionsOf = ({ width, height, touch }) => {
 
 export const stageOf = (size) => {
   const { width, height } = size;
-  if (conditionsOf(size).includes('_wide')) return Math.min(width / 1440, height / 900);
+  if (conditionsOf(size).includes('_wide'))
+    return Math.min(width / DRAWN.width, height / DRAWN.height);
   if (width >= 640) return Math.min(1.5, Math.max(0.82, height / 1000));
   return Math.min(width / 390, 1.3);
 };
@@ -298,7 +302,7 @@ Yellow is the distance to the edge of the screen.
     <Title top={token('spacing.menuTitleTop')}>multiplayer</Title>
     <Part
       style={{
-        left: '930px',
+        right: token('spacing.contentEnd'),
         width: '450px',
         top: token('spacing.pickedCardTop'),
         height: '330px',
@@ -310,7 +314,7 @@ Yellow is the distance to the edge of the screen.
     </Part>
     <Part
       style={{
-        left: '1210px',
+        left: '1290px',
         top: '626px',
         width: '150px',
         height: '150px',
@@ -323,7 +327,7 @@ Yellow is the distance to the edge of the screen.
     <Measure edge="top" at="60px" size={token('spacing.menuTitleTop')} name="menuTitleTop" />
     <Measure
       edge="top"
-      at="1020px"
+      at="1100px"
       size={token('spacing.pickedCardTop')}
       name="pickedCardTop"
       before
@@ -334,7 +338,7 @@ Yellow is the distance to the edge of the screen.
     <Title top={token('spacing.modeTitleTop')}>survival</Title>
     <Part
       style={{
-        left: '860px',
+        right: token('spacing.contentEnd'),
         width: '520px',
         top: token('spacing.pickedCardTop'),
         bottom: token('spacing.aboveKeyHints'),
@@ -345,7 +349,7 @@ Yellow is the distance to the edge of the screen.
     <Measure edge="top" at="60px" size={token('spacing.modeTitleTop')} name="modeTitleTop" />
     <Measure
       edge="bottom"
-      at="880px"
+      at="960px"
       size={token('spacing.aboveKeyHints')}
       name="aboveKeyHints"
       before
@@ -355,7 +359,7 @@ Yellow is the distance to the edge of the screen.
     <Title top={token('spacing.modeTitleTop')}>sprint</Title>
     <Part
       style={{
-        left: '760px',
+        right: token('spacing.contentEnd'),
         width: '620px',
         top: token('spacing.pickedCardTop'),
         bottom: token('spacing.leaderboardEnd'),
@@ -367,21 +371,17 @@ Yellow is the distance to the edge of the screen.
     </Part>
     <Measure
       edge="bottom"
-      at="800px"
+      at="880px"
       size={token('spacing.leaderboardEnd')}
       name="leaderboardEnd"
       before
     />
   </Screen>
-  <Screen name="Start menu">
-    <Title top={greetingTop._wide}>where to?</Title>
-    <Measure edge="top" at="60px" size={greetingTop._wide} name="greetingTop" />
-  </Screen>
   <Screen name="Welcome" footer={false}>
     <Title top="250px">blubb</Title>
     <Part
       style={{
-        left: '860px',
+        right: token('spacing.contentEnd'),
         width: '520px',
         top: token('spacing.cardTop'),
         height: '700px',
@@ -391,7 +391,7 @@ Yellow is the distance to the edge of the screen.
     >
       log in
     </Part>
-    <Measure edge="top" at="1000px" size={token('spacing.cardTop')} name="cardTop" />
+    <Measure edge="top" at="1080px" size={token('spacing.cardTop')} name="cardTop" />
   </Screen>
   <Screen name="On a phone" width={390} height={844} footer={false}>
     <Part style={{ right: '20px', top: '16px', width: '90px', height: '56px' }}>you</Part>
@@ -399,20 +399,26 @@ Yellow is the distance to the edge of the screen.
       style={{
         position: 'absolute',
         left: '20px',
-        top: greetingTop.base,
+        top: token('spacing.phoneTitleTop'),
         fontSize: '56px',
         fontWeight: 800,
         rotate: '-3deg',
       }}
     >
-      where to?
+      rooms
     </div>
     <Part
       style={{ insetInline: '20px', top: '430px', height: '330px', background: STAR, color: INK }}
     >
       card
     </Part>
-    <Measure edge="top" at="24px" size={greetingTop.base} name="greetingTop" small />
+    <Measure
+      edge="top"
+      at="24px"
+      size={token('spacing.phoneTitleTop')}
+      name="phoneTitleTop"
+      small
+    />
     <Measure edge="left" at="350px" size={token('spacing.20')} name="gutter" small />
   </Screen>
 </Panel>
@@ -433,7 +439,7 @@ The same planet in every window. It grows with `--stage`.
   <Item name="narrow list">
     <Block height={40}>nova · 0:23.418</Block>
   </Item>
-  <Item name="_roomyList" note="480 px and more: the date fits">
+  <Item name="_roomyList" note="480 px and more: the date or the averages fit">
     <Block height={40}>nova · 17 hours ago · 0:23.418</Block>
   </Item>
 </Panel>
@@ -707,13 +713,16 @@ Widths, to scale:
   ))}
 </Panel>
 
-Heights:
+Compared with the window:
 
 <Panel>
   <Item name="screen" note="the whole window">
     <div style={{ width: '150px', height: '94px', background: PINK }} />
   </Item>
-  <Item name="stage" note="900 units, what a page is drawn on">
+  <Item
+    name="stageWidth × stage"
+    note={`${DRAWN.width} × ${DRAWN.height} units, what a page is drawn on`}
+  >
     <div
       style={{
         display: 'grid',

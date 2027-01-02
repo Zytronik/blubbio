@@ -53,7 +53,7 @@ export class HighscoreLobby {
       justifyContent: 'center',
       stageGap: { base: 2, _wide: 6 },
       pos: 'absolute',
-      stageX: { base: 120, _wide: 190 },
+      stageX: { base: 120, _wide: 208 },
       stageY: { base: 225, _wide: 243 },
       stageW: { base: 150, _wide: 280 },
       stageH: { base: 150, _wide: 280 },
@@ -83,7 +83,7 @@ export class HighscoreLobby {
     play: css({ stageW: { base: 108, _wide: 170 } }),
     runs: css({
       pos: { _wide: 'absolute' },
-      stageX: { _wide: 780 },
+      end: { _wide: 'contentEnd' },
       insetBlockStart: { _wide: 'pickedCardTop' },
       insetBlockEnd: { _wide: 'aboveKeyHints' },
       stageW: { _wide: 600 },

@@ -53,7 +53,8 @@ export const GALAXY_PAGE_STYLES = {
     display: 'flex',
     flexDir: 'column',
     gap: '32',
-    stageW: { base: 390, _wide: 1440 },
+    stageW: { base: 390 },
+    w: { _wide: 'stageWidth' },
     minH: { _wide: 'stage' },
     px: { base: '20', _wide: '0' },
     py: { base: '16', _wide: '0' },
@@ -77,7 +78,7 @@ export const PLANET_COLORS: Readonly<Record<PickablePlanet, string>> = {
 export const PAGE_TITLE = css.raw({
   pos: 'absolute',
   stageX: { base: 20, _wide: 60 },
-  insetBlockStart: { base: 'greetingTop' },
+  insetBlockStart: { base: 'phoneTitleTop' },
   transform: { base: 'rotate(-3deg)', _wide: 'rotate(-8deg)' },
   transformOrigin: 'top left',
   animationStyle: 'rise',
@@ -126,7 +127,7 @@ export const CARD_BUTTON = css.raw({
   },
 });
 
-export const CORNER = { x: 1285, y: 701, size: 150 };
+export const CORNER = { x: 1365, y: 701, size: 150 };
 
 export const CORNER_BUTTON = css.raw(ROUND_BUTTON, {
   flexShrink: '0',
@@ -154,7 +155,7 @@ export const PAPER_CARD = css.raw(PAPER, {
   alignItems: 'flex-start',
   stageGap: { base: 16, _wide: 13 },
   pos: { _wide: 'absolute' },
-  stageX: { _wide: 1000 },
+  end: { _wide: 'contentEnd' },
   insetBlockStart: { _wide: 'pickedCardTop' },
   stageW: { _wide: 380 },
   animationStyle: 'glideIn',

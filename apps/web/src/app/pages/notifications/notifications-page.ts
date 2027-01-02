@@ -165,13 +165,14 @@ export class NotificationsPage {
     fadingOut: FADING_WHERE_IT_IS,
     stage: css({
       pos: 'relative',
-      stageW: { base: 390, _wide: 1440 },
+      stageW: { base: 390 },
+      w: { _wide: 'stageWidth' },
       maxW: 'full',
       minH: { base: 'screen', _wide: 'stage' },
       stagePt: { base: 262, _wide: 214 },
       stagePb: { base: 40, _wide: 100 },
       px: { base: '20', _wide: '0' },
-      stagePs: { _wide: 640 },
+      stagePs: { _wide: 675 },
       stagePe: { _wide: 60 },
     }),
     content: css({

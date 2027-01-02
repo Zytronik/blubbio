@@ -79,8 +79,12 @@ matches too, keep the old look.
   shows, with `Galaxy.showWhileOpen`. Because the planets are never rebuilt, going from Welcome to
   the Start menu moves the same planets; the old page fades over it with `animate.leave`. A new view
   is a name in `SkyView` and an entry per record in `core/galaxy/sky-map.ts`: where each body is
-  (`BODIES`), where the tiny radar planet is (`STATION_FROM_AFAR`), how the stars and horizon move (`BACKDROPS`) and its own orbits (`LAYERS`). The
+  (`BODIES`), where the tiny radar planet is (`STATION_FROM_AFAR`), how the stars move (`BACKDROPS`) and its own orbits (`LAYERS`). The
   compiler lists what's missing. `GalaxyView` adds the views without a sky of their own (`PASSING_VIEWS`: `profile`, `notifications`, `download`). A page loaded up front also joins `BUNDLED_PAGE` in `page-not-loaded.ts`. A planet that isn't there on a view is `gone` in `sky-map.ts`.
+- **The logo is the middle of a galaxy** (`<app-home-galaxy>`): on the Start menu its arms spread over the whole page and turn
+  once in five minutes; on Welcome its ball is the horizon along the bottom, and logging in flies away from it until it's the middle of the menu (`HOME`). The arms are one picture, `public/images/spiral.svg`, because Firefox
+  repaints every shape of an inline drawing on each frame, which cost half the frames. It was generated once (rows of points along widening spirals on 3200 × 3200) and
+  can't read tokens, so its colors are copies of `violet.500` (`sky.rim`), `orchid.500`, `yellow.400` and `paper.50`, plus five darker shades of its own: change them there too. Browsers keep it for a week (`vercel.json`), so a new drawing gets a new file name. Names on it wear `overStars`. The Start menu's title is only for screen readers.
 - **Zooming in:** a page inside a planet is a flight too. Singleplayer and Multiplayer have
   no planet of their own: they are the clusters of what's inside them (Sprint, Highscore and Survival;
   Ranked and Rooms), on Welcome and in the Start menu. Opening one grows its cluster, while the rest
@@ -240,7 +244,7 @@ matches too, keep the old look.
   `--float-time` in `galaxy-sky.ts`, all different so they never move in step.
 - **The entrance** is a sequence, not one fade: every part has its own `animationStyle` and its own `after`
   (ms). It waits for the loading screen: nothing in `[data-galaxy]` plays while `app-root` is `inert`.
-- **The stage:** sizes come from a drawing of 1440 × 900 (390 wide in narrow or upright windows).
+- **The stage:** sizes come from a drawing of 1520 × 900 (`STAGE` in `theme/screens.ts`; 390 wide in narrow or upright windows).
   `--stage` is one of its units on this screen (upright tablets go by the window's height); `stageX`, `stageY`, `stageW` and `stageH` take
   units. The sky and the page's links read the same places (`sky-map.ts`), so a link stays on its
   planet. Windows lower than 600 px get the narrow layout, which scrolls. Key hints hide on touch

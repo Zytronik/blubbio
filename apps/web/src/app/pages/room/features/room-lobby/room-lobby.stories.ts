@@ -177,6 +177,20 @@ export const FullRoom: Story = {
     await sharesTheEdgesOfTheSeats(canvasElement);
   },
 };
+export const TheOrbitsGoThroughTheSeats: Story = {
+  decorators: inRoom(full),
+  play: async ({ canvas, canvasElement }) => {
+    const seats = await canvas.findByRole('list', { name: 'Seats' });
+    await everythingArrived(canvasElement);
+    const moons = [...seats.querySelectorAll('app-player-moon')].map(onScreen);
+    const orbits = [...canvasElement.querySelectorAll('app-room-backdrop > div')].map(onScreen);
+    for (const [seat, moon] of moons.entries()) {
+      const { x, y, size } = orbits[seat]!;
+      const offTheLine = Math.abs(Math.hypot(moon.x - x, moon.y - y) - size / 2);
+      await expect(offTheLine).toBeLessThan(moon.size / 20);
+    }
+  },
+};
 export const TheMoonFliesToTheWatchers: Story = {
   decorators: inRoom(
     { players: [me, { ...guest, connected: true }, popcorn] },

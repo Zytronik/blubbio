@@ -16,7 +16,7 @@
       "continue": true
     },
     {
-      "src": "/images/ranks/.*",
+      "src": "/images/(?:ranks/.*|spiral\\.svg)",
       "headers": {
         "Cache-Control": "public, max-age=604800"
       },

@@ -71,7 +71,7 @@ const staysSignedIn: StoryObj<App>['play'] = async ({ canvas }) => {
 export const TheStartAddressOpensTheStartMenu: StoryObj<App> = {
   decorators: openedAt('/'),
   play: async ({ canvas }) => {
-    await canvas.findByRole('heading', { name: 'where to?' }, AFTER_THE_FLIGHT);
+    await canvas.findByRole('heading', { name: 'Start menu' }, AFTER_THE_FLIGHT);
   },
 };
 
@@ -134,7 +134,7 @@ export const SignsInOnceTheServerIsBack: StoryObj<App> = {
     await canvas.findByRole('heading', { level: 1 }, AFTER_THE_FLIGHT);
     await waitFor(() => expect(refreshes).toBe(1));
     await injector.get(Router).navigateByUrl('/', { skipLocationChange: true });
-    await canvas.findByRole('heading', { name: 'where to?' }, AFTER_THE_FLIGHT);
+    await canvas.findByRole('heading', { name: 'Start menu' }, AFTER_THE_FLIGHT);
   },
 };
 

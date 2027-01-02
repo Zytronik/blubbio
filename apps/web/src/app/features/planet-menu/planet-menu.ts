@@ -96,7 +96,7 @@ export class PlanetMenu<T extends PickablePlanet> {
       layerStyle: 'planetTitle',
     }),
     planets: css({ display: 'block', stageH: { base: 346, _wide: 0 }, flexShrink: '0' }),
-    card: css(PAPER_CARD, { stageX: { _wide: 930 }, stageW: { _wide: 450 } }),
+    card: css(PAPER_CARD, { stageW: { _wide: 450 } }),
     cardTop: css({
       display: 'flex',
       alignItems: 'center',

@@ -339,8 +339,7 @@ Three have another color on older pages:
 ## The sky
 
 <Panel columns="minmax(860px, 1fr)">
-  <svg viewBox="0 0 900 500" style={{ fontFamily: 'inherit' }}>
-    <ellipse cx="450" cy="640" rx="760" ry="210" fill={paint('sky.horizon')} />
+  <svg viewBox="0 0 900 430" style={{ fontFamily: 'inherit' }}>
     <ellipse
       cx="450"
       cy="230"
@@ -397,6 +396,14 @@ Three have another color on older pages:
         <Stripes />
       </Ball>
     </svg>
+    <circle
+      cx="600"
+      cy="60"
+      r="34"
+      fill={paint('sky.core')}
+      stroke={paint('sky.rim')}
+      strokeWidth="4"
+    />
     <svg x="655" y="130" width="100" height="100">
       <Ball color={TEAL} size="100" />
     </svg>
@@ -417,12 +424,13 @@ Three have another color on older pages:
     <Pointer from={[125, 109]} to={[125, 60]} name="sky.line" />
     <Pointer from={[120, 170]} to={[120, 200]} end name="sky.name" />
     <Pointer from={[230, 260]} to={[150, 290]} end name="sky.hole" />
+    <Pointer from={[600, 60]} to={[680, 45]} name="sky.core" />
+    <Pointer from={[600, 94]} to={[570, 120]} name="sky.rim" />
     <Pointer from={[414, 189]} to={[414, 100]} name="sky.shine" />
     <Pointer from={[519, 285]} to={[590, 310]} name="sky.shade" />
     <Pointer from={[452, 276]} to={[452, 350]} name="sky.mark" />
     <Pointer from={[697, 192]} to={[697, 260]} name="sky.ink" />
     <Pointer from={[780, 129]} to={[780, 80]} name="sky.faint" />
-    <Pointer from={[450, 455]} to={[490, 470]} name="sky.horizon" />
   </svg>
 </Panel>
 

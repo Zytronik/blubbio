@@ -21,6 +21,7 @@ import { GALAXY_PAGE_STYLES, PLANET_COLORS } from '../../core/galaxy/galaxy-page
 import { Galaxy } from '../../core/galaxy/galaxy';
 import { glide } from '../../core/motion/glide';
 import { returnPath } from '../../core/navigation/return-url';
+import { Ball } from '../../ui/ball/ball';
 import { FormButton } from '../../ui/form-button/form-button';
 import { type Tab, Tabs } from '../../ui/tabs/tabs';
 import { LoginForm } from './features/login-form/login-form';
@@ -36,11 +37,18 @@ const away = css.raw({ pos: 'absolute', insetBlockStart: '0', pointerEvents: 'no
 @Component({
   selector: 'app-welcome-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormButton, LoginForm, MenuSound, RegisterForm, Tabs],
+  imports: [Ball, FormButton, LoginForm, MenuSound, RegisterForm, Tabs],
   host: { 'data-galaxy': '', '[class]': 'styles.page', '[animate.leave]': 'styles.flyingPast' },
   template: `
     <main [class]="styles.stage">
       <h1 [class]="styles.wordmark" aria-label="blubb.io">blubb</h1>
+      <div [class]="styles.io">
+        <app-ball>
+          <svg:text x="50" y="62" font-size="42" text-anchor="middle" [attr.class]="styles.ioName">
+            .io
+          </svg:text>
+        </app-ball>
+      </div>
       <div [class]="styles.tagline">
         <p [class]="styles.headline">A multiplayer bubble-shooter.</p>
         <p [class]="styles.lead">
@@ -106,18 +114,20 @@ const away = css.raw({ pos: 'absolute', insetBlockStart: '0', pointerEvents: 'no
           </div>
         </div>
         <div [class]="styles.guest">
-          <button
-            type="button"
-            appButton
-            tone="secondary"
-            [block]="true"
-            [pending]="auth.signingIn() === 'guest'"
-            [disabled]="busy()"
-            (mousedown)="$event.preventDefault()"
-            (click)="playAsGuest()"
-          >
-            Play as guest
-          </button>
+          <div [class]="styles.overTheGalaxy">
+            <button
+              type="button"
+              appButton
+              tone="secondary"
+              [block]="true"
+              [pending]="auth.signingIn() === 'guest'"
+              [disabled]="busy()"
+              (mousedown)="$event.preventDefault()"
+              (click)="playAsGuest()"
+            >
+              Play as guest
+            </button>
+          </div>
         </div>
       </div>
     </main>
@@ -166,6 +176,16 @@ export class WelcomePage {
       transform: 'rotate(-8deg)',
       stagePt: { base: 40, _wide: 0 },
     }),
+    io: css({
+      pos: 'absolute',
+      stageX: { base: 26, _wide: 107 },
+      stageY: { base: 164, _wide: 319 },
+      stageW: { base: 44, _wide: 74 },
+      stageH: { base: 44, _wide: 74 },
+      animationStyle: 'pop',
+      after: 420,
+    }),
+    ioName: css({ fill: 'sky.ink', textStyle: 'galaxy.logo' }),
     tagline: css({
       display: { base: 'none', _wide: 'flex' },
       flexDir: 'column',
@@ -174,6 +194,7 @@ export class WelcomePage {
       stageX: 90,
       stageY: 560,
       stageW: 520,
+      layerStyle: 'overStars',
       transform: 'rotate(-4deg)',
       transformOrigin: 'top left',
       animationStyle: 'rise',
@@ -191,7 +212,7 @@ export class WelcomePage {
       paddingBlockStart: { _wide: 'cardTop' },
       paddingBlockEnd: { _wide: '8' },
       pos: { _wide: 'relative' },
-      stageX: { _wide: 860 },
+      stageX: { _wide: 940 },
       rotate: { _wide: '3deg' },
       transformOrigin: 'right token(spacing.cardTop)',
     }),
@@ -228,6 +249,7 @@ export class WelcomePage {
       animationStyle: 'glideIn',
       after: 350,
     }),
+    overTheGalaxy: css({ bg: 'bg.canvas', rounded: 'full' }),
   };
 
   constructor() {

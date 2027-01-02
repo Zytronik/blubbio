@@ -191,8 +191,7 @@ export class GalaxyLinks {
     stage: css({
       display: 'flex',
       justifyContent: { base: 'center', _wide: 'flex-start' },
-      w: 'full',
-      stageW: { _wide: 1440 },
+      w: { base: 'full', _wide: 'stageWidth' },
       stagePs: { _wide: 60 },
     }),
     row: css(row, { pointerEvents: 'auto' }),

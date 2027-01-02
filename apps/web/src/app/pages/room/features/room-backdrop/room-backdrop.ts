@@ -17,7 +17,7 @@ import { holdMidway } from '../../../../core/motion/hold-midway';
 import { Planet } from '../../../../features/planet/planet';
 
 const PLANET = { x: -45, y: 895, size: 150 };
-const ORBITS = { left: 543, right: 875 };
+const ORBITS = { left: 543, right: 908 };
 
 const orbit = css.raw(GOES_FIRST, {
   display: { base: 'none', _wide: 'block' },

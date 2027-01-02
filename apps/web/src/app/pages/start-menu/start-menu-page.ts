@@ -1,19 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { css } from 'styled-system/css';
-import { AuthStore } from '../../core/auth/auth.store';
 import { FriendsStore } from '../../core/channel/friends.store';
 import { isDesktopApp } from '../../core/desktop/desktop-app';
 import {
   GALAXY_PAGE_STYLES,
-  PAGE_TITLE,
   TAKES_ITS_TIME,
   PAPER_CARD,
   PLANET_COLORS,
@@ -65,11 +56,6 @@ const PLANETS: Readonly<Record<PlanetName, PlanetInfo>> = {
   },
 };
 
-function greeting(hour: number): string {
-  if (hour < 5 || hour >= 18) return 'Good evening';
-  return hour < 12 ? 'Good morning' : 'Good afternoon';
-}
-
 @Component({
   selector: 'app-start-menu-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,10 +68,7 @@ function greeting(hour: number): string {
   },
   template: `
     <main [class]="styles.stage + ' ' + colors[galaxy.picked()]">
-      <header [class]="styles.greeting">
-        <p [class]="styles.hello">{{ hello() }}</p>
-        <h1 [class]="styles.title">where to?</h1>
-      </header>
+      <h1 [class]="styles.title">Start menu</h1>
       <app-planet-nav
         label="Main menu"
         [planets]="links"
@@ -141,7 +124,6 @@ function greeting(hour: number): string {
 })
 export class StartMenuPage {
   protected readonly galaxy = inject(Galaxy);
-  private readonly auth = inject(AuthStore);
   private readonly friends = inject(FriendsStore);
   private readonly backKey = inject(BackKey);
   private readonly nav = viewChild.required(PlanetNav);
@@ -151,18 +133,13 @@ export class StartMenuPage {
   protected readonly links = PLANET_NAMES.map((name) => ({ name, ...PLANETS[name] }));
   protected readonly desktopApp = isDesktopApp();
   protected readonly exiting = signal(false);
-  protected readonly hello = computed(
-    () => `${greeting(new Date().getHours())}, ${this.auth.user()?.username ?? 'player'}`,
-  );
 
   protected readonly styles = {
     ...GALAXY_PAGE_STYLES,
-    greeting: css(PAGE_TITLE, { transform: { _wide: 'rotate(-6deg)' } }),
-    hello: css({ textStyle: 'galaxy.overline', layerStyle: 'muted' }),
-    title: css({ textStyle: 'galaxy.title' }),
+    title: css({ srOnly: true }),
     planets: css(TAKES_ITS_TIME, {
       display: 'block',
-      stageH: { base: 526, _wide: 0 },
+      stageH: { base: 436, _wide: 0 },
     }),
     card: css(PAPER_CARD),
     cardTitle: css({ textStyle: 'galaxy.card' }),

@@ -4,9 +4,9 @@ export interface RoomPlace {
   radius: number;
 }
 
-const FIELD = { left: 55, right: 965, top: 60, bottom: 835 };
+const FIELD = { left: 55, right: 1045, top: 60, bottom: 835 };
 const TITLE = { right: 430, bottom: 215 };
-const MIDDLE = { x: 510, y: 470 };
+const MIDDLE = { x: (FIELD.left + FIELD.right) / 2, y: 470 };
 const STEP = 9;
 const SMALLEST = 20;
 const LARGEST = 130;

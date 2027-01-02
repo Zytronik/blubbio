@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject } fr
 import { Router } from '@angular/router';
 import { css, cx } from 'styled-system/css';
 import { Galaxy } from '../../core/galaxy/galaxy';
+import { WHOLE_STAGE } from '../../core/galaxy/stage';
 import { GALAXY_PAGE_STYLES, GOES_FIRST } from '../../core/galaxy/galaxy-page';
 import { DESKTOP_WINDOW, fromTheRow } from '../../core/galaxy/passing-spots';
 import {
@@ -57,7 +58,7 @@ const windowPlace = css.raw({
   },
   template: `
     <main [class]="styles.stage">
-      <svg viewBox="0 0 1440 900" aria-hidden="true" [class]="styles.orbits">
+      <svg [attr.viewBox]="wholeStage" aria-hidden="true" [class]="styles.orbits">
         <g transform="rotate(-12 450 480)" stroke-width="2">
           <ellipse cx="450" cy="480" rx="700" ry="330" />
           <ellipse cx="450" cy="480" rx="980" ry="500" />
@@ -94,6 +95,7 @@ export class DownloadPage {
   protected readonly fromTheRow = fromTheRow(DESKTOP_WINDOW);
   protected readonly perks = PERKS;
 
+  protected readonly wholeStage = WHOLE_STAGE;
   protected readonly styles = {
     page: cx(GALAXY_PAGE_STYLES.page, css({ '--planet': '{colors.moon.desktopApp}' })),
     flyingBack: cx(
@@ -105,7 +107,8 @@ export class DownloadPage {
       display: 'flex',
       flexDir: 'column',
       gap: '32',
-      stageW: { base: 390, _wide: 1440 },
+      stageW: { base: 390 },
+      w: { _wide: 'stageWidth' },
       maxW: 'full',
       minH: { base: 'screen', _wide: 'stage' },
       stagePt: { base: 214, _wide: 0 },
@@ -180,9 +183,9 @@ export class DownloadPage {
     perkText: css({ textStyle: 'galaxy.label', fontWeight: 'normal', layerStyle: 'muted' }),
     side: css(GOES_FIRST, {
       pos: { _wide: 'absolute' },
-      stageX: { _wide: 930 },
+      end: { _wide: 'contentEnd' },
       stageY: { _wide: 130 },
-      stageW: { _wide: 450 },
+      stageW: { _wide: 490 },
     }),
   };
 

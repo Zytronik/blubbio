@@ -4,6 +4,7 @@ import { css } from 'styled-system/css';
 import { storyApp } from '../../../../../stories/story-app';
 import { GALAXY_PAGE_STYLES } from '../../../../core/galaxy/galaxy-page';
 import { RoomBackdrop } from './room-backdrop';
+import { STAGE } from '../../../../../../theme/screens';
 
 const meta: Meta<RoomBackdrop> = {
   title: 'Pages/Room/Features/Room backdrop',
@@ -32,7 +33,7 @@ export const Versus: Story = {
     const stage = canvasElement.querySelector('main')!.getBoundingClientRect();
     await waitFor(() => {
       const { width } = planet.getBoundingClientRect();
-      return expect(width / stage.width).toBeCloseTo(150 / 1440, 1);
+      return expect(width / stage.width).toBeCloseTo(150 / STAGE.width, 1);
     });
     await expect(planet.getBoundingClientRect().top).toBeGreaterThan(stage.top + stage.height / 2);
   },
