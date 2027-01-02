@@ -128,13 +128,16 @@ export function allCells(board: Board): CellRef[] {
 }
 
 export function floatingCells(board: Board): CellRef[] {
-  const topRow = (board.rows[0] ?? []).map((_, col) => ({ row: 0, col }));
-  const anchored = new Set(
-    connectedCells(board, topRow, (cell) => cell !== null).map(({ row, col }) => `${row},${col}`),
-  );
-  return allCells(board).filter(
-    (cell) => cellAt(board, cell) !== null && !anchored.has(`${cell.row},${cell.col}`),
-  );
+  const loose: Board = { ...board, rows: board.rows.map((cells) => [...cells]) };
+  const anchored: CellRef[] = [];
+  const anchor = (cell: CellRef): void => {
+    if (cellAt(loose, cell) === null) return;
+    setCell(loose, cell, null);
+    anchored.push(cell);
+  };
+  loose.rows[0]?.forEach((_, col) => anchor({ row: 0, col }));
+  for (const cell of anchored) neighbors(board, cell).forEach(anchor);
+  return allCells(loose).filter((cell) => cellAt(loose, cell) !== null);
 }
 
 export function isBoardEmpty(board: Board): boolean {
