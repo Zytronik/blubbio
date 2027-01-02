@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.1](https://github.com/Zytronik/blubbio/compare/v1.42.0...v1.42.1) (2027-01-02)
+
+
+### Performance
+
+* **game:** work out shots and loose bubbles almost three times faster ([#345](https://github.com/Zytronik/blubbio/issues/345)) ([d5f770f](https://github.com/Zytronik/blubbio/commit/d5f770ff2984a4e4ef5cbd9442636b3a704436e3))
+
 ## [1.42.0](https://github.com/Zytronik/blubbio/compare/v1.41.1...v1.42.0) (2026-12-25)
 
 
